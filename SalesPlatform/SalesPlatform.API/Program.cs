@@ -1,23 +1,32 @@
 using SalesPlatform.API.Data;
+using SalesPlatform.API.Data.Repositories.Implementations;
+using SalesPlatform.API.Data.Repositories.Interfaces;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// Singleton services registration
 builder.Services.AddSingleton<DbConnectionFactory>();
+
+// Scoped services registration
+builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
-app.UseAuthorization();
+app.MapControllers();
 
 app.MapControllers();
 
