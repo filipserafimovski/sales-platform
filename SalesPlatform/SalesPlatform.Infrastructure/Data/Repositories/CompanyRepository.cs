@@ -1,19 +1,16 @@
-﻿using MySqlConnector;
-using SalesPlatform.API.Data.Repositories.Interfaces;
-using SalesPlatform.API.Models.Entities;
-using SalesPlatform.API.Models.Enums;
+﻿using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Repositories;
+using System.Data;
 
-namespace SalesPlatform.API.Data.Repositories.Implementations;
+namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public sealed class CompanyRepository(DbConnectionFactory dbConnectionFactory) : ICompanyRepository
+public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) : ICompanyRepository
 {
-    private readonly DbConnectionFactory _dbConnectionFactory = dbConnectionFactory;
+    private readonly IDbConnectionFactory _dbConnectionFactory = dbConnectionFactory;
 
     public async Task<IReadOnlyList<Company>> GetAllAsync()
     {
-        using var connection = _dbConnectionFactory.CreateConnection();
-        await connection.OpenAsync();
-
         var sql = """
             SELECT Id, Name, Industry, CreatedAt
             FROM operations_Companies
@@ -21,8 +18,8 @@ public sealed class CompanyRepository(DbConnectionFactory dbConnectionFactory) :
 
         var companies = new List<Company>();
 
-        using var cmd = new MySqlCommand(sql, connection);
-        using var reader = await cmd.ExecuteReaderAsync();
+        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var reader = await cmd.ExecuteReaderAsync();
 
         while (await reader.ReadAsync())
         {

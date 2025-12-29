@@ -1,6 +1,6 @@
-﻿using SalesPlatform.API.Models.Enums;
+﻿using SalesPlatform.Domain.Enums;
 
-namespace SalesPlatform.API.Models.Entities
+namespace SalesPlatform.Domain.Entities
 {
     public class Employee
     {

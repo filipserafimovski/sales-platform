@@ -1,7 +1,7 @@
-using SalesPlatform.API.Data;
-using SalesPlatform.API.Data.Repositories.Implementations;
-using SalesPlatform.API.Data.Repositories.Interfaces;
-using System.Reflection;
+using SalesPlatform.Infrastructure.Data;
+using SalesPlatform.Infrastructure.Data.Repositories;
+using SalesPlatform.Domain.Repositories;
+using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,7 +12,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // Singleton services registration
-builder.Services.AddSingleton<DbConnectionFactory>();
+builder.Services.AddSingleton<IDbConnectionFactory, DbConnectionFactory>();
 
 // Scoped services registration
 builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
@@ -32,13 +32,10 @@ app.MapControllers();
 
 using (var scope = app.Services.CreateScope())
 {
-    var dbFactory = scope.ServiceProvider.GetRequiredService<DbConnectionFactory>();
+    var dbFactory = scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>();
 
-    using var connection = dbFactory.CreateConnection();
-    connection.Open();
-
-    using var cmd = new MySqlConnector.MySqlCommand("SELECT 1", connection);
-    var result = cmd.ExecuteScalar();
+    await using var cmd = await dbFactory.CreateCommand("SELECT 1");
+    var result = await cmd.ExecuteScalarAsync();
 
     Console.WriteLine($"Database connectivity test result: {result}");
 }

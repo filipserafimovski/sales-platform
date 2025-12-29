@@ -1,4 +1,4 @@
-﻿namespace SalesPlatform.API.Models.Entities
+﻿namespace SalesPlatform.Domain.Entities
 {
     public class Product
     {

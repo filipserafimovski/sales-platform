@@ -1,5 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using SalesPlatform.API.Data.Repositories.Interfaces;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.API.Controllers;
 

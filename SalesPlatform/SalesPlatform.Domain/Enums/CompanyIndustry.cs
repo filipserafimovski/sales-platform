@@ -1,4 +1,4 @@
-﻿namespace SalesPlatform.API.Models.Enums
+﻿namespace SalesPlatform.Domain.Enums
 {
     public enum CompanyIndustry
     {
