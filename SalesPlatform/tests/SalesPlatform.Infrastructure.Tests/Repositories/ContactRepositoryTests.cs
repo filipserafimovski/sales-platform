@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,6 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         protected DbConnectionFactory Factory = null!;
         protected CompanyRepository CompanyRepo = null!;
         protected ContactRepository ContactRepo = null!;
+        protected EmployeesRepository EmployeeRepo = null!;
 
         private long _companyId;
         private long _employeeId;
@@ -22,6 +24,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             CompanyRepo = new CompanyRepository(Factory);
             ContactRepo = new ContactRepository(Factory);
+            EmployeeRepo = new EmployeesRepository(Factory);
 
             // Inserting a company for FK
             _companyId = await CompanyRepo.Create(new Company
@@ -32,14 +35,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             });
 
             // Inserting an employee for FK (CreatedBy)
-            var sql = """
-                    INSERT INTO sales_Employees (Name, Email, CreatedAt, Role)
-                    VALUES ('Test Employee', 'employee@test.com', NOW(), 0);
-                    SELECT LAST_INSERT_ID();
-                    """;
-            await using var cmd = await Factory.CreateCommand(sql);
-            var result = await cmd.ExecuteScalarAsync();
-            _employeeId = Convert.ToInt64(result);
+            _employeeId = await EmployeeRepo.Create(new Employee()
+            {
+                Name = "Test Employee",
+                Email = "employee@test.com",
+                CreatedAt = DateTime.UtcNow,
+                Role = EmployeeRole.SalesRep
+            });
         }
 
         [TearDown]
