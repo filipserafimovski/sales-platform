@@ -1,0 +1,17 @@
+﻿using SalesPlatform.Domain.Entities;
+
+namespace SalesPlatform.Domain.Repositories
+{
+    public interface IContactRepository
+    {
+        Task<long> Create(Contact contact);
+
+        Task<Contact?> GetById(long id);
+
+        Task<IReadOnlyList<Contact>> GetByCompanyId(long companyId);
+
+        Task Update(Contact contact);
+
+        Task Delete(long id);
+    }
+}

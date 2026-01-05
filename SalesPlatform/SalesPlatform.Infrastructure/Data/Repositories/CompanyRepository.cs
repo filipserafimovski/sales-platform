@@ -2,6 +2,7 @@
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Repositories;
 using System.Data;
+using System.Data.Common;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -23,13 +24,7 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
 
         while (await reader.ReadAsync())
         {
-            companies.Add(new Company
-            {
-                Id = reader.GetInt64("Id"),
-                Name = reader.GetString("Name"),
-                Industry = (CompanyIndustry)reader.GetInt16("Industry"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
-            });
+            companies.Add(ConstructCompany(reader));
         }
 
         return companies;
@@ -53,13 +48,7 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
             return null;
         }
 
-        return new Company
-        {
-            Id = reader.GetInt64("Id"),
-            Name = reader.GetString("Name"),
-            Industry = (CompanyIndustry)reader.GetInt16("Industry"),
-            CreatedAt = reader.GetDateTime("CreatedAt")
-        };
+        return ConstructCompany(reader);
     }
 
     public async Task<long> Create(Company company)
@@ -123,5 +112,16 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
                 $"Company with Id {id} does not exist."
             );
         }
+    }
+
+    private static Company ConstructCompany(DbDataReader reader)
+    {
+        return new Company()
+        {
+            Id = reader.GetInt64("Id"),
+            Name = reader.GetString("Name"),
+            Industry = (CompanyIndustry)reader.GetInt16("Industry"),
+            CreatedAt = reader.GetDateTime("CreatedAt")
+        };
     }
 }
