@@ -6,7 +6,7 @@ using System.Data.Common;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class EmployeesRepository(IDbConnectionFactory dbConnectionFactory) : IEmployeeRepository
+    public class EmployeeRepository(IDbConnectionFactory dbConnectionFactory) : IEmployeeRepository
     {
         private readonly IDbConnectionFactory _dbConnectionFactory = dbConnectionFactory;
 

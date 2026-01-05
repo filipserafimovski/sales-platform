@@ -10,14 +10,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     public class EmployeesRepositoryTests
     {
         protected DbConnectionFactory Factory = null!;
-        protected EmployeesRepository Repo = null!;
+        protected EmployeeRepository Repo = null!;
 
         [SetUp]
         public void SetUp()
         {
 
             Factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
-            Repo = new EmployeesRepository(Factory);
+            Repo = new EmployeeRepository(Factory);
         }
 
         [TearDown]

@@ -12,7 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         protected DbConnectionFactory Factory = null!;
         protected CompanyRepository CompanyRepo = null!;
         protected ContactRepository ContactRepo = null!;
-        protected EmployeesRepository EmployeeRepo = null!;
+        protected EmployeeRepository EmployeeRepo = null!;
 
         private long _companyId;
         private long _employeeId;
@@ -24,7 +24,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             CompanyRepo = new CompanyRepository(Factory);
             ContactRepo = new ContactRepository(Factory);
-            EmployeeRepo = new EmployeesRepository(Factory);
+            EmployeeRepo = new EmployeeRepository(Factory);
 
             // Inserting a company for FK
             _companyId = await CompanyRepo.Create(new Company
