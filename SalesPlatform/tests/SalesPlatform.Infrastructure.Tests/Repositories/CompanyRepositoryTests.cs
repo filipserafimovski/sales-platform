@@ -58,5 +58,50 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(company!.Name, Is.EqualTo("UniqueCo"));
             });
         }
+
+        [Test]
+        public async Task Update_ReturnsUpdatedCompany()
+        {
+            var repo = new CompanyRepository(Factory);
+
+            var id = await repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+
+            var company = await repo.GetById(id);
+            if (company is null)
+            {
+                return;
+            }
+
+            company.Name = "Company Y";
+            company.Industry = CompanyIndustry.Retail;
+            await repo.Update(company);
+
+            company = await repo.GetById(id);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(company!.Name, Is.EqualTo("Company Y"));
+                Assert.That(company!.Industry, Is.EqualTo(CompanyIndustry.Retail));
+            });
+        }
+
+        [Test]
+        public async Task Delete_DeletesSpecifiedCompany()
+        {
+            var repo = new CompanyRepository(Factory);
+
+            var id1 = await repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+            var id2 = await repo.Create(new Company() { Name = "Company Y", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+
+            await repo.Delete(id1);
+
+            var companies = await repo.GetAll();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(companies, Has.Count.EqualTo(1));
+                Assert.That(companies[0].Name, Is.EqualTo("Company Y"));
+            });
+        }
     }
 }
