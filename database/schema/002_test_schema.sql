@@ -1,6 +1,6 @@
 -- Use single database
-CREATE DATABASE IF NOT EXISTS sales_platform;
-USE sales_platform;
+CREATE DATABASE IF NOT EXISTS sales_platform_test;
+USE sales_platform_test;
 
 -- 1. Employees table (self-referencing FK applied later)
 CREATE TABLE sales_Employees (
@@ -60,12 +60,16 @@ CREATE TABLE sales_Leads (
 CREATE TABLE sales_FollowUps (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     LeadId BIGINT NOT NULL,
-    ContactedOn DATETIME NOT NULL,
+    AssignedTo BIGINT NOT NULL,
+    DueAt DATETIME NOT NULL,
     Notes TEXT NULL,
-    CreatedBy BIGINT NOT NULL,
+    CompletedAt DATETIME NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (Id)
+    PRIMARY KEY (Id),
+    FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
+    FOREIGN KEY (AssignedTo) REFERENCES sales_Employees(Id)
 );
+
 
 -- 7. Orders table (depends on Companies and Employees)
 CREATE TABLE operations_Orders (
@@ -110,13 +114,6 @@ ALTER TABLE sales_Leads
 		FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
 	ADD CONSTRAINT FK_Sales_Leads_SalesRep
 		FOREIGN KEY (SalesRepId) REFERENCES sales_Employees(Id);
-
--- FollowUps -> Leads, Employees
-ALTER TABLE sales_FollowUps
-	ADD CONSTRAINT FK_Sales_FollowUps_Lead
-		FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
-	ADD CONSTRAINT FK_Sales_FollowUps_CreatedBy
-		FOREIGN KEY (CreatedBy) REFERENCES sales_Employees(Id);
 
 -- Orders -> Companies, Employees
 ALTER TABLE operations_Orders
