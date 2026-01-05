@@ -2,10 +2,10 @@
 {
     public class Product
     {
-        public long Id { get; init; }
-        public string Name { get; init; } = null!;
-        public string? Description { get; init; }
-        public decimal Price { get; init; }
-        public DateTime CreatedAt { get; init; }
+        public long Id { get; set; }
+        public string Name { get; set; } = null!;
+        public string? Description { get; set; }
+        public decimal Price { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }
