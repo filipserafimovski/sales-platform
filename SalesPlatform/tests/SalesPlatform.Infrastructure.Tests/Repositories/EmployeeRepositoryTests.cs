@@ -7,7 +7,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 {
     [TestFixture]
     [NonParallelizable]
-    public class EmployeesRepositoryTests
+    public class EmployeeRepositoryTests
     {
         protected DbConnectionFactory Factory = null!;
         protected EmployeeRepository Repo = null!;

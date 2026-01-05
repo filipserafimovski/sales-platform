@@ -1,0 +1,113 @@
+﻿using System.Data;
+using System.Data.Common;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Repositories;
+
+namespace SalesPlatform.Infrastructure.Data.Repositories
+{
+    public class OrderRepository(IDbConnectionFactory factory) : IOrderRepository
+    {
+        private readonly IDbConnectionFactory _factory = factory;
+
+        public async Task<long> Create(Order order)
+        {
+            var sql = $"""
+                INSERT INTO operations_Orders
+                    (CompanyId, SalesRepId, TotalAmount, CreatedAt)
+                VALUES
+                    (@companyId, @salesRepId, @totalAmount, @createdAt);
+                SELECT LAST_INSERT_ID();
+                """;
+
+            await using var cmd = await _factory.CreateCommand(sql);
+            cmd.AddParameter("@companyId", order.CompanyId);
+            cmd.AddParameter("@salesRepId", order.SalesRepId);
+            cmd.AddParameter("@totalAmount", order.TotalAmount);
+            cmd.AddParameter("@createdAt", order.CreatedAt);
+
+            return Convert.ToInt64(await cmd.ExecuteScalarAsync());
+        }
+
+        public async Task<IReadOnlyList<Order>> GetAll()
+        {
+            var sql = $"""
+                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
+                FROM operations_Orders;
+                """;
+
+            var orders = new List<Order>();
+
+            await using var cmd = await _factory.CreateCommand(sql);
+            await using var reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                orders.Add(ConstructOrder(reader));
+            }
+
+            return orders;
+        }
+
+        public async Task<Order?> GetById(long id)
+        {
+            var sql = $"""
+                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
+                FROM operations_Orders
+                WHERE Id = @id;
+                """;
+
+            await using var cmd = await _factory.CreateCommand(sql);
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+
+            return ConstructOrder(reader);
+        }
+
+        public async Task<IReadOnlyList<Order>> GetByCompanyId(long companyId)
+        {
+            var sql = $"""
+                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
+                FROM operations_Orders
+                WHERE CompanyId = @companyId;
+                """;
+
+            var list = new List<Order>();
+
+            await using var cmd = await _factory.CreateCommand(sql);
+            cmd.AddParameter("@companyId", companyId);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                list.Add(ConstructOrder(reader));
+            }
+
+            return list;
+        }
+
+        public async Task Delete(long id)
+        {
+            const string sql = "DELETE FROM operations_Orders WHERE Id = @id;";
+            await using var cmd = await _factory.CreateCommand(sql);
+            cmd.AddParameter("@id", id);
+            await cmd.ExecuteNonQueryAsync();
+        }
+
+        private static Order ConstructOrder(DbDataReader reader)
+        {
+            return new Order
+            {
+                Id = reader.GetInt64("Id"),
+                CompanyId = reader.GetInt64("CompanyId"),
+                SalesRepId = reader.GetInt64("SalesRepId"),
+                TotalAmount = reader.GetDecimal("TotalAmount"),
+                CreatedAt = reader.GetDateTime("CreatedAt")
+            };
+        }
+    }
+}

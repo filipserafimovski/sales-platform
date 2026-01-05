@@ -1,0 +1,101 @@
+﻿using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Infrastructure.Data;
+using SalesPlatform.Infrastructure.Data.Repositories;
+
+namespace SalesPlatform.Infrastructure.Tests.Repositories;
+
+[TestFixture]
+[NonParallelizable]
+public class OrderItemRepositoryTests
+{
+    private DbConnectionFactory _factory = null!;
+    private OrderItemRepository _orderItemsRepo = null!;
+    private OrderRepository _ordersRepo = null!;
+    private CompanyRepository _companiesRepo = null!;
+    private EmployeeRepository _employeesRepo = null!;
+    private ProductRepository _productsRepo = null!;
+
+    private long _orderId;
+    private long _productId;
+
+    [SetUp]
+    public async Task SetUp()
+    {
+        _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+
+        _companiesRepo = new CompanyRepository(_factory);
+        _employeesRepo = new EmployeeRepository(_factory);
+        _productsRepo = new ProductRepository(_factory);
+        _ordersRepo = new OrderRepository(_factory);
+        _orderItemsRepo = new OrderItemRepository(_factory);
+
+        var companyId = await _companiesRepo.Create(new Company
+        {
+            Name = "OrderItem Test Company"
+        });
+
+        var salesRepId = await _employeesRepo.Create(new Employee
+        {
+            Name = "Jane Doe",
+            Email = "jane@test.com",
+            Role = EmployeeRole.SalesRep,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        _productId = await _productsRepo.Create(new Product
+        {
+            Name = "Test Product",
+            Price = 50m,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        _orderId = await _ordersRepo.Create(new Order
+        {
+            CompanyId = companyId,
+            SalesRepId = salesRepId,
+            TotalAmount = 100m,
+            CreatedAt = DateTime.UtcNow
+        });
+    }
+
+    [TearDown]
+    public async Task TearDown()
+    {
+        var sql = """
+            SET FOREIGN_KEY_CHECKS=0;
+            TRUNCATE TABLE operations_OrderItems;
+            TRUNCATE TABLE operations_Orders;
+            TRUNCATE TABLE operations_Products;
+            TRUNCATE TABLE sales_Employees;
+            TRUNCATE TABLE operations_Companies;
+            SET FOREIGN_KEY_CHECKS=1;
+            """;
+
+        await using var cmd = await _factory.CreateCommand(sql);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    [Test]
+    public async Task CreateAndGetByOrderId_Works()
+    {
+        await _orderItemsRepo.Create(new OrderItem
+        {
+            OrderId = _orderId,
+            ProductId = _productId,
+            Quantity = 2,
+            UnitPrice = 50m,
+            DiscountPercent = 0,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(items, Has.Count.EqualTo(1));
+            Assert.That(items[0].ProductId, Is.EqualTo(_productId));
+            Assert.That(items[0].Quantity, Is.EqualTo(2));
+        });
+    }
+}

@@ -1,0 +1,17 @@
+﻿using SalesPlatform.Domain.Entities;
+
+namespace SalesPlatform.Domain.Repositories
+{
+    public interface IOrderRepository
+    {
+        Task<long> Create(Order order);
+
+        Task<IReadOnlyList<Order>> GetAll();
+
+        Task<Order?> GetById(long id);
+
+        Task<IReadOnlyList<Order>> GetByCompanyId(long companyId);
+
+        Task Delete(long id);
+    }
+}
