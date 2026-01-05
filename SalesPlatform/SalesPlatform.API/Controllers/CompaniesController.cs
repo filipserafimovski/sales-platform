@@ -12,7 +12,7 @@ public sealed class CompaniesController(ICompanyRepository companyRepository) : 
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var companies = await _companyRepository.GetAllAsync();
+        var companies = await _companyRepository.GetAll();
         return Ok(companies);
     }
 }

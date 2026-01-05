@@ -2,6 +2,9 @@
   <Folder Name="/Solution Items/">
     <File Path=".gitignore" />
   </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj" Id="a281889d-0ec8-4412-a90a-14c4379637ee" />
+  </Folder>
   <Project Path="SalesPlatform.API/SalesPlatform.API.csproj" />
   <Project Path="SalesPlatform.Domain/SalesPlatform.Domain.csproj" Id="a5895c2f-00ad-4477-a8df-2bf48e7d61e0" />
   <Project Path="SalesPlatform.Infrastructure/SalesPlatform.Infrastructure.csproj" Id="39167740-bfcb-4f8b-8a50-66344295aa94" />
