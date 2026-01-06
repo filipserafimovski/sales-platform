@@ -67,7 +67,7 @@ public class OrderItemRepositoryTests
             TRUNCATE TABLE operations_OrderItems;
             TRUNCATE TABLE operations_Orders;
             TRUNCATE TABLE operations_Products;
-            TRUNCATE TABLE sales_Employees;
+            TRUNCATE TABLE operations_Employees;
             TRUNCATE TABLE operations_Companies;
             SET FOREIGN_KEY_CHECKS=1;
             """;

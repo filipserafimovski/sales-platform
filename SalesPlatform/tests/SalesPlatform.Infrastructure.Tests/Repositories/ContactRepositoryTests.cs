@@ -52,7 +52,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var sql = $"""
                     SET FOREIGN_KEY_CHECKS=0;
                     TRUNCATE TABLE sales_Contacts;
-                    TRUNCATE TABLE sales_Employees;
+                    TRUNCATE TABLE operations_Employees;
                     TRUNCATE TABLE operations_Companies;
                     SET FOREIGN_KEY_CHECKS=1;
                     """;

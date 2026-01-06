@@ -64,7 +64,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 TRUNCATE TABLE sales_Leads;
                 TRUNCATE TABLE sales_Contacts;
                 TRUNCATE TABLE operations_Companies;
-                TRUNCATE TABLE sales_Employees;
+                TRUNCATE TABLE operations_Employees;
                 SET FOREIGN_KEY_CHECKS=1;
                 """;
 

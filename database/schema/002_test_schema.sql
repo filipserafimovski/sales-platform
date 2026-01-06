@@ -3,7 +3,7 @@ CREATE DATABASE IF NOT EXISTS sales_platform_test;
 USE sales_platform_test;
 
 -- 1. Employees table (self-referencing FK applied later)
-CREATE TABLE sales_Employees (
+CREATE TABLE operations_Employees (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     Name VARCHAR(100) NOT NULL,
     Email VARCHAR(255) NOT NULL UNIQUE,
@@ -67,9 +67,8 @@ CREATE TABLE sales_FollowUps (
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (Id),
     FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
-    FOREIGN KEY (AssignedTo) REFERENCES sales_Employees(Id)
+    FOREIGN KEY (AssignedTo) REFERENCES operations_Employees(Id)
 );
-
 
 -- 7. Orders table (depends on Companies and Employees)
 CREATE TABLE operations_Orders (
@@ -97,30 +96,30 @@ CREATE TABLE operations_OrderItems (
 -- Now add foreign keys via ALTER TABLE
 
 -- Employees self-reference
-ALTER TABLE sales_Employees
-	ADD CONSTRAINT FK_Sales_Employees_Manager
-		FOREIGN KEY (ManagerId) REFERENCES sales_Employees(Id);
+ALTER TABLE operations_Employees
+	ADD CONSTRAINT FK_Operations_Employees_Manager
+		FOREIGN KEY (ManagerId) REFERENCES operations_Employees(Id);
 
 -- Contacts -> Companies, Employees
 ALTER TABLE sales_Contacts
 	ADD CONSTRAINT FK_Sales_Contacts_Company
 		FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id),
 	ADD CONSTRAINT FK_Sales_Contacts_CreatedBy
-		FOREIGN KEY (CreatedBy) REFERENCES sales_Employees(Id);
+		FOREIGN KEY (CreatedBy) REFERENCES operations_Employees(Id);
 
 -- Leads -> Contacts, Employees
 ALTER TABLE sales_Leads
 	ADD CONSTRAINT FK_Sales_Leads_Contact
 		FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
 	ADD CONSTRAINT FK_Sales_Leads_SalesRep
-		FOREIGN KEY (SalesRepId) REFERENCES sales_Employees(Id);
+		FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
 
 -- Orders -> Companies, Employees
 ALTER TABLE operations_Orders
 	ADD CONSTRAINT FK_Operations_Orders_Company
 		FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id),
 	ADD CONSTRAINT FK_Operations_Orders_SalesRep
-		FOREIGN KEY (SalesRepId) REFERENCES sales_Employees(Id);
+		FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
 
 -- OrderItems -> Orders, Products
 ALTER TABLE operations_OrderItems

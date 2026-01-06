@@ -13,7 +13,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<long> Create(Employee employee)
         {
             var sql = $"""
-                INSERT INTO sales_Employees (Name, Email, CreatedAt, Role)
+                INSERT INTO operations_Employees (Name, Email, CreatedAt, Role)
                 VALUES (@name, @email, @createdAt, @role);
                 SELECT LAST_INSERT_ID();
                 """;
@@ -32,7 +32,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt
-                FROM sales_Employees
+                FROM operations_Employees
                 WHERE Id = @id;
                 """;
 
@@ -49,7 +49,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt
-                FROM sales_Employees;
+                FROM operations_Employees;
                 """;
 
             var list = new List<Employee>();
@@ -68,7 +68,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task Update(Employee employee)
         {
             var sql = $"""
-                UPDATE sales_Employees
+                UPDATE operations_Employees
                 SET Name = @name,
                     Email = @email
                 WHERE Id = @id;
@@ -84,7 +84,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task Delete(long id)
         {
             var sql = $"""
-                DELETE FROM sales_Employees 
+                DELETE FROM operations_Employees 
                 WHERE Id = @id;
                 """;
             await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
