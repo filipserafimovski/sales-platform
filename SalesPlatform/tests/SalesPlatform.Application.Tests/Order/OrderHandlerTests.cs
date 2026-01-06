@@ -1,0 +1,110 @@
+﻿using Moq;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Order.Queries;
+using SalesPlatform.Application.Order.Commands;
+using SalesPlatform.Application.Order.Handlers;
+using Entities = SalesPlatform.Domain.Entities;
+
+namespace SalesPlatform.Application.Tests.Order
+{
+    [TestFixture]
+    public class OrderHandlersTests
+    {
+        private Mock<IOrderRepository> _repo = null!;
+        private CreateOrderHandler _createHandler = null!;
+        private DeleteOrderHandler _deleteHandler = null!;
+        private GetOrderByIdHandler _getByIdHandler = null!;
+        private GetOrdersByCompanyIdHandler _getByCompanyIdHandler = null!;
+        private GetAllOrdersHandler _getAllHandler = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _repo = new Mock<IOrderRepository>();
+            _repo.Setup(x => x.Create(It.IsAny<Entities.Order>())).ReturnsAsync(101L);
+
+            _createHandler = new CreateOrderHandler(_repo.Object);
+            _deleteHandler = new DeleteOrderHandler(_repo.Object);
+            _getByIdHandler = new GetOrderByIdHandler(_repo.Object);
+            _getByCompanyIdHandler = new GetOrdersByCompanyIdHandler(_repo.Object);
+            _getAllHandler = new GetAllOrdersHandler(_repo.Object);
+        }
+
+        [Test]
+        public async Task CreateOrder_ReturnsId()
+        {
+            var command = new CreateOrderCommand(CompanyId: 1, SalesRepId: 2, TotalAmount: 1200m);
+
+            var result = await _createHandler.Handle(command);
+
+            _repo.Verify(x => x.Create(It.Is<Entities.Order>(o =>
+                o.CompanyId == 1 &&
+                o.SalesRepId == 2 &&
+                o.TotalAmount == 1200m &&
+                o.CreatedAt != default
+            )), Times.Once);
+
+            Assert.That(result, Is.EqualTo(101L));
+        }
+
+        [Test]
+        public void DeleteOrder_ThrowsIfNotFound()
+        {
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Order?)null);
+            var command = new DeleteOrderCommand(1);
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
+        }
+
+        [Test]
+        public async Task GetOrderById_ReturnsOrder()
+        {
+            var order = new Entities.Order { Id = 1, CompanyId = 1, SalesRepId = 2, TotalAmount = 1000m };
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(order);
+
+            var result = await _getByIdHandler.Handle(new GetOrderByIdQuery(1));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Is.Not.Null);
+                Assert.That(result!.Id, Is.EqualTo(1));
+            });
+        }
+
+        [Test]
+        public async Task GetOrdersByCompanyId_ReturnsList()
+        {
+            var list = new List<Entities.Order>
+            {
+                new() { Id = 1, CompanyId = 1, SalesRepId = 2, TotalAmount = 1000m },
+                new() { Id = 2, CompanyId = 1, SalesRepId = 3, TotalAmount = 1500m }
+            };
+
+            _repo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
+
+            var result = await _getByCompanyIdHandler.Handle(new GetOrdersByCompanyIdQuery(1));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Has.Count.EqualTo(2));
+                Assert.That(result.All(o => o.CompanyId == 1));
+            });
+        }
+
+        [Test]
+        public async Task GetAllOrders_ReturnsList()
+        {
+            var list = new List<Entities.Order>
+            {
+                new() { Id = 1, CompanyId = 1, SalesRepId = 2, TotalAmount = 1000m },
+                new() { Id = 2, CompanyId = 2, SalesRepId = 3, TotalAmount = 2000m }
+            };
+
+            _repo.Setup(x => x.GetAll()).ReturnsAsync(list);
+
+            var result = await _getAllHandler.Handle(new GetAllOrdersQuery());
+
+            Assert.That(result, Has.Count.EqualTo(2));
+        }
+    }
+}

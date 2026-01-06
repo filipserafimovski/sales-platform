@@ -1,0 +1,97 @@
+﻿using Moq;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
+using SalesPlatform.Application.Company.Queries;
+using SalesPlatform.Application.Company.Commands;
+using SalesPlatform.Application.Company.Handlers;
+using CompanyIndustry = SalesPlatform.Domain.Enums.CompanyIndustry;
+
+namespace SalesPlatform.Application.Tests.Company
+{
+    [TestFixture]
+    public class CompanyHandlersTests
+    {
+        private Mock<ICompanyRepository> _repo = null!;
+        private CreateCompanyHandler _createHandler = null!;
+        private UpdateCompanyHandler _updateHandler = null!;
+        private DeleteCompanyHandler _deleteHandler = null!;
+        private GetAllCompaniesHandler _getAllHandler = null!;
+        private GetCompanyByIdHandler _getByIdHandler = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _repo = new Mock<ICompanyRepository>();
+            _createHandler = new CreateCompanyHandler(_repo.Object);
+            _updateHandler = new UpdateCompanyHandler(_repo.Object);
+            _deleteHandler = new DeleteCompanyHandler(_repo.Object);
+            _getAllHandler = new GetAllCompaniesHandler(_repo.Object);
+            _getByIdHandler = new GetCompanyByIdHandler(_repo.Object);
+        }
+
+        [Test]
+        public async Task CreateCompany_ReturnsId()
+        {
+            _repo.Setup(x => x.Create(It.IsAny<Entities.Company>())).ReturnsAsync(42L);
+
+            var command = new CreateCompanyCommand("TestCo", CompanyIndustry.Tech);
+            var result = await _createHandler.Handle(command);
+
+            _repo.Verify(x => x.Create(It.Is<Entities.Company>(c => c.Name == "TestCo" && c.Industry == CompanyIndustry.Tech)), Times.Once);
+            Assert.That(result, Is.EqualTo(42L));
+        }
+
+        [Test]
+        public async Task GetAllCompanies_ReturnsList()
+        {
+            var list = new List<Entities.Company>
+            {
+                new() { Id = 1, Name = "Co1", Industry = CompanyIndustry.Tech },
+                new() { Id = 2, Name = "Co2", Industry = CompanyIndustry.Finance }
+            };
+            _repo.Setup(x => x.GetAll()).ReturnsAsync(list);
+
+            var result = await _getAllHandler.Handle(new GetAllCompaniesQuery());
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Has.Count.EqualTo(2));
+                Assert.That(result.Any(c => c.Name == "Co1"));
+            });
+        }
+
+        [Test]
+        public async Task GetCompanyById_ReturnsCompany()
+        {
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Company { Id = 1, Name = "Co1", Industry = CompanyIndustry.Tech });
+
+            var result = await _getByIdHandler.Handle(new GetCompanyByIdQuery(1));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Is.Not.Null);
+                Assert.That(result!.Name, Is.EqualTo("Co1"));
+            });
+        }
+
+        [Test]
+        public async Task UpdateCompany_ThrowsIfNotFound()
+        {
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Company?)null);
+
+            var command = new UpdateCompanyCommand(1, "NewName", CompanyIndustry.Other);
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
+        }
+
+        [Test]
+        public async Task DeleteCompany_ThrowsIfNotFound()
+        {
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Company?)null);
+
+            var command = new DeleteCompanyCommand(1);
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
+        }
+    }
+}

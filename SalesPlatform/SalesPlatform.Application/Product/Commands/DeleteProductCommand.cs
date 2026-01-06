@@ -1,0 +1,4 @@
+﻿namespace SalesPlatform.Application.Product.Commands
+{
+    public record DeleteProductCommand(long Id);
+}
