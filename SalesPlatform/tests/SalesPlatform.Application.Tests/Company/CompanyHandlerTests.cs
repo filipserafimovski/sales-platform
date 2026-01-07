@@ -1,16 +1,19 @@
 ﻿using Moq;
 using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Company.Commands;
 using SalesPlatform.Application.Company.Handlers;
 using CompanyIndustry = SalesPlatform.Domain.Enums.CompanyIndustry;
+using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
 
 namespace SalesPlatform.Application.Tests.Company
 {
     [TestFixture]
     public class CompanyHandlersTests
     {
+        private Mock<ICurrentUser> _currentUser = null!;
         private Mock<ICompanyRepository> _repo = null!;
         private CreateCompanyHandler _createHandler = null!;
         private UpdateCompanyHandler _updateHandler = null!;
@@ -21,10 +24,13 @@ namespace SalesPlatform.Application.Tests.Company
         [SetUp]
         public void SetUp()
         {
+            _currentUser = new Mock<ICurrentUser>();
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
+
             _repo = new Mock<ICompanyRepository>();
             _createHandler = new CreateCompanyHandler(_repo.Object);
-            _updateHandler = new UpdateCompanyHandler(_repo.Object);
-            _deleteHandler = new DeleteCompanyHandler(_repo.Object);
+            _updateHandler = new UpdateCompanyHandler(_currentUser.Object, _repo.Object);
+            _deleteHandler = new DeleteCompanyHandler(_currentUser.Object, _repo.Object);
             _getAllHandler = new GetAllCompaniesHandler(_repo.Object);
             _getByIdHandler = new GetCompanyByIdHandler(_repo.Object);
         }

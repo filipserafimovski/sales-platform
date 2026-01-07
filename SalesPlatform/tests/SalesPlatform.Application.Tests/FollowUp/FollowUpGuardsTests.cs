@@ -44,7 +44,7 @@ public class FollowUpGuardsTests
         var followUp = FollowUpAssignedTo(99);
 
         Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewOrUpdate(user, followUp));
+            FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -54,7 +54,7 @@ public class FollowUpGuardsTests
         var followUp = FollowUpAssignedTo(99);
 
         Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewOrUpdate(user, followUp));
+            FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -64,7 +64,7 @@ public class FollowUpGuardsTests
         var followUp = FollowUpAssignedTo(5);
 
         Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewOrUpdate(user, followUp));
+            FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -74,7 +74,7 @@ public class FollowUpGuardsTests
         var followUp = FollowUpAssignedTo(6);
 
         Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanViewOrUpdate(user, followUp));
+            FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]

@@ -14,7 +14,7 @@ namespace SalesPlatform.Application.FollowUp.Handlers
             var followUp = await _repo.GetById(command.Id) 
                 ?? throw new InvalidOperationException($"FollowUp with Id={command.Id} not found");
 
-            FollowUpGuards.EnsureCanViewOrUpdate(_currentUser, followUp);
+            FollowUpGuards.EnsureCanUpdate(_currentUser, followUp);
 
             followUp.DueAt = command.DueAt;
             followUp.Notes = command.Notes;
