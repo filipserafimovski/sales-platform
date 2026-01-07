@@ -13,5 +13,7 @@ namespace SalesPlatform.Domain.Repositories
         Task Update(Employee employee);
 
         Task Delete(long id);
+
+        Task<IReadOnlyList<Employee>> GetByManagerId(long managerId);
     }
 }

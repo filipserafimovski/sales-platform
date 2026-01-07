@@ -1,6 +1,7 @@
 ﻿using Moq;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Employee.Queries;
 using SalesPlatform.Application.Employee.Commands;
@@ -11,6 +12,7 @@ namespace SalesPlatform.Application.Tests.Employee
     [TestFixture]
     public class EmployeeHandlersTests
     {
+        private Mock<ICurrentUser> _currentUser = null!;
         private Mock<IEmployeeRepository> _repo = null!;
         private CreateEmployeeHandler _createHandler = null!;
         private UpdateEmployeeHandler _updateHandler = null!;
@@ -21,12 +23,15 @@ namespace SalesPlatform.Application.Tests.Employee
         [SetUp]
         public void SetUp()
         {
+            _currentUser = new Mock<ICurrentUser>();
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
+
             _repo = new Mock<IEmployeeRepository>();
-            _createHandler = new CreateEmployeeHandler(_repo.Object);
-            _updateHandler = new UpdateEmployeeHandler(_repo.Object);
-            _deleteHandler = new DeleteEmployeeHandler(_repo.Object);
-            _getByIdHandler = new GetEmployeeByIdHandler(_repo.Object);
-            _getAllHandler = new GetAllEmployeesHandler(_repo.Object);
+            _createHandler = new CreateEmployeeHandler(_currentUser.Object, _repo.Object);
+            _updateHandler = new UpdateEmployeeHandler(_currentUser.Object, _repo.Object);
+            _deleteHandler = new DeleteEmployeeHandler(_currentUser.Object, _repo.Object);
+            _getByIdHandler = new GetEmployeeByIdHandler(_currentUser.Object, _repo.Object);
+            _getAllHandler = new GetAllEmployeesHandler(_currentUser.Object, _repo.Object);
         }
 
         [Test]

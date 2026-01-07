@@ -92,6 +92,29 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<IReadOnlyList<Employee>> GetByManagerId(long managerId)
+        {
+            var sql = $"""
+                SELECT Id, Name, Role, Email, CreatedAt
+                FROM operations_Employees
+                WHERE ManagerId = @managerId;
+                """;
+
+            var list = new List<Employee>();
+
+            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            cmd.AddParameter("@managerId", managerId);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                list.Add(ConstructEmployee(reader));
+            }
+
+            return list;
+        }
+
         private static Employee ConstructEmployee(DbDataReader reader)
         {
             return new Employee
