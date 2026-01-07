@@ -1,8 +1,7 @@
-﻿using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.FollowUp.Commands;
-using SalesPlatform.Domain.Repositories;
+﻿using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
-using Enums = SalesPlatform.Domain.Enums;
+using SalesPlatform.Application.FollowUp.Commands;
 
 namespace SalesPlatform.Application.FollowUp.Handlers;
 
@@ -13,14 +12,7 @@ public class CreateFollowUpHandler(ICurrentUser currentUser, IFollowUpRepository
 
     public async Task<long> Handle(CreateFollowUpCommand command)
     {
-        // RBAC placeholder, will revisit later
-        if (
-            _currentUser.Role != Enums.EmployeeRole.SalesRep &&
-            _currentUser.Role != Enums.EmployeeRole.SalesManager
-        )
-        {
-            throw new UnauthorizedAccessException("User cannot create follow-ups.");
-        }
+        FollowUpGuards.EnsureCanCreate(_currentUser);
 
         var followUp = new Entities.FollowUp
         {

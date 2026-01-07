@@ -29,7 +29,7 @@ public static class AuthorizationGuard
 
     public static void RequireAdmin(ICurrentUser user)
     {
-        if (user.Role == EmployeeRole.Admin)
+        if (user.Role is EmployeeRole.Admin)
         {
             return;
         }
