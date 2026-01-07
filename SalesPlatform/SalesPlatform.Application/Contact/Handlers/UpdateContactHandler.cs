@@ -1,14 +1,18 @@
-﻿using SalesPlatform.Application.Contact.Commands;
-using SalesPlatform.Domain.Repositories;
+﻿using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Contact.Commands;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
-    public class UpdateContactHandler(IContactRepository repo)
+    public class UpdateContactHandler(ICurrentUser currentUser, IContactRepository repo)
     {
+        private readonly ICurrentUser _currentUser = currentUser;
         private readonly IContactRepository _repo = repo;
 
         public async Task Handle(UpdateContactCommand command)
         {
+            ContactGuards.EnsureCanUpdate(_currentUser);
+
             var contact = await _repo.GetById(command.Id) ?? throw new InvalidOperationException("Contact not found");
 
             contact.CompanyId = command.CompanyId;
