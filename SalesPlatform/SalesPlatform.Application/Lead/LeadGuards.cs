@@ -14,12 +14,7 @@ public static class LeadGuards
 
     public static void EnsureCanViewLead(ICurrentUser user, Entities.Lead lead)
     {
-        if (user.Role is EmployeeRole.Admin)
-        {
-            return;
-        }
-
-        if (user.Role is EmployeeRole.SalesManager)
+        if (user.Role is EmployeeRole.Admin or EmployeeRole.SalesManager)
         {
             return;
         }
@@ -46,9 +41,22 @@ public static class LeadGuards
         AuthorizationGuard.RequireAdminOrManager(user);
     }
 
-    public static void EnsureCanViewBySalesRep(ICurrentUser user)
+    public static void EnsureCanViewBySalesRep(ICurrentUser user, long salesRepId)
     {
-        AuthorizationGuard.RequireAdminOrManager(user);
+        if (user.Role is EmployeeRole.Admin or EmployeeRole.SalesManager)
+        {
+            return;
+        }
+
+        if (
+            user.Role is EmployeeRole.SalesRep &&
+            user.EmployeeId == salesRepId
+        )
+        {
+            return;
+        }
+
+        throw new ForbiddenException("You cannot view leads for this sales rep.");
     }
 
     public static void EnsureCanDelete(ICurrentUser user)

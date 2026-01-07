@@ -127,7 +127,7 @@ public class LeadGuardsTests
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
         Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewBySalesRep(user.Object));
+            LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
     }
 
     [Test]
@@ -137,17 +137,29 @@ public class LeadGuardsTests
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
         Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewBySalesRep(user.Object));
+            LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
     }
 
     [Test]
-    public void EnsureCanViewBySalesRep_Denies_SalesRep()
+    public void EnsureCanViewBySalesRep_Allows_Self_SalesRep()
     {
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+        user.SetupGet(x => x.EmployeeId).Returns(42);
+
+        Assert.DoesNotThrow(() =>
+            LeadGuards.EnsureCanViewBySalesRep(user.Object, 42));
+    }
+
+    [Test]
+    public void EnsureCanViewBySalesRep_Denies_Other_SalesRep()
+    {
+        var user = new Mock<ICurrentUser>();
+        user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+        user.SetupGet(x => x.EmployeeId).Returns(42);
 
         Assert.Throws<ForbiddenException>(() =>
-            LeadGuards.EnsureCanViewBySalesRep(user.Object));
+            LeadGuards.EnsureCanViewBySalesRep(user.Object, 99));
     }
 
     [Test]

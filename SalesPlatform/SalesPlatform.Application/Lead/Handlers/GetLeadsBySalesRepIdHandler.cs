@@ -12,7 +12,7 @@ namespace SalesPlatform.Application.Lead.Handlers
 
         public Task<IReadOnlyList<Entities.Lead>> Handle(GetLeadsBySalesRepIdQuery query)
         {
-            LeadGuards.EnsureCanViewBySalesRep(_currentUser);
+            LeadGuards.EnsureCanViewBySalesRep(_currentUser, query.SalesRepId);
             return _repo.GetBySalesRepId(query.SalesRepId);
         }
     }
