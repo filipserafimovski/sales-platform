@@ -1,15 +1,34 @@
-﻿using SalesPlatform.Domain.Repositories;
+﻿using SalesPlatform.Application.Order;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.OrderItem.Commands;
 
 namespace SalesPlatform.Application.OrderItem.Handlers
 {
-    public class DeleteOrderItemsByOrderIdHandler(IOrderItemRepository repo)
+    public class DeleteOrderItemsByOrderIdHandler(
+        ICurrentUser currentUser, 
+        IOrderItemRepository orderItemRepo,
+        IOrderRepository orderRepo,
+        IEmployeeRepository employeeRepo
+    )
     {
-        private readonly IOrderItemRepository _repo = repo;
+        private readonly ICurrentUser _currentUser = currentUser;
+        private readonly IOrderItemRepository _orderItemRepo = orderItemRepo;
+        private readonly IOrderRepository _orderRepo = orderRepo;   
+        private readonly IEmployeeRepository _employeeRepo = employeeRepo;
 
-        public Task Handle(DeleteOrderItemsByOrderIdCommand command)
+        public async Task Handle(DeleteOrderItemsByOrderIdCommand command)
         {
-            return _repo.DeleteByOrderId(command.OrderId);
+            var order = await _orderRepo.GetById(command.OrderId)
+                ?? throw new InvalidOperationException("Order not found");
+
+            await OrderGuards.EnsureCanView(
+                _currentUser,
+                order,
+                _employeeRepo.IsManagedBy
+            );
+
+            await _orderItemRepo.DeleteByOrderId(command.OrderId);
         }
     }
 }

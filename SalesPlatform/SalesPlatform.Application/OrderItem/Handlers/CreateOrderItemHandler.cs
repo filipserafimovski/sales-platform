@@ -1,26 +1,45 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.OrderItem.Commands;
+﻿using SalesPlatform.Application.Order;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
+using SalesPlatform.Application.OrderItem.Commands;
 
 namespace SalesPlatform.Application.OrderItem.Handlers
 {
-    public class CreateOrderItemHandler(IOrderItemRepository repo)
+    public class CreateOrderItemHandler(
+        ICurrentUser currentUser,
+        IOrderItemRepository orderItemRepo,
+        IOrderRepository orderRepo,
+        IEmployeeRepository employeeRepo
+    )
     {
-        private readonly IOrderItemRepository _repo = repo;
+        private readonly ICurrentUser _currentUser = currentUser;
+        private readonly IOrderItemRepository _orderItemRepo = orderItemRepo;
+        private readonly IOrderRepository _orderRepo = orderRepo;
+        private readonly IEmployeeRepository _employeeRepo = employeeRepo;
 
-        public Task<long> Handle(CreateOrderItemCommand command)
+        public async Task<long> Handle(CreateOrderItemCommand command)
         {
+            var order = await _orderRepo.GetById(command.OrderId)
+                ?? throw new InvalidOperationException("Order not found");
+
+            // Rationale: if you can view the order, you can create orderItems on it
+            await OrderGuards.EnsureCanView(
+                _currentUser,
+                order,
+                _employeeRepo.IsManagedBy
+            );
+
             var item = new Entities.OrderItem
             {
                 OrderId = command.OrderId,
                 ProductId = command.ProductId,
                 Quantity = command.Quantity,
                 UnitPrice = command.UnitPrice,
-                DiscountPercent = command.DiscountPercent,
                 CreatedAt = DateTime.UtcNow
             };
 
-            return _repo.Create(item);
+            return await _orderItemRepo.Create(item);
         }
     }
 }
