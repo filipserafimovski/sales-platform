@@ -1,15 +1,19 @@
 ﻿using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Product.Commands;
 
 namespace SalesPlatform.Application.Product.Handlers
 {
-    public class CreateProductHandler(IProductRepository repo)
+    public class CreateProductHandler(ICurrentUser currentUser, IProductRepository repo)
     {
+        private readonly ICurrentUser _currentUser = currentUser;
         private readonly IProductRepository _repo = repo;
 
         public Task<long> Handle(CreateProductCommand command)
         {
+            ProductGuards.EnsureCanCreate(_currentUser);
+
             var product = new Entities.Product
             {
                 Name = command.Name,
