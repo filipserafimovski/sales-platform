@@ -1,0 +1,17 @@
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Authorization;
+
+namespace SalesPlatform.Application.Company;
+
+public static class CompanyGuards
+{
+    public static void EnsureCanUpdate(ICurrentUser user)
+    {
+        AuthorizationGuard.RequireAdmin(user);
+    }
+
+    public static void EnsureCanDelete(ICurrentUser user)
+    {
+        AuthorizationGuard.RequireAdmin(user);
+    }
+}

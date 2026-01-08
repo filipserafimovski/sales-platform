@@ -1,6 +1,7 @@
 ﻿using Moq;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Lead.Queries;
 using SalesPlatform.Application.Lead.Handlers;
 using SalesPlatform.Application.Lead.Commands;
@@ -11,6 +12,7 @@ namespace SalesPlatform.Application.Tests.Lead
     [TestFixture]
     public class LeadHandlersTests
     {
+        private Mock<ICurrentUser> _currentUser = null!;
         private Mock<ILeadRepository> _repo = null!;
         private CreateLeadHandler _createHandler = null!;
         private UpdateLeadStatusHandler _updateHandler = null!;
@@ -22,16 +24,18 @@ namespace SalesPlatform.Application.Tests.Lead
         [SetUp]
         public void SetUp()
         {
-            _repo = new Mock<ILeadRepository>();
+            _currentUser = new Mock<ICurrentUser>();
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
+            _repo = new Mock<ILeadRepository>();
             _repo.Setup(x => x.Create(It.IsAny<Entities.Lead>())).ReturnsAsync(101L);
 
-            _createHandler = new CreateLeadHandler(_repo.Object);
-            _updateHandler = new UpdateLeadStatusHandler(_repo.Object);
-            _deleteHandler = new DeleteLeadHandler(_repo.Object);
-            _getByIdHandler = new GetLeadByIdHandler(_repo.Object);
-            _getByContactIdHandler = new GetLeadsByContactIdHandler(_repo.Object);
-            _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(_repo.Object);
+            _createHandler = new CreateLeadHandler(_currentUser.Object, _repo.Object);
+            _updateHandler = new UpdateLeadStatusHandler(_currentUser.Object, _repo.Object);
+            _deleteHandler = new DeleteLeadHandler(_currentUser.Object, _repo.Object);
+            _getByIdHandler = new GetLeadByIdHandler(_currentUser.Object, _repo.Object);
+            _getByContactIdHandler = new GetLeadsByContactIdHandler(_currentUser.Object, _repo.Object);
+            _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(_currentUser.Object, _repo.Object);
         }
 
         [Test]
@@ -54,8 +58,10 @@ namespace SalesPlatform.Application.Tests.Lead
         [Test]
         public async Task UpdateLeadStatus_CallsRepo()
         {
-            var command = new UpdateLeadStatusCommand(1, LeadStatus.Won);
+            var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.New };
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
+            var command = new UpdateLeadStatusCommand(1, LeadStatus.Won);
             await _updateHandler.Handle(command);
 
             _repo.Verify(x => x.UpdateStatus(1, LeadStatus.Won), Times.Once);

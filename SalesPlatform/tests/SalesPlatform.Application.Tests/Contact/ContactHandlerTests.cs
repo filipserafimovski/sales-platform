@@ -1,15 +1,18 @@
 ﻿using Moq;
 using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Contact.Queries;
 using SalesPlatform.Application.Contact.Commands;
 using SalesPlatform.Application.Contact.Handlers;
+using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
 
 namespace SalesPlatform.Application.Tests.Contact
 {
     [TestFixture]
     public class ContactHandlersTests
     {
+        private Mock<ICurrentUser> _currentUser = null!;
         private Mock<IContactRepository> _repo = null!;
         private CreateContactHandler _createHandler = null!;
         private UpdateContactHandler _updateHandler = null!;
@@ -20,12 +23,15 @@ namespace SalesPlatform.Application.Tests.Contact
         [SetUp]
         public void SetUp()
         {
+            _currentUser = new Mock<ICurrentUser>();
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
+
             _repo = new Mock<IContactRepository>();
             _createHandler = new CreateContactHandler(_repo.Object);
-            _updateHandler = new UpdateContactHandler(_repo.Object);
-            _deleteHandler = new DeleteContactHandler(_repo.Object);
-            _getByIdHandler = new GetContactByIdHandler(_repo.Object);
-            _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(_repo.Object);
+            _updateHandler = new UpdateContactHandler(_currentUser.Object, _repo.Object);
+            _deleteHandler = new DeleteContactHandler(_currentUser.Object, _repo.Object);
+            _getByIdHandler = new GetContactByIdHandler(_currentUser.Object, _repo.Object);
+            _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(_currentUser.Object, _repo.Object);
         }
 
         [Test]

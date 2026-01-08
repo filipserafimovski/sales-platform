@@ -1,17 +1,19 @@
 ﻿using Moq;
 using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Product.Queries;
 using SalesPlatform.Application.Product.Commands;
 using SalesPlatform.Application.Product.Handlers;
+using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
 
 namespace SalesPlatform.Application.Tests.Product
 {
     [TestFixture]
     public class ProductHandlersTests
     {
+        private Mock<ICurrentUser> _currentUser = null!;
         private Mock<IProductRepository> _repo = null!;
-
         private CreateProductHandler _createHandler = null!;
         private UpdateProductHandler _updateHandler = null!;
         private DeleteProductHandler _deleteHandler = null!;
@@ -22,13 +24,15 @@ namespace SalesPlatform.Application.Tests.Product
         public void SetUp()
         {
             _repo = new Mock<IProductRepository>();
-
             _repo.Setup(x => x.Create(It.IsAny<Entities.Product>()))
                  .ReturnsAsync(999L);
 
-            _createHandler = new CreateProductHandler(_repo.Object);
-            _updateHandler = new UpdateProductHandler(_repo.Object);
-            _deleteHandler = new DeleteProductHandler(_repo.Object);
+            _currentUser = new Mock<ICurrentUser>();
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
+
+            _createHandler = new CreateProductHandler(_currentUser.Object, _repo.Object);
+            _updateHandler = new UpdateProductHandler(_currentUser.Object, _repo.Object);
+            _deleteHandler = new DeleteProductHandler(_currentUser.Object, _repo.Object);
             _getByIdHandler = new GetProductByIdHandler(_repo.Object);
             _getAllHandler = new GetAllProductsHandler(_repo.Object);
         }

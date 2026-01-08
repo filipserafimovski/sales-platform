@@ -14,6 +14,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
     {
         private Mock<ICurrentUser> _currentUser = null!;
         private Mock<IFollowUpRepository> _repo = null!;
+        private Mock<ILeadRepository> _leadRepo = null!;
         private CreateFollowUpHandler _createHandler = null!;
         private UpdateFollowUpHandler _updateHandler = null!;
         private MarkFollowUpCompletedHandler _markCompletedHandler = null!;
@@ -27,19 +28,20 @@ namespace SalesPlatform.Application.Tests.FollowUp
         {
             _currentUser = new Mock<ICurrentUser>();
             _repo = new Mock<IFollowUpRepository>();
+            _leadRepo = new Mock<ILeadRepository>();
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(42);
-            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
             _repo.Setup(x => x.Create(It.IsAny<Entities.FollowUp>())).ReturnsAsync(123L);
 
             _createHandler = new CreateFollowUpHandler(_currentUser.Object, _repo.Object);
-            _updateHandler = new UpdateFollowUpHandler(_repo.Object);
-            _markCompletedHandler = new MarkFollowUpCompletedHandler(_repo.Object);
-            _deleteHandler = new DeleteFollowUpHandler(_repo.Object);
-            _getByIdHandler = new GetFollowUpByIdHandler(_repo.Object);
-            _getByLeadIdHandler = new GetFollowUpsByLeadIdHandler(_repo.Object);
-            _getPendingHandler = new GetPendingFollowUpsByEmployeeIdHandler(_repo.Object);
+            _updateHandler = new UpdateFollowUpHandler(_currentUser.Object, _repo.Object);
+            _markCompletedHandler = new MarkFollowUpCompletedHandler(_currentUser.Object, _repo.Object);
+            _deleteHandler = new DeleteFollowUpHandler(_currentUser.Object, _repo.Object);
+            _getByIdHandler = new GetFollowUpByIdHandler(_currentUser.Object, _repo.Object);
+            _getByLeadIdHandler = new GetFollowUpsByLeadIdHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
+            _getPendingHandler = new GetPendingFollowUpsByEmployeeIdHandler(_currentUser.Object, _repo.Object);
         }
 
         [Test]
@@ -71,6 +73,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
         [Test]
         public async Task MarkFollowUpCompleted_CallsRepo()
         {
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.FollowUp { Id = 1, LeadId = 10, AssignedTo = 42 });
             var command = new MarkFollowUpCompletedCommand(1, DateTime.UtcNow);
 
             await _markCompletedHandler.Handle(command);
@@ -110,6 +113,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
                 new() { Id = 2, LeadId = 10, AssignedTo = 43 }
             };
 
+            _leadRepo.Setup(x => x.GetById(10)).ReturnsAsync(new Entities.Lead() { Id = 10 });
             _repo.Setup(x => x.GetByLeadId(10)).ReturnsAsync(list);
 
             var result = await _getByLeadIdHandler.Handle(new GetFollowUpsByLeadIdQuery(10));

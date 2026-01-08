@@ -1,19 +1,22 @@
 ﻿using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.FollowUp.Commands;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
-    public class DeleteFollowUpHandler(IFollowUpRepository repo)
+    public class DeleteFollowUpHandler(ICurrentUser currentUser, IFollowUpRepository repo)
     {
+        private readonly ICurrentUser _currentUser = currentUser;
         private readonly IFollowUpRepository _repo = repo;
 
         public async Task Handle(DeleteFollowUpCommand command)
         {
-            var followUp = await _repo.GetById(command.Id);
-            if (followUp == null)
-                throw new InvalidOperationException("FollowUp not found");
+            FollowUpGuards.EnsureCanCreate(_currentUser);
 
-            await _repo.Delete(command.Id);
+            var followUp = await _repo.GetById(command.Id) 
+                ?? throw new InvalidOperationException($"FollowUp with Id={command.Id} not found.");
+
+            await _repo.Delete(followUp.Id);
         }
     }
 }

@@ -92,10 +92,44 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Delete(long id)
         {
-            const string sql = "DELETE FROM operations_Orders WHERE Id = @id;";
+            var sql = $"""
+                DELETE 
+                FROM operations_Orders 
+                WHERE Id = @id;
+                """;
+
             await using var cmd = await _factory.CreateCommand(sql);
             cmd.AddParameter("@id", id);
+
             await cmd.ExecuteNonQueryAsync();
+        }
+
+        public async Task<IReadOnlyList<Order>> GetBySalesReps(IReadOnlyList<long> salesRepIds)
+        {
+            if (salesRepIds == null || salesRepIds.Count == 0)
+            {
+                return [];
+            }
+
+            var sql = $"""
+                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
+                FROM operations_Orders
+                WHERE SalesRepId IN (salesRepIds)
+                """;
+
+            await using var cmd = await _factory.CreateCommand(sql);
+            cmd.AddInParameters("salesRepId", salesRepIds, out var inClause);
+            cmd.CommandText = cmd.CommandText.Replace("salesRepIds", inClause);
+
+            var results = new List<Order>();
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                results.Add(ConstructOrder(reader));
+            }
+
+            return results;
         }
 
         private static Order ConstructOrder(DbDataReader reader)
