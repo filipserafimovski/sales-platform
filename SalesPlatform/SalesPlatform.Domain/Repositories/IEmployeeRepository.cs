@@ -15,5 +15,8 @@ namespace SalesPlatform.Domain.Repositories
         Task Delete(long id);
 
         Task<IReadOnlyList<Employee>> GetByManagerId(long managerId);
+
+        Task<bool> IsManagedBy(long salesRepId, long managerId);
+        Task<IReadOnlyList<long>> GetManagedSalesRepIds(long managerId);
     }
 }

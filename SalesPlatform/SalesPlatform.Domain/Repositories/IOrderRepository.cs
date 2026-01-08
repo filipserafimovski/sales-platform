@@ -13,5 +13,6 @@ namespace SalesPlatform.Domain.Repositories
         Task<IReadOnlyList<Order>> GetByCompanyId(long companyId);
 
         Task Delete(long id);
+        Task<IReadOnlyList<Order>> GetBySalesReps(IReadOnlyList<long> salesRepIds);
     }
 }

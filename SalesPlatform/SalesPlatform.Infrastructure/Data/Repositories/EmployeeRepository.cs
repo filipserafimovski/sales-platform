@@ -115,6 +115,52 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
+        public async Task<bool> IsManagedBy(long salesRepId, long managerId)
+        {
+            var sql = $"""
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM operations_Employees
+                    WHERE Id = @salesRepId
+                        AND ManagerId = @managerId;
+                );
+                """;
+
+            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            cmd.AddParameter("@salesRepId", salesRepId);
+            cmd.AddParameter("@managerId", managerId);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return reader.GetInt32(0) == 1;
+            }
+
+            return false;
+        }
+
+        public async Task<IReadOnlyList<long>> GetManagedSalesRepIds(long managerId)
+        {
+            var sql = $"""
+                SELECT Id
+                FROM operations_Employees
+                WHERE ManagerId = @managerId;
+                """;
+
+            var results = new List<long>();
+
+            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            cmd.AddParameter("@managerId", managerId);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+            while(await reader.ReadAsync())
+            {
+                results.Add(reader.GetInt64("Id"));
+            }
+
+            return results;
+        }
+
         private static Employee ConstructEmployee(DbDataReader reader)
         {
             return new Employee
