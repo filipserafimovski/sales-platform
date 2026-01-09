@@ -133,3 +133,18 @@ ALTER TABLE operations_OrderItems
 		FOREIGN KEY (OrderId) REFERENCES operations_Orders(Id),
 	ADD CONSTRAINT FK_Operations_OrderItems_Product
 		FOREIGN KEY (ProductId) REFERENCES operations_Products(Id);
+
+-- 9. NoCallList table (depends on Contacts or Companies, and Employees)
+CREATE TABLE sales_NoCallList
+(
+    Id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    ContactId BIGINT NULL,
+    CompanyId BIGINT NULL,
+    Reason VARCHAR(255) NOT NULL,
+    CreatedBy BIGINT NOT NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY UX_Ncl_Contact (ContactId),
+    UNIQUE KEY UX_Ncl_Company (CompanyId),
+    FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
+    FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id)
+);

@@ -1,0 +1,50 @@
+﻿using Moq;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.NoCallList.Commands;
+using SalesPlatform.Application.NoCallList.Handlers;
+using SalesPlatform.Application.Authorization;
+
+namespace SalesPlatform.Application.Tests.NoCallList
+{
+    [TestFixture]
+    public class NoCallListHandlerTests
+    {
+        private Mock<ICurrentUser> _currentUser = null!;
+        private Mock<INoCallListRepository> _nclRepo = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _currentUser = new Mock<ICurrentUser>();
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+
+            _nclRepo = new Mock<INoCallListRepository>();
+        }
+
+        [Test]
+        public async Task AddContactToNCL_Succeeds()
+        {
+            _nclRepo.Setup(x => x.AddContactEntry(5, "Threat", 2)).ReturnsAsync(101L);
+
+            var command = new AddNoCallListEntryCommand(5, null, "Threat", 2);
+            var handler = new AddNoCallListEntryHandler(_nclRepo.Object);
+
+            var id = await handler.Handle(command);
+
+            Assert.That(id, Is.EqualTo(101L));
+        }
+
+        [Test]
+        public async Task RemoveNCL_ThrowsIfNonAdmin()
+        {
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
+
+            var handler = new RemoveNoCallListEntryHandler(_nclRepo.Object, _currentUser.Object);
+            var command = new RemoveNoCallListEntryCommand(101);
+
+            Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command));
+        }
+    }
+}

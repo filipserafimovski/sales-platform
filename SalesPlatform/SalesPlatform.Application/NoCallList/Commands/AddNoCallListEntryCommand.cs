@@ -1,0 +1,9 @@
+﻿namespace SalesPlatform.Application.NoCallList.Commands
+{
+    public record AddNoCallListEntryCommand(
+        long? ContactId,
+        long? CompanyId,
+        string Reason,
+        long CreatedBy
+    );
+}

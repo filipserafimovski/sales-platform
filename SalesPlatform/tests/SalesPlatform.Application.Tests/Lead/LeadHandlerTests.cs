@@ -16,6 +16,7 @@ namespace SalesPlatform.Application.Tests.Lead
         private Mock<ILeadRepository> _leadRepo = null!;
         private Mock<IContactRepository> _contactRepo = null!;
         private Mock<ICompanyRepository> _companyRepo = null!;
+        private Mock<INoCallListRepository> _nclRepo = null!;
         private CreateLeadHandler _createHandler = null!;
         private UpdateLeadStatusHandler _updateHandler = null!;
         private DeleteLeadHandler _deleteHandler = null!;
@@ -39,7 +40,21 @@ namespace SalesPlatform.Application.Tests.Lead
 
             _companyRepo = new Mock<ICompanyRepository>();
 
-            _createHandler = new CreateLeadHandler(_currentUser.Object, _leadRepo.Object, _contactRepo.Object, _companyRepo.Object);
+            _nclRepo = new Mock<INoCallListRepository>();
+            _nclRepo
+                .Setup(x => x.IsContactBlocked(It.IsAny<long>()))
+                .ReturnsAsync(false);
+            _nclRepo
+                .Setup(x => x.IsCompanyBlocked(It.IsAny<long>()))
+                .ReturnsAsync(false);
+
+            _createHandler = new CreateLeadHandler(
+                _currentUser.Object, 
+                _leadRepo.Object, 
+                _contactRepo.Object, 
+                _companyRepo.Object,
+                _nclRepo.Object
+            );
             _updateHandler = new UpdateLeadStatusHandler(_currentUser.Object, _leadRepo.Object);
             _deleteHandler = new DeleteLeadHandler(_currentUser.Object, _leadRepo.Object);
             _getByIdHandler = new GetLeadByIdHandler(_currentUser.Object, _leadRepo.Object);
@@ -50,6 +65,10 @@ namespace SalesPlatform.Application.Tests.Lead
         [Test]
         public async Task CreateLead_ReturnsId()
         {
+            _contactRepo
+                .Setup(x => x.GetById(5))
+                .ReturnsAsync(new Entities.Contact { Id = 5, CompanyId = 1 });
+
             var command = new CreateLeadCommand(
                 "Alice",
                 "a@test.com",

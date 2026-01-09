@@ -10,4 +10,8 @@
     <ProjectReference Include="..\SalesPlatform.Domain\SalesPlatform.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="NoCallList\Queries\" />
+  </ItemGroup>
+
 </Project>

@@ -1,5 +1,6 @@
 ﻿using SalesPlatform.Application.Common;
 using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.NoCallList;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Lead.Commands;
 using Entities = SalesPlatform.Domain.Entities;
@@ -10,19 +11,33 @@ namespace SalesPlatform.Application.Lead.Handlers
         ICurrentUser currentUser, 
         ILeadRepository leadRepo,
         IContactRepository contactRepo,
-        ICompanyRepository companyRepo
+        ICompanyRepository companyRepo,
+        INoCallListRepository nclRepo
     )
     {
         private readonly ICurrentUser _currentUser = currentUser;
         private readonly ILeadRepository _leadRepo = leadRepo;
         private readonly IContactRepository _contactRepo = contactRepo;
         private readonly ICompanyRepository _companyRepo = companyRepo;
+        private readonly INoCallListRepository _nclRepo = nclRepo;
 
         public async Task<long> Handle(CreateLeadCommand command)
         {
             LeadGuards.EnsureCanCreate(_currentUser);
 
             var contactId = await GetOrCreateContact(command);
+            
+            var contact = await _contactRepo.GetById(contactId)
+                ?? throw new InvalidOperationException("Contact not found");
+            
+            var companyId = contact.CompanyId;
+
+            await NoCallListGuards.EnsureNotBlocked(
+                contactId: contactId,
+                companyId: companyId,
+                isContactBlocked: _nclRepo.IsContactBlocked,
+                isCompanyBlocked: _nclRepo.IsCompanyBlocked
+            );
 
             var lead = new Entities.Lead
             {
