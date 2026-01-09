@@ -3,7 +3,11 @@
 namespace SalesPlatform.Application.Lead.Commands
 {
     public record CreateLeadCommand(
-        long ContactId,
+        string Name,
+        string Email,
+        string? Phone,
+        string CompanyName,
+        CompanyIndustry CompanyIndustry,
         long SalesRepId,
         LeadStatus Status
     );

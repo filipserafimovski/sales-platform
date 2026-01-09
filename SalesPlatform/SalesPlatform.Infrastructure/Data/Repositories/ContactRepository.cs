@@ -124,6 +124,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<Contact?> GetByEmail(string email)
+        {
+            var sql = """
+                    SELECT
+                        Id,
+                        CompanyId,
+                        Name,
+                        Email,
+                        Phone,
+                        CreatedBy,
+                        LastContactedOn,
+                        CreatedAt
+                    FROM sales_Contacts
+                    WHERE Email = @email;
+                    """;
+
+            await using var cmd = await _factory.CreateCommand(sql);
+            cmd.AddParameter("@email", email);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+
+            return await reader.ReadAsync()
+                ? ConstructContact(reader)
+                : null;
+        }
+
         private static Contact ConstructContact(DbDataReader reader)
         {
             return new Contact

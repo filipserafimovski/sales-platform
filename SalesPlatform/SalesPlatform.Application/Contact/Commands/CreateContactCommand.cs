@@ -1,7 +1,10 @@
-﻿namespace SalesPlatform.Application.Contact.Commands
+﻿using SalesPlatform.Domain.Enums;
+
+namespace SalesPlatform.Application.Contact.Commands
 {
     public record CreateContactCommand(
-        long CompanyId,
+        string CompanyName,
+        CompanyIndustry CompanyIndustry,
         string Name,
         string Email,
         string? Phone

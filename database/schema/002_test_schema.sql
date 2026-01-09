@@ -23,6 +23,9 @@ CREATE TABLE operations_Companies (
     PRIMARY KEY (Id)
 );
 
+CREATE UNIQUE INDEX UX_Companies_Name_Industry
+ON operations_Companies (Name, Industry);
+
 -- 3. Products table
 CREATE TABLE operations_Products (
     Id BIGINT NOT NULL AUTO_INCREMENT,
@@ -45,6 +48,9 @@ CREATE TABLE sales_Contacts (
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (Id)
 );
+
+CREATE UNIQUE INDEX UX_Contacts_Email
+ON sales_Contacts (Email);
 
 -- 5. Leads table (depends on Contacts and Employees)
 CREATE TABLE sales_Leads (

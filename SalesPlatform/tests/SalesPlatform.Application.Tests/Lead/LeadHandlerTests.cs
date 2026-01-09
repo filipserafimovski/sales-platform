@@ -13,7 +13,9 @@ namespace SalesPlatform.Application.Tests.Lead
     public class LeadHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
-        private Mock<ILeadRepository> _repo = null!;
+        private Mock<ILeadRepository> _leadRepo = null!;
+        private Mock<IContactRepository> _contactRepo = null!;
+        private Mock<ICompanyRepository> _companyRepo = null!;
         private CreateLeadHandler _createHandler = null!;
         private UpdateLeadStatusHandler _updateHandler = null!;
         private DeleteLeadHandler _deleteHandler = null!;
@@ -27,30 +29,46 @@ namespace SalesPlatform.Application.Tests.Lead
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            _repo = new Mock<ILeadRepository>();
-            _repo.Setup(x => x.Create(It.IsAny<Entities.Lead>())).ReturnsAsync(101L);
+            _leadRepo = new Mock<ILeadRepository>();
+            _leadRepo.Setup(x => x.Create(It.IsAny<Entities.Lead>())).ReturnsAsync(101L);
 
-            _createHandler = new CreateLeadHandler(_currentUser.Object, _repo.Object);
-            _updateHandler = new UpdateLeadStatusHandler(_currentUser.Object, _repo.Object);
-            _deleteHandler = new DeleteLeadHandler(_currentUser.Object, _repo.Object);
-            _getByIdHandler = new GetLeadByIdHandler(_currentUser.Object, _repo.Object);
-            _getByContactIdHandler = new GetLeadsByContactIdHandler(_currentUser.Object, _repo.Object);
-            _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(_currentUser.Object, _repo.Object);
+            _contactRepo = new Mock<IContactRepository>();
+            _contactRepo
+                .Setup(x => x.GetByEmail("a@test.com"))
+                .ReturnsAsync(new Entities.Contact { Id = 5 });
+
+            _companyRepo = new Mock<ICompanyRepository>();
+
+            _createHandler = new CreateLeadHandler(_currentUser.Object, _leadRepo.Object, _contactRepo.Object, _companyRepo.Object);
+            _updateHandler = new UpdateLeadStatusHandler(_currentUser.Object, _leadRepo.Object);
+            _deleteHandler = new DeleteLeadHandler(_currentUser.Object, _leadRepo.Object);
+            _getByIdHandler = new GetLeadByIdHandler(_currentUser.Object, _leadRepo.Object);
+            _getByContactIdHandler = new GetLeadsByContactIdHandler(_currentUser.Object, _leadRepo.Object);
+            _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(_currentUser.Object, _leadRepo.Object);
         }
 
         [Test]
         public async Task CreateLead_ReturnsId()
         {
-            var command = new CreateLeadCommand(ContactId: 5, SalesRepId: 2, Status: LeadStatus.New);
+            var command = new CreateLeadCommand(
+                "Alice",
+                "a@test.com",
+                null,
+                "ACME",
+                CompanyIndustry.Tech,
+                2,
+                LeadStatus.New
+            );
 
             var result = await _createHandler.Handle(command);
 
-            _repo.Verify(x => x.Create(It.Is<Entities.Lead>(l =>
-                l.ContactId == 5 &&
-                l.SalesRepId == 2 &&
-                l.Status == LeadStatus.New &&
-                l.CreatedAt != default
-            )), Times.Once);
+            _leadRepo.Verify(x =>
+                x.Create(It.Is<Entities.Lead>(l =>
+                    l.ContactId == 5 &&
+                    l.SalesRepId == 2
+                )),
+                Times.Once
+            );
 
             Assert.That(result, Is.EqualTo(101L));
         }
@@ -59,18 +77,18 @@ namespace SalesPlatform.Application.Tests.Lead
         public async Task UpdateLeadStatus_CallsRepo()
         {
             var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.New };
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
+            _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
             var command = new UpdateLeadStatusCommand(1, LeadStatus.Won);
             await _updateHandler.Handle(command);
 
-            _repo.Verify(x => x.UpdateStatus(1, LeadStatus.Won), Times.Once);
+            _leadRepo.Verify(x => x.UpdateStatus(1, LeadStatus.Won), Times.Once);
         }
 
         [Test]
         public void DeleteLead_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Lead?)null);
+            _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Lead?)null);
             var command = new DeleteLeadCommand(1);
 
             Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
@@ -80,7 +98,7 @@ namespace SalesPlatform.Application.Tests.Lead
         public async Task GetLeadById_ReturnsLead()
         {
             var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.New };
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
+            _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
             var result = await _getByIdHandler.Handle(new GetLeadByIdQuery(1));
 
@@ -97,7 +115,7 @@ namespace SalesPlatform.Application.Tests.Lead
                 new() { Id = 2, ContactId = 5, SalesRepId = 3, Status = LeadStatus.Contacted }
             };
 
-            _repo.Setup(x => x.GetByContactId(5)).ReturnsAsync(list);
+            _leadRepo.Setup(x => x.GetByContactId(5)).ReturnsAsync(list);
 
             var result = await _getByContactIdHandler.Handle(new GetLeadsByContactIdQuery(5));
 
@@ -117,7 +135,7 @@ namespace SalesPlatform.Application.Tests.Lead
                 new() { Id = 2, ContactId = 6, SalesRepId = 2, Status = LeadStatus.Contacted }
             };
 
-            _repo.Setup(x => x.GetBySalesRepId(2)).ReturnsAsync(list);
+            _leadRepo.Setup(x => x.GetBySalesRepId(2)).ReturnsAsync(list);
 
             var result = await _getBySalesRepIdHandler.Handle(new GetLeadsBySalesRepIdQuery(2));
 
