@@ -1,10 +1,10 @@
 ﻿using Moq;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Lead.Queries;
-using SalesPlatform.Application.Lead.Handlers;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Lead.Commands;
+using SalesPlatform.Application.Lead.Handlers;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.Lead
@@ -294,6 +294,36 @@ namespace SalesPlatform.Application.Tests.Lead
             Assert.That(ex!.Message, Is.EqualTo("Contact is on no-call list"));
 
             _leadRepo.Verify(x => x.Create(It.IsAny<Entities.Lead>()), Times.Never);
+        }
+
+        [Test]
+        [TestCase(LeadStatus.Contacted, LeadStatus.Qualified)]
+        [TestCase(LeadStatus.Contacted, LeadStatus.Lost)]
+        [TestCase(LeadStatus.Qualified, LeadStatus.Won)]
+        [TestCase(LeadStatus.Qualified, LeadStatus.Lost)]
+        public async Task UpdateLeadStatus_ValidTransitions_Succeed(LeadStatus from, LeadStatus to)
+        {
+            _leadRepo.Setup(x => x.GetById(5))
+                .ReturnsAsync(new Entities.Lead { Id = 5, SalesRepId = 2, Status = from });
+
+            await _updateHandler.Handle(new UpdateLeadStatusCommand(5, to));
+
+            _leadRepo.Verify(x => x.UpdateStatus(5, to), Times.Once);
+        }
+
+        [Test]
+        public void UpdateLeadStatus_InvalidTransition_Throws()
+        {
+            _leadRepo.Setup(x => x.GetById(5))
+                .ReturnsAsync(new Entities.Lead { Id = 5, SalesRepId = 2, Status = LeadStatus.Contacted });
+
+            var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await _updateHandler.Handle(new UpdateLeadStatusCommand(5, LeadStatus.Won))
+            );
+
+            Assert.That(ex!.Message, Is.EqualTo("Invalid status transition from Contacted to Won"));
+
+            _leadRepo.Verify(x => x.UpdateStatus(It.IsAny<long>(), It.IsAny<LeadStatus>()), Times.Never);
         }
     }
 }
