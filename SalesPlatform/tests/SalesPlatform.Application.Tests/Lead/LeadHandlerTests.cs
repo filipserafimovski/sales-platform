@@ -100,10 +100,10 @@ namespace SalesPlatform.Application.Tests.Lead
             var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.Contacted };
             _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
-            var command = new UpdateLeadStatusCommand(1, LeadStatus.Won);
+            var command = new UpdateLeadStatusCommand(1, LeadStatus.Qualified);
             await _updateHandler.Handle(command);
 
-            _leadRepo.Verify(x => x.UpdateStatus(1, LeadStatus.Won), Times.Once);
+            _leadRepo.Verify(x => x.UpdateStatus(1, LeadStatus.Qualified), Times.Once);
         }
 
         [Test]

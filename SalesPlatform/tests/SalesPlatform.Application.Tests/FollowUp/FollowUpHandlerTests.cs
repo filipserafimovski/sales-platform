@@ -1,11 +1,15 @@
-﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
+﻿using Microsoft.VisualBasic;
+using Moq;
+using NUnit.Framework;
 using SalesPlatform.Application.Abstractions;
-using Entities = SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.FollowUp.Queries;
+using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Application.FollowUp.Handlers;
+using SalesPlatform.Application.FollowUp.Queries;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
+using System.Reflection.Metadata;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.FollowUp
 {
@@ -35,9 +39,9 @@ namespace SalesPlatform.Application.Tests.FollowUp
 
             _repo.Setup(x => x.Create(It.IsAny<Entities.FollowUp>())).ReturnsAsync(123L);
 
-            _createHandler = new CreateFollowUpHandler(_currentUser.Object, _repo.Object);
+            _createHandler = new CreateFollowUpHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
             _updateHandler = new UpdateFollowUpHandler(_currentUser.Object, _repo.Object);
-            _markCompletedHandler = new MarkFollowUpCompletedHandler(_currentUser.Object, _repo.Object);
+            _markCompletedHandler = new MarkFollowUpCompletedHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
             _deleteHandler = new DeleteFollowUpHandler(_currentUser.Object, _repo.Object);
             _getByIdHandler = new GetFollowUpByIdHandler(_currentUser.Object, _repo.Object);
             _getByLeadIdHandler = new GetFollowUpsByLeadIdHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
@@ -47,6 +51,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
         [Test]
         public async Task CreateFollowUp_ReturnsId()
         {
+            _leadRepo.Setup(x => x.GetById(10)).ReturnsAsync(new Entities.Lead { Id = 10 });
             var command = new CreateFollowUpCommand(LeadId: 10, AssignedTo: 5, DueAt: DateTime.UtcNow.AddDays(2), Notes: "Call back");
 
             var result = await _createHandler.Handle(command);
@@ -68,17 +73,6 @@ namespace SalesPlatform.Application.Tests.FollowUp
             var command = new UpdateFollowUpCommand(1, DateTime.UtcNow.AddDays(1));
 
             Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
-        }
-
-        [Test]
-        public async Task MarkFollowUpCompleted_CallsRepo()
-        {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.FollowUp { Id = 1, LeadId = 10, AssignedTo = 42 });
-            var command = new MarkFollowUpCompletedCommand(1, DateTime.UtcNow);
-
-            await _markCompletedHandler.Handle(command);
-
-            _repo.Verify(x => x.MarkCompleted(1, It.IsAny<DateTime>()), Times.Once);
         }
 
         [Test]
@@ -143,6 +137,175 @@ namespace SalesPlatform.Application.Tests.FollowUp
                 Assert.That(result, Has.Count.EqualTo(2));
                 Assert.That(result.All(f => f.CompletedAt == null));
             });
+        }
+
+        [Test]
+        public async Task NotReadyFollowUp_Qualified_RequiresNewFollowUp()
+        {
+            var followUp = new Entities.FollowUp { Id = 1, LeadId = 10, AssignedTo = 42 };
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+            _leadRepo.Setup(x => x.UpdateStatus(10, LeadStatus.Qualified)).Returns(Task.CompletedTask);
+
+            var commandMissingInfo = new MarkFollowUpCompletedCommand(
+                Id: 1,
+                CompletedAt: DateTime.UtcNow,
+                Result: FollowUpCompletionResult.NotReady
+            );
+
+            var ex = Assert.ThrowsAsync<InvalidOperationException>(() =>
+                _markCompletedHandler.Handle(commandMissingInfo)
+            );
+            Assert.That(ex!.Message, Is.EqualTo("Qualified lead requires a new follow-up"));
+
+
+            // Now providing proper new follow-up info
+            var commandWithFollowUp = new MarkFollowUpCompletedCommand(
+                Id: 1,
+                CompletedAt: DateTime.UtcNow,
+                Result: FollowUpCompletionResult.NotReady,
+                NewFollowUpDueAt: DateTime.UtcNow.AddDays(7),
+                NewFollowUpNotes: "Follow up in 1 week"
+            );
+
+            await _markCompletedHandler.Handle(commandWithFollowUp);
+
+            _repo.Verify(x => x.MarkCompleted(1, It.IsAny<DateTime>()), Times.Exactly(2));
+            _leadRepo.Verify(x => x.UpdateStatus(10, LeadStatus.Qualified), Times.Once);
+            _repo.Verify(x => x.Create(It.Is<Entities.FollowUp>(f =>
+                f.LeadId == 10 &&
+                f.AssignedTo == 42 &&
+                f.Notes == "Follow up in 1 week"
+            )), Times.Once);
+        }
+
+        [Test]
+        public async Task BoughtFollowUp_UpdatesLeadToWon_NoNewFollowUp()
+        {
+            var followUp = new Entities.FollowUp { Id = 2, LeadId = 11, AssignedTo = 42 };
+            _repo.Setup(x => x.GetById(2)).ReturnsAsync(followUp);
+            _leadRepo.Setup(x => x.UpdateStatus(11, LeadStatus.Won)).Returns(Task.CompletedTask);
+
+            var command = new MarkFollowUpCompletedCommand(
+                Id: 2,
+                CompletedAt: DateTime.UtcNow,
+                Result: FollowUpCompletionResult.Bought
+            );
+
+            await _markCompletedHandler.Handle(command);
+
+            _repo.Verify(x => x.MarkCompleted(2, It.IsAny<DateTime>()), Times.Once);
+            _leadRepo.Verify(x => x.UpdateStatus(11, LeadStatus.Won), Times.Once);
+            _repo.Verify(x => x.Create(It.IsAny<Entities.FollowUp>()), Times.Never);
+        }
+
+        [Test]
+        public async Task DeclinedFollowUp_UpdatesLeadToLost_NoNewFollowUp()
+        {
+            var followUp = new Entities.FollowUp { Id = 3, LeadId = 12, AssignedTo = 42 };
+            _repo.Setup(x => x.GetById(3)).ReturnsAsync(followUp);
+            _leadRepo.Setup(x => x.UpdateStatus(12, LeadStatus.Lost)).Returns(Task.CompletedTask);
+
+            var command = new MarkFollowUpCompletedCommand(
+                Id: 3,
+                CompletedAt: DateTime.UtcNow,
+                Result: FollowUpCompletionResult.Declined
+            );
+
+            await _markCompletedHandler.Handle(command);
+
+            _repo.Verify(x => x.MarkCompleted(3, It.IsAny<DateTime>()), Times.Once);
+            _leadRepo.Verify(x => x.UpdateStatus(12, LeadStatus.Lost), Times.Once);
+            _repo.Verify(x => x.Create(It.IsAny<Entities.FollowUp>()), Times.Never);
+        }
+
+        [Test]
+        public void MarkCompleted_FollowUpNotFound_Throws()
+        {
+            _repo.Setup(x => x.GetById(99)).ReturnsAsync((Entities.FollowUp?)null);
+
+            var command = new MarkFollowUpCompletedCommand(
+                Id: 99,
+                CompletedAt: DateTime.UtcNow,
+                Result: FollowUpCompletionResult.Bought
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => _markCompletedHandler.Handle(command));
+        }
+
+        // Update tests
+        [Test]
+        public async Task PostponeFollowUp_UpdatesDueAtAndNotes()
+        {
+            var followUp = new Entities.FollowUp { Id = 1, AssignedTo = 42, Notes = "Initial note", DueAt = DateTime.UtcNow };
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+
+            var newDue = DateTime.UtcNow.AddDays(3);
+            var newNotes = "Postponed due to client request";
+
+            var command = new UpdateFollowUpCommand(
+                Id: 1,
+                DueAt: newDue,
+                Notes: newNotes
+            );
+
+            await _updateHandler.Handle(command);
+
+            _repo.Verify(x => x.Update(It.Is<Entities.FollowUp>(f =>
+                f.Id == 1 &&
+                f.DueAt == newDue &&
+                f.Notes == "Initial note" + "\n" + newNotes
+            )), Times.Once);
+        }
+
+        [Test]
+        public void PostponeFollowUp_NotAssigned_ThrowsForbidden()
+        {
+            var followUp = new Entities.FollowUp { Id = 1, AssignedTo = 99, Notes = "Note" };
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+
+            var command = new UpdateFollowUpCommand(
+                Id: 1,
+                DueAt: DateTime.UtcNow.AddDays(1),
+                Notes: "Trying to postpone"
+            );
+
+            var ex = Assert.ThrowsAsync<ForbiddenException>(() => _updateHandler.Handle(command));
+            Assert.That(ex!.Message, Is.EqualTo("You do not have access to this follow-up."));
+        }
+
+        [Test]
+        public void FollowUpNotFound_Throws()
+        {
+            _repo.Setup(x => x.GetById(99)).ReturnsAsync((Entities.FollowUp?)null);
+
+            var command = new UpdateFollowUpCommand(
+                Id: 99,
+                DueAt: DateTime.UtcNow.AddDays(1),
+                Notes: "Some notes"
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
+        }
+
+        [Test]
+        public async Task AdminCanUpdateAnyFollowUp()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+
+            var followUp = new Entities.FollowUp { Id = 1, AssignedTo = 99, Notes = "Note", DueAt = DateTime.UtcNow };
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+
+            var command = new UpdateFollowUpCommand(
+                Id: 1,
+                DueAt: DateTime.UtcNow.AddDays(5),
+                Notes: "Updated by admin"
+            );
+
+            await _updateHandler.Handle(command);
+
+            _repo.Verify(x => x.Update(It.IsAny<Entities.FollowUp>()), Times.Once);
         }
     }
 }
