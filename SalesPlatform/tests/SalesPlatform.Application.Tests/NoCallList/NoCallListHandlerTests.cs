@@ -26,10 +26,11 @@ namespace SalesPlatform.Application.Tests.NoCallList
         [Test]
         public async Task AddContactToNCL_Succeeds()
         {
+            _currentUser.Setup(x => x.EmployeeId).Returns(2);
             _nclRepo.Setup(x => x.AddContactEntry(5, "Threat", 2)).ReturnsAsync(101L);
 
-            var command = new AddNoCallListEntryCommand(5, null, "Threat", 2);
-            var handler = new AddNoCallListEntryHandler(_nclRepo.Object);
+            var command = new AddNoCallListEntryCommand(5, null, "Threat");
+            var handler = new AddNoCallListEntryHandler(_currentUser.Object, _nclRepo.Object);
 
             var id = await handler.Handle(command);
 

@@ -44,10 +44,15 @@ namespace SalesPlatform.Application.Lead.Handlers
             var lead = new Entities.Lead
             {
                 ContactId = contactId,
-                SalesRepId = command.SalesRepId,
-                Status = command.Status,
-                CreatedAt = DateTime.UtcNow
+                SalesRepId = _currentUser.EmployeeId,
+                CreatedAt = DateTime.UtcNow,
             };
+
+            await _nclRepo.AddContactEntry(
+                contactId,
+                reason: "Lead created",
+                createdBy: _currentUser.EmployeeId
+            );
 
             return await _leadRepo.Create(lead);
         }

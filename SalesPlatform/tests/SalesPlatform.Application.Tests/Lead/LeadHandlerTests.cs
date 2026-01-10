@@ -69,14 +69,16 @@ namespace SalesPlatform.Application.Tests.Lead
                 .Setup(x => x.GetById(5))
                 .ReturnsAsync(new Entities.Contact { Id = 5, CompanyId = 1 });
 
+            _currentUser
+                .Setup(x => x.EmployeeId)
+                .Returns(100L);
+
             var command = new CreateLeadCommand(
                 "Alice",
                 "a@test.com",
                 null,
                 "ACME",
-                CompanyIndustry.Tech,
-                2,
-                LeadStatus.New
+                CompanyIndustry.Tech
             );
 
             var result = await _createHandler.Handle(command);
@@ -84,7 +86,7 @@ namespace SalesPlatform.Application.Tests.Lead
             _leadRepo.Verify(x =>
                 x.Create(It.Is<Entities.Lead>(l =>
                     l.ContactId == 5 &&
-                    l.SalesRepId == 2
+                    l.SalesRepId == 100L
                 )),
                 Times.Once
             );
@@ -95,7 +97,7 @@ namespace SalesPlatform.Application.Tests.Lead
         [Test]
         public async Task UpdateLeadStatus_CallsRepo()
         {
-            var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.New };
+            var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.Contacted };
             _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
             var command = new UpdateLeadStatusCommand(1, LeadStatus.Won);
@@ -116,7 +118,7 @@ namespace SalesPlatform.Application.Tests.Lead
         [Test]
         public async Task GetLeadById_ReturnsLead()
         {
-            var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.New };
+            var lead = new Entities.Lead { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.Contacted };
             _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
             var result = await _getByIdHandler.Handle(new GetLeadByIdQuery(1));
@@ -130,7 +132,7 @@ namespace SalesPlatform.Application.Tests.Lead
         {
             var list = new List<Entities.Lead>
             {
-                new() { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.New },
+                new() { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.Contacted },
                 new() { Id = 2, ContactId = 5, SalesRepId = 3, Status = LeadStatus.Contacted }
             };
 
@@ -150,7 +152,7 @@ namespace SalesPlatform.Application.Tests.Lead
         {
             var list = new List<Entities.Lead>
             {
-                new() { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.New },
+                new() { Id = 1, ContactId = 5, SalesRepId = 2, Status = LeadStatus.Contacted },
                 new() { Id = 2, ContactId = 6, SalesRepId = 2, Status = LeadStatus.Contacted }
             };
 
@@ -182,14 +184,15 @@ namespace SalesPlatform.Application.Tests.Lead
             _contactRepo.Setup(x => x.GetById(5))
                         .ReturnsAsync(existingContact);
 
+            _currentUser.Setup(x => x.EmployeeId)
+                        .Returns(2L);
+
             var command = new CreateLeadCommand(
                 Name: "Alice",
                 Email: "alice@test.com",
                 Phone: null,
                 CompanyName: "ACME",
-                CompanyIndustry.Tech,
-                SalesRepId: 2,
-                Status: LeadStatus.New
+                CompanyIndustry.Tech
             );
 
             var result = await _createHandler.Handle(command);
@@ -197,8 +200,7 @@ namespace SalesPlatform.Application.Tests.Lead
             _leadRepo.Verify(x =>
                 x.Create(It.Is<Entities.Lead>(l =>
                     l.ContactId == 5 &&
-                    l.SalesRepId == 2 &&
-                    l.Status == LeadStatus.New
+                    l.SalesRepId == 2
                 )),
                 Times.Once
             );
@@ -236,9 +238,7 @@ namespace SalesPlatform.Application.Tests.Lead
                 Email: "new@test.com",
                 Phone: "123",
                 CompanyName: "NewCo",
-                CompanyIndustry.Finance,
-                SalesRepId: 3,
-                Status: LeadStatus.New
+                CompanyIndustry.Finance
             );
 
             var result = await _createHandler.Handle(command);
@@ -258,9 +258,7 @@ namespace SalesPlatform.Application.Tests.Lead
                 "blocked@test.com",
                 null,
                 "BlockedCo",
-                CompanyIndustry.Tech,
-                SalesRepId: 2,
-                LeadStatus.New
+                CompanyIndustry.Tech
             );
 
             _contactRepo.Setup(x => x.GetByEmail("blocked@test.com"))

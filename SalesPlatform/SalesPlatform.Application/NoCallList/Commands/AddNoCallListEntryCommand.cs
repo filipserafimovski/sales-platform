@@ -3,7 +3,6 @@
     public record AddNoCallListEntryCommand(
         long? ContactId,
         long? CompanyId,
-        string Reason,
-        long CreatedBy
+        string Reason
     );
 }

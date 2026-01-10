@@ -7,8 +7,6 @@ namespace SalesPlatform.Application.Lead.Commands
         string Email,
         string? Phone,
         string CompanyName,
-        CompanyIndustry CompanyIndustry,
-        long SalesRepId,
-        LeadStatus Status
+        CompanyIndustry CompanyIndustry
     );
 }

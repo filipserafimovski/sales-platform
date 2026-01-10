@@ -1,10 +1,15 @@
 ﻿using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
 {
-    public class AddNoCallListEntryHandler(INoCallListRepository repo)
+    public class AddNoCallListEntryHandler(
+        ICurrentUser currentUser,
+        INoCallListRepository repo
+    )
     {
+        private readonly ICurrentUser _currentUser = currentUser;
         private readonly INoCallListRepository _repo = repo;
 
         public async Task<long> Handle(AddNoCallListEntryCommand command)
@@ -14,7 +19,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 return await _repo.AddContactEntry(
                     command.ContactId.Value, 
                     command.Reason, 
-                    command.CreatedBy
+                    _currentUser.EmployeeId
                 );
             }
 
@@ -22,8 +27,8 @@ namespace SalesPlatform.Application.NoCallList.Handlers
             {
                 return await _repo.AddCompanyEntry(
                     command.CompanyId.Value, 
-                    command.Reason, 
-                    command.CreatedBy
+                    command.Reason,
+                    _currentUser.EmployeeId
                 );
             }
 

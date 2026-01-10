@@ -1,8 +1,8 @@
 ﻿using System.Data;
+using System.Data.Common;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Repositories;
-using System.Data.Common;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -21,7 +21,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
             cmd.AddParameter("@contactId", lead.ContactId);
             cmd.AddParameter("@salesRepId", lead.SalesRepId);
-            cmd.AddParameter("@status", (int)lead.Status);
+            cmd.AddParameter("@status", (int)LeadStatus.Contacted);
             cmd.AddParameter("@createdAt", lead.CreatedAt);
 
             var result = await cmd.ExecuteScalarAsync();
