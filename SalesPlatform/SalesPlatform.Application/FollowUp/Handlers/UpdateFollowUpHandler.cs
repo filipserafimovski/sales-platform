@@ -15,9 +15,18 @@ namespace SalesPlatform.Application.FollowUp.Handlers
                 ?? throw new InvalidOperationException($"FollowUp with Id={command.Id} not found");
 
             FollowUpGuards.EnsureCanUpdate(_currentUser, followUp);
+            
+            if (followUp.CompletedAt.HasValue)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot modify a completed follow-up, Id={command.Id}."
+                );
+            }
 
             followUp.DueAt = command.DueAt;
-            followUp.Notes = command.Notes;
+            followUp.Notes = string.IsNullOrWhiteSpace(followUp.Notes)
+                ? command.Notes
+                : followUp.Notes + "\n" + command.Notes;
 
             await _repo.Update(followUp);
         }
