@@ -13,5 +13,7 @@ namespace SalesPlatform.Domain.Repositories
         Task Update(Contact contact);
 
         Task Delete(long id);
+
+        Task<Contact?> GetByEmail(string email);
     }
 }

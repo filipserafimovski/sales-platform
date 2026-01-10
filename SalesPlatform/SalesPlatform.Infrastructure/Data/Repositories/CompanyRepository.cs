@@ -51,6 +51,32 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
         return ConstructCompany(reader);
     }
 
+    public async Task<Company?> GetByNameAndIndustry(
+        string name,
+        CompanyIndustry industry
+    )
+    {
+        var sql = $"""
+            SELECT Id, Name, Industry, CreatedAt
+            FROM operations_Companies
+            WHERE Name = @name
+                AND Industry = @industry;
+            """;
+
+        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        cmd.AddParameter("@name", name);
+        cmd.AddParameter("@industry", (int)industry);
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+
+        if (!await reader.ReadAsync())
+        {
+            return null;
+        }
+
+        return ConstructCompany(reader);
+    }
+
     public async Task<long> Create(Company company)
     {
         var sql = $"""

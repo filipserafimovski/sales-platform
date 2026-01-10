@@ -59,7 +59,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 ContactId = contactId,
                 SalesRepId = _employeeId,
-                Status = LeadStatus.New,
+                Status = LeadStatus.Contacted,
                 CreatedAt = DateTime.UtcNow
             });
         }

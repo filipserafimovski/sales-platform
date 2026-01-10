@@ -1,8 +1,8 @@
 ﻿using System.Data;
+using System.Data.Common;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Repositories;
-using System.Data.Common;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -40,7 +40,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync()) return null;
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
 
             return ConstructEmployee(reader);
         }
@@ -78,6 +81,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@id", employee.Id);
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
+
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -87,8 +91,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 DELETE FROM operations_Employees 
                 WHERE Id = @id;
                 """;
+
             await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
             cmd.AddParameter("@id", id);
+
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -122,7 +128,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     SELECT 1
                     FROM operations_Employees
                     WHERE Id = @salesRepId
-                        AND ManagerId = @managerId;
+                        AND ManagerId = @managerId
                 );
                 """;
 

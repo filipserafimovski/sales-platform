@@ -23,6 +23,9 @@ CREATE TABLE operations_Companies (
     PRIMARY KEY (Id)
 );
 
+CREATE UNIQUE INDEX UX_Companies_Name_Industry
+ON operations_Companies (Name, Industry);
+
 -- 3. Products table
 CREATE TABLE operations_Products (
     Id BIGINT NOT NULL AUTO_INCREMENT,
@@ -45,6 +48,9 @@ CREATE TABLE sales_Contacts (
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (Id)
 );
+
+CREATE UNIQUE INDEX UX_Contacts_Email
+ON sales_Contacts (Email);
 
 -- 5. Leads table (depends on Contacts and Employees)
 CREATE TABLE sales_Leads (
@@ -127,3 +133,18 @@ ALTER TABLE operations_OrderItems
 		FOREIGN KEY (OrderId) REFERENCES operations_Orders(Id),
 	ADD CONSTRAINT FK_Operations_OrderItems_Product
 		FOREIGN KEY (ProductId) REFERENCES operations_Products(Id);
+
+-- 9. NoCallList table (depends on Contacts or Companies, and Employees)
+CREATE TABLE sales_NoCallList
+(
+    Id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    ContactId BIGINT NULL,
+    CompanyId BIGINT NULL,
+    Reason VARCHAR(255) NOT NULL,
+    CreatedBy BIGINT NOT NULL,
+    CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY UX_Ncl_Contact (ContactId),
+    UNIQUE KEY UX_Ncl_Company (CompanyId),
+    FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
+    FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id)
+);

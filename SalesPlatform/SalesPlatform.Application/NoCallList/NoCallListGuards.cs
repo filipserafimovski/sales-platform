@@ -1,0 +1,37 @@
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Authorization;
+
+namespace SalesPlatform.Application.NoCallList
+{
+    public static class NoCallListGuards
+    {
+        public static void EnsureCanRemove(ICurrentUser user)
+        {
+            AuthorizationGuard.RequireAdmin(user);
+        }
+
+        public static async Task EnsureNotBlocked(
+            long? contactId,
+            long? companyId,
+            Func<long, Task<bool>>? isContactBlocked = null,
+            Func<long, Task<bool>>? isCompanyBlocked = null
+        )
+        {
+            if (contactId.HasValue && isContactBlocked is not null)
+            {
+                if (await isContactBlocked(contactId.Value))
+                {
+                    throw new InvalidOperationException("Contact is on no-call list");
+                }
+            }
+
+            if (companyId.HasValue && isCompanyBlocked is not null)
+            {
+                if (await isCompanyBlocked(companyId.Value))
+                {
+                    throw new InvalidOperationException("Company is on no-call list");
+                }
+            }
+        }
+    }
+}
