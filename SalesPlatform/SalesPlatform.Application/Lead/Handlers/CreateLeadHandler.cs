@@ -23,6 +23,8 @@ namespace SalesPlatform.Application.Lead.Handlers
 
         public async Task<long> Handle(CreateLeadCommand command)
         {
+            // ToDo: Wrap all writes inside a transaction when transaction support is implemented
+
             LeadGuards.EnsureCanCreate(_currentUser);
 
             var contactId = await GetOrCreateContact(command);
