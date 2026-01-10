@@ -164,5 +164,138 @@ namespace SalesPlatform.Application.Tests.Lead
                 Assert.That(result.All(l => l.SalesRepId == 2));
             });
         }
+
+        [Test]
+        public async Task CreateLead_WithExistingContact_Succeeds()
+        {
+            var existingContact = new Entities.Contact
+            {
+                Id = 5,
+                CompanyId = 10,
+                Name = "Alice",
+                Email = "alice@test.com"
+            };
+
+            _contactRepo.Setup(x => x.GetByEmail("alice@test.com"))
+                        .ReturnsAsync(existingContact);
+
+            _contactRepo.Setup(x => x.GetById(5))
+                        .ReturnsAsync(existingContact);
+
+            var command = new CreateLeadCommand(
+                Name: "Alice",
+                Email: "alice@test.com",
+                Phone: null,
+                CompanyName: "ACME",
+                CompanyIndustry.Tech,
+                SalesRepId: 2,
+                Status: LeadStatus.New
+            );
+
+            var result = await _createHandler.Handle(command);
+
+            _leadRepo.Verify(x =>
+                x.Create(It.Is<Entities.Lead>(l =>
+                    l.ContactId == 5 &&
+                    l.SalesRepId == 2 &&
+                    l.Status == LeadStatus.New
+                )),
+                Times.Once
+            );
+
+            Assert.That(result, Is.EqualTo(101L));
+        }
+
+        [Test]
+        public async Task CreateLead_WithNewContactAndCompany_CreatesBoth()
+        {
+            _contactRepo.Setup(x => x.GetByEmail("new@test.com"))
+                        .ReturnsAsync((Entities.Contact?)null);
+
+            _companyRepo.Setup(x => x.GetByNameAndIndustry("NewCo", CompanyIndustry.Finance))
+                        .ReturnsAsync((Entities.Company?)null);
+
+            _companyRepo.Setup(x => x.Create(It.IsAny<Entities.Company>()))
+                        .ReturnsAsync(99L);
+
+            _contactRepo.Setup(x => x.Create(It.IsAny<Entities.Contact>()))
+                        .ReturnsAsync(100L);
+
+            _contactRepo.Setup(x => x.GetById(100))
+                        .ReturnsAsync(new Entities.Contact
+                        {
+                            Id = 100,
+                            CompanyId = 99,
+                            Name = "Bob",
+                            Email = "new@test.com",
+                            Phone = "123"
+                        });
+
+            var command = new CreateLeadCommand(
+                Name: "Bob",
+                Email: "new@test.com",
+                Phone: "123",
+                CompanyName: "NewCo",
+                CompanyIndustry.Finance,
+                SalesRepId: 3,
+                Status: LeadStatus.New
+            );
+
+            var result = await _createHandler.Handle(command);
+
+            _companyRepo.Verify(x => x.Create(It.Is<Entities.Company>(c => c.Id == 0 && c.Name == "NewCo")), Times.Once);
+            _contactRepo.Verify(x => x.Create(It.Is<Entities.Contact>(c => c.Email == "new@test.com" && c.CompanyId == 99)), Times.Once);
+            _leadRepo.Verify(x => x.Create(It.IsAny<Entities.Lead>()), Times.Once);
+
+            Assert.That(result, Is.EqualTo(101L));
+        }
+
+        [Test]
+        public void CreateLead_ThrowsIfContactOrCompanyOnNoCallList()
+        {
+            var command = new CreateLeadCommand(
+                "Alice",
+                "blocked@test.com",
+                null,
+                "BlockedCo",
+                CompanyIndustry.Tech,
+                SalesRepId: 2,
+                LeadStatus.New
+            );
+
+            _contactRepo.Setup(x => x.GetByEmail("blocked@test.com"))
+                .ReturnsAsync((Entities.Contact?)null);
+
+            _companyRepo.Setup(x => x.GetByNameAndIndustry("BlockedCo", CompanyIndustry.Tech))
+                .ReturnsAsync((Entities.Company?)null);
+
+            _companyRepo.Setup(x => x.Create(It.IsAny<Entities.Company>()))
+                .ReturnsAsync(50L);
+
+            _contactRepo.Setup(x => x.Create(It.IsAny<Entities.Contact>()))
+                .ReturnsAsync(101L);
+
+            _contactRepo.Setup(x => x.GetById(101))
+                .ReturnsAsync(new Entities.Contact
+                {
+                    Id = 101,
+                    CompanyId = 50,
+                    Name = "Alice",
+                    Email = "blocked@test.com"
+                });
+
+            _nclRepo.Setup(x => x.IsContactBlocked(101))
+                .ReturnsAsync(true);
+            _nclRepo.Setup(x => x.IsCompanyBlocked(50))
+                .ReturnsAsync(false);
+
+            var ex = Assert.ThrowsAsync<InvalidOperationException>(() =>
+                _createHandler.Handle(command)
+            );
+
+            Assert.That(ex!.Message, Is.EqualTo("Contact is on no-call list"));
+
+            _leadRepo.Verify(x => x.Create(It.IsAny<Entities.Lead>()), Times.Never);
+        }
     }
 }
