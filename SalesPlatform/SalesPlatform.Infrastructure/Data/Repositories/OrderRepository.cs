@@ -139,6 +139,21 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return results;
         }
 
+        public async Task UpdateTotalAmount(long orderId, decimal totalAmount)
+        {
+            var sql = $"""
+                UPDATE operations_Orders
+                SET TotalAmount = @totalAmount
+                WHERE OrderId = @orderId;
+                """;
+
+            await using var cmd = await _factory.CreateCommand(sql);
+            cmd.AddParameter("@totalAmount", totalAmount);
+            cmd.AddParameter("@orderId", orderId);
+
+            await cmd.ExecuteNonQueryAsync();
+        }
+
         private static Order ConstructOrder(DbDataReader reader)
         {
             return new Order

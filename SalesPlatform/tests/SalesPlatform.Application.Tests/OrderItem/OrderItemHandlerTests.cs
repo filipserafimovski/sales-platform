@@ -37,6 +37,10 @@ namespace SalesPlatform.Application.Tests.OrderItem
                 .Setup(x => x.Create(It.IsAny<Entities.OrderItem>()))
                 .ReturnsAsync(555L);
 
+            _orderItemRepo
+                .Setup(x => x.GetByOrderId(10))
+                .ReturnsAsync([]);
+
             _createHandler = new CreateOrderItemHandler(
                 _currentUser.Object,
                 _orderItemRepo.Object,
@@ -144,11 +148,17 @@ namespace SalesPlatform.Application.Tests.OrderItem
         public async Task DeleteOrderItemsByOrderId_Deletes_WhenAuthorized()
         {
             var order = new Entities.Order { Id = 10, SalesRepId = 2 };
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _orderRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(order);
 
             await _deleteHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10));
 
-            _orderItemRepo.Verify(x => x.DeleteByOrderId(10), Times.Once);
+            _orderItemRepo.Verify(
+                x => x.DeleteByOrderId(10), 
+                Times.Once
+            );
         }
 
         [Test]

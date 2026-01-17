@@ -18,7 +18,7 @@ namespace SalesPlatform.Application.Order.Handlers
             {
                 LeadId = command.LeadId,
                 SalesRepId = command.SalesRepId,
-                TotalAmount = command.TotalAmount,
+                TotalAmount = 0,
                 CreatedAt = DateTime.UtcNow
             };
 

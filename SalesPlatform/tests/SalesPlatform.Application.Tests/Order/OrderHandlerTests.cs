@@ -45,14 +45,14 @@ namespace SalesPlatform.Application.Tests.Order
         [Test]
         public async Task CreateOrder_ReturnsId()
         {
-            var command = new CreateOrderCommand(LeadId: 10, SalesRepId: 2, TotalAmount: 1200m);
+            var command = new CreateOrderCommand(LeadId: 10, SalesRepId: 2);
 
             var result = await _createHandler.Handle(command);
 
             _orderRepo.Verify(x => x.Create(It.Is<Entities.Order>(o =>
                 o.LeadId == 10 &&
                 o.SalesRepId == 2 &&
-                o.TotalAmount == 1200m &&
+                o.TotalAmount == 0 &&
                 o.CreatedAt != default
             )), Times.Once);
 
