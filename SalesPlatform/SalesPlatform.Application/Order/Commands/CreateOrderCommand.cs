@@ -1,4 +1,4 @@
 ﻿namespace SalesPlatform.Application.Order.Commands
 {
-    public record CreateOrderCommand(long CompanyId, long SalesRepId, decimal TotalAmount);
+    public record CreateOrderCommand(long LeadId, long SalesRepId);
 }

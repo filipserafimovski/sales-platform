@@ -4,6 +4,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj" Id="4187f514-9c71-45fb-b9c7-c7cc2eb87b93" />
+    <Project Path="tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj" Id="3af61f73-8910-4d9e-aeb9-4b1b7649816e" />
     <Project Path="tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj" Id="a281889d-0ec8-4412-a90a-14c4379637ee" />
   </Folder>
   <Project Path="SalesPlatform.API/SalesPlatform.API.csproj" />

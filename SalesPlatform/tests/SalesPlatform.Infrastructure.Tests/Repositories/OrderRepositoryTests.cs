@@ -12,9 +12,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private OrderRepository _ordersRepo = null!;
         private CompanyRepository _companiesRepo = null!;
+        private ContactRepository _contactsRepo = null!;
+        private LeadRepository _leadsRepo = null!;
         private EmployeeRepository _employeesRepo = null!;
 
         private long _companyId;
+        private long _contactId;
+        private long _leadId;
         private long _salesRepId;
 
         [SetUp]
@@ -23,6 +27,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
 
             _companiesRepo = new CompanyRepository(_factory);
+            _contactsRepo = new ContactRepository(_factory);
+            _leadsRepo = new LeadRepository(_factory);
             _employeesRepo = new EmployeeRepository(_factory);
             _ordersRepo = new OrderRepository(_factory);
 
@@ -38,20 +44,38 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Role = EmployeeRole.SalesRep,
                 CreatedAt = DateTime.UtcNow
             });
+
+            _contactId = await _contactsRepo.Create(new Contact
+            {
+                Name = "Alice",
+                Email = "alice@test.com",
+                CompanyId = _companyId,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = _salesRepId
+            });
+
+            _leadId = await _leadsRepo.Create(new Lead
+            {
+                ContactId = _contactId,
+                SalesRepId = _salesRepId,
+                Status = LeadStatus.Contacted,
+                CreatedAt = DateTime.UtcNow
+            });
         }
 
         [TearDown]
         public async Task TearDown()
         {
             var sql = """
-            SET FOREIGN_KEY_CHECKS=0;
-            TRUNCATE TABLE operations_OrderItems;
-            TRUNCATE TABLE operations_Orders;
-            TRUNCATE TABLE operations_Products;
-            TRUNCATE TABLE operations_Employees;
-            TRUNCATE TABLE operations_Companies;
-            SET FOREIGN_KEY_CHECKS=1;
-            """;
+                SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE operations_OrderItems;
+                TRUNCATE TABLE operations_Orders;
+                TRUNCATE TABLE sales_Leads;
+                TRUNCATE TABLE sales_Contacts;
+                TRUNCATE TABLE operations_Employees;
+                TRUNCATE TABLE operations_Companies;
+                SET FOREIGN_KEY_CHECKS=1;
+                """;
 
             await using var cmd = await _factory.CreateCommand(sql);
             await cmd.ExecuteNonQueryAsync();
@@ -62,7 +86,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             var order = new Order
             {
-                CompanyId = _companyId,
+                LeadId = _leadId,
                 SalesRepId = _salesRepId,
                 TotalAmount = 1500m,
                 CreatedAt = DateTime.UtcNow
@@ -74,7 +98,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             Assert.Multiple(() =>
             {
                 Assert.That(fetched, Is.Not.Null);
-                Assert.That(fetched!.CompanyId, Is.EqualTo(_companyId));
+                Assert.That(fetched!.LeadId, Is.EqualTo(_leadId));
                 Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(1500m));
             });
@@ -85,7 +109,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             await _ordersRepo.Create(new Order
             {
-                CompanyId = _companyId,
+                LeadId = _leadId,
                 SalesRepId = _salesRepId,
                 TotalAmount = 100m,
                 CreatedAt = DateTime.UtcNow
@@ -93,7 +117,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await _ordersRepo.Create(new Order
             {
-                CompanyId = _companyId,
+                LeadId = _leadId,
                 SalesRepId = _salesRepId,
                 TotalAmount = 200m,
                 CreatedAt = DateTime.UtcNow

@@ -13,6 +13,8 @@ public class OrderItemRepositoryTests
     private OrderItemRepository _orderItemsRepo = null!;
     private OrderRepository _ordersRepo = null!;
     private CompanyRepository _companiesRepo = null!;
+    private ContactRepository _contactsRepo = null!;
+    private LeadRepository _leadsRepo = null!;
     private EmployeeRepository _employeesRepo = null!;
     private ProductRepository _productsRepo = null!;
 
@@ -25,6 +27,8 @@ public class OrderItemRepositoryTests
         _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
 
         _companiesRepo = new CompanyRepository(_factory);
+        _contactsRepo = new ContactRepository(_factory);
+        _leadsRepo = new LeadRepository(_factory);
         _employeesRepo = new EmployeeRepository(_factory);
         _productsRepo = new ProductRepository(_factory);
         _ordersRepo = new OrderRepository(_factory);
@@ -43,6 +47,23 @@ public class OrderItemRepositoryTests
             CreatedAt = DateTime.UtcNow
         });
 
+        var contactId = await _contactsRepo.Create(new Contact
+        {
+            CompanyId = companyId,
+            Name = "Test Contact",
+            Email = "contact@test.com",
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = salesRepId
+        });
+
+        var leadId = await _leadsRepo.Create(new Lead
+        {
+            ContactId = contactId,
+            SalesRepId = salesRepId,
+            Status = LeadStatus.Qualified,
+            CreatedAt = DateTime.UtcNow
+        });
+
         _productId = await _productsRepo.Create(new Product
         {
             Name = "Test Product",
@@ -52,9 +73,9 @@ public class OrderItemRepositoryTests
 
         _orderId = await _ordersRepo.Create(new Order
         {
-            CompanyId = companyId,
+            LeadId = leadId,
             SalesRepId = salesRepId,
-            TotalAmount = 100m,
+            TotalAmount = 0m, // derived later
             CreatedAt = DateTime.UtcNow
         });
     }
@@ -66,6 +87,8 @@ public class OrderItemRepositoryTests
             SET FOREIGN_KEY_CHECKS=0;
             TRUNCATE TABLE operations_OrderItems;
             TRUNCATE TABLE operations_Orders;
+            TRUNCATE TABLE sales_Leads;
+            TRUNCATE TABLE sales_Contacts;
             TRUNCATE TABLE operations_Products;
             TRUNCATE TABLE operations_Employees;
             TRUNCATE TABLE operations_Companies;
@@ -96,6 +119,46 @@ public class OrderItemRepositoryTests
             Assert.That(items, Has.Count.EqualTo(1));
             Assert.That(items[0].ProductId, Is.EqualTo(_productId));
             Assert.That(items[0].Quantity, Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public async Task OnDeleteCascade_DeletesOrderItems_WhenOrderIsDeleted()
+    {
+        await _orderItemsRepo.Create(new OrderItem
+        {
+            OrderId = _orderId,
+            ProductId = _productId,
+            Quantity = 2,
+            UnitPrice = 50m,
+            DiscountPercent = 0,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _orderItemsRepo.Create(new OrderItem
+        {
+            OrderId = _orderId,
+            ProductId = _productId,
+            Quantity = 4,
+            UnitPrice = 100m,
+            DiscountPercent = 20,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+
+        Assert.That(items, Has.Count.EqualTo(2));
+
+        await _ordersRepo.Delete(_orderId);
+
+        // Fetch again
+        var order = await _ordersRepo.GetById(_orderId);
+        items = await _orderItemsRepo.GetByOrderId(_orderId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(order, Is.Null);
+            Assert.That(items, Has.Count.EqualTo(0));
         });
     }
 }

@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Application.Order;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Order.Helpers;
 using SalesPlatform.Application.OrderItem.Commands;
 
 namespace SalesPlatform.Application.OrderItem.Handlers
@@ -29,6 +30,13 @@ namespace SalesPlatform.Application.OrderItem.Handlers
             );
 
             await _orderItemRepo.DeleteByOrderId(command.OrderId);
+
+            // Items deleted, reevaluate total
+            await OrderTotalCalculator.Calculate(
+                command.OrderId,
+                _orderRepo,
+                _orderItemRepo
+            );
         }
     }
 }
