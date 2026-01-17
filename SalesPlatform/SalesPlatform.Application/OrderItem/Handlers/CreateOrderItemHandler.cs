@@ -1,4 +1,6 @@
-﻿using SalesPlatform.Application.Order;
+﻿using SalesPlatform.Domain.Discounts;
+using SalesPlatform.Domain.Validation;
+using SalesPlatform.Application.Order;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
@@ -20,6 +22,8 @@ namespace SalesPlatform.Application.OrderItem.Handlers
 
         public async Task<long> Handle(CreateOrderItemCommand command)
         {
+            Validate(command);
+
             var order = await _orderRepo.GetById(command.OrderId)
                 ?? throw new InvalidOperationException("Order not found");
 
@@ -40,6 +44,19 @@ namespace SalesPlatform.Application.OrderItem.Handlers
             };
 
             return await _orderItemRepo.Create(item);
+        }
+
+        private static void Validate(CreateOrderItemCommand command)
+        {
+            OrderItemValidator.Validate(
+                quantity: command.Quantity,
+                unitPrice: command.UnitPrice,
+                discountPercent: command.DiscountPercent
+            );
+
+            DiscountStrategyFactory
+                .Get(command.Quantity)
+                .EnsureAllowed(command.DiscountPercent);
         }
     }
 }

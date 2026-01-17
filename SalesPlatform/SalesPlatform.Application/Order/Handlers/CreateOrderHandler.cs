@@ -16,7 +16,7 @@ namespace SalesPlatform.Application.Order.Handlers
 
             var order = new Entities.Order
             {
-                CompanyId = command.CompanyId,
+                LeadId = command.LeadId,
                 SalesRepId = command.SalesRepId,
                 TotalAmount = command.TotalAmount,
                 CreatedAt = DateTime.UtcNow

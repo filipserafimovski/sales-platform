@@ -13,14 +13,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 INSERT INTO operations_Orders
-                    (CompanyId, SalesRepId, TotalAmount, CreatedAt)
+                    (LeadId, SalesRepId, TotalAmount, CreatedAt)
                 VALUES
-                    (@companyId, @salesRepId, @totalAmount, @createdAt);
+                    (@leadId, @salesRepId, @totalAmount, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
             await using var cmd = await _factory.CreateCommand(sql);
-            cmd.AddParameter("@companyId", order.CompanyId);
+            cmd.AddParameter("@leadId", order.LeadId);
             cmd.AddParameter("@salesRepId", order.SalesRepId);
             cmd.AddParameter("@totalAmount", order.TotalAmount);
             cmd.AddParameter("@createdAt", order.CreatedAt);
@@ -31,7 +31,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<IReadOnlyList<Order>> GetAll()
         {
             var sql = $"""
-                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
+                SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
                 FROM operations_Orders;
                 """;
 
@@ -51,7 +51,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<Order?> GetById(long id)
         {
             var sql = $"""
-                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
+                SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
                 FROM operations_Orders
                 WHERE Id = @id;
                 """;
@@ -71,9 +71,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<IReadOnlyList<Order>> GetByCompanyId(long companyId)
         {
             var sql = $"""
-                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
-                FROM operations_Orders
-                WHERE CompanyId = @companyId;
+                SELECT 
+                    o.Id, 
+                    o.LeadId, 
+                    o.SalesRepId, 
+                    o.TotalAmount, 
+                    o.CreatedAt
+                FROM operations_Orders o
+                INNER JOIN sales_Leads l on l.Id = o.LeadId
+                INNER JOIN sales_Contacts c on c.Id = l.ContactId
+                WHERE c.CompanyId = @companyId;
                 """;
 
             var list = new List<Order>();
@@ -112,7 +119,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             var sql = $"""
-                SELECT Id, CompanyId, SalesRepId, TotalAmount, CreatedAt
+                SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
                 FROM operations_Orders
                 WHERE SalesRepId IN (salesRepIds)
                 """;
@@ -137,7 +144,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new Order
             {
                 Id = reader.GetInt64("Id"),
-                CompanyId = reader.GetInt64("CompanyId"),
+                LeadId = reader.GetInt64("LeadId"),
                 SalesRepId = reader.GetInt64("SalesRepId"),
                 TotalAmount = reader.GetDecimal("TotalAmount"),
                 CreatedAt = reader.GetDateTime("CreatedAt")

@@ -45,12 +45,12 @@ namespace SalesPlatform.Application.Tests.Order
         [Test]
         public async Task CreateOrder_ReturnsId()
         {
-            var command = new CreateOrderCommand(CompanyId: 1, SalesRepId: 2, TotalAmount: 1200m);
+            var command = new CreateOrderCommand(LeadId: 10, SalesRepId: 2, TotalAmount: 1200m);
 
             var result = await _createHandler.Handle(command);
 
             _orderRepo.Verify(x => x.Create(It.Is<Entities.Order>(o =>
-                o.CompanyId == 1 &&
+                o.LeadId == 10 &&
                 o.SalesRepId == 2 &&
                 o.TotalAmount == 1200m &&
                 o.CreatedAt != default
@@ -71,7 +71,7 @@ namespace SalesPlatform.Application.Tests.Order
         [Test]
         public async Task GetOrderById_ReturnsOrder()
         {
-            var order = new Entities.Order { Id = 1, CompanyId = 1, SalesRepId = 2, TotalAmount = 1000m };
+            var order = new Entities.Order { Id = 1, LeadId = 10, SalesRepId = 2, TotalAmount = 1000m };
             _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(order);
 
             var result = await _getByIdHandler.Handle(new GetOrderByIdQuery(1));
@@ -88,8 +88,8 @@ namespace SalesPlatform.Application.Tests.Order
         {
             var list = new List<Entities.Order>
             {
-                new() { Id = 1, CompanyId = 1, SalesRepId = 2, TotalAmount = 1000m },
-                new() { Id = 2, CompanyId = 1, SalesRepId = 3, TotalAmount = 1500m }
+                new() { Id = 1, LeadId = 10, SalesRepId = 2, TotalAmount = 1000m },
+                new() { Id = 2, LeadId = 11, SalesRepId = 3, TotalAmount = 1500m }
             };
 
             _orderRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
@@ -99,7 +99,6 @@ namespace SalesPlatform.Application.Tests.Order
             Assert.Multiple(() =>
             {
                 Assert.That(result, Has.Count.EqualTo(2));
-                Assert.That(result.All(o => o.CompanyId == 1));
             });
         }
 
@@ -108,8 +107,8 @@ namespace SalesPlatform.Application.Tests.Order
         {
             var list = new List<Entities.Order>
             {
-                new() { Id = 1, CompanyId = 1, SalesRepId = 2, TotalAmount = 1000m },
-                new() { Id = 2, CompanyId = 2, SalesRepId = 3, TotalAmount = 2000m }
+                new() { Id = 1, LeadId = 10, SalesRepId = 2, TotalAmount = 1000m },
+                new() { Id = 2, LeadId = 20, SalesRepId = 3, TotalAmount = 2000m }
             };
 
             _orderRepo.Setup(x => x.GetAll()).ReturnsAsync(list);

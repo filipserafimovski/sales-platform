@@ -79,7 +79,7 @@ CREATE TABLE sales_FollowUps (
 -- 7. Orders table (depends on Companies and Employees)
 CREATE TABLE operations_Orders (
     Id BIGINT NOT NULL AUTO_INCREMENT,
-    CompanyId BIGINT NOT NULL,
+    LeadId BIGINT NOT NULL,
     SalesRepId BIGINT NOT NULL,
     TotalAmount DECIMAL(10,2) NOT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -120,17 +120,18 @@ ALTER TABLE sales_Leads
 	ADD CONSTRAINT FK_Sales_Leads_SalesRep
 		FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
 
--- Orders -> Companies, Employees
+-- Orders -> Leads, Employees
 ALTER TABLE operations_Orders
-	ADD CONSTRAINT FK_Operations_Orders_Company
-		FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id),
+	ADD CONSTRAINT FK_Operations_Orders_Lead
+		FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
 	ADD CONSTRAINT FK_Operations_Orders_SalesRep
 		FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
 
 -- OrderItems -> Orders, Products
 ALTER TABLE operations_OrderItems
 	ADD CONSTRAINT FK_Operations_OrderItems_Order
-		FOREIGN KEY (OrderId) REFERENCES operations_Orders(Id),
+		FOREIGN KEY (OrderId) REFERENCES operations_Orders(Id)
+        ON DELETE CASCADE,
 	ADD CONSTRAINT FK_Operations_OrderItems_Product
 		FOREIGN KEY (ProductId) REFERENCES operations_Products(Id);
 
