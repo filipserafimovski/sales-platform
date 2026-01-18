@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
+using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
 {
@@ -14,6 +15,12 @@ namespace SalesPlatform.Application.NoCallList.Handlers
 
         public async Task<long> Handle(AddNoCallListEntryCommand command)
         {
+            NoCallListEntryValidator.Validate(
+                command.ContactId,
+                command.CompanyId,
+                command.Reason
+            );
+
             if (command.ContactId.HasValue)
             {
                 return await _repo.AddContactEntry(

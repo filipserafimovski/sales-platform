@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Repositories;
+﻿using SalesPlatform.Domain.Validation;
+using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Product.Commands;
@@ -13,6 +14,11 @@ namespace SalesPlatform.Application.Product.Handlers
         public Task<long> Handle(CreateProductCommand command)
         {
             ProductGuards.EnsureCanCreate(_currentUser);
+
+            ProductValidator.Validate(
+                command.Name,
+                command.Price
+            );
 
             var product = new Entities.Product
             {

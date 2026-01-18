@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Repositories;
+﻿using SalesPlatform.Domain.Validation;
+using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Company.Commands;
 
@@ -10,6 +11,8 @@ namespace SalesPlatform.Application.Company.Handlers
 
         public async Task<long> Handle(CreateCompanyCommand command)
         {
+            CompanyValidator.Validate(command.Name);
+
             var company = new Entities.Company
             {
                 Name = command.Name,
