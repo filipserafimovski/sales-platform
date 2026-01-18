@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Repositories;
+﻿using SalesPlatform.Domain.Validation;
+using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Employee.Commands;
@@ -13,6 +14,11 @@ namespace SalesPlatform.Application.Employee.Handlers
         public async Task<long> Handle(CreateEmployeeCommand command)
         {
             EmployeeGuards.EnsureCanCreate(_currentUser);
+
+            EmployeeValidator.Validate(
+                command.Name,
+                command.Email
+            );
 
             var employee = new Entities.Employee
             {
