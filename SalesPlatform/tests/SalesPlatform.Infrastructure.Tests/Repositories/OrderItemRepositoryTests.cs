@@ -95,7 +95,9 @@ public class OrderItemRepositoryTests
             SET FOREIGN_KEY_CHECKS=1;
             """;
 
-        await using var cmd = await _factory.CreateCommand(sql);
+        await using var db = await _factory.OpenConnectionAsync();
+        await using var cmd = db.CreateCommand(sql);
+        
         await cmd.ExecuteNonQueryAsync();
     }
 

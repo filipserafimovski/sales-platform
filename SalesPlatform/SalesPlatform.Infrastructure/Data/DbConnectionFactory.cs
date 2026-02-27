@@ -18,18 +18,11 @@ namespace SalesPlatform.Infrastructure.Data
             }
         }
 
-        public DbConnection CreateConnection()
+        public async Task<DbConnection> OpenConnectionAsync()
         {
-            return new MySqlConnection(_connectionString);
-        }
-
-        public async Task<DbCommand> CreateCommand(string sql)
-        {
-            var conn = CreateConnection();
+            var conn = new MySqlConnection(_connectionString);
             await conn.OpenAsync();
-            var cmd = conn.CreateCommand();
-            cmd.CommandText = sql;
-            return cmd;
+            return conn;
         }
     }
 }

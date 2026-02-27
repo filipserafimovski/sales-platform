@@ -9,15 +9,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     [NonParallelizable]
     public class EmployeeRepositoryTests
     {
-        protected DbConnectionFactory Factory = null!;
-        protected EmployeeRepository Repo = null!;
+        private DbConnectionFactory _factory = null!;
+        private EmployeeRepository _repo = null!;
 
         [SetUp]
         public void SetUp()
         {
 
-            Factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
-            Repo = new EmployeeRepository(Factory);
+            _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _repo = new EmployeeRepository(_factory);
         }
 
         [TearDown]
@@ -29,7 +29,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SET FOREIGN_KEY_CHECKS=1;
                 """;
 
-            await using var cmd = await Factory.CreateCommand(sql);
+            await using var db = await _factory.OpenConnectionAsync();
+            await using var cmd = db.CreateCommand(sql);
+            
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -44,8 +46,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             };
 
-            var id = await Repo.Create(employee);
-            var fetched = await Repo.GetById(id);
+            var id = await _repo.Create(employee);
+            var fetched = await _repo.GetById(id);
 
             Assert.Multiple(() =>
             {
@@ -58,10 +60,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsAllEmployees()
         {
-            await Repo.Create(new Employee { Name = "Emp1", Role = EmployeeRole.SalesManager, Email = "emp1@test.com", CreatedAt = DateTime.UtcNow });
-            await Repo.Create(new Employee { Name = "Emp2", Role = EmployeeRole.SalesManager, Email = "emp2@test.com", CreatedAt = DateTime.UtcNow });
+            await _repo.Create(new Employee { Name = "Emp1", Role = EmployeeRole.SalesManager, Email = "emp1@test.com", CreatedAt = DateTime.UtcNow });
+            await _repo.Create(new Employee { Name = "Emp2", Role = EmployeeRole.SalesManager, Email = "emp2@test.com", CreatedAt = DateTime.UtcNow });
 
-            var list = await Repo.GetAll();
+            var list = await _repo.GetAll();
 
             Assert.Multiple(() =>
             {
@@ -74,9 +76,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await Repo.Create(new Employee { Name = "Bob", Role = EmployeeRole.SalesRep, Email = "bob@test.com", CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(new Employee { Name = "Bob", Role = EmployeeRole.SalesRep, Email = "bob@test.com", CreatedAt = DateTime.UtcNow });
 
-            var employee = await Repo.GetById(id);
+            var employee = await _repo.GetById(id);
             if (employee == null)
             {
                 Assert.Fail();
@@ -85,9 +87,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             employee.Name = "Robert";
             employee.Email = "robert@test.com";
-            await Repo.Update(employee);
+            await _repo.Update(employee);
 
-            var fetched = await Repo.GetById(id);
+            var fetched = await _repo.GetById(id);
             Assert.Multiple(() =>
             {
                 Assert.That(fetched!.Name, Is.EqualTo("Robert"));
@@ -98,11 +100,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await Repo.Create(new Employee { Name = "Carol", Role = EmployeeRole.Admin, Email = "carol@test.com", CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(new Employee { Name = "Carol", Role = EmployeeRole.Admin, Email = "carol@test.com", CreatedAt = DateTime.UtcNow });
 
-            await Repo.Delete(id);
+            await _repo.Delete(id);
 
-            var fetched = await Repo.GetById(id);
+            var fetched = await _repo.GetById(id);
             Assert.That(fetched, Is.Null);
         }
     }

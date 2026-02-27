@@ -12,13 +12,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<long> Create(Lead lead)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 INSERT INTO sales_Leads (ContactId, SalesRepId, Status, CreatedAt)
                 VALUES (@contactId, @salesRepId, @status, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@contactId", lead.ContactId);
             cmd.AddParameter("@salesRepId", lead.SalesRepId);
             cmd.AddParameter("@status", (int)LeadStatus.Contacted);
@@ -30,13 +32,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Lead?> GetById(long id)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 SELECT Id, ContactId, SalesRepId, Status, CreatedAt
                 FROM sales_Leads
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -50,6 +54,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<Lead>> GetByContactId(long contactId)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 SELECT Id, ContactId, SalesRepId, Status, CreatedAt
                 FROM sales_Leads
@@ -57,7 +63,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """;
 
             var list = new List<Lead>();
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@contactId", contactId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -71,6 +77,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<Lead>> GetBySalesRepId(long salesRepId)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 SELECT Id, ContactId, SalesRepId, Status, CreatedAt
                 FROM sales_Leads
@@ -78,7 +86,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """;
 
             var list = new List<Lead>();
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@salesRepId", salesRepId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -92,13 +100,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task UpdateStatus(long id, LeadStatus status)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 UPDATE sales_Leads
                 SET Status = @status
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@id", id);
             cmd.AddParameter("@status", (int)status);
 
@@ -107,12 +117,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Delete(long id)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 DELETE FROM sales_Leads 
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@id", id);
             await cmd.ExecuteNonQueryAsync();
         }

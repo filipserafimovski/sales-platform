@@ -9,12 +9,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     [NonParallelizable]
     public class FollowUpsRepositoryTests
     {
-        protected DbConnectionFactory Factory = null!;
-        protected FollowUpRepository FollowUpRepo = null!;
-        protected CompanyRepository CompanyRepo = null!;
-        protected EmployeeRepository EmployeeRepo = null!;
-        protected ContactRepository ContactRepo = null!;
-        protected LeadRepository LeadRepo = null!;
+        private DbConnectionFactory _factory = null!;
+        private FollowUpRepository _followUpRepo = null!;
+        private CompanyRepository _companyRepo = null!;
+        private EmployeeRepository _employeeRepo = null!;
+        private ContactRepository _contactRepo = null!;
+        private LeadRepository _leadRepo = null!;
 
         private long _companyId;
         private long _employeeId;
@@ -23,22 +23,22 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [SetUp]
         public async Task SetUp()
         {
-            Factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
 
-            FollowUpRepo = new FollowUpRepository(Factory);
-            CompanyRepo = new CompanyRepository(Factory);
-            EmployeeRepo = new EmployeeRepository(Factory);
-            ContactRepo = new ContactRepository(Factory);
-            LeadRepo = new LeadRepository(Factory);
+            _followUpRepo = new FollowUpRepository(_factory);
+            _companyRepo = new CompanyRepository(_factory);
+            _employeeRepo = new EmployeeRepository(_factory);
+            _contactRepo = new ContactRepository(_factory);
+            _leadRepo = new LeadRepository(_factory);
 
-            _companyId = await CompanyRepo.Create(new Company
+            _companyId = await _companyRepo.Create(new Company
             {
                 Name = "TestCo",
-                Industry = Domain.Enums.CompanyIndustry.Tech,
+                Industry = CompanyIndustry.Tech,
                 CreatedAt = DateTime.UtcNow
             });
 
-            _employeeId = await EmployeeRepo.Create(new Employee
+            _employeeId = await _employeeRepo.Create(new Employee
             {
                 Name = "John Doe",
                 Email = "john.doe@test.com",
@@ -46,7 +46,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             });
 
-            var contactId = await ContactRepo.Create(new Contact
+            var contactId = await _contactRepo.Create(new Contact
             {
                 CompanyId = _companyId,
                 Name = "Contact Person",
@@ -55,7 +55,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             });
 
-            _leadId = await LeadRepo.Create(new Lead
+            _leadId = await _leadRepo.Create(new Lead
             {
                 ContactId = contactId,
                 SalesRepId = _employeeId,
@@ -77,7 +77,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SET FOREIGN_KEY_CHECKS=1;
                 """;
 
-            await using var cmd = await Factory.CreateCommand(sql);
+            await using var db = await _factory.OpenConnectionAsync();
+            await using var cmd = db.CreateCommand(sql);
+            
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -94,8 +96,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             };
 
-            var id = await FollowUpRepo.Create(followUp);
-            var fetched = await FollowUpRepo.GetById(id);
+            var id = await _followUpRepo.Create(followUp);
+            var fetched = await _followUpRepo.GetById(id);
 
             Assert.Multiple(() =>
             {
@@ -110,7 +112,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetPendingByAssignedTo_ReturnsOnlyPending()
         {
-            var pendingId = await FollowUpRepo.Create(new FollowUp
+            var pendingId = await _followUpRepo.Create(new FollowUp
             {
                 LeadId = _leadId,
                 AssignedTo = _employeeId,
@@ -120,7 +122,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             });
 
-            var completedId = await FollowUpRepo.Create(new FollowUp
+            var completedId = await _followUpRepo.Create(new FollowUp
             {
                 LeadId = _leadId,
                 AssignedTo = _employeeId,
@@ -128,9 +130,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Notes = null,
                 CreatedAt = DateTime.UtcNow
             });
-            await FollowUpRepo.MarkCompleted(completedId, DateTime.UtcNow);
+            await _followUpRepo.MarkCompleted(completedId, DateTime.UtcNow);
 
-            var pendingList = await FollowUpRepo.GetPendingByAssignedTo(_employeeId);
+            var pendingList = await _followUpRepo.GetPendingByAssignedTo(_employeeId);
 
             Assert.Multiple(() =>
             {
@@ -143,7 +145,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_AllowsPostponingAndNotes()
         {
-            var id = await FollowUpRepo.Create(new FollowUp
+            var id = await _followUpRepo.Create(new FollowUp
             {
                 LeadId = _leadId,
                 AssignedTo = _employeeId,
@@ -153,13 +155,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             });
 
-            var followUp = await FollowUpRepo.GetById(id);
+            var followUp = await _followUpRepo.GetById(id);
             followUp!.DueAt = followUp.DueAt.AddDays(2);
             followUp.Notes = "Postponed";
 
-            await FollowUpRepo.Update(followUp);
+            await _followUpRepo.Update(followUp);
 
-            var updated = await FollowUpRepo.GetById(id);
+            var updated = await _followUpRepo.GetById(id);
             Assert.Multiple(() =>
             {
                 Assert.That(updated!.DueAt, Is.EqualTo(followUp.DueAt));
@@ -170,7 +172,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task MarkCompleted_Works()
         {
-            var id = await FollowUpRepo.Create(new FollowUp
+            var id = await _followUpRepo.Create(new FollowUp
             {
                 LeadId = _leadId,
                 AssignedTo = _employeeId,
@@ -181,9 +183,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             });
 
             var completedAt = DateTime.UtcNow;
-            await FollowUpRepo.MarkCompleted(id, completedAt);
+            await _followUpRepo.MarkCompleted(id, completedAt);
 
-            var fetched = await FollowUpRepo.GetById(id);
+            var fetched = await _followUpRepo.GetById(id);
             Assert.That(
                 fetched!.CompletedAt,
                 Is.EqualTo(completedAt).Within(TimeSpan.FromSeconds(1)) // Revisit later
@@ -193,7 +195,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await FollowUpRepo.Create(new FollowUp
+            var id = await _followUpRepo.Create(new FollowUp
             {
                 LeadId = _leadId,
                 AssignedTo = _employeeId,
@@ -203,8 +205,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             });
 
-            await FollowUpRepo.Delete(id);
-            var fetched = await FollowUpRepo.GetById(id);
+            await _followUpRepo.Delete(id);
+            var fetched = await _followUpRepo.GetById(id);
             Assert.That(fetched, Is.Null);
         }
 
@@ -230,10 +232,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             };
 
-            var id1 = await FollowUpRepo.Create(followUp1);
-            var id2 = await FollowUpRepo.Create(followUp2);
+            var id1 = await _followUpRepo.Create(followUp1);
+            var id2 = await _followUpRepo.Create(followUp2);
 
-            var list = await FollowUpRepo.GetByLeadId(_leadId);
+            var list = await _followUpRepo.GetByLeadId(_leadId);
 
             Assert.Multiple(() =>
             {

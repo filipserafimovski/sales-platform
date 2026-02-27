@@ -8,14 +8,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     [NonParallelizable]
     public class ProductRepositoryTests
     {
-        protected DbConnectionFactory Factory = null!;
-        protected ProductRepository Repo = null!;
+        private DbConnectionFactory _factory = null!;
+        private ProductRepository _repo = null!;
 
         [SetUp]
         public void SetUp()
         {
-            Factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
-            Repo = new ProductRepository(Factory);
+            _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _repo = new ProductRepository(_factory);
         }
 
         [TearDown]
@@ -27,7 +27,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SET FOREIGN_KEY_CHECKS=1;
                 """;
 
-            await using var cmd = await Factory.CreateCommand(sql);
+            await using var db = await _factory.OpenConnectionAsync();
+            await using var cmd =  db.CreateCommand(sql);
+            
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -42,8 +44,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             };
 
-            var id = await Repo.Create(product);
-            var fetched = await Repo.GetById(id);
+            var id = await _repo.Create(product);
+            var fetched = await _repo.GetById(id);
 
             Assert.Multiple(() =>
             {
@@ -57,10 +59,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsAllProducts()
         {
-            await Repo.Create(new Product { Name = "P1", Description = null, Price = 10, CreatedAt = DateTime.UtcNow });
-            await Repo.Create(new Product { Name = "P2", Description = "Desc", Price = 20, CreatedAt = DateTime.UtcNow });
+            await _repo.Create(new Product { Name = "P1", Description = null, Price = 10, CreatedAt = DateTime.UtcNow });
+            await _repo.Create(new Product { Name = "P2", Description = "Desc", Price = 20, CreatedAt = DateTime.UtcNow });
 
-            var list = await Repo.GetAll();
+            var list = await _repo.GetAll();
 
             Assert.Multiple(() =>
             {
@@ -73,9 +75,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await Repo.Create(new Product { Name = "Old", Description = "OldDesc", Price = 50, CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(new Product { Name = "Old", Description = "OldDesc", Price = 50, CreatedAt = DateTime.UtcNow });
 
-            var product = await Repo.GetById(id);
+            var product = await _repo.GetById(id);
             if (product == null)
             {
                 Assert.Fail();
@@ -85,9 +87,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             product.Name = "New";
             product.Description = "NewDesc";
             product.Price = 75;
-            await Repo.Update(product);
+            await _repo.Update(product);
 
-            var fetched = await Repo.GetById(id);
+            var fetched = await _repo.GetById(id);
             Assert.Multiple(() =>
             {
                 Assert.That(fetched!.Name, Is.EqualTo("New"));
@@ -99,11 +101,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await Repo.Create(new Product { Name = "ToDelete", Description = null, Price = 10, CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(new Product { Name = "ToDelete", Description = null, Price = 10, CreatedAt = DateTime.UtcNow });
 
-            await Repo.Delete(id);
+            await _repo.Delete(id);
 
-            var fetched = await Repo.GetById(id);
+            var fetched = await _repo.GetById(id);
             Assert.That(fetched, Is.Null);
         }
     }
