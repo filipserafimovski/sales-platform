@@ -47,44 +47,44 @@ namespace SalesPlatform.Application.Tests.Order
                 OrderGuards.EnsureCanDelete(User(EmployeeRole.SalesRep)));
 
         [Test]
-        public async Task View_Allows_Admin()
+        public void View_Allows_Admin()
             => Assert.DoesNotThrowAsync(async() =>
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.Admin),
                     Order(99)));
 
         [Test]
-        public async Task View_Allows_Owning_SalesRep()
+        public void View_Allows_Owning_SalesRep()
             => Assert.DoesNotThrowAsync(async() =>
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.SalesRep, 5),
                     Order(5)));
 
         [Test]
-        public async Task View_Denies_NonOwning_SalesRep()
+        public void View_Denies_NonOwning_SalesRep()
             => Assert.ThrowsAsync<ForbiddenException>(async() =>
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.SalesRep, 5),
                     Order(6)));
 
         [Test]
-        public async Task View_Allows_Manager_When_Managed()
+        public void View_Allows_Manager_When_Managed()
             => Assert.DoesNotThrowAsync(async() =>
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.SalesManager, 10),
                     Order(20),
-                    (managerId, salesRepId) => Task.FromResult(true)));
+                    (_, _) => Task.FromResult(true)));
 
         [Test]
-        public async Task View_Denies_Manager_When_NotManaged()
+        public void View_Denies_Manager_When_NotManaged()
             => Assert.ThrowsAsync<ForbiddenException>(async() =>
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.SalesManager, 10),
                     Order(20),
-                    (managerId, salesRepId) => Task.FromResult(false)));
+                    (_, _) => Task.FromResult(false)));
 
         [Test]
-        public async Task View_Manager_Throws_When_Delegate_Missing()
+        public void View_Manager_Throws_When_Delegate_Missing()
             => Assert.ThrowsAsync<InvalidOperationException>(async() =>
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.SalesManager),

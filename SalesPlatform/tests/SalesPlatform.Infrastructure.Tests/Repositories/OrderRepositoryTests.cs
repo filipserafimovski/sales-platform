@@ -127,5 +127,34 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             Assert.That(orders, Has.Count.EqualTo(2));
         }
+        
+        [Test]
+        public async Task CreateAndUpdateTotalAmount_Works()
+        {
+            var order = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            var id = await _ordersRepo.Create(order);
+            var fetched = await _ordersRepo.GetById(id);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(fetched, Is.Not.Null);
+                Assert.That(fetched!.LeadId, Is.EqualTo(_leadId));
+                Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
+                Assert.That(fetched.TotalAmount, Is.EqualTo(0));
+            });
+
+            await _ordersRepo.UpdateTotalAmount(id, 1500m);
+            var updated = await _ordersRepo.GetById(id);
+            
+            Assert.That(updated, Is.Not.Null);
+            Assert.That(updated.TotalAmount, Is.EqualTo(1500));
+        }
+
     }
 }

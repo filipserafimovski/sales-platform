@@ -3,7 +3,7 @@ using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Order.Helpers
 {
-    public class OrderTotalCalculator
+    public static class OrderTotalCalculator
     {
         // ToDo: Add in future BulkCreateOrderItems, perhaps Update/DeleteOrderItem(id)
         public static async Task Calculate(
@@ -18,19 +18,7 @@ namespace SalesPlatform.Application.Order.Helpers
 
         public static decimal ComputeTotal(IEnumerable<Entities.OrderItem> items)
         {
-            decimal totalAmount = 0;
-
-            foreach (var item in items)
-            {
-                var lineAmount =
-                    item.UnitPrice *
-                    item.Quantity *
-                    (100 - item.DiscountPercent) / 100;
-
-                totalAmount += lineAmount;
-            }
-
-            return totalAmount;
+            return items.Sum(item => item.UnitPrice * item.Quantity * (100 - item.DiscountPercent) / 100);
         }
     }
 }

@@ -144,14 +144,19 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 UPDATE operations_Orders
                 SET TotalAmount = @totalAmount
-                WHERE OrderId = @orderId;
+                WHERE Id = @orderId;
                 """;
 
             await using var cmd = await _factory.CreateCommand(sql);
             cmd.AddParameter("@totalAmount", totalAmount);
             cmd.AddParameter("@orderId", orderId);
 
-            await cmd.ExecuteNonQueryAsync();
+            var rowsAffected = await cmd.ExecuteNonQueryAsync();
+
+            if (rowsAffected == 0)
+            {
+                throw new InvalidOperationException($"Order {orderId} was not found.");
+            }
         }
 
         private static Order ConstructOrder(DbDataReader reader)
