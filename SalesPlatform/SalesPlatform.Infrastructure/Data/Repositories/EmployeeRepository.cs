@@ -136,7 +136,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
 
-            using var reader = await cmd.ExecuteReaderAsync();
+            await using var reader = await cmd.ExecuteReaderAsync();
             if (await reader.ReadAsync())
             {
                 return reader.GetInt32(0) == 1;
@@ -158,13 +158,33 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
             cmd.AddParameter("@managerId", managerId);
 
-            using var reader = await cmd.ExecuteReaderAsync();
+            await using var reader = await cmd.ExecuteReaderAsync();
             while(await reader.ReadAsync())
             {
                 results.Add(reader.GetInt64("Id"));
             }
 
             return results;
+        }
+
+        public async Task AssignManager(long salesRepId, long managerId)
+        {
+            var sql = $"""
+                       UPDATE operations_Employees
+                       SET ManagerId = @managerId
+                       WHERE Id = @salesRepId;
+                       """;
+            
+            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            cmd.AddParameter("@salesRepId", salesRepId);
+            cmd.AddParameter("@managerId", managerId);
+            
+            var rowsAffected = await cmd.ExecuteNonQueryAsync();
+
+            if (rowsAffected == 0)
+            {
+                throw new InvalidOperationException($"Employee {salesRepId} was not found.");
+            }
         }
 
         private static Employee ConstructEmployee(DbDataReader reader)
