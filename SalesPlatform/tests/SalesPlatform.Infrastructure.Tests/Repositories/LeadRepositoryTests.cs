@@ -9,11 +9,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     [NonParallelizable]
     public class LeadRepositoryTests
     {
-        protected DbConnectionFactory Factory = null!;
-        protected LeadRepository LeadsRepo = null!;
-        protected EmployeeRepository EmployeesRepo = null!;
-        protected CompanyRepository CompaniesRepo = null!;
-        protected ContactRepository ContactsRepo = null!;
+        private DbConnectionFactory _factory = null!;
+        private LeadRepository _leadsRepo = null!;
+        private EmployeeRepository _employeesRepo = null!;
+        private CompanyRepository _companiesRepo = null!;
+        private ContactRepository _contactsRepo = null!;
 
         private long _employeeId;
         private long _companyId;
@@ -22,14 +22,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [SetUp]
         public async Task SetUp()
         {
-            Factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
 
-            LeadsRepo = new LeadRepository(Factory);
-            EmployeesRepo = new EmployeeRepository(Factory);
-            CompaniesRepo = new CompanyRepository(Factory);
-            ContactsRepo = new ContactRepository(Factory);
+            _leadsRepo = new LeadRepository(_factory);
+            _employeesRepo = new EmployeeRepository(_factory);
+            _companiesRepo = new CompanyRepository(_factory);
+            _contactsRepo = new ContactRepository(_factory);
 
-            _employeeId = await EmployeesRepo.Create(new Employee
+            _employeeId = await _employeesRepo.Create(new Employee
             {
                 Name = "SalesRep Test",
                 Role = EmployeeRole.SalesRep,
@@ -37,14 +37,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             });
 
-            _companyId = await CompaniesRepo.Create(new Company
+            _companyId = await _companiesRepo.Create(new Company
             {
                 Name = "Test Company",
                 Industry = CompanyIndustry.Tech,
                 CreatedAt = DateTime.UtcNow
             });
 
-            _contactId = await ContactsRepo.Create(new Contact
+            _contactId = await _contactsRepo.Create(new Contact
             {
                 Name = "Contact Test",
                 Email = "contact@test.com",
@@ -68,7 +68,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SET FOREIGN_KEY_CHECKS=1;
                 """;
 
-            await using var cmd = await Factory.CreateCommand(sql);
+            await using var db = await _factory.OpenConnectionAsync();
+            await using var cmd = db.CreateCommand(sql);
+            
             await cmd.ExecuteNonQueryAsync();
         }
 
@@ -83,8 +85,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow
             };
 
-            var id = await LeadsRepo.Create(lead);
-            var fetched = await LeadsRepo.GetById(id);
+            var id = await _leadsRepo.Create(lead);
+            var fetched = await _leadsRepo.GetById(id);
 
             Assert.Multiple(() =>
             {
@@ -98,9 +100,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetByContactId_ReturnsLeads()
         {
-            await LeadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
 
-            var leads = await LeadsRepo.GetByContactId(_contactId);
+            var leads = await _leadsRepo.GetByContactId(_contactId);
 
             Assert.Multiple(() =>
             {
@@ -112,9 +114,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetBySalesRepId_ReturnsLeads()
         {
-            await LeadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
 
-            var leads = await LeadsRepo.GetBySalesRepId(_employeeId);
+            var leads = await _leadsRepo.GetBySalesRepId(_employeeId);
 
             Assert.Multiple(() =>
             {
@@ -126,10 +128,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task UpdateStatus_Works()
         {
-            var id = await LeadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            var id = await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
 
-            await LeadsRepo.UpdateStatus(id, LeadStatus.Contacted);
-            var lead = await LeadsRepo.GetById(id);
+            await _leadsRepo.UpdateStatus(id, LeadStatus.Contacted);
+            var lead = await _leadsRepo.GetById(id);
 
             Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Contacted));
         }
@@ -137,13 +139,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_WorksAndPreservesContactAndEmployeeRecords()
         {
-            var id = await LeadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            var id = await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
 
-            await LeadsRepo.Delete(id);
+            await _leadsRepo.Delete(id);
             
-            var fetchedLead = await LeadsRepo.GetById(id);
-            var fetchedContact = await ContactsRepo.GetById(_contactId);
-            var fetchedEmployee = await EmployeesRepo.GetById(_employeeId);
+            var fetchedLead = await _leadsRepo.GetById(id);
+            var fetchedContact = await _contactsRepo.GetById(_contactId);
+            var fetchedEmployee = await _employeesRepo.GetById(_employeeId);
 
             Assert.Multiple(() =>
             {

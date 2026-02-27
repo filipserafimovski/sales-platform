@@ -11,15 +11,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<long> Create(OrderItem item)
         {
+            await using var db = await _factory.OpenConnectionAsync();
+            
             var sql = $"""
-                INSERT INTO operations_OrderItems
-                    (OrderId, ProductId, Quantity, UnitPrice, DiscountPercent, CreatedAt)
-                VALUES
-                    (@orderId, @productId, @quantity, @unitPrice, @discountPercent, @createdAt);
-                SELECT LAST_INSERT_ID();
-                """;
+                       INSERT INTO operations_OrderItems
+                           (OrderId, ProductId, Quantity, UnitPrice, DiscountPercent, CreatedAt)
+                       VALUES
+                           (@orderId, @productId, @quantity, @unitPrice, @discountPercent, @createdAt);
+                       SELECT LAST_INSERT_ID();
+                       """;
 
-            await using var cmd = await _factory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@orderId", item.OrderId);
             cmd.AddParameter("@productId", item.ProductId);
             cmd.AddParameter("@quantity", item.Quantity);
@@ -32,6 +34,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<OrderItem>> GetByOrderId(long orderId)
         {
+            await using var db = await _factory.OpenConnectionAsync();
+
             var sql = $"""
                 SELECT Id, OrderId, ProductId, Quantity, UnitPrice, DiscountPercent, CreatedAt
                 FROM operations_OrderItems
@@ -40,7 +44,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var list = new List<OrderItem>();
 
-            await using var cmd = await _factory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@orderId", orderId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -54,12 +58,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task DeleteByOrderId(long orderId)
         {
+            await using var db = await _factory.OpenConnectionAsync();
+
             var sql = $"""
                 DELETE FROM operations_OrderItems 
                 WHERE OrderId = @orderId;
                 """;
 
-            await using var cmd = await _factory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@orderId", orderId);
             await cmd.ExecuteNonQueryAsync();
         }

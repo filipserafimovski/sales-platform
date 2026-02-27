@@ -15,6 +15,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         DateTime endDate
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = """
                 SELECT
                     p.Id AS ProductId,
@@ -30,14 +32,14 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                 LIMIT @limit;
                 """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
         cmd.AddParameter("@limit", limit);
 
         var list = new List<HighestGrossingProductDto>();
+        
         await using var reader = await cmd.ExecuteReaderAsync();
-
         while (await reader.ReadAsync())
         {
             list.Add(new HighestGrossingProductDto(
@@ -56,6 +58,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesRepId = null
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
                    SELECT
                        o.SalesRepId,
@@ -72,7 +76,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += "GROUP BY o.SalesRepId ORDER BY Revenue DESC;";
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -82,8 +86,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         }
 
         var list = new List<RevenueBySalesRepDto>();
-        await using var reader = await cmd.ExecuteReaderAsync();
 
+        await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
             list.Add(new RevenueBySalesRepDto(
@@ -101,6 +105,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesManagerId = null
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
                    SELECT
                        e.ManagerId AS SalesManagerId,
@@ -118,7 +124,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += " GROUP BY e.ManagerId ORDER BY Revenue DESC;";
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -128,8 +134,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         }
 
         var list = new List<RevenueBySalesManagerDto>();
-        await using var reader = await cmd.ExecuteReaderAsync();
 
+        await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
             list.Add(new RevenueBySalesManagerDto(
@@ -146,6 +152,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         DateTime endDate
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
                    SELECT
                        c.Id AS CompanyId,
@@ -161,13 +169,13 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                    ORDER BY Revenue DESC;
                    """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
         var list = new List<RevenueByCompanyDto>();
-        await using var reader = await cmd.ExecuteReaderAsync();
 
+        await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
             list.Add(new RevenueByCompanyDto(
@@ -185,6 +193,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         DateTime endDate
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
                    SELECT
                        c.Industry,
@@ -199,13 +209,13 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                    ORDER BY Revenue DESC;
                    """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
         var list = new List<RevenueByIndustryDto>();
+        
         await using var reader = await cmd.ExecuteReaderAsync();
-
         while (await reader.ReadAsync())
         {
             list.Add(new RevenueByIndustryDto(
@@ -223,6 +233,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesRepId = null
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
                    SELECT
                        DATE(l.CreatedAt) AS LogDate,
@@ -239,7 +251,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += "GROUP BY DATE(l.CreatedAt) ORDER BY LogDate;";
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -249,8 +261,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         }
 
         var list = new List<DailyLoggedLeadsDto>();
-        await using var reader = await cmd.ExecuteReaderAsync();
 
+        await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
             list.Add(new DailyLoggedLeadsDto(
@@ -268,6 +280,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesRepId = null
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
                    SELECT
                        YEAR(l.CreatedAt) AS Year,
@@ -285,7 +299,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += " GROUP BY YEAR(l.CreatedAt), MONTH(l.CreatedAt) ORDER BY Year, Month;";
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -295,8 +309,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         }
 
         var list = new List<MonthlyLoggedLeadsDto>();
+        
         await using var reader = await cmd.ExecuteReaderAsync();
-
         while (await reader.ReadAsync())
         {
             list.Add(new MonthlyLoggedLeadsDto(
@@ -311,6 +325,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
     public async Task<decimal?> GetAverageFollowUpsUntilDecision()
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
                    SELECT
                        AVG(followup_count) AS AvgFollowUps
@@ -325,7 +341,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                    ) tmp;
                    """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@won", (int)LeadStatus.Won);
         cmd.AddParameter("@lost", (int)LeadStatus.Lost);
 

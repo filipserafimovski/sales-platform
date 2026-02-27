@@ -11,13 +11,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<long> Create(Product product)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+            
             var sql = $"""
                 INSERT INTO operations_Products (Name, Description, Price, CreatedAt)
                 VALUES (@name, @description, @price, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@name", product.Name);
             cmd.AddParameter("@description", product.Description);
             cmd.AddParameter("@price", product.Price);
@@ -29,13 +31,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Product?> GetById(long id)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
                 FROM operations_Products
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -49,13 +53,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<Product>> GetAll()
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
                 FROM operations_Products;
                 """;
 
             var list = new List<Product>();
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             await using var reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
@@ -68,6 +74,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Update(Product product)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 UPDATE operations_Products
                 SET Name = @name,
@@ -76,7 +84,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@id", product.Id);
             cmd.AddParameter("@name", product.Name);
             cmd.AddParameter("@description", product.Description);
@@ -87,12 +95,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Delete(long id)
         {
+            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
             var sql = $"""
                 DELETE FROM operations_Products 
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+            await using var cmd = db.CreateCommand(sql);
             cmd.AddParameter("@id", id);
             await cmd.ExecuteNonQueryAsync();
         }

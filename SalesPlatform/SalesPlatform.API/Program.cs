@@ -33,7 +33,8 @@ using (var scope = app.Services.CreateScope())
 {
     var dbFactory = scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>();
 
-    await using var cmd = await dbFactory.CreateCommand("SELECT 1");
+    await using var db = await dbFactory.OpenConnectionAsync();
+    await using var cmd = db.CreateCommand("SELECT 1");
     var result = await cmd.ExecuteScalarAsync();
 
     Console.WriteLine($"Database connectivity test result: {result}");

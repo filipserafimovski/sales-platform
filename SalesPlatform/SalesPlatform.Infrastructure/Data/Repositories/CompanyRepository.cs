@@ -12,6 +12,8 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
 
     public async Task<IReadOnlyList<Company>> GetAll()
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = """
             SELECT Id, Name, Industry, CreatedAt
             FROM operations_Companies;
@@ -19,9 +21,9 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
 
         var companies = new List<Company>();
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
-        await using var reader = await cmd.ExecuteReaderAsync();
+        await using var cmd = db.CreateCommand(sql);
 
+        await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
             companies.Add(ConstructCompany(reader));
@@ -32,17 +34,18 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
 
     public async Task<Company?> GetById(long id)
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
             FROM operations_Companies
             WHERE Id = @id;
             """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@id", id);
 
         await using var reader = await cmd.ExecuteReaderAsync();
-
         if (!await reader.ReadAsync())
         {
             return null;
@@ -56,6 +59,8 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
         CompanyIndustry industry
     )
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
             FROM operations_Companies
@@ -63,12 +68,11 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
                 AND Industry = @industry;
             """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@name", name);
         cmd.AddParameter("@industry", (int)industry);
 
         await using var reader = await cmd.ExecuteReaderAsync();
-
         if (!await reader.ReadAsync())
         {
             return null;
@@ -79,13 +83,15 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
 
     public async Task<long> Create(Company company)
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = $"""
             INSERT INTO operations_Companies (Name, Industry, CreatedAt)
             VALUES (@name, @industry, @createdAt);
             SELECT LAST_INSERT_ID();
             """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
         cmd.AddParameter("@createdAt", company.CreatedAt);
@@ -97,15 +103,17 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
 
     public async Task Update(Company company)
     {
-        var sql = """
-        UPDATE operations_Companies
-        SET
-            Name = @name,
-            Industry = @industry
-        WHERE Id = @id;
-        """;
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        var sql = """
+            UPDATE operations_Companies
+            SET
+                Name = @name,
+                Industry = @industry
+            WHERE Id = @id;
+            """;
+
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@id", company.Id);
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
@@ -122,12 +130,14 @@ public sealed class CompanyRepository(IDbConnectionFactory dbConnectionFactory) 
 
     public async Task Delete(long id)
     {
+        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
+
         var sql = """
             DELETE FROM operations_Companies
             WHERE Id = @id;
             """;
 
-        await using var cmd = await _dbConnectionFactory.CreateCommand(sql);
+        await using var cmd = db.CreateCommand(sql);
         cmd.AddParameter("@id", id);
 
         var rowsAffected = await cmd.ExecuteNonQueryAsync();

@@ -9,26 +9,29 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     [NonParallelizable]
     public class CompanyRepositoryTests
     {
-        protected DbConnectionFactory Factory = null!;
+        private DbConnectionFactory _factory = null!;
 
         [SetUp]
-        public async Task SetUp()
+        public void SetUp()
         {
-            Factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
         }
 
         [TearDown]
         public async Task TearDown()
         {
             var sql = "DELETE FROM operations_Companies;";
-            await using var cmd = await Factory.CreateCommand(sql);
+            
+            await using var db = await _factory.OpenConnectionAsync();
+            await using var cmd = db.CreateCommand(sql);
+            
             await cmd.ExecuteNonQueryAsync();
         }
 
         [Test]
         public async Task GetAll_ReturnsInsertedCompanies()
         {
-            var repo = new CompanyRepository(Factory);
+            var repo = new CompanyRepository(_factory);
 
             await repo.Create(new Company() { Name = "Company A", Industry = CompanyIndustry.Tech, CreatedAt = DateTime.UtcNow});
             await repo.Create(new Company() { Name = "Company B", Industry = CompanyIndustry.Finance, CreatedAt = DateTime.UtcNow });
@@ -46,7 +49,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetById_ReturnsCorrectCompany()
         {
-            var repo = new CompanyRepository(Factory);
+            var repo = new CompanyRepository(_factory);
 
             var id = await repo.Create(new Company() { Name = "UniqueCo", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
 
@@ -62,7 +65,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_ReturnsUpdatedCompany()
         {
-            var repo = new CompanyRepository(Factory);
+            var repo = new CompanyRepository(_factory);
 
             var id = await repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
 
@@ -81,17 +84,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             Assert.Multiple(() =>
             {
                 Assert.That(company!.Name, Is.EqualTo("Company Y"));
-                Assert.That(company!.Industry, Is.EqualTo(CompanyIndustry.Retail));
+                Assert.That(company.Industry, Is.EqualTo(CompanyIndustry.Retail));
             });
         }
 
         [Test]
         public async Task Delete_DeletesSpecifiedCompany()
         {
-            var repo = new CompanyRepository(Factory);
+            var repo = new CompanyRepository(_factory);
 
             var id1 = await repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
-            var id2 = await repo.Create(new Company() { Name = "Company Y", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+            await repo.Create(new Company() { Name = "Company Y", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
 
             await repo.Delete(id1);
 
