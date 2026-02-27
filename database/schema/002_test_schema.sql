@@ -11,7 +11,8 @@ CREATE TABLE operations_Employees (
     ManagerId BIGINT NULL,
     CurrentProductId BIGINT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (Id)
+    PRIMARY KEY (Id),
+    CHECK (Role BETWEEN 0 AND 2)
 );
 
 -- 2. Companies table
@@ -26,6 +27,9 @@ CREATE TABLE operations_Companies (
 CREATE UNIQUE INDEX UX_Companies_Name_Industry
 ON operations_Companies (Name, Industry);
 
+CREATE INDEX IX_Companies_Industry
+ON operations_Companies (Industry);
+
 -- 3. Products table
 CREATE TABLE operations_Products (
     Id BIGINT NOT NULL AUTO_INCREMENT,
@@ -35,6 +39,9 @@ CREATE TABLE operations_Products (
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (Id)
 );
+
+CREATE INDEX IX_Products_Name
+ON operations_Products (Name);
 
 -- 4. Contacts table (depends on Companies and Employees)
 CREATE TABLE sales_Contacts (
@@ -52,6 +59,12 @@ CREATE TABLE sales_Contacts (
 CREATE UNIQUE INDEX UX_Contacts_Email
 ON sales_Contacts (Email);
 
+CREATE INDEX IX_Contacts_CompanyId
+ON sales_Contacts (CompanyId);
+
+CREATE INDEX IX_Contacts_CreatedBy
+ON sales_Contacts (CreatedBy);
+
 -- 5. Leads table (depends on Contacts and Employees)
 CREATE TABLE sales_Leads (
     Id BIGINT NOT NULL AUTO_INCREMENT,
@@ -59,8 +72,21 @@ CREATE TABLE sales_Leads (
     SalesRepId BIGINT NOT NULL,
     Status TINYINT NOT NULL COMMENT '0=New,1=Contacted,2=Qualified,3=Lost,4=Won',
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (Id)
+    PRIMARY KEY (Id),
+    CHECK (Status BETWEEN 0 AND 4)
 );
+
+CREATE INDEX IX_Leads_ContactId
+ON sales_Leads (ContactId);
+
+CREATE INDEX IX_Leads_SalesRepId
+ON sales_Leads (SalesRepId);
+
+CREATE INDEX IX_Leads_CreatedAt
+ON sales_Leads (CreatedAt);
+
+CREATE INDEX IX_Leads_Status
+ON sales_Leads (Status);
 
 -- 6. FollowUps table (depends on Leads and Employees)
 CREATE TABLE sales_FollowUps (
@@ -71,10 +97,17 @@ CREATE TABLE sales_FollowUps (
     Notes TEXT NULL,
     CompletedAt DATETIME NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (Id),
-    FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
-    FOREIGN KEY (AssignedTo) REFERENCES operations_Employees(Id)
+    PRIMARY KEY (Id)
 );
+
+CREATE INDEX IX_FollowUps_LeadId
+ON sales_FollowUps (LeadId);
+
+CREATE INDEX IX_FollowUps_AssignedTo
+ON sales_FollowUps (AssignedTo);
+
+CREATE INDEX IX_FollowUps_AssignedTo_CompletedAt
+ON sales_FollowUps (AssignedTo, CompletedAt);
 
 -- 7. Orders table (depends on Companies and Employees)
 CREATE TABLE operations_Orders (
@@ -86,6 +119,15 @@ CREATE TABLE operations_Orders (
     PRIMARY KEY (Id)
 );
 
+CREATE INDEX IX_Orders_CreatedAt
+ON operations_Orders (CreatedAt);
+
+CREATE INDEX IX_Orders_SalesRepId
+ON operations_Orders (SalesRepId);
+
+CREATE INDEX IX_Orders_LeadId
+ON operations_Orders (LeadId);
+
 -- 8. OrderItems table (depends on Orders and Products)
 CREATE TABLE operations_OrderItems (
     Id BIGINT NOT NULL AUTO_INCREMENT,
@@ -94,48 +136,17 @@ CREATE TABLE operations_OrderItems (
     Quantity INT NOT NULL,
     UnitPrice DECIMAL(10,2) NOT NULL,
     DiscountPercent INT NOT NULL DEFAULT 0
-    	CHECK (DiscountPercent BETWEEN 0 AND 100),
+        CHECK (DiscountPercent BETWEEN 0 AND 100),
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (Id)
 );
 
--- Now add foreign keys via ALTER TABLE
+CREATE INDEX IX_OrderItems_OrderId
+ON operations_OrderItems (OrderId);
 
--- Employees self-reference
-ALTER TABLE operations_Employees
-	ADD CONSTRAINT FK_Operations_Employees_Manager
-		FOREIGN KEY (ManagerId) REFERENCES operations_Employees(Id);
+CREATE INDEX IX_OrderItems_ProductId
+ON operations_OrderItems (ProductId);
 
--- Contacts -> Companies, Employees
-ALTER TABLE sales_Contacts
-	ADD CONSTRAINT FK_Sales_Contacts_Company
-		FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id),
-	ADD CONSTRAINT FK_Sales_Contacts_CreatedBy
-		FOREIGN KEY (CreatedBy) REFERENCES operations_Employees(Id);
-
--- Leads -> Contacts, Employees
-ALTER TABLE sales_Leads
-	ADD CONSTRAINT FK_Sales_Leads_Contact
-		FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
-	ADD CONSTRAINT FK_Sales_Leads_SalesRep
-		FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
-
--- Orders -> Leads, Employees
-ALTER TABLE operations_Orders
-	ADD CONSTRAINT FK_Operations_Orders_Lead
-		FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
-	ADD CONSTRAINT FK_Operations_Orders_SalesRep
-		FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
-
--- OrderItems -> Orders, Products
-ALTER TABLE operations_OrderItems
-	ADD CONSTRAINT FK_Operations_OrderItems_Order
-		FOREIGN KEY (OrderId) REFERENCES operations_Orders(Id)
-        ON DELETE CASCADE,
-	ADD CONSTRAINT FK_Operations_OrderItems_Product
-		FOREIGN KEY (ProductId) REFERENCES operations_Products(Id);
-
--- 9. NoCallList table (depends on Contacts or Companies, and Employees)
 CREATE TABLE sales_NoCallList
 (
     Id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -145,7 +156,50 @@ CREATE TABLE sales_NoCallList
     CreatedBy BIGINT NOT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY UX_Ncl_Contact (ContactId),
-    UNIQUE KEY UX_Ncl_Company (CompanyId),
-    FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
-    FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id)
+    UNIQUE KEY UX_Ncl_Company (CompanyId)
 );
+
+ALTER TABLE operations_Employees
+    ADD CONSTRAINT FK_Operations_Employees_Manager
+        FOREIGN KEY (ManagerId) REFERENCES operations_Employees(Id),
+    ADD CONSTRAINT FK_Operations_Employees_CurrentProduct
+        FOREIGN KEY (CurrentProductId) REFERENCES operations_Products(Id);
+
+ALTER TABLE sales_Contacts
+    ADD CONSTRAINT FK_Sales_Contacts_Company
+        FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id),
+    ADD CONSTRAINT FK_Sales_Contacts_CreatedBy
+        FOREIGN KEY (CreatedBy) REFERENCES operations_Employees(Id);
+
+ALTER TABLE sales_Leads
+    ADD CONSTRAINT FK_Sales_Leads_Contact
+        FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
+    ADD CONSTRAINT FK_Sales_Leads_SalesRep
+        FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
+
+ALTER TABLE sales_FollowUps
+    ADD CONSTRAINT FK_Sales_FollowUps_Lead
+        FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
+    ADD CONSTRAINT FK_Sales_FollowUps_AssignedTo
+        FOREIGN KEY (AssignedTo) REFERENCES operations_Employees(Id);
+
+ALTER TABLE operations_Orders
+    ADD CONSTRAINT FK_Operations_Orders_Lead
+        FOREIGN KEY (LeadId) REFERENCES sales_Leads(Id),
+    ADD CONSTRAINT FK_Operations_Orders_SalesRep
+        FOREIGN KEY (SalesRepId) REFERENCES operations_Employees(Id);
+
+ALTER TABLE operations_OrderItems
+    ADD CONSTRAINT FK_Operations_OrderItems_Order
+        FOREIGN KEY (OrderId) REFERENCES operations_Orders(Id)
+        ON DELETE CASCADE,
+    ADD CONSTRAINT FK_Operations_OrderItems_Product
+        FOREIGN KEY (ProductId) REFERENCES operations_Products(Id);
+
+ALTER TABLE sales_NoCallList
+    ADD CONSTRAINT FK_Sales_NoCallList_Contact
+        FOREIGN KEY (ContactId) REFERENCES sales_Contacts(Id),
+    ADD CONSTRAINT FK_Sales_NoCallList_Company
+        FOREIGN KEY (CompanyId) REFERENCES operations_Companies(Id),
+    ADD CONSTRAINT FK_Sales_NoCallList_CreatedBy
+        FOREIGN KEY (CreatedBy) REFERENCES operations_Employees(Id);
