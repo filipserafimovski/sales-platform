@@ -250,6 +250,5 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list.All(f => f.LeadId == _leadId));
             });
         }
-
     }
 }
