@@ -10,6 +10,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     public class ContactRepositoryTests
     {
         private DbConnectionFactory _factory = null!;
+        private UnitOfWork _unitOfWork = null!;
+        
         private CompanyRepository _companyRepo = null!;
         private ContactRepository _contactRepo = null!;
         private EmployeeRepository _employeeRepo = null!;
@@ -21,10 +23,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task SetUp()
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _companyRepo = new CompanyRepository(_factory);
-            _contactRepo = new ContactRepository(_factory);
-            _employeeRepo = new EmployeeRepository(_factory);
+            _companyRepo = new CompanyRepository(_unitOfWork);
+            _contactRepo = new ContactRepository(_unitOfWork);
+            _employeeRepo = new EmployeeRepository(_unitOfWork);
 
             // Inserting a company for FK
             _companyId = await _companyRepo.Create(new Company
@@ -61,6 +64,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await using var cmd = db.CreateCommand(sql);
 
             await cmd.ExecuteNonQueryAsync();
+
+            await _unitOfWork.DisposeAsync();
         }
 
         [Test]

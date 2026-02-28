@@ -14,6 +14,14 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddSingleton<IDbConnectionFactory>(_ => new DbConnectionFactory("SALESPLATFORM_DEFAULT_CONNECTION"));
 
 // Scoped services registration
+// --- UnitOfWork: scoped per handler/operation
+builder.Services.AddScoped<IUnitOfWork>(sp =>
+{
+    var factory = sp.GetRequiredService<IDbConnectionFactory>();
+    // Note: CreateAsync opens the connection immediately
+    return UnitOfWork.CreateAsync(factory).GetAwaiter().GetResult();
+});
+// --- Repositories: scoped, use the scoped UoW
 builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 
 var app = builder.Build();

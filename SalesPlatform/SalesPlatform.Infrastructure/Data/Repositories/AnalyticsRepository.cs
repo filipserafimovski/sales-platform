@@ -5,18 +5,14 @@ using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAnalyticsRepository
+public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IAnalyticsRepository
 {
-    private readonly IDbConnectionFactory _dbConnectionFactory = dbConnectionFactory;
-    
     public async Task<IReadOnlyList<HighestGrossingProductDto>> GetHighestGrossingProducts(
         int limit,
         DateTime startDate,
         DateTime endDate
     )
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = """
                 SELECT
                     p.Id AS ProductId,
@@ -32,7 +28,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                 LIMIT @limit;
                 """;
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
         cmd.AddParameter("@limit", limit);
@@ -58,8 +54,6 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesRepId = null
     )
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = $"""
                    SELECT
                        o.SalesRepId,
@@ -76,7 +70,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += "GROUP BY o.SalesRepId ORDER BY Revenue DESC;";
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -105,8 +99,6 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesManagerId = null
     )
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = $"""
                    SELECT
                        e.ManagerId AS SalesManagerId,
@@ -124,7 +116,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += " GROUP BY e.ManagerId ORDER BY Revenue DESC;";
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -152,8 +144,6 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         DateTime endDate
     )
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = $"""
                    SELECT
                        c.Id AS CompanyId,
@@ -169,7 +159,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                    ORDER BY Revenue DESC;
                    """;
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -193,8 +183,6 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         DateTime endDate
     )
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = $"""
                    SELECT
                        c.Industry,
@@ -209,7 +197,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                    ORDER BY Revenue DESC;
                    """;
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -233,8 +221,6 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesRepId = null
     )
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = $"""
                    SELECT
                        DATE(l.CreatedAt) AS LogDate,
@@ -251,7 +237,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += "GROUP BY DATE(l.CreatedAt) ORDER BY LogDate;";
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -280,8 +266,6 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long? salesRepId = null
     )
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = $"""
                    SELECT
                        YEAR(l.CreatedAt) AS Year,
@@ -299,7 +283,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         sql += " GROUP BY YEAR(l.CreatedAt), MONTH(l.CreatedAt) ORDER BY Year, Month;";
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -325,8 +309,6 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
     public async Task<decimal?> GetAverageFollowUpsUntilDecision()
     {
-        await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
         var sql = $"""
                    SELECT
                        AVG(followup_count) AS AvgFollowUps
@@ -341,7 +323,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                    ) tmp;
                    """;
 
-        await using var cmd = db.CreateCommand(sql);
+        await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@won", (int)LeadStatus.Won);
         cmd.AddParameter("@lost", (int)LeadStatus.Lost);
 

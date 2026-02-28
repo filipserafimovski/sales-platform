@@ -5,14 +5,10 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class FollowUpRepository(DbConnectionFactory dbConnectionFactory) : IFollowUpRepository
+    public class FollowUpRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IFollowUpRepository
     {
-        private readonly DbConnectionFactory _dbConnectionFactory = dbConnectionFactory;
-
         public async Task<long> Create(FollowUp followUp)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 INSERT INTO sales_FollowUps 
                     (LeadId, AssignedTo, DueAt, Notes, CreatedAt) 
@@ -20,7 +16,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@leadId", followUp.LeadId);
             cmd.AddParameter("@assignedTo", followUp.AssignedTo);
             cmd.AddParameter("@dueAt", followUp.DueAt);
@@ -33,15 +29,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<FollowUp?> GetById(long id)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
                 FROM sales_FollowUps
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -55,15 +49,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<FollowUp>> GetByLeadId(long leadId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
                 FROM sales_FollowUps
                 WHERE LeadId = @leadId;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@leadId", leadId);
 
             var followUps = new List<FollowUp>();
@@ -79,15 +71,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<FollowUp>> GetPendingByAssignedTo(long employeeId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
                 FROM sales_FollowUps
                 WHERE AssignedTo = @assignedTo AND CompletedAt IS NULL;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@assignedTo", employeeId);
 
             var followUps = new List<FollowUp>();
@@ -103,8 +93,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Update(FollowUp followUp)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 UPDATE sales_FollowUps
                 SET DueAt = @dueAt,
@@ -112,7 +100,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@dueAt", followUp.DueAt);
             cmd.AddParameter("@notes", followUp.Notes);
             cmd.AddParameter("@id", followUp.Id);
@@ -122,15 +110,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task MarkCompleted(long id, DateTime completedAt)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 UPDATE sales_FollowUps
                 SET CompletedAt = @completedAt
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@completedAt", completedAt);
             cmd.AddParameter("@id", id);
 
@@ -139,14 +125,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Delete(long id)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 DELETE FROM sales_FollowUps 
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await cmd.ExecuteNonQueryAsync();

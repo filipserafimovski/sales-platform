@@ -50,6 +50,7 @@ namespace SalesPlatform.Application.Tests.Lead
 
             _createHandler = new CreateLeadHandler(
                 _currentUser.Object, 
+                MockHelpers.MockUnitOfWork(),
                 _leadRepo.Object, 
                 _contactRepo.Object, 
                 _companyRepo.Object,

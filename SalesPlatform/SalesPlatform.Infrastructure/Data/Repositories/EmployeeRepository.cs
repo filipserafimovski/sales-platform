@@ -6,21 +6,17 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class EmployeeRepository(IDbConnectionFactory dbConnectionFactory) : IEmployeeRepository
+    public class EmployeeRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IEmployeeRepository
     {
-        private readonly IDbConnectionFactory _dbConnectionFactory = dbConnectionFactory;
-
         public async Task<long> Create(Employee employee)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 INSERT INTO operations_Employees (Name, Email, CreatedAt, Role)
                 VALUES (@name, @email, @createdAt, @role);
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
             cmd.AddParameter("@createdAt", employee.CreatedAt);
@@ -32,15 +28,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Employee?> GetById(long id)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt
                 FROM operations_Employees
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -54,8 +48,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<Employee>> GetAll()
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt
                 FROM operations_Employees;
@@ -63,7 +55,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var list = new List<Employee>();
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             await using var reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
@@ -76,8 +68,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Update(Employee employee)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 UPDATE operations_Employees
                 SET Name = @name,
@@ -85,7 +75,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", employee.Id);
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
@@ -95,14 +85,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Delete(long id)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 DELETE FROM operations_Employees 
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await cmd.ExecuteNonQueryAsync();
@@ -110,8 +98,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<Employee>> GetByManagerId(long managerId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt
                 FROM operations_Employees
@@ -120,7 +106,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var list = new List<Employee>();
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@managerId", managerId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -135,8 +121,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<bool> IsManagedBy(long salesRepId, long managerId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT EXISTS (
                     SELECT 1
@@ -146,7 +130,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
 
@@ -161,8 +145,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<long>> GetManagedSalesRepIds(long managerId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id
                 FROM operations_Employees
@@ -171,7 +153,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var results = new List<long>();
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@managerId", managerId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -185,15 +167,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task AssignManager(long salesRepId, long managerId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                        UPDATE operations_Employees
                        SET ManagerId = @managerId
                        WHERE Id = @salesRepId;
                        """;
             
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
             

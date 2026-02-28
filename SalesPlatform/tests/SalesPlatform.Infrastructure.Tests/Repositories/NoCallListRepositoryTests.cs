@@ -11,6 +11,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     public class NoCallListRepositoryTests
     {
         private DbConnectionFactory _factory = null!;
+        private UnitOfWork _unitOfWork = null!;
+        
         private NoCallListRepository _nclRepo = null!;
         private ContactRepository _contactRepo = null!;
         private CompanyRepository _companyRepo = null!;
@@ -24,10 +26,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task SetUp()
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
-            _nclRepo = new NoCallListRepository(_factory);
-            _contactRepo = new ContactRepository(_factory);
-            _companyRepo = new CompanyRepository(_factory);
-            _employeeRepo = new EmployeeRepository(_factory);
+            _unitOfWork = await UnitOfWork.CreateAsync(_factory);
+            
+            _nclRepo = new NoCallListRepository(_unitOfWork);
+            _contactRepo = new ContactRepository(_unitOfWork);
+            _companyRepo = new CompanyRepository(_unitOfWork);
+            _employeeRepo = new EmployeeRepository(_unitOfWork);
 
             _companyId = await _companyRepo.Create(
                 new Entities.Company
@@ -58,8 +62,6 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     CreatedAt = DateTime.UtcNow
                 }
             );
-
-
         }
 
         [TearDown]
@@ -78,6 +80,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await using var cmd = db.CreateCommand(sql);
             
             await cmd.ExecuteNonQueryAsync();
+
+            await _unitOfWork.DisposeAsync();
         }
 
         [Test]

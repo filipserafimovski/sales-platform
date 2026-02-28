@@ -10,11 +10,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     public class CompanyRepositoryTests
     {
         private DbConnectionFactory _factory = null!;
+        private UnitOfWork _unitOfWork = null!;
+        
+        private CompanyRepository _repo = null!;
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _unitOfWork = await UnitOfWork.CreateAsync(_factory);
+            
+            _repo = new CompanyRepository(_unitOfWork);
         }
 
         [TearDown]
@@ -26,17 +32,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await using var cmd = db.CreateCommand(sql);
             
             await cmd.ExecuteNonQueryAsync();
+
+            await _unitOfWork.DisposeAsync();
         }
 
         [Test]
         public async Task GetAll_ReturnsInsertedCompanies()
         {
-            var repo = new CompanyRepository(_factory);
+            await _repo.Create(new Company() { Name = "Company A", Industry = CompanyIndustry.Tech, CreatedAt = DateTime.UtcNow});
+            await _repo.Create(new Company() { Name = "Company B", Industry = CompanyIndustry.Finance, CreatedAt = DateTime.UtcNow });
 
-            await repo.Create(new Company() { Name = "Company A", Industry = CompanyIndustry.Tech, CreatedAt = DateTime.UtcNow});
-            await repo.Create(new Company() { Name = "Company B", Industry = CompanyIndustry.Finance, CreatedAt = DateTime.UtcNow });
-
-            var companies = await repo.GetAll();
+            var companies = await _repo.GetAll();
 
             Assert.Multiple(() =>
             {
@@ -49,11 +55,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetById_ReturnsCorrectCompany()
         {
-            var repo = new CompanyRepository(_factory);
+            var id = await _repo.Create(new Company() { Name = "UniqueCo", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
 
-            var id = await repo.Create(new Company() { Name = "UniqueCo", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
-
-            var company = await repo.GetById(id);
+            var company = await _repo.GetById(id);
 
             Assert.Multiple(() =>
             {
@@ -65,11 +69,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_ReturnsUpdatedCompany()
         {
-            var repo = new CompanyRepository(_factory);
+            var id = await _repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
 
-            var id = await repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
-
-            var company = await repo.GetById(id);
+            var company = await _repo.GetById(id);
             if (company is null)
             {
                 return;
@@ -77,9 +79,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             company.Name = "Company Y";
             company.Industry = CompanyIndustry.Retail;
-            await repo.Update(company);
+            await _repo.Update(company);
 
-            company = await repo.GetById(id);
+            company = await _repo.GetById(id);
 
             Assert.Multiple(() =>
             {
@@ -91,14 +93,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_DeletesSpecifiedCompany()
         {
-            var repo = new CompanyRepository(_factory);
+            var id1 = await _repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+            await _repo.Create(new Company() { Name = "Company Y", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
 
-            var id1 = await repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
-            await repo.Create(new Company() { Name = "Company Y", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+            await _repo.Delete(id1);
 
-            await repo.Delete(id1);
-
-            var companies = await repo.GetAll();
+            var companies = await _repo.GetAll();
 
             Assert.Multiple(() =>
             {

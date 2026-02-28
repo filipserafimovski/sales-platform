@@ -5,14 +5,10 @@ using System.Data.Common;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public sealed class ContactRepository(IDbConnectionFactory factory) : IContactRepository
+    public sealed class ContactRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IContactRepository
     {
-        private readonly IDbConnectionFactory _factory = factory;
-
         public async Task<long> Create(Contact contact)
         {
-            await using var db = await _factory.OpenConnectionAsync();
-
             var sql = """
                     INSERT INTO sales_Contacts
                         (CompanyId, Name, Email, Phone, CreatedBy, LastContactedOn, CreatedAt)
@@ -21,8 +17,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     SELECT LAST_INSERT_ID();
                     """;
 
-            await using var cmd = db.CreateCommand(sql);
-
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", contact.CompanyId);
             cmd.AddParameter("@name", contact.Name);
             cmd.AddParameter("@email", contact.Email);
@@ -37,8 +32,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Contact?> GetById(long id)
         {
-            await using var db = await _factory.OpenConnectionAsync();
-
             var sql = """
                     SELECT
                         Id,
@@ -53,7 +46,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     WHERE Id = @id;
                     """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -65,8 +58,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<Contact>> GetByCompanyId(long companyId)
         {
-            await using var db = await _factory.OpenConnectionAsync();
-
             var sql = """
                     SELECT
                         Id,
@@ -81,7 +72,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     WHERE CompanyId = @companyId;
                     """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
 
             var list = new List<Contact>();
@@ -97,8 +88,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Update(Contact contact)
         {
-            await using var db = await _factory.OpenConnectionAsync();
-
             var sql = """
                     UPDATE sales_Contacts
                     SET
@@ -109,7 +98,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     WHERE Id = @id;
                     """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", contact.Id);
             cmd.AddParameter("@name", contact.Name);
             cmd.AddParameter("@email", contact.Email);
@@ -121,13 +110,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task Delete(long id)
         {
-            await using var db = await _factory.OpenConnectionAsync();
-
             var sql = $"""
-                DELETE FROM sales_Contacts WHERE Id = @id;
+                DELETE 
+                FROM sales_Contacts 
+                WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await cmd.ExecuteNonQueryAsync();
@@ -135,8 +124,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Contact?> GetByEmail(string email)
         {
-            await using var db = await _factory.OpenConnectionAsync();
-
             var sql = """
                     SELECT
                         Id,
@@ -151,7 +138,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     WHERE Email = @email;
                     """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@email", email);
 
             await using var reader = await cmd.ExecuteReaderAsync();

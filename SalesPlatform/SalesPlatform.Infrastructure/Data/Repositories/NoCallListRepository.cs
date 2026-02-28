@@ -5,21 +5,17 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class NoCallListRepository(IDbConnectionFactory dbConnectionFactory) : INoCallListRepository
+    public class NoCallListRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), INoCallListRepository
     {
-        private readonly IDbConnectionFactory _dbConnectionFactory = dbConnectionFactory;
-
         public async Task<long> AddCompanyEntry(long companyId, string reason, long createdBy)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 INSERT INTO sales_NoCallList (CompanyId, Reason, CreatedBy, CreatedAt)
                 VALUES (@companyId, @reason, @createdBy, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
@@ -31,15 +27,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<long> AddContactEntry(long contactId, string reason, long createdBy)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 INSERT INTO sales_NoCallList (ContactId, Reason, CreatedBy, CreatedAt)
                 VALUES (@contactId, @reason, @createdBy, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@contactId", contactId);
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
@@ -51,15 +45,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<NoCallListEntry?> GetByCompanyId(long companyId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy
                 FROM sales_NoCallList
                 WHERE CompanyId = @companyId;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -73,15 +65,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<NoCallListEntry?> GetByContactId(long contactId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy
                 FROM sales_NoCallList
                 WHERE ContactId = @contactId;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@contactId", contactId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -95,15 +85,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task RemoveEntry(long id)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 DELETE 
                 FROM sales_NoCallList 
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await cmd.ExecuteNonQueryAsync();
@@ -111,8 +99,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<bool> IsContactBlocked(long contactId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT EXISTS (
                     SELECT 1
@@ -121,7 +107,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@contactId", contactId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -135,8 +121,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<bool> IsCompanyBlocked(long companyId)
         {
-            await using var db = await _dbConnectionFactory.OpenConnectionAsync();
-
             var sql = $"""
                 SELECT EXISTS (
                     SELECT 1
@@ -145,7 +129,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
                 """;
 
-            await using var cmd = db.CreateCommand(sql);
+            await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
