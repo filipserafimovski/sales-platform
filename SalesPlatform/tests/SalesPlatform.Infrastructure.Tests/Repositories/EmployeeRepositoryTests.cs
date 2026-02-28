@@ -10,14 +10,18 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     public class EmployeeRepositoryTests
     {
         private DbConnectionFactory _factory = null!;
+        private UnitOfWork _unitOfWork = null!;
+        
         private EmployeeRepository _repo = null!;
 
         [SetUp]
-        public void SetUp()
+        public async Task SetUp()
         {
 
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
-            _repo = new EmployeeRepository(_factory);
+            _unitOfWork = await UnitOfWork.CreateAsync(_factory);
+                
+            _repo = new EmployeeRepository(_unitOfWork);
         }
 
         [TearDown]
@@ -33,6 +37,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await using var cmd = db.CreateCommand(sql);
             
             await cmd.ExecuteNonQueryAsync();
+
+            await _unitOfWork.DisposeAsync();
         }
 
         [Test]

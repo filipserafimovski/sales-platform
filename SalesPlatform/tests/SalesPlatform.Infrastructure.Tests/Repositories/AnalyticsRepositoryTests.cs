@@ -10,6 +10,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     public class AnalyticsRepositoryTests
     {
         private DbConnectionFactory _factory = null!;
+        private UnitOfWork _unitOfWork = null!;
         
         private AnalyticsRepository _analyticsRepo = null!;
         private EmployeeRepository _employeeRepo = null!;
@@ -28,16 +29,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task SetUp()
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _unitOfWork = await UnitOfWork.CreateAsync(_factory);
             
-            _analyticsRepo = new AnalyticsRepository(_factory);
-            _employeeRepo = new EmployeeRepository(_factory);
-            _companyRepo = new CompanyRepository(_factory);
-            _contactRepo = new ContactRepository(_factory);
-            _leadRepo = new LeadRepository(_factory);
-            _followUpRepo = new FollowUpRepository(_factory);
-            _orderRepo = new OrderRepository(_factory);
-            _orderItemRepo = new OrderItemRepository(_factory);
-            _productRepo = new ProductRepository(_factory);
+            _analyticsRepo = new AnalyticsRepository(_unitOfWork);
+            _employeeRepo = new EmployeeRepository(_unitOfWork);
+            _companyRepo = new CompanyRepository(_unitOfWork);
+            _contactRepo = new ContactRepository(_unitOfWork);
+            _leadRepo = new LeadRepository(_unitOfWork);
+            _followUpRepo = new FollowUpRepository(_unitOfWork);
+            _orderRepo = new OrderRepository(_unitOfWork);
+            _orderItemRepo = new OrderItemRepository(_unitOfWork);
+            _productRepo = new ProductRepository(_unitOfWork);
             
             // Seed employees
             _managerId = await _employeeRepo.Create(new Employee
@@ -165,6 +167,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
             await cmd.ExecuteNonQueryAsync();
+
+            await _unitOfWork.DisposeAsync();
         }
 
         [Test]

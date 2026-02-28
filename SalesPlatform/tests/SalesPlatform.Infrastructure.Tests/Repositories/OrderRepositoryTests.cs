@@ -10,6 +10,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     public class OrderRepositoryTests
     {
         private DbConnectionFactory _factory = null!;
+        private UnitOfWork _unitOfWork = null!;
+        
         private OrderRepository _ordersRepo = null!;
         private CompanyRepository _companiesRepo = null!;
         private ContactRepository _contactsRepo = null!;
@@ -25,12 +27,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task SetUp()
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+            _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _companiesRepo = new CompanyRepository(_factory);
-            _contactsRepo = new ContactRepository(_factory);
-            _leadsRepo = new LeadRepository(_factory);
-            _employeesRepo = new EmployeeRepository(_factory);
-            _ordersRepo = new OrderRepository(_factory);
+            _companiesRepo = new CompanyRepository(_unitOfWork);
+            _contactsRepo = new ContactRepository(_unitOfWork);
+            _leadsRepo = new LeadRepository(_unitOfWork);
+            _employeesRepo = new EmployeeRepository(_unitOfWork);
+            _ordersRepo = new OrderRepository(_unitOfWork);
 
             _companyId = await _companiesRepo.Create(new Company
             {
@@ -81,6 +84,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await using var cmd =  db.CreateCommand(sql);
             
             await cmd.ExecuteNonQueryAsync();
+
+            await _unitOfWork.DisposeAsync();
         }
 
         [Test]

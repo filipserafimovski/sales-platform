@@ -10,6 +10,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories;
 public class OrderItemRepositoryTests
 {
     private DbConnectionFactory _factory = null!;
+    private UnitOfWork _unitOfWork = null!;
+    
     private OrderItemRepository _orderItemsRepo = null!;
     private OrderRepository _ordersRepo = null!;
     private CompanyRepository _companiesRepo = null!;
@@ -25,14 +27,15 @@ public class OrderItemRepositoryTests
     public async Task SetUp()
     {
         _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
+        _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-        _companiesRepo = new CompanyRepository(_factory);
-        _contactsRepo = new ContactRepository(_factory);
-        _leadsRepo = new LeadRepository(_factory);
-        _employeesRepo = new EmployeeRepository(_factory);
-        _productsRepo = new ProductRepository(_factory);
-        _ordersRepo = new OrderRepository(_factory);
-        _orderItemsRepo = new OrderItemRepository(_factory);
+        _companiesRepo = new CompanyRepository(_unitOfWork);
+        _contactsRepo = new ContactRepository(_unitOfWork);
+        _leadsRepo = new LeadRepository(_unitOfWork);
+        _employeesRepo = new EmployeeRepository(_unitOfWork);
+        _productsRepo = new ProductRepository(_unitOfWork);
+        _ordersRepo = new OrderRepository(_unitOfWork);
+        _orderItemsRepo = new OrderItemRepository(_unitOfWork);
 
         var companyId = await _companiesRepo.Create(new Company
         {
@@ -99,6 +102,8 @@ public class OrderItemRepositoryTests
         await using var cmd = db.CreateCommand(sql);
         
         await cmd.ExecuteNonQueryAsync();
+
+        await _unitOfWork.DisposeAsync();
     }
 
     [Test]
