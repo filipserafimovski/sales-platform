@@ -7,6 +7,7 @@ CREATE TABLE operations_Employees (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     Name VARCHAR(100) NOT NULL,
     Email VARCHAR(255) NOT NULL UNIQUE,
+    PasswordHash VARCHAR(255) NOT NULL,
     Role TINYINT NOT NULL COMMENT '0=SalesRep, 1=SalesManager, 2=Admin',
     ManagerId BIGINT NULL,
     CurrentProductId BIGINT NULL,

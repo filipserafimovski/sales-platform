@@ -8,29 +8,29 @@ namespace SalesPlatform.Application.Employee.Handlers
 {
     public class CreateEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IEmployeeRepository _repo = repo;
-
         public async Task<long> Handle(CreateEmployeeCommand command)
         {
-            EmployeeGuards.EnsureCanCreate(_currentUser);
+            EmployeeGuards.EnsureCanCreate(currentUser);
 
             EmployeeValidator.Validate(
                 command.Name,
                 command.Email
             );
 
+            var passwordHash = BCrypt.Net.BCrypt.HashPassword(command.Password);
+
             var employee = new Entities.Employee
             {
                 Name = command.Name,
                 Email = command.Email,
+                PasswordHash = passwordHash,
                 Role = command.Role,
                 ManagerId = command.ManagerId,
                 CurrentProductId = command.CurrentProductId,
                 CreatedAt = DateTime.UtcNow
             };
 
-            return await _repo.Create(employee);
+            return await repo.Create(employee);
         }
     }
 }

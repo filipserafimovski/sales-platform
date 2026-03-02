@@ -55,7 +55,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
             _nclRepo.Setup(x => x.IsContactBlocked(5).Result).Returns(true);
             
-            var handler = new CheckContactNoCallHandler(_currentUser.Object, _nclRepo.Object);
+            var handler = new CheckContactNoCallHandler(_nclRepo.Object);
             var command = new CheckContactNoCallQuery(5);
             
             var result = await handler.Handle(command);
@@ -69,7 +69,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
             _nclRepo.Setup(x => x.IsCompanyBlocked(5).Result).Returns(true);
             
-            var handler = new CheckCompanyNoCallHandler(_currentUser.Object, _nclRepo.Object);
+            var handler = new CheckCompanyNoCallHandler(_nclRepo.Object);
             var command = new CheckCompanyNoCallQuery(5);
             
             var result = await handler.Handle(command);

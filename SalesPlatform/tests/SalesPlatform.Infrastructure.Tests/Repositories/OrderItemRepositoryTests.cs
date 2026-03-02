@@ -46,6 +46,7 @@ public class OrderItemRepositoryTests
         {
             Name = "Jane Doe",
             Email = "jane@test.com",
+            PasswordHash = string.Empty,
             Role = EmployeeRole.SalesRep,
             CreatedAt = DateTime.UtcNow
         });

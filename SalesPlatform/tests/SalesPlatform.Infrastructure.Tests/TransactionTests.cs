@@ -39,6 +39,7 @@ namespace SalesPlatform.Infrastructure.Tests
                 Name = "SalesRep Test",
                 Role = EmployeeRole.SalesRep,
                 Email = "rep@test.com",
+                PasswordHash = string.Empty,
                 CreatedAt = DateTime.UtcNow
             });
 
@@ -134,17 +135,6 @@ namespace SalesPlatform.Infrastructure.Tests
 
                 // Step 2: Add NoCallList entry but throw to simulate failure
                 throw new InvalidOperationException("Simulated failure");
-
-                // Step 3: Would create Lead (never reached)
-                leadId = await _leadsRepo.Create(new Lead
-                {
-                    ContactId = contactId,
-                    SalesRepId = _employeeId,
-                    Status = LeadStatus.Contacted,
-                    CreatedAt = DateTime.UtcNow
-                });
-
-                await _unitOfWork.CommitAsync();
             }
             catch
             {

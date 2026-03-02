@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using SalesPlatform.Application.Employee.Queries;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Employee.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class EmployeesController(
@@ -35,6 +37,7 @@ public class EmployeesController(
         return Ok(employee);
     }
 
+    [Authorize(Roles = "Admin, SalesManager")]
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {

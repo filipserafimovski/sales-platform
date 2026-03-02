@@ -1,8 +1,11 @@
+using System.Text;
 using SalesPlatform.Application;
 using SalesPlatform.Infrastructure;
-using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Infrastructure.Identity;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,16 +18,52 @@ builder.Services
     .AddApplication();
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
-builder.Services.AddScoped<ICurrentUser>(sp =>
+var jwtKey = Environment
+    .GetEnvironmentVariable("SALESPLATFORM_JWT_KEY")?
+    .Trim();
+if (string.IsNullOrWhiteSpace(jwtKey))
 {
-    var httpContext = sp.GetRequiredService<IHttpContextAccessor>().HttpContext!;
-    
-    var employeeId = long.Parse(httpContext.User.FindFirst("employeeId")?.Value ?? "0");
-    var role = Enum.Parse<EmployeeRole>(httpContext.User.FindFirst("role")?.Value ?? "SalesRep");
+    throw new InvalidOperationException(
+        "Environment variable 'SALESPLATFORM_JWT_KEY' must be set."
+    );
+}
+builder.Services.AddSingleton(jwtKey);
 
-    // return new CurrentUser(sp.GetRequiredService<IHttpContextAccessor>(), employeeId, role);
-    return new CurrentUser(sp.GetRequiredService<IHttpContextAccessor>(), employeeId, EmployeeRole.Admin);
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)
+            )
+        };
+    });
+builder.Services.AddAuthorization();
+
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "JWT Authorization header using the Bearer scheme"
+    });
+
+    c.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [ new OpenApiSecuritySchemeReference("Bearer", document) ] = []
+        }
+    );
 });
 
 var app = builder.Build();
@@ -34,6 +73,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
