@@ -11,14 +11,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<long> Create(Employee employee)
         {
             var sql = $"""
-                INSERT INTO operations_Employees (Name, Email, CreatedAt, Role)
-                VALUES (@name, @email, @createdAt, @role);
+                INSERT INTO operations_Employees (Name, Email, PasswordHash, CreatedAt, Role)
+                VALUES (@name, @email, @passwordHash, @createdAt, @role);
                 SELECT LAST_INSERT_ID();
                 """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
+            cmd.AddParameter("@passwordHash", employee.PasswordHash);
             cmd.AddParameter("@createdAt", employee.CreatedAt);
             cmd.AddParameter("@role", employee.Role);
 
@@ -44,6 +45,28 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return ConstructEmployee(reader);
+        }
+
+        // Exclusively use for issuing JWTs
+        // Will contain the PasswordHash
+        public async Task<Employee?> GetByEmail(string email)
+        {
+            var sql = $"""
+                       SELECT Id, Name, Role, Email, PasswordHash, CreatedAt
+                       FROM operations_Employees
+                       WHERE Email = @email;
+                       """;
+
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@email", email);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+
+            return ConstructEmployee(reader, true);
         }
 
         public async Task<IReadOnlyList<Employee>> GetAll()
@@ -185,7 +208,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
         }
 
-        private static Employee ConstructEmployee(DbDataReader reader)
+        private static Employee ConstructEmployee(DbDataReader reader, bool withPassword = false)
         {
             return new Employee
             {
@@ -193,7 +216,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Name = reader.GetString("Name"),
                 Email = reader.GetString("Email"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
-                Role = (EmployeeRole)reader.GetInt16("Role")
+                Role = (EmployeeRole)reader.GetInt16("Role"),
+                PasswordHash = withPassword
+                ? reader.GetString("PasswordHash")
+                : string.Empty
             };
         }
     }

@@ -39,10 +39,13 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _repo.Setup(x => x.Create(It.IsAny<Entities.Employee>())).ReturnsAsync(101L);
 
-            var command = new CreateEmployeeCommand("Alice", "alice@test.com", EmployeeRole.SalesRep);
+            var command = new CreateEmployeeCommand("Alice", "alice@test.com", "Alice123!", EmployeeRole.SalesRep);
             var result = await _createHandler.Handle(command);
 
-            _repo.Verify(x => x.Create(It.Is<Entities.Employee>(e => e.Name == "Alice" && e.Role == EmployeeRole.SalesRep)), Times.Once);
+            _repo.Verify(x => x.Create(It.Is<Entities.Employee>(e => 
+                e.Name == "Alice" && 
+                e.Email == "alice@test.com" &&
+                e.Role == EmployeeRole.SalesRep)), Times.Once);
             Assert.That(result, Is.EqualTo(101L));
         }
 

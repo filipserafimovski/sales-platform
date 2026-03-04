@@ -44,6 +44,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Name = "John Doe",
                 Email = "john@test.com",
+                PasswordHash = string.Empty,
                 Role = EmployeeRole.SalesRep,
                 CreatedAt = DateTime.UtcNow
             });

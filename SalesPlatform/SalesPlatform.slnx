@@ -1,14 +1,12 @@
 <Solution>
-  <Folder Name="/Solution Items/">
-    <File Path=".gitignore" />
-  </Folder>
+  <Folder Name="/Solution Items/" />
   <Folder Name="/Tests/">
-    <Project Path="tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj" Id="4187f514-9c71-45fb-b9c7-c7cc2eb87b93" />
-    <Project Path="tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj" Id="3af61f73-8910-4d9e-aeb9-4b1b7649816e" />
-    <Project Path="tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj" Id="a281889d-0ec8-4412-a90a-14c4379637ee" />
+    <Project Path="tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj" />
+    <Project Path="tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj" />
+    <Project Path="tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj" />
   </Folder>
   <Project Path="SalesPlatform.API/SalesPlatform.API.csproj" />
-  <Project Path="SalesPlatform.Application/SalesPlatform.Application.csproj" Id="2fe79b12-d10c-4f1d-90f6-49fad3fe1aca" />
-  <Project Path="SalesPlatform.Domain/SalesPlatform.Domain.csproj" Id="a5895c2f-00ad-4477-a8df-2bf48e7d61e0" />
-  <Project Path="SalesPlatform.Infrastructure/SalesPlatform.Infrastructure.csproj" Id="39167740-bfcb-4f8b-8a50-66344295aa94" />
+  <Project Path="SalesPlatform.Application/SalesPlatform.Application.csproj" />
+  <Project Path="SalesPlatform.Domain/SalesPlatform.Domain.csproj" />
+  <Project Path="SalesPlatform.Infrastructure/SalesPlatform.Infrastructure.csproj" />
 </Solution>

@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
 using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.NoCallList.Queries;
 
 namespace SalesPlatform.Application.Tests.NoCallList
 {
@@ -38,7 +39,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
         }
 
         [Test]
-        public async Task RemoveNCL_ThrowsIfNonAdmin()
+        public void RemoveNCL_ThrowsIfNonAdmin()
         {
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
 
@@ -46,6 +47,34 @@ namespace SalesPlatform.Application.Tests.NoCallList
             var command = new RemoveNoCallListEntryCommand(101);
 
             Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command));
+        }
+        
+        [Test]
+        public async Task CheckContactOnNCL_Succeeds()
+        {
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _nclRepo.Setup(x => x.IsContactBlocked(5).Result).Returns(true);
+            
+            var handler = new CheckContactNoCallHandler(_nclRepo.Object);
+            var command = new CheckContactNoCallQuery(5);
+            
+            var result = await handler.Handle(command);
+            
+            Assert.That(result, Is.True);
+        }
+
+        [Test]
+        public async Task CheckCompanyOnNCL_Succeeds()
+        {
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _nclRepo.Setup(x => x.IsCompanyBlocked(5).Result).Returns(true);
+            
+            var handler = new CheckCompanyNoCallHandler(_nclRepo.Object);
+            var command = new CheckCompanyNoCallQuery(5);
+            
+            var result = await handler.Handle(command);
+            
+            Assert.That(result, Is.True);
         }
     }
 }

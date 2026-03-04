@@ -45,6 +45,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Name = "John Doe",
                 Email = "john.doe@test.com",
+                PasswordHash = string.Empty,
                 Role = EmployeeRole.SalesRep,
                 CreatedAt = DateTime.UtcNow
             });
@@ -250,6 +251,5 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list.All(f => f.LeadId == _leadId));
             });
         }
-
     }
 }

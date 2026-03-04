@@ -1,51 +1,82 @@
-using SalesPlatform.Infrastructure.Data;
-using SalesPlatform.Infrastructure.Data.Repositories;
-using SalesPlatform.Domain.Repositories;
+using System.Text;
+using SalesPlatform.Application;
+using SalesPlatform.Infrastructure;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Infrastructure.Identity;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Singleton services registration
-builder.Services.AddSingleton<IDbConnectionFactory>(_ => new DbConnectionFactory("SALESPLATFORM_DEFAULT_CONNECTION"));
+builder.Services
+    .AddInfrastructure()
+    .AddApplication();
 
-// Scoped services registration
-// --- UnitOfWork: scoped per handler/operation
-builder.Services.AddScoped<IUnitOfWork>(sp =>
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+
+var jwtKey = Environment
+    .GetEnvironmentVariable("SALESPLATFORM_JWT_KEY")?
+    .Trim();
+if (string.IsNullOrWhiteSpace(jwtKey))
 {
-    var factory = sp.GetRequiredService<IDbConnectionFactory>();
-    // Note: CreateAsync opens the connection immediately
-    return UnitOfWork.CreateAsync(factory).GetAwaiter().GetResult();
+    throw new InvalidOperationException(
+        "Environment variable 'SALESPLATFORM_JWT_KEY' must be set."
+    );
+}
+builder.Services.AddSingleton(jwtKey);
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)
+            )
+        };
+    });
+builder.Services.AddAuthorization();
+
+builder.Services.AddSwaggerGen(c =>
+{
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "JWT Authorization header using the Bearer scheme"
+    });
+
+    c.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [ new OpenApiSecuritySchemeReference("Bearer", document) ] = []
+        }
+    );
 });
-// --- Repositories: scoped, use the scoped UoW
-builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.MapControllers();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
-
-using (var scope = app.Services.CreateScope())
-{
-    var dbFactory = scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>();
-
-    await using var db = await dbFactory.OpenConnectionAsync();
-    await using var cmd = db.CreateCommand("SELECT 1");
-    var result = await cmd.ExecuteScalarAsync();
-
-    Console.WriteLine($"Database connectivity test result: {result}");
-}
 
 app.Run();

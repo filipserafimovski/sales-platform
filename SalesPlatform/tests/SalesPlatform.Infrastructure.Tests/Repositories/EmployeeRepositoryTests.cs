@@ -49,6 +49,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Name = "Alice Employee",
                 Role = EmployeeRole.SalesRep,
                 Email = "alice@test.com",
+                PasswordHash = string.Empty,
                 CreatedAt = DateTime.UtcNow
             };
 
@@ -66,8 +67,22 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsAllEmployees()
         {
-            await _repo.Create(new Employee { Name = "Emp1", Role = EmployeeRole.SalesManager, Email = "emp1@test.com", CreatedAt = DateTime.UtcNow });
-            await _repo.Create(new Employee { Name = "Emp2", Role = EmployeeRole.SalesManager, Email = "emp2@test.com", CreatedAt = DateTime.UtcNow });
+            await _repo.Create(new Employee
+            {
+                Name = "Emp1", 
+                Role = EmployeeRole.SalesManager, 
+                Email = "emp1@test.com", 
+                PasswordHash = string.Empty,
+                CreatedAt = DateTime.UtcNow
+            });
+            await _repo.Create(new Employee
+            {
+                Name = "Emp2", 
+                Role = EmployeeRole.SalesManager, 
+                Email = "emp2@test.com", 
+                PasswordHash = string.Empty,
+                CreatedAt = DateTime.UtcNow
+            });
 
             var list = await _repo.GetAll();
 
@@ -82,7 +97,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await _repo.Create(new Employee { Name = "Bob", Role = EmployeeRole.SalesRep, Email = "bob@test.com", CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(new Employee
+            {
+                Name = "Bob",
+                Role = EmployeeRole.SalesRep, 
+                Email = "bob@test.com", 
+                PasswordHash = string.Empty,
+                CreatedAt = DateTime.UtcNow 
+            });
 
             var employee = await _repo.GetById(id);
             if (employee == null)
@@ -106,7 +128,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _repo.Create(new Employee { Name = "Carol", Role = EmployeeRole.Admin, Email = "carol@test.com", CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(new Employee
+            {
+                Name = "Carol",
+                Role = EmployeeRole.Admin,
+                PasswordHash = string.Empty,
+                Email = "carol@test.com",
+                CreatedAt = DateTime.UtcNow 
+            });
 
             await _repo.Delete(id);
 

@@ -7,6 +7,7 @@ namespace SalesPlatform.Domain.Entities
         public long Id { get; set; }
         public string Name { get; set; } = null!;
         public string Email { get; set; } = null!;
+        public string PasswordHash { get; set; } = null!;
         public EmployeeRole Role { get; set; }
         public long? ManagerId { get; set; }
         public long? CurrentProductId { get; set; }

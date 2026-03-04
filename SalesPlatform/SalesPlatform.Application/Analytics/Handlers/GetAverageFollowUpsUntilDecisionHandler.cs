@@ -6,7 +6,8 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 
 public sealed class GetAverageFollowUpsUntilDecisionHandler(
     ICurrentUser currentUser,
-    IAnalyticsRepository repo)
+    IAnalyticsRepository repo
+)
 {
     private readonly ICurrentUser _currentUser = currentUser;
     private readonly IAnalyticsRepository _repo = repo;

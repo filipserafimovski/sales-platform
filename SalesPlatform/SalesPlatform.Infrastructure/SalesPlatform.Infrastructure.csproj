@@ -7,10 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Http" Version="2.3.9" />
     <PackageReference Include="MySqlConnector" Version="2.5.0" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\SalesPlatform.Application\SalesPlatform.Application.csproj" />
     <ProjectReference Include="..\SalesPlatform.Domain\SalesPlatform.Domain.csproj" />
   </ItemGroup>
 

@@ -7,6 +7,8 @@ namespace SalesPlatform.Domain.Repositories
         Task<long> Create(Employee employee);
 
         Task<Employee?> GetById(long id);
+        
+        Task<Employee?> GetByEmail(string email);
 
         Task<IReadOnlyList<Employee>> GetAll();
 
