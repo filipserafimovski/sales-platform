@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Product.Queries;
 using SalesPlatform.Application.Product.Commands;
@@ -5,6 +6,7 @@ using SalesPlatform.Application.Product.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class ProductsController(

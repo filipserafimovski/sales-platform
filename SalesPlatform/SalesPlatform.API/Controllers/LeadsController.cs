@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Lead.Queries;
 using SalesPlatform.Application.Lead.Commands;
@@ -5,6 +6,7 @@ using SalesPlatform.Application.Lead.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class LeadsController(

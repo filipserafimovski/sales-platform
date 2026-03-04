@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Order.Queries;
@@ -6,6 +7,7 @@ using SalesPlatform.Application.Order.Handlers;
 
 namespace SalesPlatform.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class OrdersController(

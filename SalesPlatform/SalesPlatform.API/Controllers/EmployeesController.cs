@@ -16,6 +16,7 @@ public class EmployeesController(
     DeleteEmployeeHandler deleteHandler
 ) : ControllerBase
 {
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
         [FromBody] CreateEmployeeCommand command

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Application.Analytics.Handlers;
@@ -5,6 +6,7 @@ using SalesPlatform.Application.Analytics.Queries;
 
 namespace SalesPlatform.Api.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class AnalyticsController(

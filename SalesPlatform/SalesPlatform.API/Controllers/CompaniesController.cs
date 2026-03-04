@@ -1,10 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Company.Commands;
 using SalesPlatform.Application.Company.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class CompaniesController(

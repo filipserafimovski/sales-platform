@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.NoCallList.Queries;
 using SalesPlatform.Application.NoCallList.Commands;
@@ -5,6 +6,7 @@ using SalesPlatform.Application.NoCallList.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class NoCallListController(

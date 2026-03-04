@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Contact.Queries;
 using SalesPlatform.Application.Contact.Commands;
@@ -5,6 +6,7 @@ using SalesPlatform.Application.Contact.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class ContactsController(
