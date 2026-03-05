@@ -6,7 +6,10 @@ using SalesPlatform.Application.Employee.Commands;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class CreateEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
+    public class CreateEmployeeHandler(
+        ICurrentUser currentUser,
+        IEmployeeRepository repo
+    ) : ICommandHandler<CreateEmployeeCommand, long>
     {
         public async Task<long> Handle(CreateEmployeeCommand command)
         {

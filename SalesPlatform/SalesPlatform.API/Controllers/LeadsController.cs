@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Lead.Queries;
 using SalesPlatform.Application.Lead.Commands;
-using SalesPlatform.Application.Lead.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
@@ -10,12 +10,7 @@ namespace SalesPlatform.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class LeadsController(
-    CreateLeadHandler createHandler,
-    UpdateLeadStatusHandler updateHandler,
-    DeleteLeadHandler deleteHandler,
-    GetLeadByIdHandler getByIdHandler,
-    GetLeadsByContactIdHandler getByContactHandler,
-    GetLeadsBySalesRepIdHandler getBySalesRepHandler
+    IDispatcher dispatcher
 ) : ControllerBase
 {
     [HttpPost]
@@ -23,15 +18,19 @@ public class LeadsController(
         [FromBody] CreateLeadCommand command
     )
     {
-        var id = await createHandler.Handle(command);
+        var id = await dispatcher.Send(command);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id)
     {
-        var lead = await getByIdHandler.Handle(new GetLeadByIdQuery(id));
-        if (lead == null) return NotFound();
+        var lead = await dispatcher.Send(new GetLeadByIdQuery(id));
+        if (lead == null)
+        {
+            return NotFound();
+        }
+        
         return Ok(lead);
     }
 
@@ -46,34 +45,43 @@ public class LeadsController(
             return BadRequest("Route id and body id do not match.");    
         }
         
-        var lead = await getByIdHandler.Handle(new GetLeadByIdQuery(command.Id));
+        var lead = await dispatcher.Send(
+            new GetLeadByIdQuery(command.Id)
+        );
+        
         if (lead == null)
         {
             return NotFound();
         }
         
-        await updateHandler.Handle(command);
+        await dispatcher.Send(command);
         return Ok();
     }
 
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
-        await deleteHandler.Handle(new DeleteLeadCommand(id));
+        await dispatcher.Send(new DeleteLeadCommand(id));
         return NoContent();
     }
 
     [HttpGet("by-contact/{contactId:long}")]
     public async Task<IActionResult> GetByContact(long contactId)
     {
-        var leads = await getByContactHandler.Handle(new GetLeadsByContactIdQuery(contactId));
+        var leads = await dispatcher.Send(
+            new GetLeadsByContactIdQuery(contactId)
+        );
+        
         return Ok(leads);
     }
 
     [HttpGet("by-salesrep/{employeeId:long}")]
     public async Task<IActionResult> GetBySalesRep(long employeeId)
     {
-        var leads = await getBySalesRepHandler.Handle(new GetLeadsBySalesRepIdQuery(employeeId));
+        var leads = await dispatcher.Send(
+            new GetLeadsBySalesRepIdQuery(employeeId)
+        );
+        
         return Ok(leads);
     }
 }

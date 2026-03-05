@@ -1,4 +1,6 @@
-﻿namespace SalesPlatform.Application.Employee.Commands
+﻿using SalesPlatform.Application.Abstractions;
+
+namespace SalesPlatform.Application.Employee.Commands
 {
-    public record DeleteEmployeeCommand(long Id);
+    public record DeleteEmployeeCommand(long Id) : ICommand;
 }

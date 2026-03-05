@@ -1,23 +1,17 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.FollowUp.Queries;
 using SalesPlatform.Application.FollowUp.Commands;
-using SalesPlatform.Application.FollowUp.Handlers;
 
 namespace SalesPlatform.Api.Controllers
 {
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class FollowUpController(
-        CreateFollowUpHandler createHandler,
-        UpdateFollowUpHandler updateHandler,
-        MarkFollowUpCompletedHandler completeHandler,
-        DeleteFollowUpHandler deleteHandler,
-        GetFollowUpByIdHandler getByIdHandler,
-        GetFollowUpsByLeadIdHandler getByLeadHandler,
-        GetPendingFollowUpsByEmployeeIdHandler getPendingHandler
+    public class FollowUpsController(
+        IDispatcher dispatcher
     ) : ControllerBase
     {
         [HttpPost]
@@ -25,14 +19,14 @@ namespace SalesPlatform.Api.Controllers
             [FromBody] CreateFollowUpCommand command
         )
         {
-            var id = await createHandler.Handle(command);
+            var id = await dispatcher.Send(command);
             return CreatedAtAction(nameof(GetById), new { id }, id);
         }
 
         [HttpGet("{id:long}")]
         public async Task<ActionResult<FollowUp>> GetById(long id)
         {
-            var followUp = await getByIdHandler.Handle(new GetFollowUpByIdQuery(id));
+            var followUp = await dispatcher.Send(new GetFollowUpByIdQuery(id));
             if (followUp == null)
             {
                 return NotFound();
@@ -46,7 +40,7 @@ namespace SalesPlatform.Api.Controllers
             IReadOnlyList<FollowUp>
         >> GetByLead(long leadId)
         {
-            var list = await getByLeadHandler.Handle(
+            var list = await dispatcher.Send(
                 new GetFollowUpsByLeadIdQuery(leadId)
             );
             
@@ -58,7 +52,7 @@ namespace SalesPlatform.Api.Controllers
             IReadOnlyList<FollowUp>
         >> GetPendingByEmployee(long employeeId)
         {
-            var list = await getPendingHandler.Handle(
+            var list = await dispatcher.Send(
                 new GetPendingFollowUpsByEmployeeQuery(employeeId)
             );
             
@@ -76,13 +70,13 @@ namespace SalesPlatform.Api.Controllers
                 return BadRequest();
             }
             
-            var followUp = await getByIdHandler.Handle(new GetFollowUpByIdQuery(id));
+            var followUp = await dispatcher.Send(new GetFollowUpByIdQuery(id));
             if (followUp == null)
             {
                 return NotFound();
             }
             
-            await updateHandler.Handle(command);
+            await dispatcher.Send(command);
             return NoContent();
         }
 
@@ -97,20 +91,20 @@ namespace SalesPlatform.Api.Controllers
                 return BadRequest();
             }
             
-            var followUp = await getByIdHandler.Handle(new GetFollowUpByIdQuery(id));
+            var followUp = await dispatcher.Send(new GetFollowUpByIdQuery(id));
             if (followUp == null)
             {
                 return NotFound();
             }
             
-            await completeHandler.Handle(command);
+            await dispatcher.Send(command);
             return NoContent();
         }
 
         [HttpDelete("{id:long}")]
         public async Task<IActionResult> Delete(long id)
         {
-            await deleteHandler.Handle(new DeleteFollowUpCommand(id));
+            await dispatcher.Send(new DeleteFollowUpCommand(id));
             return NoContent();
         }
     }

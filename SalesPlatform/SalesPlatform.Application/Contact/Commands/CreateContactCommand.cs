@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Contact.Commands
 {
@@ -8,5 +9,5 @@ namespace SalesPlatform.Application.Contact.Commands
         string Name,
         string Email,
         string? Phone
-    );
+    ) : ICommand<long>;
 }

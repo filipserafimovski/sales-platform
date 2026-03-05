@@ -8,15 +8,14 @@ namespace SalesPlatform.Application.FollowUp.Handlers
     public class GetPendingFollowUpsByEmployeeIdHandler(
         ICurrentUser currentUser, 
         IFollowUpRepository repo
-    )
+    ) : IQueryHandler<GetPendingFollowUpsByEmployeeQuery, IReadOnlyList<Entities.FollowUp>>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IFollowUpRepository _repo = repo;
-
-        public Task<IReadOnlyList<Entities.FollowUp>> Handle(GetPendingFollowUpsByEmployeeQuery query)
+        public Task<IReadOnlyList<Entities.FollowUp>> Handle(
+            GetPendingFollowUpsByEmployeeQuery query
+        )
         {
-            FollowUpGuards.EnsureCanViewPendingFor(_currentUser, query.EmployeeId);
-            return _repo.GetPendingByAssignedTo(query.EmployeeId);
+            FollowUpGuards.EnsureCanViewPendingFor(currentUser, query.EmployeeId);
+            return repo.GetPendingByAssignedTo(query.EmployeeId);
         }
     }
 }

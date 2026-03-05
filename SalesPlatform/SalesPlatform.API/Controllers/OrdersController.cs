@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Order.Queries;
 using SalesPlatform.Application.Order.Commands;
-using SalesPlatform.Application.Order.Handlers;
 
 namespace SalesPlatform.Api.Controllers
 {
@@ -11,32 +11,28 @@ namespace SalesPlatform.Api.Controllers
     [ApiController]
     [Route("api/[controller]")]
     public class OrdersController(
-        CreateOrderHandler createHandler,
-        GetAllOrdersHandler getAllHandler,
-        GetOrderByIdHandler getByIdHandler,
-        GetOrdersByCompanyIdHandler getByCompanyHandler,
-        DeleteOrderHandler deleteHandler
+        IDispatcher dispatcher
     ) : ControllerBase
     {
         [HttpPost]
         public async Task<ActionResult<long>> Create([FromBody] CreateOrderCommand command)
         {
 
-            var id = await createHandler.Handle(command);
+            var id = await dispatcher.Send(command);
             return CreatedAtAction(nameof(GetById), new { id }, id);
         }
 
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<Order>>> GetAll()
         {
-            var result = await getAllHandler.Handle(new GetAllOrdersQuery());
+            var result = await dispatcher.Send(new GetAllOrdersQuery());
             return Ok(result);
         }
 
         [HttpGet("{id:long}")]
         public async Task<ActionResult<Order>> GetById(long id)
         {
-            var order = await getByIdHandler.Handle(new GetOrderByIdQuery(id));
+            var order = await dispatcher.Send(new GetOrderByIdQuery(id));
 
             if (order == null)
             {
@@ -51,7 +47,7 @@ namespace SalesPlatform.Api.Controllers
             IReadOnlyList<Order>
         >> GetByCompany(long companyId)
         {
-            var result = await getByCompanyHandler.Handle(new GetOrdersByCompanyIdQuery(companyId));
+            var result = await dispatcher.Send(new GetOrdersByCompanyIdQuery(companyId));
 
             return Ok(result);
         }
@@ -59,7 +55,7 @@ namespace SalesPlatform.Api.Controllers
         [HttpDelete("{id:long}")]
         public async Task<IActionResult> Delete(long id)
         {
-            await deleteHandler.Handle(new DeleteOrderCommand(id));
+            await dispatcher.Send(new DeleteOrderCommand(id));
 
             return NoContent();
         }

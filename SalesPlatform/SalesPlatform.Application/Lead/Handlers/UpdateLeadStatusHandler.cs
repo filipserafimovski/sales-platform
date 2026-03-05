@@ -6,16 +6,14 @@ using SalesPlatform.Application.Lead.Commands;
 namespace SalesPlatform.Application.Lead.Handlers
 {
     public class UpdateLeadStatusHandler(ICurrentUser currentUser, ILeadRepository repo)
+        : ICommandHandler<UpdateLeadStatusCommand>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly ILeadRepository _repo = repo;
-
         public async Task Handle(UpdateLeadStatusCommand command)
         {
-            var lead = await _repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException($"Lead with Id={command.Id} not found");
+            var lead = await repo.GetById(command.Id) 
+                ?? throw new InvalidOperationException($"Lead with Id = {command.Id} not found");
 
-            LeadGuards.EnsureCanUpdateLeadStatus(_currentUser, lead);
+            LeadGuards.EnsureCanUpdateLeadStatus(currentUser, lead);
 
             if (!LeadTransitionMap.CanTransition(lead.Status, command.Status))
             {
@@ -24,7 +22,7 @@ namespace SalesPlatform.Application.Lead.Handlers
                 );
             }
 
-            await _repo.UpdateStatus(command.Id, command.Status);
+            await repo.UpdateStatus(command.Id, command.Status);
         }
     }
 }

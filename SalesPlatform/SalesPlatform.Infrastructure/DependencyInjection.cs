@@ -1,7 +1,9 @@
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Infrastructure.Data.Repositories;
+using SalesPlatform.Infrastructure.Identity;
 
 namespace SalesPlatform.Infrastructure;
 
@@ -35,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<IOrderItemRepository, OrderItemRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+
+        services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
         return services;
     }

@@ -7,17 +7,14 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public sealed class GetAverageFollowUpsUntilDecisionHandler(
     ICurrentUser currentUser,
     IAnalyticsRepository repo
-)
+) : IQueryHandler<GetAverageFollowUpsUntilDecisionQuery, decimal?>
 {
-    private readonly ICurrentUser _currentUser = currentUser;
-    private readonly IAnalyticsRepository _repo = repo;
-
     public async Task<decimal?> Handle(
-        GetAverageFollowUpsUntilDecisionQuery query
+        GetAverageFollowUpsUntilDecisionQuery _
     )
     {
-        AnalyticsGuards.EnsureCanAccessGlobalAnalytics(_currentUser);
+        AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
-        return await _repo.GetAverageFollowUpsUntilDecision();
+        return await repo.GetAverageFollowUpsUntilDecision();
     }
 }

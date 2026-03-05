@@ -6,14 +6,12 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Order.Handlers
 {
     public class GetOrdersByCompanyIdHandler(ICurrentUser currentUser, IOrderRepository repo)
+        : IQueryHandler<GetOrdersByCompanyIdQuery, IReadOnlyList<Entities.Order>>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IOrderRepository _repo = repo;
-
         public Task<IReadOnlyList<Entities.Order>> Handle(GetOrdersByCompanyIdQuery query)
         {
-            OrderGuards.EnsureCanViewByCompany(_currentUser);
-            return _repo.GetByCompanyId(query.CompanyId);
+            OrderGuards.EnsureCanViewByCompany(currentUser);
+            return repo.GetByCompanyId(query.CompanyId);
         }
     }
 }

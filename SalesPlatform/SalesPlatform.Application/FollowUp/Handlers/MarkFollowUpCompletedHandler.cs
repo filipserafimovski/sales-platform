@@ -8,24 +8,20 @@ namespace SalesPlatform.Application.FollowUp.Handlers
 {
     public class MarkFollowUpCompletedHandler(
         ICurrentUser currentUser, 
-        IFollowUpRepository repo,
+        IFollowUpRepository followUpRepo,
         ILeadRepository leadRepo
-    )
+    ) : ICommandHandler<MarkFollowUpCompletedCommand>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IFollowUpRepository _repo = repo;
-        private readonly ILeadRepository _leadRepo = leadRepo;
-
         public async Task Handle(MarkFollowUpCompletedCommand command)
         {
-            var followUp = await _repo.GetById(command.Id)
-                ?? throw new InvalidOperationException($"FollowUp with Id={command.Id} not found");
+            var followUp = await followUpRepo.GetById(command.Id)
+                ?? throw new InvalidOperationException($"FollowUp with Id = {command.Id} not found");
 
-            FollowUpGuards.EnsureCanComplete(_currentUser, followUp);
+            FollowUpGuards.EnsureCanComplete(currentUser, followUp);
 
-            await _repo.MarkCompleted(command.Id, command.CompletedAt);
+            await followUpRepo.MarkCompleted(command.Id, command.CompletedAt);
             
-            // Update lead status based on follow up result
+            // Update lead status based on followUp result
             var newStatus = GetStatusFromCompletionResult(command.Result);
 
             if (newStatus == LeadStatus.Qualified)
@@ -43,16 +39,16 @@ namespace SalesPlatform.Application.FollowUp.Handlers
                 var newFollowUp = new Entities.FollowUp
                 {
                     LeadId = followUp.LeadId,
-                    AssignedTo = _currentUser.EmployeeId,
+                    AssignedTo = currentUser.EmployeeId,
                     DueAt = command.NewFollowUpDueAt.Value,
                     Notes = command.NewFollowUpNotes,
                     CreatedAt = DateTime.UtcNow
                 };
 
-                await _repo.Create(newFollowUp);
+                await followUpRepo.Create(newFollowUp);
             }
 
-            await _leadRepo.UpdateStatus(
+            await leadRepo.UpdateStatus(
                 followUp.LeadId,
                 newStatus
             );

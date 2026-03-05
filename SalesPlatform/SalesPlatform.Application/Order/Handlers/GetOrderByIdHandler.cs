@@ -10,21 +10,17 @@ namespace SalesPlatform.Application.Order.Handlers
         ICurrentUser currentUser, 
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
-    )
+    ) : IQueryHandler<GetOrderByIdQuery, Entities.Order?>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IOrderRepository _orderRepo = orderRepo;
-        private readonly IEmployeeRepository _employeeRepo = employeeRepo;
-
         public async Task<Entities.Order?> Handle(GetOrderByIdQuery query)
         {
-            var order = await _orderRepo.GetById(query.Id) 
-                ?? throw new InvalidOperationException($"Order with Id={query.Id} not found");
+            var order = await orderRepo.GetById(query.Id) 
+                ?? throw new InvalidOperationException($"Order with Id = {query.Id} not found");
 
             await OrderGuards.EnsureCanView(
-                _currentUser,
+                currentUser,
                 order,
-                _employeeRepo.IsManagedBy
+                employeeRepo.IsManagedBy
             );
 
             return order;

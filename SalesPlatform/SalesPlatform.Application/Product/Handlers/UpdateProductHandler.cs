@@ -6,13 +6,11 @@ using SalesPlatform.Application.Product.Commands;
 namespace SalesPlatform.Application.Product.Handlers
 {
     public class UpdateProductHandler(ICurrentUser currentUser, IProductRepository repo)
+        : ICommandHandler<UpdateProductCommand>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IProductRepository _repo = repo;
-
         public Task Handle(UpdateProductCommand command)
         {
-            ProductGuards.EnsureCanUpdate(_currentUser);
+            ProductGuards.EnsureCanUpdate(currentUser);
 
             var product = new Entities.Product
             {
@@ -22,7 +20,7 @@ namespace SalesPlatform.Application.Product.Handlers
                 Price = command.Price
             };
 
-            return _repo.Update(product);
+            return repo.Update(product);
         }
     }
 }

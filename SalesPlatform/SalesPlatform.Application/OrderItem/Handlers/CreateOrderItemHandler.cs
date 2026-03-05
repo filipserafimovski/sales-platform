@@ -14,25 +14,20 @@ namespace SalesPlatform.Application.OrderItem.Handlers
         IOrderItemRepository orderItemRepo,
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
-    )
+    ) : ICommandHandler<CreateOrderItemCommand, long>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IOrderItemRepository _orderItemRepo = orderItemRepo;
-        private readonly IOrderRepository _orderRepo = orderRepo;
-        private readonly IEmployeeRepository _employeeRepo = employeeRepo;
-
         public async Task<long> Handle(CreateOrderItemCommand command)
         {
             Validate(command);
 
-            var order = await _orderRepo.GetById(command.OrderId)
+            var order = await orderRepo.GetById(command.OrderId)
                 ?? throw new InvalidOperationException("Order not found");
 
             // Rationale: if you can view the order, you can create orderItems on it
             await OrderGuards.EnsureCanView(
-                _currentUser,
+                currentUser,
                 order,
-                _employeeRepo.IsManagedBy
+                employeeRepo.IsManagedBy
             );
 
             var item = new Entities.OrderItem
@@ -44,13 +39,13 @@ namespace SalesPlatform.Application.OrderItem.Handlers
                 CreatedAt = DateTime.UtcNow
             };
 
-            var orderItemId = await _orderItemRepo.Create(item);
+            var orderItemId = await orderItemRepo.Create(item);
 
             // New item added to order, reevaluate total
             await OrderTotalCalculator.Calculate(
                 command.OrderId,
-                _orderRepo,
-                _orderItemRepo
+                orderRepo,
+                orderItemRepo
             );
 
             return orderItemId;

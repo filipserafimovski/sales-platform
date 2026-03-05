@@ -4,15 +4,13 @@ using SalesPlatform.Application.Product.Commands;
 
 namespace SalesPlatform.Application.Product.Handlers
 {
-    public class DeleteProductHandler(ICurrentUser _currentUser, IProductRepository repo)
+    public class DeleteProductHandler(ICurrentUser currentUser, IProductRepository repo)
+        : ICommandHandler<DeleteProductCommand>
     {
-        private readonly ICurrentUser _currentUser = _currentUser;
-        private readonly IProductRepository _repo = repo;
-
         public Task Handle(DeleteProductCommand command)
         {
-            ProductGuards.EnsureCanDelete(_currentUser);
-            return _repo.Delete(command.Id);
+            ProductGuards.EnsureCanDelete(currentUser);
+            return repo.Delete(command.Id);
         }
     }
 }

@@ -7,13 +7,11 @@ using SalesPlatform.Application.Product.Commands;
 namespace SalesPlatform.Application.Product.Handlers
 {
     public class CreateProductHandler(ICurrentUser currentUser, IProductRepository repo)
+        : ICommandHandler<CreateProductCommand, long>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IProductRepository _repo = repo;
-
         public Task<long> Handle(CreateProductCommand command)
         {
-            ProductGuards.EnsureCanCreate(_currentUser);
+            ProductGuards.EnsureCanCreate(currentUser);
 
             ProductValidator.Validate(
                 command.Name,
@@ -28,7 +26,7 @@ namespace SalesPlatform.Application.Product.Handlers
                 CreatedAt = DateTime.UtcNow
             };
 
-            return _repo.Create(product);
+            return repo.Create(product);
         }
     }
 }

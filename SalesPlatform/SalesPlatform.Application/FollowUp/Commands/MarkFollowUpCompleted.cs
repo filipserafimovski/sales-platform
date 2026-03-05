@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.FollowUp.Commands
 {
@@ -8,5 +9,5 @@ namespace SalesPlatform.Application.FollowUp.Commands
         FollowUpCompletionResult Result,
         DateTime? NewFollowUpDueAt = null,  // optional fields: only needed when
         string? NewFollowUpNotes = null     // result == NotReady
-    );
+    ) : ICommand;
 }

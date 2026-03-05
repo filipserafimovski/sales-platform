@@ -1,4 +1,6 @@
-﻿namespace SalesPlatform.Application.NoCallList.Commands
+﻿using SalesPlatform.Application.Abstractions;
+
+namespace SalesPlatform.Application.NoCallList.Commands
 {
-    public record RemoveNoCallListEntryCommand(long EntryId);
+    public record RemoveNoCallListEntryCommand(long EntryId) : ICommand;
 }

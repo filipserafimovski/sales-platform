@@ -1,4 +1,6 @@
-﻿namespace SalesPlatform.Application.Lead.Commands
+﻿using SalesPlatform.Application.Abstractions;
+
+namespace SalesPlatform.Application.Lead.Commands
 {
-    public record DeleteLeadCommand(long Id);
+    public record DeleteLeadCommand(long Id) : ICommand;
 }

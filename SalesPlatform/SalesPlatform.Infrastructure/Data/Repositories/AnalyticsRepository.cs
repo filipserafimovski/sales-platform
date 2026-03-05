@@ -60,7 +60,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
                        SUM(o.TotalAmount) AS Revenue
                    FROM operations_Orders o
                    WHERE o.CreatedAt >= @startDate
-                     AND o.CreatedAt < @endDate
+                     AND o.CreatedAt < @endDate 
                    """;
 
         if (salesRepId.HasValue)
@@ -235,7 +235,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
             sql += " AND l.SalesRepId = @salesRepId ";
         }
 
-        sql += "GROUP BY DATE(l.CreatedAt) ORDER BY LogDate;";
+        sql += " GROUP BY DATE(l.CreatedAt) ORDER BY LogDate;";
 
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
