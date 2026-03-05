@@ -10,20 +10,16 @@ namespace SalesPlatform.Application.FollowUp.Handlers
         ICurrentUser currentUser, 
         IFollowUpRepository followUpRepo, 
         ILeadRepository leadRepo
-    )
+    ) : IQueryHandler<GetFollowUpsByLeadIdQuery, IReadOnlyList<Entities.FollowUp>>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IFollowUpRepository _followUpRepo = followUpRepo;
-        private readonly ILeadRepository _leadRepo = leadRepo;
-
         public async Task<IReadOnlyList<Entities.FollowUp>> Handle(GetFollowUpsByLeadIdQuery query)
         {
-            var lead = await _leadRepo.GetById(query.LeadId)
+            var lead = await leadRepo.GetById(query.LeadId)
                 ?? throw new InvalidOperationException($"Lead with Id={query.LeadId} not found");
 
-            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(_currentUser, lead.SalesRepId);
+            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(currentUser, lead.SalesRepId);
 
-            return await _followUpRepo.GetByLeadId(query.LeadId);
+            return await followUpRepo.GetByLeadId(query.LeadId);
         }
     }
 }

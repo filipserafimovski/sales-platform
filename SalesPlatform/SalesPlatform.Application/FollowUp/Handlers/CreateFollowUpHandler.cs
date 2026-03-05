@@ -9,17 +9,13 @@ public class CreateFollowUpHandler(
     ICurrentUser currentUser, 
     IFollowUpRepository repo,
     ILeadRepository leadRepo
-)
+) : ICommandHandler<CreateFollowUpCommand, long>
 {
-    private readonly ICurrentUser _currentUser = currentUser;
-    private readonly IFollowUpRepository _repo = repo;
-    private readonly ILeadRepository _leadRepo = leadRepo;
-
     public async Task<long> Handle(CreateFollowUpCommand command)
     {
-        FollowUpGuards.EnsureCanCreate(_currentUser);
+        FollowUpGuards.EnsureCanCreate(currentUser);
 
-        var lead = await _leadRepo.GetById(command.LeadId)
+        var lead = await leadRepo.GetById(command.LeadId)
             ?? throw new InvalidOperationException("Lead not found");
 
         var followUp = new Entities.FollowUp
@@ -32,6 +28,6 @@ public class CreateFollowUpHandler(
             CreatedAt = DateTime.UtcNow
         };
 
-        return await _repo.Create(followUp);
+        return await repo.Create(followUp);
     }
 }
