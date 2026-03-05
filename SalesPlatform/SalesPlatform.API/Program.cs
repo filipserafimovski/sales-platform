@@ -6,6 +6,7 @@ using SalesPlatform.Infrastructure.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.OpenApi;
+using SalesPlatform.Application.Common.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,7 @@ builder.Services
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<IDispatcher, Dispatcher>();
 
 var jwtKey = Environment
     .GetEnvironmentVariable("SALESPLATFORM_JWT_KEY")?

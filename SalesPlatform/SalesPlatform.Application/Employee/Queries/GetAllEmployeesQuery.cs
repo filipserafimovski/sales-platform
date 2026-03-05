@@ -1,4 +1,7 @@
-﻿namespace SalesPlatform.Application.Employee.Queries
+﻿using SalesPlatform.Application.Abstractions;
+
+namespace SalesPlatform.Application.Employee.Queries
 {
-    public record GetAllEmployeesQuery();
+    public record GetAllEmployeesQuery() 
+        : IQuery<IReadOnlyList<Domain.Entities.Employee>>;
 }

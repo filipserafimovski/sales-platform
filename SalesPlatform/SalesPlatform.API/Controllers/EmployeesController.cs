@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Queries;
 using SalesPlatform.Application.Employee.Commands;
-using SalesPlatform.Application.Employee.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
@@ -10,10 +10,7 @@ namespace SalesPlatform.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class EmployeesController(
-    CreateEmployeeHandler createHandler,
-    GetEmployeeByIdHandler getByIdHandler,
-    GetAllEmployeesHandler getAllHandler,
-    DeleteEmployeeHandler deleteHandler
+    IDispatcher dispatcher
 ) : ControllerBase
 {
     [Authorize(Roles = "Admin")]
@@ -22,14 +19,14 @@ public class EmployeesController(
         [FromBody] CreateEmployeeCommand command
     )
     {
-        var id = await createHandler.Handle(command);
+        var id = await dispatcher.Send(command);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id)
     {
-        var employee = await getByIdHandler.Handle(new GetEmployeeByIdQuery(id));
+        var employee = await dispatcher.Send(new GetEmployeeByIdQuery(id));
         if (employee == null)
         {
             return NotFound();
@@ -42,14 +39,14 @@ public class EmployeesController(
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var employees = await getAllHandler.Handle(new GetAllEmployeesQuery());
+        var employees = await dispatcher.Send(new GetAllEmployeesQuery());
         return Ok(employees);
     }
     
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
-        await deleteHandler.Handle(new DeleteEmployeeCommand(id));
+        await dispatcher.Send(new DeleteEmployeeCommand(id));
         return NoContent();
     }
 }

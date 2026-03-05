@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Employee.Commands
 {
@@ -9,5 +10,5 @@ namespace SalesPlatform.Application.Employee.Commands
         EmployeeRole Role,
         long? ManagerId = null,
         long? CurrentProductId = null
-    );
+    ) : ICommand;
 }

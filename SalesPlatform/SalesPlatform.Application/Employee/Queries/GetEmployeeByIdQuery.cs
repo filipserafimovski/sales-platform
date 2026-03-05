@@ -1,4 +1,7 @@
-﻿namespace SalesPlatform.Application.Employee.Queries
+﻿using SalesPlatform.Application.Abstractions;
+
+namespace SalesPlatform.Application.Employee.Queries
 {
-    public record GetEmployeeByIdQuery(long Id);
+    public record GetEmployeeByIdQuery(long Id)
+        : IQuery<Domain.Entities.Employee?>;
 }

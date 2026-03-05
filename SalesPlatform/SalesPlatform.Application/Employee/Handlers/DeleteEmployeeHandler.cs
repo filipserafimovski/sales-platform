@@ -4,19 +4,19 @@ using SalesPlatform.Application.Employee.Commands;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class DeleteEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
+    public class DeleteEmployeeHandler(
+        ICurrentUser currentUser,
+        IEmployeeRepository repo
+    ) : ICommandHandler<DeleteEmployeeCommand>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IEmployeeRepository _repo = repo;
-
         public async Task Handle(DeleteEmployeeCommand command)
         {
-            EmployeeGuards.EnsureCanDelete(_currentUser);
+            EmployeeGuards.EnsureCanDelete(currentUser);
 
-            var employee = await _repo.GetById(command.Id) 
+            var employee = await repo.GetById(command.Id) 
                 ?? throw new InvalidOperationException($"Employee with Id={command.Id} not found");
 
-            await _repo.Delete(employee.Id);
+            await repo.Delete(employee.Id);
         }
     }
 }

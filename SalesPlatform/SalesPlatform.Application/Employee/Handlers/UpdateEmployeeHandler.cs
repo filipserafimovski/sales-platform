@@ -4,16 +4,16 @@ using SalesPlatform.Application.Employee.Commands;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class UpdateEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
+    public class UpdateEmployeeHandler(
+        ICurrentUser currentUser,
+        IEmployeeRepository repo
+    ) : ICommandHandler<UpdateEmployeeCommand>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IEmployeeRepository _repo = repo;
-
         public async Task Handle(UpdateEmployeeCommand command)
         {
-            EmployeeGuards.EnsureCanUpdate(_currentUser);
+            EmployeeGuards.EnsureCanUpdate(currentUser);
 
-            var employee = await _repo.GetById(command.Id) 
+            var employee = await repo.GetById(command.Id) 
                 ?? throw new InvalidOperationException("Employee not found");
 
             employee.Name = command.Name;
@@ -22,7 +22,7 @@ namespace SalesPlatform.Application.Employee.Handlers
             employee.ManagerId = command.ManagerId;
             employee.CurrentProductId = command.CurrentProductId;
 
-            await _repo.Update(employee);
+            await repo.Update(employee);
         }
     }
 }

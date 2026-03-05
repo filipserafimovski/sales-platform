@@ -6,21 +6,21 @@ using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class GetAllEmployeesHandler(ICurrentUser currentUser, IEmployeeRepository repo)
+    public class GetAllEmployeesHandler(
+        ICurrentUser currentUser,
+        IEmployeeRepository repo
+    ) : IQueryHandler<GetAllEmployeesQuery, IReadOnlyList<Entities.Employee>>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IEmployeeRepository _repo = repo;
-
         public async Task<IReadOnlyList<Entities.Employee>> Handle(GetAllEmployeesQuery query)
         {
-            EmployeeGuards.EnsureCanAccessList(_currentUser);
+            EmployeeGuards.EnsureCanAccessList(currentUser);
 
-            if (_currentUser.Role is EmployeeRole.Admin)
+            if (currentUser.Role is EmployeeRole.Admin)
             {
-                return await _repo.GetAll();
+                return await repo.GetAll();
             }
 
-            return await _repo.GetByManagerId(_currentUser.EmployeeId);
+            return await repo.GetByManagerId(currentUser.EmployeeId);
         }
     }
 }
