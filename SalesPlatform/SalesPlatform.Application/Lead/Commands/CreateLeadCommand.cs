@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Lead.Commands
 {
@@ -8,5 +9,5 @@ namespace SalesPlatform.Application.Lead.Commands
         string? Phone,
         string CompanyName,
         CompanyIndustry CompanyIndustry
-    );
+    ) : ICommand<long>;
 }

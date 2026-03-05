@@ -14,25 +14,18 @@ namespace SalesPlatform.Application.Lead.Handlers
         IContactRepository contactRepo,
         ICompanyRepository companyRepo,
         INoCallListRepository nclRepo
-    )
+    ) : ICommandHandler<CreateLeadCommand, long>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
-        private readonly ILeadRepository _leadRepo = leadRepo;
-        private readonly IContactRepository _contactRepo = contactRepo;
-        private readonly ICompanyRepository _companyRepo = companyRepo;
-        private readonly INoCallListRepository _nclRepo = nclRepo;
-
         public async Task<long> Handle(CreateLeadCommand command)
         {
-            LeadGuards.EnsureCanCreate(_currentUser);
+            LeadGuards.EnsureCanCreate(currentUser);
 
-            await _unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync();
             try
             {
                 var contactId = await GetOrCreateContact(command);
 
-                var contact = await _contactRepo.GetById(contactId)
+                var contact = await contactRepo.GetById(contactId)
                               ?? throw new InvalidOperationException("Contact not found");
 
                 var companyId = contact.CompanyId;
@@ -40,32 +33,32 @@ namespace SalesPlatform.Application.Lead.Handlers
                 await NoCallListGuards.EnsureNotBlocked(
                     contactId: contactId,
                     companyId: companyId,
-                    isContactBlocked: _nclRepo.IsContactBlocked,
-                    isCompanyBlocked: _nclRepo.IsCompanyBlocked
+                    isContactBlocked: nclRepo.IsContactBlocked,
+                    isCompanyBlocked: nclRepo.IsCompanyBlocked
                 );
 
                 var lead = new Entities.Lead
                 {
                     ContactId = contactId,
-                    SalesRepId = _currentUser.EmployeeId,
+                    SalesRepId = currentUser.EmployeeId,
                     CreatedAt = DateTime.UtcNow,
                 };
 
-                await _nclRepo.AddContactEntry(
+                await nclRepo.AddContactEntry(
                     contactId,
                     reason: "Lead created",
-                    createdBy: _currentUser.EmployeeId
+                    createdBy: currentUser.EmployeeId
                 );
 
-                var leadId = await _leadRepo.Create(lead);
+                var leadId = await leadRepo.Create(lead);
 
-                await _unitOfWork.CommitAsync();
+                await unitOfWork.CommitAsync();
 
                 return leadId;
             }
             catch
             {
-                await _unitOfWork.RollbackAsync();
+                await unitOfWork.RollbackAsync();
                 throw;
             }
         }
@@ -74,26 +67,26 @@ namespace SalesPlatform.Application.Lead.Handlers
             CreateLeadCommand createLeadCommand
         )
         {
-            var contact = await _contactRepo.GetByEmail(createLeadCommand.Email);
+            var contact = await contactRepo.GetByEmail(createLeadCommand.Email);
             if (contact != null)
             {
                 return contact.Id;
             }
 
             var companyId = await HandlerHelpers.GetOrCreateCompany(
-                _companyRepo,
+                companyRepo,
                 createLeadCommand.CompanyName,
                 createLeadCommand.CompanyIndustry
             );
 
-            return await _contactRepo.Create(
+            return await contactRepo.Create(
                 new Entities.Contact()
                 {
                     CompanyId = companyId,
                     Name = createLeadCommand.Name,
                     Email = createLeadCommand.Email,
                     Phone = createLeadCommand.Phone,
-                    CreatedBy = _currentUser.EmployeeId
+                    CreatedBy = currentUser.EmployeeId
                 }
             );
         }
