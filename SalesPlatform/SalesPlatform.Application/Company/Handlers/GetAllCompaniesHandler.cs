@@ -1,16 +1,16 @@
-﻿using SalesPlatform.Domain.Repositories;
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Company.Queries;
 
 namespace SalesPlatform.Application.Company.Handlers
 {
     public class GetAllCompaniesHandler(ICompanyRepository repo)
+        : IQueryHandler<GetAllCompaniesQuery, IReadOnlyList<Entities.Company>>
     {
-        private readonly ICompanyRepository _repo = repo;
-
-        public Task<IReadOnlyList<Entities.Company>> Handle(GetAllCompaniesQuery query)
+        public Task<IReadOnlyList<Entities.Company>> Handle(GetAllCompaniesQuery _)
         {
-            return _repo.GetAll();
+            return repo.GetAll();
         }
     }
 

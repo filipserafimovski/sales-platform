@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Company.Commands;
-using SalesPlatform.Application.Company.Handlers;
 
 namespace SalesPlatform.API.Controllers;
 
@@ -10,11 +10,7 @@ namespace SalesPlatform.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class CompaniesController(
-    CreateCompanyHandler createHandler,
-    UpdateCompanyHandler updateHandler,
-    GetCompanyByIdHandler getByIdHandler,
-    GetAllCompaniesHandler getAllHandler,
-    DeleteCompanyHandler deleteHandler
+    IDispatcher dispatcher
 ) : ControllerBase
 {
     [HttpPost]
@@ -22,14 +18,14 @@ public class CompaniesController(
         [FromBody] CreateCompanyCommand command
     )
     {
-        var id = await createHandler.Handle(command);
+        var id = await dispatcher.Send(command);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id)
     {
-        var company = await getByIdHandler.Handle(new GetCompanyByIdQuery(id));
+        var company = await dispatcher.Send(new GetCompanyByIdQuery(id));
         if (company == null)
         {
             return NotFound();
@@ -41,7 +37,7 @@ public class CompaniesController(
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        var companies = await getAllHandler.Handle(new GetAllCompaniesQuery());
+        var companies = await dispatcher.Send(new GetAllCompaniesQuery());
         return Ok(companies);
     }
 
@@ -56,20 +52,20 @@ public class CompaniesController(
             return BadRequest("Route id and body id do not match.");
         }
         
-        var company = await  getByIdHandler.Handle(new GetCompanyByIdQuery(id));
+        var company = await  dispatcher.Send(new GetCompanyByIdQuery(id));
         if (company == null)
         {
             return NotFound();
         }
         
-        await updateHandler.Handle(command);
+        await dispatcher.Send(command);
         return NoContent();
     }
     
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
-        await deleteHandler.Handle(new DeleteCompanyCommand(id));
+        await dispatcher.Send(new DeleteCompanyCommand(id));
         return NoContent();
     }
 }
