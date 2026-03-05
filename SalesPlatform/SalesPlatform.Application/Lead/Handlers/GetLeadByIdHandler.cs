@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Lead.Queries;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Lead.Handlers
@@ -11,7 +12,7 @@ namespace SalesPlatform.Application.Lead.Handlers
         public async Task<Entities.Lead?> Handle(GetLeadByIdQuery query)
         {
             var lead = await repo.GetById(query.Id) 
-                       ?? throw new InvalidOperationException($"Lead with Id = {query.Id} not found");
+                       ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
 
             LeadGuards.EnsureCanViewLead(currentUser, lead);
 

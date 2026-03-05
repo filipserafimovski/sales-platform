@@ -1,6 +1,7 @@
 ﻿using Moq;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Queries;
 using SalesPlatform.Application.Order.Commands;
 using SalesPlatform.Application.Order.Handlers;
@@ -15,6 +16,7 @@ namespace SalesPlatform.Application.Tests.Order
         private Mock<ICurrentUser> _currentUser = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
+        private Mock<ICompanyRepository> _companyRepo = null!;
         private CreateOrderHandler _createHandler = null!;
         private DeleteOrderHandler _deleteHandler = null!;
         private GetOrderByIdHandler _getByIdHandler = null!;
@@ -34,11 +36,13 @@ namespace SalesPlatform.Application.Tests.Order
             _employeeRepo
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(true);
+            
+            _companyRepo = new Mock<ICompanyRepository>();
 
             _createHandler = new CreateOrderHandler(_currentUser.Object, _orderRepo.Object);
             _deleteHandler = new DeleteOrderHandler(_currentUser.Object, _orderRepo.Object);
             _getByIdHandler = new GetOrderByIdHandler(_currentUser.Object, _orderRepo.Object, _employeeRepo.Object);
-            _getByCompanyIdHandler = new GetOrdersByCompanyIdHandler(_currentUser.Object, _orderRepo.Object);
+            _getByCompanyIdHandler = new GetOrdersByCompanyIdHandler(_currentUser.Object, _orderRepo.Object, _companyRepo.Object);
             _getAllHandler = new GetAllOrdersHandler(_currentUser.Object, _orderRepo.Object, _employeeRepo.Object);
         }
 
@@ -65,7 +69,7 @@ namespace SalesPlatform.Application.Tests.Order
             _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Order?)null);
             var command = new DeleteOrderCommand(1);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
         }
 
         [Test]
@@ -93,6 +97,7 @@ namespace SalesPlatform.Application.Tests.Order
             };
 
             _orderRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
+            _companyRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Company() { Id = 1 });
 
             var result = await _getByCompanyIdHandler.Handle(new GetOrdersByCompanyIdQuery(1));
 

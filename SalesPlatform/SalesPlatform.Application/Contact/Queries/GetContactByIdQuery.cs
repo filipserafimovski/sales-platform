@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.Contact.Queries
 {
-    public record GetContactByIdQuery(long Id) : IQuery<Domain.Entities.Contact?>;
+    public record GetContactByIdQuery(long Id) : IQuery<Domain.Entities.Contact>;
 }

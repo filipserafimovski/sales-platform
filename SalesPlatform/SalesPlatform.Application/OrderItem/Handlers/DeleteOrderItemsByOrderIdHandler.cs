@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Application.Order;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Helpers;
 using SalesPlatform.Application.OrderItem.Commands;
 
@@ -16,7 +17,7 @@ namespace SalesPlatform.Application.OrderItem.Handlers
         public async Task Handle(DeleteOrderItemsByOrderIdCommand command)
         {
             var order = await orderRepo.GetById(command.OrderId)
-                ?? throw new InvalidOperationException("Order not found");
+                ?? throw new NotFoundException($"Order with Id = {command.OrderId} not found");
 
             await OrderGuards.EnsureCanView(
                 currentUser,

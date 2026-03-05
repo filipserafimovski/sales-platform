@@ -116,7 +116,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
         }
     }
 
-    public async Task Delete(long id)
+    public async Task<int> Delete(long id)
     {
         var sql = """
             DELETE FROM operations_Companies
@@ -126,14 +126,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@id", id);
 
-        var rowsAffected = await cmd.ExecuteNonQueryAsync();
-
-        if (rowsAffected == 0)
-        {
-            throw new InvalidOperationException(
-                $"Company with Id {id} does not exist."
-            );
-        }
+        return await cmd.ExecuteNonQueryAsync();
     }
 
     private static Company ConstructCompany(DbDataReader reader)

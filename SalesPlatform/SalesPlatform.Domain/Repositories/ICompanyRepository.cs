@@ -18,5 +18,5 @@ public interface ICompanyRepository
 
     Task Update(Company company);
 
-    Task Delete(long id);
+    Task<int> Delete(long id);
 }

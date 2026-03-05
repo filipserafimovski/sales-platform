@@ -5,6 +5,7 @@ using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Company.Commands;
 using SalesPlatform.Application.Company.Handlers;
+using SalesPlatform.Application.Exceptions;
 using CompanyIndustry = SalesPlatform.Domain.Enums.CompanyIndustry;
 using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
 
@@ -76,28 +77,28 @@ namespace SalesPlatform.Application.Tests.Company
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.Not.Null);
-                Assert.That(result!.Name, Is.EqualTo("Co1"));
+                Assert.That(result.Name, Is.EqualTo("Co1"));
             });
         }
 
         [Test]
-        public async Task UpdateCompany_ThrowsIfNotFound()
+        public void UpdateCompany_ThrowsIfNotFound()
         {
             _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Company?)null);
 
             var command = new UpdateCompanyCommand(1, "NewName", CompanyIndustry.Other);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
         }
 
         [Test]
-        public async Task DeleteCompany_ThrowsIfNotFound()
+        public void DeleteCompany_ThrowsIfNotFound()
         {
             _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Company?)null);
 
             var command = new DeleteCompanyCommand(1);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
         }
     }
 }

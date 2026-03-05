@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Company.Commands;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Company.Handlers
 {
@@ -12,7 +13,7 @@ namespace SalesPlatform.Application.Company.Handlers
             CompanyGuards.EnsureCanUpdate(currentUser);
 
             var company = await repo.GetById(command.Id)
-                          ?? throw new InvalidOperationException("Company not found");
+                          ?? throw new NotFoundException($"Company with Id = {command.Id} not found");
 
             company.Name = command.Name;
             company.Industry = command.Industry;

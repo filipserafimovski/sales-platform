@@ -1,14 +1,11 @@
-﻿using Microsoft.VisualBasic;
-using Moq;
-using NUnit.Framework;
+﻿using Moq;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Application.FollowUp.Handlers;
 using SalesPlatform.Application.FollowUp.Queries;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
-using System.Reflection.Metadata;
+using SalesPlatform.Application.Exceptions;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.FollowUp
@@ -19,6 +16,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
         private Mock<ICurrentUser> _currentUser = null!;
         private Mock<IFollowUpRepository> _repo = null!;
         private Mock<ILeadRepository> _leadRepo = null!;
+        private Mock<IEmployeeRepository> _employeeRepo = null!;
         private CreateFollowUpHandler _createHandler = null!;
         private UpdateFollowUpHandler _updateHandler = null!;
         private MarkFollowUpCompletedHandler _markCompletedHandler = null!;
@@ -33,6 +31,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             _currentUser = new Mock<ICurrentUser>();
             _repo = new Mock<IFollowUpRepository>();
             _leadRepo = new Mock<ILeadRepository>();
+            _employeeRepo = new Mock<IEmployeeRepository>();
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(42);
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
@@ -45,7 +44,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             _deleteHandler = new DeleteFollowUpHandler(_currentUser.Object, _repo.Object);
             _getByIdHandler = new GetFollowUpByIdHandler(_currentUser.Object, _repo.Object);
             _getByLeadIdHandler = new GetFollowUpsByLeadIdHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
-            _getPendingHandler = new GetPendingFollowUpsByEmployeeIdHandler(_currentUser.Object, _repo.Object);
+            _getPendingHandler = new GetPendingFollowUpsByEmployeeIdHandler(_currentUser.Object, _repo.Object, _employeeRepo.Object);
         }
 
         [Test]
@@ -72,7 +71,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.FollowUp?)null);
             var command = new UpdateFollowUpCommand(1, DateTime.UtcNow.AddDays(1));
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
         }
 
         [Test]
@@ -81,7 +80,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.FollowUp?)null);
             var command = new DeleteFollowUpCommand(1);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
         }
 
         [Test]
@@ -94,7 +93,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.Not.Null);
-                Assert.That(result!.Id, Is.EqualTo(1));
+                Assert.That(result.Id, Is.EqualTo(1));
             });
         }
 
@@ -129,6 +128,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             };
 
             _repo.Setup(x => x.GetPendingByAssignedTo(42)).ReturnsAsync(list);
+            _employeeRepo.Setup(x => x.GetById(42)).ReturnsAsync(new Entities.Employee() { Id = 42 });
 
             var result = await _getPendingHandler.Handle(new GetPendingFollowUpsByEmployeeQuery(42));
 
@@ -229,7 +229,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
                 Result: FollowUpCompletionResult.Bought
             );
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _markCompletedHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _markCompletedHandler.Handle(command));
         }
 
         // Update tests
@@ -286,7 +286,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
                 Notes: "Some notes"
             );
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
         }
 
         [Test]

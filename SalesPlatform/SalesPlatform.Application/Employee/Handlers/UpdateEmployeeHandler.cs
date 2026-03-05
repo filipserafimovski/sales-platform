@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
@@ -14,7 +15,7 @@ namespace SalesPlatform.Application.Employee.Handlers
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
             var employee = await repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException("Employee not found");
+                ?? throw new NotFoundException($"Employee with Id = {command.Id} not found");
 
             employee.Name = command.Name;
             employee.Email = command.Email;

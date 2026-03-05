@@ -1,5 +1,6 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp.Commands;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
@@ -11,10 +12,12 @@ namespace SalesPlatform.Application.FollowUp.Handlers
         {
             FollowUpGuards.EnsureCanCreate(currentUser);
 
-            var followUp = await repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException($"FollowUp with Id = {command.Id} not found.");
+            var affectedRows = await repo.Delete(command.Id);
 
-            await repo.Delete(followUp.Id);
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Commands;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
@@ -12,7 +13,7 @@ namespace SalesPlatform.Application.Contact.Handlers
             ContactGuards.EnsureCanUpdate(currentUser);
 
             var contact = await repo.GetById(command.Id)
-                          ?? throw new InvalidOperationException("Contact not found");
+                          ?? throw new NotFoundException($"Contact with Id = {command.Id} not found");
 
             contact.CompanyId = command.CompanyId;
             contact.Name = command.Name;

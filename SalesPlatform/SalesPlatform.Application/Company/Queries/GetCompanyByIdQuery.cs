@@ -3,5 +3,5 @@
 namespace SalesPlatform.Application.Company.Queries
 {
     public record GetCompanyByIdQuery(long Id)
-        : IQuery<Domain.Entities.Company?>;
+        : IQuery<Domain.Entities.Company>;
 }

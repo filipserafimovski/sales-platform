@@ -108,7 +108,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task Delete(long id)
+        public async Task<int> Delete(long id)
         {
             var sql = $"""
                 DELETE 
@@ -119,7 +119,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         public async Task<Contact?> GetByEmail(string email)

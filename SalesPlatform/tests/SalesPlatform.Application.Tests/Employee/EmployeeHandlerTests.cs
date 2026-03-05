@@ -6,6 +6,7 @@ using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Employee.Queries;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Employee.Handlers;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Tests.Employee
 {
@@ -56,7 +57,7 @@ namespace SalesPlatform.Application.Tests.Employee
 
             var command = new UpdateEmployeeCommand(1, "NewName", "email@test.com", EmployeeRole.SalesRep);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
         }
 
         [Test]
@@ -66,7 +67,7 @@ namespace SalesPlatform.Application.Tests.Employee
 
             var command = new DeleteEmployeeCommand(1);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
         }
 
         [Test]

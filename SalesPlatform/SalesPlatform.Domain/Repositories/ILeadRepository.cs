@@ -15,6 +15,6 @@ namespace SalesPlatform.Domain.Repositories
 
         Task UpdateStatus(long id, LeadStatus status);
 
-        Task Delete(long id);
+        Task<int> Delete(long id);
     }
 }

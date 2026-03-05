@@ -12,6 +12,6 @@ namespace SalesPlatform.Domain.Repositories
 
         Task Update(Product product);
 
-        Task Delete(long id);
+        Task<int> Delete(long id);
     }
 }

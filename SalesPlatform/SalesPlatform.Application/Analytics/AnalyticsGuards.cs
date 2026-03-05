@@ -1,6 +1,7 @@
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Analytics;
 

@@ -81,6 +81,8 @@ namespace SalesPlatform.Application.Tests.Product
         [Test]
         public async Task DeleteProduct_CallsRepository()
         {
+            _repo.Setup(x => x.Delete(5)).ReturnsAsync(1);
+            
             await _deleteHandler.Handle(new DeleteProductCommand(5));
 
             _repo.Verify(x => x.Delete(5), Times.Once);
@@ -97,7 +99,7 @@ namespace SalesPlatform.Application.Tests.Product
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.Not.Null);
-                Assert.That(result!.Name, Is.EqualTo("Phone"));
+                Assert.That(result.Name, Is.EqualTo("Phone"));
             });
         }
 

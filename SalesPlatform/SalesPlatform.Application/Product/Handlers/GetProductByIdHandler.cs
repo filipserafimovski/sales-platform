@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Product.Queries;
@@ -6,11 +7,12 @@ using SalesPlatform.Application.Product.Queries;
 namespace SalesPlatform.Application.Product.Handlers
 {
     public class GetProductByIdHandler(IProductRepository repo)
-        : IQueryHandler<GetProductByIdQuery, Entities.Product?>
+        : IQueryHandler<GetProductByIdQuery, Entities.Product>
     {
-        public Task<Entities.Product?> Handle(GetProductByIdQuery query)
+        public async Task<Entities.Product> Handle(GetProductByIdQuery query)
         {
-            return repo.GetById(query.Id);
+            var product = await repo.GetById(query.Id);
+            return product ?? throw new NotFoundException($"Product with Id = {query.Id} not found");
         }
     }
 

@@ -2,7 +2,7 @@
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.Exceptions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.OrderItem.Queries;
 using SalesPlatform.Application.OrderItem.Commands;
@@ -182,7 +182,6 @@ namespace SalesPlatform.Application.Tests.OrderItem
         public void CreateOrderItem_InvalidQuantity_Throws()
         {
             var repo = new Mock<IOrderItemRepository>();
-            var user = new Mock<ICurrentUser>();
 
             var command = new CreateOrderItemCommand(
                 OrderId: 1,
@@ -203,8 +202,6 @@ namespace SalesPlatform.Application.Tests.OrderItem
         public void CreateOrderItem_InvalidDiscountForQuantity_Throws()
         {
             var repo = new Mock<IOrderItemRepository>();
-            var user = new Mock<ICurrentUser>();
-
 
             var command = new CreateOrderItemCommand(
                 OrderId: 1,
