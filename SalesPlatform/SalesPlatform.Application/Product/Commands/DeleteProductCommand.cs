@@ -1,4 +1,6 @@
-﻿namespace SalesPlatform.Application.Product.Commands
+﻿using SalesPlatform.Application.Abstractions;
+
+namespace SalesPlatform.Application.Product.Commands
 {
-    public record DeleteProductCommand(long Id);
+    public record DeleteProductCommand(long Id) : ICommand;
 }
