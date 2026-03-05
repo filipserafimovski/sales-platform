@@ -9,7 +9,7 @@ public class GetDailyLoggedLeadsHandler(
     ICurrentUser currentUser,
     IAnalyticsRepository repo,
     IEmployeeRepository employeeRepo
-)
+) : IQueryHandler<GetDailyLoggedLeadsQuery, IReadOnlyList<DailyLoggedLeadsDto>>
 {
     public async Task<IReadOnlyList<DailyLoggedLeadsDto>> Handle(GetDailyLoggedLeadsQuery query)
     {

@@ -9,7 +9,7 @@ public class GetRevenueBySalesRepHandler(
     ICurrentUser currentUser,
     IAnalyticsRepository repo,
     IEmployeeRepository employeeRepo
-)
+) : IQueryHandler<GetRevenueBySalesRepQuery, IReadOnlyList<RevenueBySalesRepDto>>
 {
     public async Task<IReadOnlyList<RevenueBySalesRepDto>> Handle(GetRevenueBySalesRepQuery query)
     {
@@ -26,6 +26,10 @@ public class GetRevenueBySalesRepHandler(
             AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
         }
 
-        return await repo.GetRevenueBySalesRep(query.StartDate, query.EndDate, query.SalesRepId);
+        return await repo.GetRevenueBySalesRep(
+            query.StartDate,
+            query.EndDate,
+            query.SalesRepId
+        );
     }
 }

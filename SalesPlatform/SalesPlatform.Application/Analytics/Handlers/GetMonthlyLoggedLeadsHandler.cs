@@ -9,7 +9,7 @@ public class GetMonthlyLoggedLeadsHandler(
     ICurrentUser currentUser,
     IAnalyticsRepository repo,
     IEmployeeRepository employeeRepo
-)
+) : IQueryHandler<GetMonthlyLoggedLeadsQuery, IReadOnlyList<MonthlyLoggedLeadsDto>>
 {
     public async Task<IReadOnlyList<MonthlyLoggedLeadsDto>> Handle(GetMonthlyLoggedLeadsQuery query)
     {

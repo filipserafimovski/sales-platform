@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.DTOs;
-using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
 
 namespace SalesPlatform.Api.Controllers
@@ -10,14 +10,7 @@ namespace SalesPlatform.Api.Controllers
     [ApiController]
     [Route("api/[controller]")]
     public class AnalyticsController(
-        GetHighestGrossingProductsHandler highestProductsHandler,
-        GetRevenueBySalesRepHandler revenueByRepHandler,
-        GetRevenueBySalesManagerHandler revenueByManagerHandler,
-        GetRevenueByCompanyHandler revenueByCompanyHandler,
-        GetRevenueByIndustryHandler revenueByIndustryHandler,
-        GetDailyLoggedLeadsHandler dailyLeadsHandler,
-        GetMonthlyLoggedLeadsHandler monthlyLeadsHandler,
-        GetAverageFollowUpsUntilDecisionHandler averageFollowUpsHandler
+        IDispatcher dispatcher
     ) : ControllerBase
     {
         [HttpGet("highest-grossing-products")]
@@ -35,7 +28,7 @@ namespace SalesPlatform.Api.Controllers
                 endDate ?? DateTime.UtcNow
             );
 
-            var result = await highestProductsHandler.Handle(query);
+            var result = await dispatcher.Send(query);
             return Ok(result);
         }
 
@@ -54,7 +47,7 @@ namespace SalesPlatform.Api.Controllers
                 salesRepId
             );
 
-            var result = await revenueByRepHandler.Handle(query);
+            var result = await dispatcher.Send(query);
             return Ok(result);
         }
 
@@ -73,7 +66,7 @@ namespace SalesPlatform.Api.Controllers
                 managerId
             );
 
-            var result = await revenueByManagerHandler.Handle(query);
+            var result = await dispatcher.Send(query);
             return Ok(result);
         }
 
@@ -90,7 +83,7 @@ namespace SalesPlatform.Api.Controllers
                 endDate ?? DateTime.UtcNow
             );
 
-            var result = await revenueByCompanyHandler.Handle(query);
+            var result = await dispatcher.Send(query);
             return Ok(result);
         }
 
@@ -107,7 +100,7 @@ namespace SalesPlatform.Api.Controllers
                 endDate ?? DateTime.UtcNow
             );
 
-            var result = await revenueByIndustryHandler.Handle(query);
+            var result = await dispatcher.Send(query);
             return Ok(result);
         }
 
@@ -126,7 +119,7 @@ namespace SalesPlatform.Api.Controllers
                 salesRepId
             );
 
-            var result = await dailyLeadsHandler.Handle(query);
+            var result = await dispatcher.Send(query);
             return Ok(result);
         }
 
@@ -145,14 +138,14 @@ namespace SalesPlatform.Api.Controllers
                 salesRepId
             );
 
-            var result = await monthlyLeadsHandler.Handle(query);
+            var result = await dispatcher.Send(query);
             return Ok(result);
         }
 
         [HttpGet("followups/average-until-decision")]
         public async Task<ActionResult<decimal?>> GetAverageFollowUpsUntilDecision()
         {
-            var result = await averageFollowUpsHandler.Handle(
+            var result = await dispatcher.Send(
                 new GetAverageFollowUpsUntilDecisionQuery()
             );
             

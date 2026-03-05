@@ -5,7 +5,10 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 
-public class GetRevenueBySalesManagerHandler(ICurrentUser currentUser, IAnalyticsRepository repo)
+public class GetRevenueBySalesManagerHandler(
+    ICurrentUser currentUser,
+    IAnalyticsRepository repo
+) : IQueryHandler<GetRevenueBySalesManagerQuery, IReadOnlyList<RevenueBySalesManagerDto>>
 {
     public async Task<IReadOnlyList<RevenueBySalesManagerDto>> Handle(GetRevenueBySalesManagerQuery query)
     {
