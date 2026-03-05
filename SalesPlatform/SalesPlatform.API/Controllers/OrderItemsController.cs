@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.OrderItem.Queries;
 using SalesPlatform.Application.OrderItem.Commands;
-using SalesPlatform.Application.OrderItem.Handlers;
 
 namespace SalesPlatform.Api.Controllers
 {
@@ -11,9 +11,7 @@ namespace SalesPlatform.Api.Controllers
     [ApiController]
     [Route("api/[controller]")]
     public class OrderItemsController(
-        CreateOrderItemHandler createHandler,
-        GetOrderItemsByOrderIdHandler getByOrderHandler,
-        DeleteOrderItemsByOrderIdHandler deleteByOrderHandler
+        IDispatcher dispatcher
     ) : ControllerBase
     {
         [HttpPost]
@@ -21,7 +19,7 @@ namespace SalesPlatform.Api.Controllers
             [FromBody] CreateOrderItemCommand command
         )
         {
-            var id = await createHandler.Handle(command);
+            var id = await dispatcher.Send(command);
 
             return CreatedAtAction(
                 nameof(GetByOrderId),
@@ -35,7 +33,7 @@ namespace SalesPlatform.Api.Controllers
             IReadOnlyList<OrderItem>
         >> GetByOrderId(long orderId)
         {
-            var result = await getByOrderHandler.Handle(
+            var result = await dispatcher.Send(
                 new GetOrderItemsByOrderIdQuery(orderId)
             );
 
@@ -45,7 +43,7 @@ namespace SalesPlatform.Api.Controllers
         [HttpDelete("order/{orderId:long}")]
         public async Task<IActionResult> DeleteByOrderId(long orderId)
         {
-            await deleteByOrderHandler.Handle(
+            await dispatcher.Send(
                 new DeleteOrderItemsByOrderIdCommand(orderId)
             );
 

@@ -6,13 +6,11 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Order.Handlers
 {
     public class CreateOrderHandler(ICurrentUser currentUser, IOrderRepository repo)
+        : ICommandHandler<CreateOrderCommand, long>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IOrderRepository _repo = repo;
-
         public Task<long> Handle(CreateOrderCommand command)
         {
-            OrderGuards.EnsureCanCreate(_currentUser);
+            OrderGuards.EnsureCanCreate(currentUser);
 
             var order = new Entities.Order
             {
@@ -22,7 +20,7 @@ namespace SalesPlatform.Application.Order.Handlers
                 CreatedAt = DateTime.UtcNow
             };
 
-            return _repo.Create(order);
+            return repo.Create(order);
         }
     }
 }

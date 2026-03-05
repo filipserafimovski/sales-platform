@@ -10,26 +10,22 @@ namespace SalesPlatform.Application.Order.Handlers
         ICurrentUser currentUser, 
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
-    )
+    ) : IQueryHandler<GetAllOrdersQuery, IReadOnlyList<Entities.Order>>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly IOrderRepository _orderRepo = orderRepo;
-        private readonly IEmployeeRepository _employeeRepo = employeeRepo;
-
-        public async Task<IReadOnlyList<Entities.Order>> Handle(GetAllOrdersQuery query)
+        public async Task<IReadOnlyList<Entities.Order>> Handle(GetAllOrdersQuery _)
         {
-            return _currentUser.Role switch
+            return currentUser.Role switch
             {
                 // Admin has access to all
-                EmployeeRole.Admin => await _orderRepo.GetAll(),
+                EmployeeRole.Admin => await orderRepo.GetAll(),
 
                 // Manager has access to orders created by his managed reps
-                EmployeeRole.SalesManager => await _orderRepo.GetBySalesReps(
-                    await _employeeRepo.GetManagedSalesRepIds(_currentUser.EmployeeId)
+                EmployeeRole.SalesManager => await orderRepo.GetBySalesReps(
+                    await employeeRepo.GetManagedSalesRepIds(currentUser.EmployeeId)
                 ),
 
                 // Sales rep has access to orders he created
-                EmployeeRole.SalesRep => await _orderRepo.GetBySalesReps([_currentUser.EmployeeId]),
+                EmployeeRole.SalesRep => await orderRepo.GetBySalesReps([currentUser.EmployeeId]),
 
                 // Default
                 _ => throw new NotImplementedException(),
