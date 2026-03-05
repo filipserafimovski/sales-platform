@@ -8,11 +8,8 @@ namespace SalesPlatform.Application.NoCallList.Handlers
     public class AddNoCallListEntryHandler(
         ICurrentUser currentUser,
         INoCallListRepository repo
-    )
+    ) : ICommandHandler<AddNoCallListEntryCommand, long>
     {
-        private readonly ICurrentUser _currentUser = currentUser;
-        private readonly INoCallListRepository _repo = repo;
-
         public async Task<long> Handle(AddNoCallListEntryCommand command)
         {
             NoCallListEntryValidator.Validate(
@@ -23,19 +20,19 @@ namespace SalesPlatform.Application.NoCallList.Handlers
 
             if (command.ContactId.HasValue)
             {
-                return await _repo.AddContactEntry(
+                return await repo.AddContactEntry(
                     command.ContactId.Value, 
                     command.Reason, 
-                    _currentUser.EmployeeId
+                    currentUser.EmployeeId
                 );
             }
 
             if (command.CompanyId.HasValue)
             {
-                return await _repo.AddCompanyEntry(
+                return await repo.AddCompanyEntry(
                     command.CompanyId.Value, 
                     command.Reason,
-                    _currentUser.EmployeeId
+                    currentUser.EmployeeId
                 );
             }
 

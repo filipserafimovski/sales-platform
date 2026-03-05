@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Queries;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
@@ -10,10 +11,7 @@ namespace SalesPlatform.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 public class NoCallListController(
-    AddNoCallListEntryHandler addHandler,
-    RemoveNoCallListEntryHandler removeHandler,
-    CheckContactNoCallHandler checkContactHandler,
-    CheckCompanyNoCallHandler checkCompanyHandler
+    IDispatcher dispatcher
 ) : ControllerBase
 {
     [HttpPost]
@@ -21,28 +19,37 @@ public class NoCallListController(
         [FromBody] AddNoCallListEntryCommand command
     )
     {
-        await addHandler.Handle(command);
+        await dispatcher.Send(command);
         return NoContent();
     }
 
     [HttpGet("check-contact/{contactId:long}")]
     public async Task<IActionResult> IsContactBlocked(long contactId)
     {
-        var blocked = await checkContactHandler.Handle(new CheckContactNoCallQuery(contactId));
+        var blocked = await dispatcher.Send(
+            new CheckContactNoCallQuery(contactId)
+        );
+        
         return Ok(blocked);
     }
 
     [HttpGet("check-company/{companyId:long}")]
     public async Task<IActionResult> IsCompanyBlocked(long companyId)
     {
-        var blocked = await checkCompanyHandler.Handle(new CheckCompanyNoCallQuery(companyId));
+        var blocked = await dispatcher.Send(
+            new CheckCompanyNoCallQuery(companyId)
+        );
+        
         return Ok(blocked);
     }
     
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
-        await removeHandler.Handle(new RemoveNoCallListEntryCommand(id));
+        await dispatcher.Send(
+            new RemoveNoCallListEntryCommand(id)
+        );
+        
         return NoContent();
     }
 }

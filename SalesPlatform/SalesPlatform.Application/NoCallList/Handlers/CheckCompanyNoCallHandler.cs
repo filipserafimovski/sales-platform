@@ -6,7 +6,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers;
 
 public sealed class CheckCompanyNoCallHandler(
     INoCallListRepository repo
-)
+) : IQueryHandler<CheckCompanyNoCallQuery, bool>
 {
     public async Task<bool> Handle(
         CheckCompanyNoCallQuery query
