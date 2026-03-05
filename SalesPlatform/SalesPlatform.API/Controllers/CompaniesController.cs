@@ -52,7 +52,7 @@ public class CompaniesController(
             return BadRequest("Route id and body id do not match.");
         }
         
-        var company = await  dispatcher.Send(new GetCompanyByIdQuery(id));
+        var company = await dispatcher.Send(new GetCompanyByIdQuery(id));
         if (company == null)
         {
             return NotFound();

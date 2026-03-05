@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Validation;
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Validation;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
@@ -9,15 +10,12 @@ namespace SalesPlatform.Application.Contact.Handlers
     public class CreateContactHandler(
         IContactRepository contactRepo,
         ICompanyRepository companyRepo
-    )
+    ) : ICommandHandler<CreateContactCommand, long>
     {
-        private readonly IContactRepository _contactRepo = contactRepo;
-        private readonly ICompanyRepository _companyRepo = companyRepo;
-
         public async Task<long> Handle(CreateContactCommand command)
         {
             var companyId = await HandlerHelpers.GetOrCreateCompany(
-                _companyRepo,
+                companyRepo,
                 command.CompanyName,
                 command.CompanyIndustry
             );
@@ -36,7 +34,7 @@ namespace SalesPlatform.Application.Contact.Handlers
                 CreatedAt = DateTime.UtcNow
             };
 
-            return await _contactRepo.Create(contact);
+            return await contactRepo.Create(contact);
         }
     }
 }
