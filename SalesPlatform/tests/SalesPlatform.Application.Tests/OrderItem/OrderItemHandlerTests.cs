@@ -21,7 +21,8 @@ namespace SalesPlatform.Application.Tests.OrderItem
 
         private CreateOrderItemHandler _createHandler = null!;
         private GetOrderItemsByOrderIdHandler _getByOrderIdHandler = null!;
-        private DeleteOrderItemsByOrderIdHandler _deleteHandler = null!;
+        private DeleteOrderItemsByOrderIdHandler _deleteByOrderIdHandler = null!;
+        private DeleteOrderItemHandler _deleteHandler = null!;
 
         [SetUp]
         public void SetUp()
@@ -59,7 +60,15 @@ namespace SalesPlatform.Application.Tests.OrderItem
                 _employeeRepo.Object
             );
 
-            _deleteHandler = new DeleteOrderItemsByOrderIdHandler(
+            _deleteByOrderIdHandler = new DeleteOrderItemsByOrderIdHandler(
+                _currentUser.Object,
+                MockHelpers.MockUnitOfWork(),
+                _orderItemRepo.Object,
+                _orderRepo.Object,
+                _employeeRepo.Object
+            );
+
+            _deleteHandler = new DeleteOrderItemHandler(
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _orderItemRepo.Object,
@@ -164,7 +173,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
                 .Setup(x => x.GetById(10))
                 .ReturnsAsync(order);
 
-            await _deleteHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10));
+            await _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10));
 
             _orderItemRepo.Verify(
                 x => x.DeleteByOrderId(10), 
@@ -186,7 +195,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
                 .ReturnsAsync(false);
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10)));
+                _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10)));
         }
 
         [Test]
@@ -227,6 +236,48 @@ namespace SalesPlatform.Application.Tests.OrderItem
             );
 
             _orderItemRepo.Verify(x => x.Create(It.IsAny<Entities.OrderItem>()), Times.Never);
+        }
+        
+        [Test]
+        public async Task DeleteOrderItem_Deletes_WhenAuthorized()
+        {
+            var order = new Entities.Order { Id = 10, SalesRepId = 2 };
+
+            _orderRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(order);
+            
+            _orderItemRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(new Entities.OrderItem() {  Id = 10, OrderId = 10});
+
+            await _deleteHandler.Handle(new DeleteOrderItemCommand(10));
+
+            _orderItemRepo.Verify(
+                x => x.Delete(10), 
+                Times.Once
+            );
+        }
+
+        [Test]
+        public void DeleteOrderItem_Throws_When_Unauthorized()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
+
+            var order = new Entities.Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .ReturnsAsync(false);
+            
+            _orderItemRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(new Entities.OrderItem() {  Id = 10, OrderId = 10});
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteHandler.Handle(new DeleteOrderItemCommand(10)));
         }
     }
 }

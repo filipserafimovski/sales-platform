@@ -62,6 +62,40 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<OrderItem?> GetById(long id)
+        {
+            var sql = $"""
+                        SELECT *
+                        FROM operations_OrderItems
+                        WHERE Id = @id;
+                       """;
+            
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@id", id);
+            
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+            
+            return ConstructOrderItem(reader);
+        }
+
+        public async Task<int> Delete(long id)
+        {
+            var sql = $"""
+                       DELETE 
+                       FROM operations_OrderItems
+                       WHERE Id = @id;
+                       """;
+            
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync();
+        }
+
         private static OrderItem ConstructOrderItem(DbDataReader reader)
         {
             return new OrderItem
