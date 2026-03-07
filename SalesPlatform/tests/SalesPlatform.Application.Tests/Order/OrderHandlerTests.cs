@@ -5,6 +5,7 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Queries;
 using SalesPlatform.Application.Order.Commands;
 using SalesPlatform.Application.Order.Handlers;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
 
@@ -17,6 +18,7 @@ namespace SalesPlatform.Application.Tests.Order
         private Mock<IOrderRepository> _orderRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<ICompanyRepository> _companyRepo = null!;
+        private Mock<ILeadRepository> _leadRepo = null!;
         private CreateOrderHandler _createHandler = null!;
         private DeleteOrderHandler _deleteHandler = null!;
         private GetOrderByIdHandler _getByIdHandler = null!;
@@ -39,7 +41,9 @@ namespace SalesPlatform.Application.Tests.Order
             
             _companyRepo = new Mock<ICompanyRepository>();
 
-            _createHandler = new CreateOrderHandler(_currentUser.Object, _orderRepo.Object);
+            _leadRepo = new Mock<ILeadRepository>();
+
+            _createHandler = new CreateOrderHandler(_currentUser.Object, _orderRepo.Object, _leadRepo.Object);
             _deleteHandler = new DeleteOrderHandler(_currentUser.Object, _orderRepo.Object);
             _getByIdHandler = new GetOrderByIdHandler(_currentUser.Object, _orderRepo.Object, _employeeRepo.Object);
             _getByCompanyIdHandler = new GetOrdersByCompanyIdHandler(_currentUser.Object, _orderRepo.Object, _companyRepo.Object);
@@ -49,6 +53,12 @@ namespace SalesPlatform.Application.Tests.Order
         [Test]
         public async Task CreateOrder_ReturnsId()
         {
+            _leadRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(new Entities.Lead() { SalesRepId = 2, Status = LeadStatus.Won });
+            
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
+            
             var command = new CreateOrderCommand(LeadId: 10, SalesRepId: 2);
 
             var result = await _createHandler.Handle(command);
@@ -83,7 +93,7 @@ namespace SalesPlatform.Application.Tests.Order
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.Not.Null);
-                Assert.That(result!.Id, Is.EqualTo(1));
+                Assert.That(result.Id, Is.EqualTo(1));
             });
         }
 

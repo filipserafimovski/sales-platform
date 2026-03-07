@@ -8,9 +8,14 @@ namespace SalesPlatform.Application.Order
 {
     public static class OrderGuards
     {
-        public static void EnsureCanCreate(ICurrentUser user)
+        public static void EnsureCanCreate(ICurrentUser user, long salesRepId)
         {
             AuthorizationGuard.RequireRole(user, EmployeeRole.Admin, EmployeeRole.SalesRep);
+
+            if (user.EmployeeId != salesRepId)
+            {
+                throw new ForbiddenException("Cannot create order for another rep's lead");
+            }
         }
 
         public static void EnsureCanDelete(ICurrentUser user)

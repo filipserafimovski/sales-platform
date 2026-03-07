@@ -24,17 +24,22 @@ namespace SalesPlatform.Application.Tests.Order
         [Test]
         public void Create_Allows_SalesRep()
             => Assert.DoesNotThrow(() =>
-                OrderGuards.EnsureCanCreate(User(EmployeeRole.SalesRep)));
+                OrderGuards.EnsureCanCreate(User(EmployeeRole.SalesRep), 1));
 
         [Test]
         public void Create_Allows_Admin()
             => Assert.DoesNotThrow(() =>
-                OrderGuards.EnsureCanCreate(User(EmployeeRole.Admin)));
+                OrderGuards.EnsureCanCreate(User(EmployeeRole.Admin), 1));
 
         [Test]
         public void Create_Denies_Manager()
             => Assert.Throws<ForbiddenException>(() =>
-                OrderGuards.EnsureCanCreate(User(EmployeeRole.SalesManager)));
+                OrderGuards.EnsureCanCreate(User(EmployeeRole.SalesManager), 1));
+        
+        [Test]
+        public void Create_Denies_OtherSalesRep()
+            => Assert.Throws<ForbiddenException>(() =>
+                OrderGuards.EnsureCanCreate(User(EmployeeRole.SalesManager), 2));
 
         [Test]
         public void Delete_Allows_Admin()
