@@ -3,6 +3,7 @@ using SalesPlatform.Application.Order;
 using SalesPlatform.Domain.Validation;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Helpers;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.OrderItem.Commands;
@@ -21,7 +22,7 @@ namespace SalesPlatform.Application.OrderItem.Handlers
             Validate(command);
 
             var order = await orderRepo.GetById(command.OrderId)
-                ?? throw new InvalidOperationException("Order not found");
+                ?? throw new NotFoundException($"Order with Id = {command.OrderId} not found");
 
             // Rationale: if you can view the order, you can create orderItems on it
             await OrderGuards.EnsureCanView(

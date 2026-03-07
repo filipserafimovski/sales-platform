@@ -56,7 +56,7 @@ namespace SalesPlatform.Application.Tests.Order
             _orderRepo
                 .Setup(x => x.UpdateTotalAmount(orderId, It.IsAny<decimal>()))
                 .Callback<long, decimal>((_, total) => capturedTotal = total)
-                .Returns(Task.CompletedTask);
+                .ReturnsAsync(1);
 
             await OrderTotalCalculator.Calculate(
                 orderId, 
@@ -90,7 +90,7 @@ namespace SalesPlatform.Application.Tests.Order
             _orderRepo
                 .Setup(x => x.UpdateTotalAmount(orderId, It.IsAny<decimal>()))
                 .Callback<long, decimal>((_, total) => capturedTotal = total)
-                .Returns(Task.CompletedTask);
+                .ReturnsAsync(1);
 
             await OrderTotalCalculator.Calculate(
                 orderId, 

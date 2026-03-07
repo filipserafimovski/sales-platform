@@ -22,6 +22,6 @@ namespace SalesPlatform.Domain.Repositories
 
         Task<IReadOnlyList<long>> GetManagedSalesRepIds(long managerId);
 
-        Task AssignManager(long salesRepId, long managerId);
+        Task<int> AssignManager(long salesRepId, long managerId);
     }
 }

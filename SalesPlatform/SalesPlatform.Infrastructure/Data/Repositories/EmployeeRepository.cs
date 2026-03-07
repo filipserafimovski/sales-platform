@@ -188,7 +188,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return results;
         }
 
-        public async Task AssignManager(long salesRepId, long managerId)
+        public async Task<int> AssignManager(long salesRepId, long managerId)
         {
             var sql = $"""
                        UPDATE operations_Employees
@@ -200,12 +200,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
             
-            var rowsAffected = await cmd.ExecuteNonQueryAsync();
-
-            if (rowsAffected == 0)
-            {
-                throw new InvalidOperationException($"Employee {salesRepId} was not found.");
-            }
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         private static Employee ConstructEmployee(DbDataReader reader, bool withPassword = false)
