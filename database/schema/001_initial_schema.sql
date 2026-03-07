@@ -161,7 +161,8 @@ CREATE TABLE sales_NoCallList
     CHECK (
         ContactId IS NOT NULL
         OR CompanyId IS NOT NULL
-    )
+    ),
+    ExpiresAt DATETIME NULL
 );
 
 ALTER TABLE operations_Employees

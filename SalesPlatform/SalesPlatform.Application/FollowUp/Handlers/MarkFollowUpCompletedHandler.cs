@@ -9,58 +9,82 @@ namespace SalesPlatform.Application.FollowUp.Handlers
 {
     public class MarkFollowUpCompletedHandler(
         ICurrentUser currentUser, 
+        IUnitOfWork unitOfWork,
         IFollowUpRepository followUpRepo,
-        ILeadRepository leadRepo
+        ILeadRepository leadRepo,
+        IContactRepository contactRepo,
+        INoCallListRepository nclRepo
     ) : ICommandHandler<MarkFollowUpCompletedCommand>
     {
         public async Task Handle(MarkFollowUpCompletedCommand command)
         {
-            var followUp = await followUpRepo.GetById(command.Id)
-                ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
-            
-            var lead = await leadRepo.GetById(followUp.LeadId)
-                ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");
-
-            if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
+            await unitOfWork.BeginTransactionAsync();
+            try
             {
-                throw new InvalidOperationException("Lead already closed");
-            }
+                var followUp = await followUpRepo.GetById(command.Id)
+                    ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
+                
+                var lead = await leadRepo.GetById(followUp.LeadId)
+                    ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");
 
-            FollowUpGuards.EnsureCanComplete(currentUser, followUp);
-
-            await followUpRepo.MarkCompleted(command.Id, command.CompletedAt);
-            
-            // Update lead status based on followUp result
-            var newStatus = GetStatusFromCompletionResult(command.Result);
-
-            if (newStatus == LeadStatus.Qualified)
-            {
-                if (
-                    !command.NewFollowUpDueAt.HasValue || 
-                    string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
-                )
+                if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
                 {
-                    throw new InvalidOperationException(
-                        "Qualified lead requires a new follow-up"
-                    );
+                    throw new InvalidOperationException("Lead already closed");
                 }
 
-                var newFollowUp = new Entities.FollowUp
+                FollowUpGuards.EnsureCanComplete(currentUser, followUp);
+
+                await followUpRepo.MarkCompleted(command.Id, command.CompletedAt);
+                
+                // Update lead status based on followUp result
+                var newStatus = GetStatusFromCompletionResult(command.Result);
+
+                if (newStatus == LeadStatus.Qualified)
                 {
-                    LeadId = followUp.LeadId,
-                    AssignedTo = currentUser.EmployeeId,
-                    DueAt = command.NewFollowUpDueAt.Value,
-                    Notes = command.NewFollowUpNotes,
-                    CreatedAt = DateTime.UtcNow
-                };
+                    if (
+                        !command.NewFollowUpDueAt.HasValue || 
+                        string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
+                    )
+                    {
+                        throw new InvalidOperationException(
+                            "Qualified lead requires a new follow-up"
+                        );
+                    }
 
-                await followUpRepo.Create(newFollowUp);
+                    var newFollowUp = new Entities.FollowUp
+                    {
+                        LeadId = followUp.LeadId,
+                        AssignedTo = currentUser.EmployeeId,
+                        DueAt = command.NewFollowUpDueAt.Value,
+                        Notes = command.NewFollowUpNotes,
+                        CreatedAt = command.CompletedAt
+                    };
+
+                    await followUpRepo.Create(newFollowUp);
+                }
+
+                await leadRepo.UpdateStatus(
+                    followUp.LeadId,
+                    newStatus
+                );
+
+                await contactRepo.UpdateLastContactedOn(
+                    lead.ContactId,
+                    command.CompletedAt
+                );
+
+                await nclRepo.UpdateExpiresAt(
+                    lead.ContactId,
+                    command.CompletedAt.AddDays(30)
+                );
+
+                await unitOfWork.CommitAsync();
             }
-
-            await leadRepo.UpdateStatus(
-                followUp.LeadId,
-                newStatus
-            );
+            catch
+            {
+                await unitOfWork.RollbackAsync();
+                throw;
+            }
         }
 
         private static LeadStatus GetStatusFromCompletionResult(FollowUpCompletionResult result)

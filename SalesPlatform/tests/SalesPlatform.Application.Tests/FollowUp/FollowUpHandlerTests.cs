@@ -17,6 +17,8 @@ namespace SalesPlatform.Application.Tests.FollowUp
         private Mock<IFollowUpRepository> _repo = null!;
         private Mock<ILeadRepository> _leadRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
+        private Mock<IContactRepository> _contactRepo = null!;
+        private Mock<INoCallListRepository> _nclRepo = null!;
         private CreateFollowUpHandler _createHandler = null!;
         private UpdateFollowUpHandler _updateHandler = null!;
         private MarkFollowUpCompletedHandler _markCompletedHandler = null!;
@@ -32,6 +34,8 @@ namespace SalesPlatform.Application.Tests.FollowUp
             _repo = new Mock<IFollowUpRepository>();
             _leadRepo = new Mock<ILeadRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
+            _contactRepo = new Mock<IContactRepository>();
+            _nclRepo = new Mock<INoCallListRepository>();
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(42);
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
@@ -40,7 +44,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
 
             _createHandler = new CreateFollowUpHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
             _updateHandler = new UpdateFollowUpHandler(_currentUser.Object, _repo.Object);
-            _markCompletedHandler = new MarkFollowUpCompletedHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
+            _markCompletedHandler = new MarkFollowUpCompletedHandler(_currentUser.Object, MockHelpers.MockUnitOfWork(), _repo.Object, _leadRepo.Object, _contactRepo.Object, _nclRepo.Object);
             _deleteHandler = new DeleteFollowUpHandler(_currentUser.Object, _repo.Object);
             _getByIdHandler = new GetFollowUpByIdHandler(_currentUser.Object, _repo.Object);
             _getByLeadIdHandler = new GetFollowUpsByLeadIdHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);

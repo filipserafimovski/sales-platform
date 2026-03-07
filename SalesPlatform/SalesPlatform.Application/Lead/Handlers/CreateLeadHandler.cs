@@ -90,7 +90,8 @@ namespace SalesPlatform.Application.Lead.Handlers
                 Name = createLeadCommand.Name,
                 Email = createLeadCommand.Email,
                 Phone = createLeadCommand.Phone,
-                CreatedBy = currentUser.EmployeeId
+                CreatedBy = currentUser.EmployeeId,
+                LastContactedOn = DateTime.Now
             };
             
             await contactRepo.Create(

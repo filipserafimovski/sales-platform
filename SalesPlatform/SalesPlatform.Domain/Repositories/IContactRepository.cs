@@ -15,5 +15,10 @@ namespace SalesPlatform.Domain.Repositories
         Task<int> Delete(long id);
 
         Task<Contact?> GetByEmail(string email);
+
+        Task<int> UpdateLastContactedOn(
+            long id,
+            DateTime lastContactedOn
+        );
     }
 }

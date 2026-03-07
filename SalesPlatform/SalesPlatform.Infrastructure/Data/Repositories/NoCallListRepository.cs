@@ -29,8 +29,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<long> AddContactEntry(long contactId, string reason, long createdBy)
         {
             var sql = $"""
-                INSERT INTO sales_NoCallList (ContactId, Reason, CreatedBy, CreatedAt)
-                VALUES (@contactId, @reason, @createdBy, @createdAt);
+                INSERT INTO sales_NoCallList (ContactId, Reason, CreatedBy, CreatedAt, ExpiresAt)
+                VALUES (@contactId, @reason, @createdBy, @createdAt, @expiresAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
@@ -38,7 +38,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@contactId", contactId);
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
-            cmd.AddParameter("createdAt", DateTime.UtcNow);
+            cmd.AddParameter("@createdAt", DateTime.UtcNow);
+            cmd.AddParameter("@expiresAt", DateTime.UtcNow);
 
             try
             {
@@ -149,6 +150,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return false;
+        }
+
+        public async Task<int> UpdateExpiresAt(long contactId, DateTime expiresAt)
+        {
+            var sql = $"""
+                        UPDATE sales_NoCallList 
+                        SET ExpiresAt = @expiresAt
+                        WHERE ContactId = @contactId
+                        AND ExpiresAt IS NOT NULL;
+                       """;
+            
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@contactId", contactId);
+            cmd.AddParameter("@expiresAt", expiresAt);
+            
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         private static NoCallListEntry ConstructNoCallListEntry(DbDataReader reader)
