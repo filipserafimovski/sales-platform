@@ -145,6 +145,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             var followUp = new Entities.FollowUp { Id = 1, LeadId = 10, AssignedTo = 42 };
             _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
             _leadRepo.Setup(x => x.UpdateStatus(10, LeadStatus.Qualified)).Returns(Task.CompletedTask);
+            _leadRepo.Setup(x => x.GetById(10)).ReturnsAsync(new Entities.Lead() { Id = 10, Status = LeadStatus.Contacted });
 
             var commandMissingInfo = new MarkFollowUpCompletedCommand(
                 Id: 1,
@@ -184,6 +185,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             var followUp = new Entities.FollowUp { Id = 2, LeadId = 11, AssignedTo = 42 };
             _repo.Setup(x => x.GetById(2)).ReturnsAsync(followUp);
             _leadRepo.Setup(x => x.UpdateStatus(11, LeadStatus.Won)).Returns(Task.CompletedTask);
+            _leadRepo.Setup(x => x.GetById(11)).ReturnsAsync(new Entities.Lead() { Id = 11, Status = LeadStatus.Qualified });
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 2,
@@ -204,6 +206,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             var followUp = new Entities.FollowUp { Id = 3, LeadId = 12, AssignedTo = 42 };
             _repo.Setup(x => x.GetById(3)).ReturnsAsync(followUp);
             _leadRepo.Setup(x => x.UpdateStatus(12, LeadStatus.Lost)).Returns(Task.CompletedTask);
+            _leadRepo.Setup(x => x.GetById(12)).ReturnsAsync(new Entities.Lead() { Id = 12, Status = LeadStatus.Qualified });
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 3,

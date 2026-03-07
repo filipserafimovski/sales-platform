@@ -17,6 +17,14 @@ namespace SalesPlatform.Application.FollowUp.Handlers
         {
             var followUp = await followUpRepo.GetById(command.Id)
                 ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
+            
+            var lead = await leadRepo.GetById(followUp.LeadId)
+                ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");
+
+            if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
+            {
+                throw new InvalidOperationException("Lead already closed");
+            }
 
             FollowUpGuards.EnsureCanComplete(currentUser, followUp);
 
