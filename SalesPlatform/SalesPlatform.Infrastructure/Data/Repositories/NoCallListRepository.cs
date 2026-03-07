@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Data.Common;
+using MySqlConnector;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Repositories;
 
@@ -39,8 +40,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@createdBy", createdBy);
             cmd.AddParameter("createdAt", DateTime.UtcNow);
 
-            var result = await cmd.ExecuteScalarAsync();
-            return Convert.ToInt64(result);
+            try
+            {
+                var result = await cmd.ExecuteScalarAsync();
+                return Convert.ToInt64(result);
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                throw new InvalidOperationException(
+                    "Contact is already being handled by another sales representative."
+                );
+            }
         }
 
         public async Task<NoCallListEntry?> GetByCompanyId(long companyId)

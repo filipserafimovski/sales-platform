@@ -41,11 +41,19 @@ namespace SalesPlatform.Application.Lead.Handlers
                     CreatedAt = DateTime.UtcNow,
                 };
 
-                await nclRepo.AddContactEntry(
-                    contact.Id,
-                    reason: "Lead created",
-                    createdBy: currentUser.EmployeeId
-                );
+                try
+                {
+                    await nclRepo.AddContactEntry(
+                        contact.Id,
+                        reason: "Lead created",
+                        createdBy: currentUser.EmployeeId
+                    );
+                }
+                catch (Exception ex) 
+                    when (ex.Message.StartsWith("Contact is already being handled"))
+                {
+                    throw;
+                }
 
                 var leadId = await leadRepo.Create(lead);
 
