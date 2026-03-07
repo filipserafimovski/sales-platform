@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
@@ -13,10 +14,12 @@ namespace SalesPlatform.Application.Employee.Handlers
         {
             EmployeeGuards.EnsureCanDelete(currentUser);
 
-            var employee = await repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException($"Employee with Id={command.Id} not found");
+            var affectedRows = await repo.Delete(command.Id);
 
-            await repo.Delete(employee.Id);
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"Employee with Id = {command.Id} not found");
+            }
         }
     }
 }

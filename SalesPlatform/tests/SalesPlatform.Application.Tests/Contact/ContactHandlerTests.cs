@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Commands;
 using SalesPlatform.Application.Contact.Handlers;
 using SalesPlatform.Application.Contact.Queries;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
@@ -34,7 +35,7 @@ namespace SalesPlatform.Application.Tests.Contact
             _updateHandler = new UpdateContactHandler(_currentUser.Object, _contactRepo.Object);
             _deleteHandler = new DeleteContactHandler(_currentUser.Object, _contactRepo.Object);
             _getByIdHandler = new GetContactByIdHandler(_currentUser.Object, _contactRepo.Object);
-            _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(_currentUser.Object, _contactRepo.Object);
+            _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(_currentUser.Object, _contactRepo.Object, _companyRepo.Object);
         }
 
         [Test]
@@ -76,7 +77,7 @@ namespace SalesPlatform.Application.Tests.Contact
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.Not.Null);
-                Assert.That(result!.Name, Is.EqualTo("Alice"));
+                Assert.That(result.Name, Is.EqualTo("Alice"));
             });
         }
 
@@ -89,6 +90,7 @@ namespace SalesPlatform.Application.Tests.Contact
                 new() { Id = 2, CompanyId = 1, Name = "B" }
             };
             _contactRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
+            _companyRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Company { Id = 1 });
 
             var result = await _getByCompanyIdHandler.Handle(new GetContactsByCompanyIdQuery(1));
 
@@ -104,9 +106,9 @@ namespace SalesPlatform.Application.Tests.Contact
         {
             _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Contact?)null);
 
-            var command = new UpdateContactCommand(1, 1, "NewName", "email@test.com", null);
+            var command = new UpdateContactCommand(1, "NewName", "email@test.com", "223305", null);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
         }
 
         [Test]
@@ -116,7 +118,7 @@ namespace SalesPlatform.Application.Tests.Contact
 
             var command = new DeleteContactCommand(1);
 
-            Assert.ThrowsAsync<InvalidOperationException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
         }
     }
 }

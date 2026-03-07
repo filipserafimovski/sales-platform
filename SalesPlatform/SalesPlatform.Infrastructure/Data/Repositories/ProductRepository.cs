@@ -64,7 +64,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task Update(Product product)
+        public async Task<int> Update(Product product)
         {
             var sql = $"""
                 UPDATE operations_Products
@@ -80,10 +80,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@description", product.Description);
             cmd.AddParameter("@price", product.Price);
 
-            await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task Delete(long id)
+        public async Task<int> Delete(long id)
         {
             var sql = $"""
                 DELETE FROM operations_Products 
@@ -92,7 +92,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
-            await cmd.ExecuteNonQueryAsync();
+            
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         private static Product ConstructProduct(DbDataReader reader)

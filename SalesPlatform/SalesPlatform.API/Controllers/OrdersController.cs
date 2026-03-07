@@ -17,7 +17,6 @@ namespace SalesPlatform.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<long>> Create([FromBody] CreateOrderCommand command)
         {
-
             var id = await dispatcher.Send(command);
             return CreatedAtAction(nameof(GetById), new { id }, id);
         }
@@ -33,12 +32,6 @@ namespace SalesPlatform.Api.Controllers
         public async Task<ActionResult<Order>> GetById(long id)
         {
             var order = await dispatcher.Send(new GetOrderByIdQuery(id));
-
-            if (order == null)
-            {
-                return NotFound();
-            }
-
             return Ok(order);
         }
 
@@ -48,7 +41,6 @@ namespace SalesPlatform.Api.Controllers
         >> GetByCompany(long companyId)
         {
             var result = await dispatcher.Send(new GetOrdersByCompanyIdQuery(companyId));
-
             return Ok(result);
         }
 
@@ -56,7 +48,6 @@ namespace SalesPlatform.Api.Controllers
         public async Task<IActionResult> Delete(long id)
         {
             await dispatcher.Send(new DeleteOrderCommand(id));
-
             return NoContent();
         }
     }

@@ -1,6 +1,6 @@
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -9,9 +9,9 @@ public class GetMonthlyLoggedLeadsHandler(
     ICurrentUser currentUser,
     IAnalyticsRepository repo,
     IEmployeeRepository employeeRepo
-) : IQueryHandler<GetMonthlyLoggedLeadsQuery, IReadOnlyList<MonthlyLoggedLeadsDto>>
+) : IQueryHandler<GetMonthlyLoggedLeadsQuery, IReadOnlyList<MonthlyLoggedLeads>>
 {
-    public async Task<IReadOnlyList<MonthlyLoggedLeadsDto>> Handle(GetMonthlyLoggedLeadsQuery query)
+    public async Task<IReadOnlyList<MonthlyLoggedLeads>> Handle(GetMonthlyLoggedLeadsQuery query)
     {
         if (query.SalesRepId is not null)
         {

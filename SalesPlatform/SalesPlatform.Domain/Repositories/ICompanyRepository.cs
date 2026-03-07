@@ -16,7 +16,7 @@ public interface ICompanyRepository
 
     Task<long> Create(Company company);
 
-    Task Update(Company company);
+    Task<int> Update(Company company);
 
-    Task Delete(long id);
+    Task<int> Delete(long id);
 }

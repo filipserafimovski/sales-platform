@@ -1,5 +1,6 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.FollowUp.Queries;
 
@@ -15,7 +16,7 @@ namespace SalesPlatform.Application.FollowUp.Handlers
         public async Task<IReadOnlyList<Entities.FollowUp>> Handle(GetFollowUpsByLeadIdQuery query)
         {
             var lead = await leadRepo.GetById(query.LeadId)
-                ?? throw new InvalidOperationException($"Lead with Id={query.LeadId} not found");
+                ?? throw new NotFoundException($"Lead with Id = {query.LeadId} not found");
 
             FollowUpGuards.EnsureCanViewFollowUpHistoryFor(currentUser, lead.SalesRepId);
 

@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.FollowUp.Commands;
 
@@ -15,7 +16,7 @@ namespace SalesPlatform.Application.FollowUp.Handlers
         public async Task Handle(MarkFollowUpCompletedCommand command)
         {
             var followUp = await followUpRepo.GetById(command.Id)
-                ?? throw new InvalidOperationException($"FollowUp with Id = {command.Id} not found");
+                ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
 
             FollowUpGuards.EnsureCanComplete(currentUser, followUp);
 

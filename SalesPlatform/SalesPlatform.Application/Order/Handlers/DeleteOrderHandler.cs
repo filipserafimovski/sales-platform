@@ -1,5 +1,6 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Commands;
 
 namespace SalesPlatform.Application.Order.Handlers
@@ -10,11 +11,13 @@ namespace SalesPlatform.Application.Order.Handlers
         public async Task Handle(DeleteOrderCommand command)
         {
             OrderGuards.EnsureCanDelete(currentUser);
-
-            var order = await repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException($"Order with Id = {command.Id} not found");
             
-            await repo.Delete(order.Id);
+            var affectedRows = await repo.Delete(command.Id);
+
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"Order with Id = {command.Id} was not found");
+            }
         }
     }
 }

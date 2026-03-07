@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Common.Messaging;
+using SalesPlatform.Application.Common.CQRS;
 
 namespace SalesPlatform.Application;
 

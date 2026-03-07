@@ -1,6 +1,6 @@
 ﻿using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.FollowUp;
-using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.Exceptions;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.FollowUp;
@@ -172,7 +172,7 @@ public class FollowUpGuardsTests
     [Test]
     public void EnsureCanViewHistory_Allows_Admin()
     {
-        var user = MockHelpers.MockUser(EmployeeRole.Admin, 1);
+        var user = MockHelpers.MockUser(EmployeeRole.Admin);
 
         Assert.DoesNotThrow(() =>
             FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 999));

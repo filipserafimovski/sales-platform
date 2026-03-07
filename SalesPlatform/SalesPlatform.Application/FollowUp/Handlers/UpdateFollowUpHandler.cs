@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
@@ -10,7 +11,7 @@ namespace SalesPlatform.Application.FollowUp.Handlers
         public async Task Handle(UpdateFollowUpCommand command)
         {
             var followUp = await repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException($"FollowUp with Id = {command.Id} not found");
+                ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
 
             FollowUpGuards.EnsureCanUpdate(currentUser, followUp);
             

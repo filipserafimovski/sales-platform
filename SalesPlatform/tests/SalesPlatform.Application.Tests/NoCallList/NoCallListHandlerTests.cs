@@ -2,9 +2,9 @@
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
-using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.NoCallList.Queries;
 
 namespace SalesPlatform.Application.Tests.NoCallList

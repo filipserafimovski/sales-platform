@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Lead.Rules;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Lead.Commands;
 
 namespace SalesPlatform.Application.Lead.Handlers
@@ -11,7 +12,7 @@ namespace SalesPlatform.Application.Lead.Handlers
         public async Task Handle(UpdateLeadStatusCommand command)
         {
             var lead = await repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException($"Lead with Id = {command.Id} not found");
+                ?? throw new NotFoundException($"Lead with Id = {command.Id} not found");
 
             LeadGuards.EnsureCanUpdateLeadStatus(currentUser, lead);
 

@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.Lead.Queries
 {
-    public record GetLeadByIdQuery(long Id) : IQuery<Domain.Entities.Lead?>;
+    public record GetLeadByIdQuery(long Id) : IQuery<Domain.Entities.Lead>;
 }

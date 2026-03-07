@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.Exceptions;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Lead;

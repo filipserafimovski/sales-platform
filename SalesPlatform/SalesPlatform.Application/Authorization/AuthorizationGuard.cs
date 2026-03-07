@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Authorization;
@@ -37,5 +38,3 @@ public static class AuthorizationGuard
         throw new ForbiddenException("Admin required.");
     }
 }
-
-public class ForbiddenException(string message = "Forbidden") : Exception(message) { }

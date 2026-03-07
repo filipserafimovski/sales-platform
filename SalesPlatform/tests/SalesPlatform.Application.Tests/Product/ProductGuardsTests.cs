@@ -1,6 +1,6 @@
 ﻿using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.Product;
-using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Tests.Product;
 

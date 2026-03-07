@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Commands;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
@@ -10,11 +11,13 @@ namespace SalesPlatform.Application.Contact.Handlers
         public async Task Handle(DeleteContactCommand command)
         {
             ContactGuards.EnsureCanDelete(currentUser);
-
-            var contact = await repo.GetById(command.Id)
-                          ?? throw new InvalidOperationException("Contact not found");
             
-            await repo.Delete(contact.Id);
+            var affectedRows = await repo.Delete(command.Id);
+
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"Contact with Id = {command.Id} not found");
+            }
         }
     }
 }

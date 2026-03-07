@@ -2,9 +2,9 @@ using Moq;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Tests.Analytics
 {
@@ -33,43 +33,43 @@ namespace SalesPlatform.Application.Tests.Analytics
             _employeeRepo = new Mock<IEmployeeRepository>();
             
             _analyticsRepo.Setup(x => x.GetHighestGrossingProducts(1, It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-                .ReturnsAsync(new List<HighestGrossingProductDto>
+                .ReturnsAsync(new List<HighestGrossingProduct>
                 {
                     new(1, "ProductA", 1000m)
                 });
 
             _analyticsRepo.Setup(x => x.GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null))
-                .ReturnsAsync(new List<RevenueBySalesRepDto>
+                .ReturnsAsync(new List<RevenueBySalesRep>
                 {
                     new(2, 5000m)
                 });
 
             _analyticsRepo.Setup(x => x.GetRevenueBySalesManager(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null))
-                .ReturnsAsync(new List<RevenueBySalesManagerDto>
+                .ReturnsAsync(new List<RevenueBySalesManager>
                 {
                     new(10, 15000m)
                 });
 
             _analyticsRepo.Setup(x => x.GetRevenueByCompany(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-                .ReturnsAsync(new List<RevenueByCompanyDto>
+                .ReturnsAsync(new List<RevenueByCompany>
                 {
                     new(1, "Contoso", 10000m)
                 });
 
             _analyticsRepo.Setup(x => x.GetRevenueByIndustry(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
-                .ReturnsAsync(new List<RevenueByIndustryDto>
+                .ReturnsAsync(new List<RevenueByIndustry>
                 {
                     new((CompanyIndustry)1, 20000m)
                 });
 
             _analyticsRepo.Setup(x => x.GetDailyLoggedLeads(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null))
-                .ReturnsAsync(new List<DailyLoggedLeadsDto>
+                .ReturnsAsync(new List<DailyLoggedLeads>
                 {
                     new(DateTime.Today, 5)
                 });
 
             _analyticsRepo.Setup(x => x.GetMonthlyLoggedLeads(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null))
-                .ReturnsAsync(new List<MonthlyLoggedLeadsDto>
+                .ReturnsAsync(new List<MonthlyLoggedLeads>
                 {
                     new(DateTime.Today.Year, DateTime.Today.Month, 50)
                 });

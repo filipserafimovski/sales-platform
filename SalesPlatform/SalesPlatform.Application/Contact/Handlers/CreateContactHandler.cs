@@ -14,7 +14,7 @@ namespace SalesPlatform.Application.Contact.Handlers
     {
         public async Task<long> Handle(CreateContactCommand command)
         {
-            var companyId = await HandlerHelpers.GetOrCreateCompany(
+            var company = await HandlerHelpers.GetOrCreateCompany(
                 companyRepo,
                 command.CompanyName,
                 command.CompanyIndustry
@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Contact.Handlers
 
             var contact = new Entities.Contact
             {
-                CompanyId = companyId,
+                CompanyId = company.Id,
                 Name = command.Name,
                 Email = command.Email,
                 Phone = command.Phone,

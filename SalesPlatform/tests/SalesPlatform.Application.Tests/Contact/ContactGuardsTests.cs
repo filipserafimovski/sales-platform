@@ -2,7 +2,7 @@
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.Contact;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Tests.Contact
 {

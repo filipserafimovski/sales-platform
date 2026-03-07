@@ -89,7 +89,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task Update(Employee employee)
+        public async Task<int> Update(Employee employee)
         {
             var sql = $"""
                 UPDATE operations_Employees
@@ -103,10 +103,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
 
-            await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task Delete(long id)
+        public async Task<int> Delete(long id)
         {
             var sql = $"""
                 DELETE FROM operations_Employees 
@@ -116,7 +116,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         public async Task<IReadOnlyList<Employee>> GetByManagerId(long managerId)

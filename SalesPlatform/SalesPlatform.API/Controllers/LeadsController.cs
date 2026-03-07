@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Lead.Queries;
 using SalesPlatform.Application.Lead.Commands;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.API.Controllers;
 
@@ -26,35 +27,16 @@ public class LeadsController(
     public async Task<IActionResult> GetById(long id)
     {
         var lead = await dispatcher.Send(new GetLeadByIdQuery(id));
-        if (lead == null)
-        {
-            return NotFound();
-        }
-        
         return Ok(lead);
     }
 
     [HttpPut("{id:long}/status")]
     public async Task<IActionResult> UpdateStatus(
         [FromRoute] long id,
-        [FromBody] UpdateLeadStatusCommand command
+        LeadStatus status
     )
     {
-        if (id != command.Id)
-        {
-            return BadRequest("Route id and body id do not match.");    
-        }
-        
-        var lead = await dispatcher.Send(
-            new GetLeadByIdQuery(command.Id)
-        );
-        
-        if (lead == null)
-        {
-            return NotFound();
-        }
-        
-        await dispatcher.Send(command);
+        await dispatcher.Send(new UpdateLeadStatusCommand(id, status));
         return Ok();
     }
 

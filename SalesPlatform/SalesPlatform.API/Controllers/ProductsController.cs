@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Product.Queries;
 using SalesPlatform.Application.Product.Commands;
@@ -26,11 +27,6 @@ public class ProductsController(
     public async Task<IActionResult> GetById(long id)
     {
         var product = await dispatcher.Send(new GetProductByIdQuery(id));
-        if (product == null)
-        {
-            return NotFound();
-        }
-        
         return Ok(product);
     }
 
@@ -44,21 +40,16 @@ public class ProductsController(
     [HttpPut("{id:long}")]
     public async Task<IActionResult> Update(
         long id,
-        [FromBody] UpdateProductCommand command
+        [FromBody] UpdateProductRequest request
     )
     {
-        if (id != command.Id)
-        {
-            return BadRequest("Route id and body id do not match.");
-        }
+        await dispatcher.Send(new UpdateProductCommand(
+            id,
+            request.Name,
+            request.Description,
+            request.Price
+        ));
         
-        var product = await dispatcher.Send(new GetProductByIdQuery(id));
-        if (product == null)
-        {
-            return NotFound();
-        }
-        
-        await dispatcher.Send(command);
         return NoContent();
     }
 

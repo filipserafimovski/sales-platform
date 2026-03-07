@@ -16,6 +16,6 @@ namespace SalesPlatform.Domain.Repositories
 
         Task MarkCompleted(long id, DateTime completedAt);
 
-        Task Delete(long id);
+        Task<int> Delete(long id);
     }
 }

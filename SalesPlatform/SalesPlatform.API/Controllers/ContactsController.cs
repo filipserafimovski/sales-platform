@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Queries;
 using SalesPlatform.Application.Contact.Commands;
@@ -26,11 +27,6 @@ public class ContactsController(
     public async Task<IActionResult> GetById(long id)
     {
         var contact = await dispatcher.Send(new GetContactByIdQuery(id));
-        if (contact == null)
-        {
-            return NotFound();
-        }
-        
         return Ok(contact);
     }
 
@@ -49,24 +45,21 @@ public class ContactsController(
     [HttpPut("{id:long}")]
     public async Task<IActionResult> Update(
         long id,
-        [FromBody] UpdateContactCommand command
+        [FromBody] UpdateContactRequest request
     )
     {
-        if (id != command.Id)
-        {
-            return BadRequest("Route id and body id do not match.");
-        }
-        
-        var contact = await dispatcher.Send(new GetContactByIdQuery(id));
-        if (contact == null)
-        {
-            return NotFound();
-        }
-        
-        await dispatcher.Send(command);
+        await dispatcher.Send(new UpdateContactCommand(
+            id,
+            request.Name,
+            request.Email,
+            request.Phone,
+            request.LastContactedOn
+        ));
+
         return NoContent();
     }
     
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {

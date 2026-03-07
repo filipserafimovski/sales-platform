@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.FollowUp.Queries;
@@ -27,11 +28,6 @@ namespace SalesPlatform.Api.Controllers
         public async Task<ActionResult<FollowUp>> GetById(long id)
         {
             var followUp = await dispatcher.Send(new GetFollowUpByIdQuery(id));
-            if (followUp == null)
-            {
-                return NotFound();
-            }
-            
             return Ok(followUp);
         }
 
@@ -62,42 +58,27 @@ namespace SalesPlatform.Api.Controllers
         [HttpPut("{id:long}")]
         public async Task<IActionResult> Update(
             long id,
-            [FromBody] UpdateFollowUpCommand command
+            [FromBody] UpdateFollowUpRequest request
         )
         {
-            if (id != command.Id)
-            {
-                return BadRequest();
-            }
-            
-            var followUp = await dispatcher.Send(new GetFollowUpByIdQuery(id));
-            if (followUp == null)
-            {
-                return NotFound();
-            }
-            
-            await dispatcher.Send(command);
+            await dispatcher.Send(new UpdateFollowUpCommand(id, request.DueAt, request.Notes));
             return NoContent();
         }
 
         [HttpPatch("{id:long}/complete")]
         public async Task<IActionResult> Complete(
             long id,
-            [FromBody] MarkFollowUpCompletedCommand command
+            [FromBody] MarkFollowUpCompletedRequest request
         )
         {
-            if (id != command.Id)
-            {
-                return BadRequest();
-            }
+            await dispatcher.Send(new MarkFollowUpCompletedCommand(
+                id,
+                request.CompletedAt,
+                request.Result,
+                request.NewFollowUpDueAt,
+                request.NewFollowUpNotes
+            ));
             
-            var followUp = await dispatcher.Send(new GetFollowUpByIdQuery(id));
-            if (followUp == null)
-            {
-                return NotFound();
-            }
-            
-            await dispatcher.Send(command);
             return NoContent();
         }
 

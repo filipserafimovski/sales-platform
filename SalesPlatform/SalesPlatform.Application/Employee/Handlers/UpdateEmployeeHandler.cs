@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
@@ -13,16 +14,19 @@ namespace SalesPlatform.Application.Employee.Handlers
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
-            var employee = await repo.GetById(command.Id) 
-                ?? throw new InvalidOperationException("Employee not found");
+            var affectedRows = await repo.Update(new Domain.Entities.Employee
+            {
+                Name = command.Name,
+                Email = command.Email,
+                Role = command.Role,
+                ManagerId = command.ManagerId,
+                CurrentProductId = command.CurrentProductId
+            });
 
-            employee.Name = command.Name;
-            employee.Email = command.Email;
-            employee.Role = command.Role;
-            employee.ManagerId = command.ManagerId;
-            employee.CurrentProductId = command.CurrentProductId;
-
-            await repo.Update(employee);
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"Employee with id {command.CurrentProductId} not found");
+            }
         }
     }
 }

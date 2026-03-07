@@ -10,9 +10,9 @@ namespace SalesPlatform.Domain.Repositories
 
         Task<IReadOnlyList<Contact>> GetByCompanyId(long companyId);
 
-        Task Update(Contact contact);
+        Task<int> Update(Contact contact);
 
-        Task Delete(long id);
+        Task<int> Delete(long id);
 
         Task<Contact?> GetByEmail(string email);
     }

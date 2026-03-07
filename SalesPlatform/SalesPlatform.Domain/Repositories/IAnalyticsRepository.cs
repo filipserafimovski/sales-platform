@@ -1,44 +1,44 @@
-using SalesPlatform.Application.Analytics.DTOs;
+using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Domain.Repositories;
 
 public interface IAnalyticsRepository
 {
-    Task<IReadOnlyList<HighestGrossingProductDto>> GetHighestGrossingProducts(
+    Task<IReadOnlyList<HighestGrossingProduct>> GetHighestGrossingProducts(
         int limit,
         DateTime startDate,
         DateTime endDate
     );
 
-    Task<IReadOnlyList<RevenueBySalesRepDto>> GetRevenueBySalesRep(
+    Task<IReadOnlyList<RevenueBySalesRep>> GetRevenueBySalesRep(
         DateTime startDate,
         DateTime endDate,
         long? salesRepId = null
     );
 
-    Task<IReadOnlyList<RevenueBySalesManagerDto>> GetRevenueBySalesManager(
+    Task<IReadOnlyList<RevenueBySalesManager>> GetRevenueBySalesManager(
         DateTime startDate,
         DateTime endDate,
         long? salesManagerId = null
     );
 
-    Task<IReadOnlyList<RevenueByCompanyDto>> GetRevenueByCompany(
+    Task<IReadOnlyList<RevenueByCompany>> GetRevenueByCompany(
         DateTime startDate,
         DateTime endDate
     );
 
-    Task<IReadOnlyList<RevenueByIndustryDto>> GetRevenueByIndustry(
+    Task<IReadOnlyList<RevenueByIndustry>> GetRevenueByIndustry(
         DateTime startDate,
         DateTime endDate
     );
 
-    Task<IReadOnlyList<DailyLoggedLeadsDto>> GetDailyLoggedLeads(
+    Task<IReadOnlyList<DailyLoggedLeads>> GetDailyLoggedLeads(
         DateTime startDate,
         DateTime endDate,
         long? salesRepId = null
     );
 
-    Task<IReadOnlyList<MonthlyLoggedLeadsDto>> GetMonthlyLoggedLeads(
+    Task<IReadOnlyList<MonthlyLoggedLeads>> GetMonthlyLoggedLeads(
         DateTime startDate,
         DateTime endDate,
         long? salesRepId = null
