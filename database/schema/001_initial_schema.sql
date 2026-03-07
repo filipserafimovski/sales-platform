@@ -157,7 +157,11 @@ CREATE TABLE sales_NoCallList
     CreatedBy BIGINT NOT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY UX_Ncl_Contact (ContactId),
-    UNIQUE KEY UX_Ncl_Company (CompanyId)
+    UNIQUE KEY UX_Ncl_Company (CompanyId),
+    CHECK (
+        ContactId IS NOT NULL
+        OR CompanyId IS NOT NULL
+    )
 );
 
 ALTER TABLE operations_Employees
