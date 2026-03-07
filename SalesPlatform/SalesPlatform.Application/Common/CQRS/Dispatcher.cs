@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SalesPlatform.Application.Abstractions;
 
-namespace SalesPlatform.Application.Common.Messaging;
+namespace SalesPlatform.Application.Common.CQRS;
 
 public class Dispatcher(IServiceProvider provider) : IDispatcher
 {

@@ -1,6 +1,6 @@
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -8,9 +8,9 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetRevenueBySalesManagerHandler(
     ICurrentUser currentUser,
     IAnalyticsRepository repo
-) : IQueryHandler<GetRevenueBySalesManagerQuery, IReadOnlyList<RevenueBySalesManagerDto>>
+) : IQueryHandler<GetRevenueBySalesManagerQuery, IReadOnlyList<RevenueBySalesManager>>
 {
-    public async Task<IReadOnlyList<RevenueBySalesManagerDto>> Handle(GetRevenueBySalesManagerQuery query)
+    public async Task<IReadOnlyList<RevenueBySalesManager>> Handle(GetRevenueBySalesManagerQuery query)
     {
         if (query.SalesManagerId is not null)
         {

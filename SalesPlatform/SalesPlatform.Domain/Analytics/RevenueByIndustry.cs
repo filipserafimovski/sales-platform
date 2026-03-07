@@ -1,8 +1,8 @@
 using SalesPlatform.Domain.Enums;
 
-namespace SalesPlatform.Application.Analytics.DTOs;
+namespace SalesPlatform.Domain.Analytics;
 
-public record RevenueByIndustryDto(
+public record RevenueByIndustry(
     CompanyIndustry Industry,
     decimal Revenue
 );

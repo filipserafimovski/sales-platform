@@ -1,6 +1,6 @@
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -10,10 +10,10 @@ public class GetRevenueByCompanyHandler(
     IAnalyticsRepository repo
 ) : IQueryHandler<
     GetRevenueByCompanyQuery,
-    IReadOnlyList<RevenueByCompanyDto>
+    IReadOnlyList<RevenueByCompany>
 >
 {
-    public async Task<IReadOnlyList<RevenueByCompanyDto>> Handle(GetRevenueByCompanyQuery query)
+    public async Task<IReadOnlyList<RevenueByCompany>> Handle(GetRevenueByCompanyQuery query)
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
         

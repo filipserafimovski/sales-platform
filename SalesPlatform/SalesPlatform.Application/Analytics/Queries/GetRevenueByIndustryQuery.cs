@@ -1,9 +1,9 @@
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Analytics.DTOs;
+using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Analytics.Queries;
 
 public record GetRevenueByIndustryQuery(
     DateTime StartDate,
     DateTime EndDate
-) : IQuery<IReadOnlyList<RevenueByIndustryDto>>;
+) : IQuery<IReadOnlyList<RevenueByIndustry>>;

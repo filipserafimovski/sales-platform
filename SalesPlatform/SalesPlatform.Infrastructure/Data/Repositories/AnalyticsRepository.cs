@@ -1,13 +1,13 @@
-using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Domain.Repositories;
 using System.Data;
+using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
 public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IAnalyticsRepository
 {
-    public async Task<IReadOnlyList<HighestGrossingProductDto>> GetHighestGrossingProducts(
+    public async Task<IReadOnlyList<HighestGrossingProduct>> GetHighestGrossingProducts(
         int limit,
         DateTime startDate,
         DateTime endDate
@@ -33,12 +33,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         cmd.AddParameter("@endDate", endDate);
         cmd.AddParameter("@limit", limit);
 
-        var list = new List<HighestGrossingProductDto>();
+        var list = new List<HighestGrossingProduct>();
         
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new HighestGrossingProductDto(
+            list.Add(new HighestGrossingProduct(
                 reader.GetInt64("ProductId"),
                 reader.GetString("ProductName"),
                 reader.GetDecimal("Revenue")
@@ -48,7 +48,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         return list;
     }
 
-    public async Task<IReadOnlyList<RevenueBySalesRepDto>> GetRevenueBySalesRep(
+    public async Task<IReadOnlyList<RevenueBySalesRep>> GetRevenueBySalesRep(
         DateTime startDate,
         DateTime endDate,
         long? salesRepId = null
@@ -79,12 +79,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
             cmd.AddParameter("@salesRepId", salesRepId.Value);
         }
 
-        var list = new List<RevenueBySalesRepDto>();
+        var list = new List<RevenueBySalesRep>();
 
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueBySalesRepDto(
+            list.Add(new RevenueBySalesRep(
                 reader.GetInt64("SalesRepId"),
                 reader.GetDecimal("Revenue")
             ));
@@ -93,7 +93,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         return list;
     }
 
-    public async Task<IReadOnlyList<RevenueBySalesManagerDto>> GetRevenueBySalesManager(
+    public async Task<IReadOnlyList<RevenueBySalesManager>> GetRevenueBySalesManager(
         DateTime startDate,
         DateTime endDate,
         long? salesManagerId = null
@@ -125,12 +125,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
             cmd.AddParameter("@managerId", salesManagerId.Value);
         }
 
-        var list = new List<RevenueBySalesManagerDto>();
+        var list = new List<RevenueBySalesManager>();
 
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueBySalesManagerDto(
+            list.Add(new RevenueBySalesManager(
                 reader.GetInt64("SalesManagerId"),
                 reader.GetDecimal("Revenue")
             ));
@@ -139,7 +139,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         return list;
     }
 
-    public async Task<IReadOnlyList<RevenueByCompanyDto>> GetRevenueByCompany(
+    public async Task<IReadOnlyList<RevenueByCompany>> GetRevenueByCompany(
         DateTime startDate,
         DateTime endDate
     )
@@ -163,12 +163,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
-        var list = new List<RevenueByCompanyDto>();
+        var list = new List<RevenueByCompany>();
 
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueByCompanyDto(
+            list.Add(new RevenueByCompany(
                 reader.GetInt64("CompanyId"),
                 reader.GetString("CompanyName"),
                 reader.GetDecimal("Revenue")
@@ -178,7 +178,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         return list;
     }
 
-    public async Task<IReadOnlyList<RevenueByIndustryDto>> GetRevenueByIndustry(
+    public async Task<IReadOnlyList<RevenueByIndustry>> GetRevenueByIndustry(
         DateTime startDate,
         DateTime endDate
     )
@@ -201,12 +201,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
-        var list = new List<RevenueByIndustryDto>();
+        var list = new List<RevenueByIndustry>();
         
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueByIndustryDto(
+            list.Add(new RevenueByIndustry(
                 (CompanyIndustry)reader.GetInt16("Industry"),
                 reader.GetDecimal("Revenue")
             ));
@@ -215,7 +215,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         return list;
     }
 
-    public async Task<IReadOnlyList<DailyLoggedLeadsDto>> GetDailyLoggedLeads(
+    public async Task<IReadOnlyList<DailyLoggedLeads>> GetDailyLoggedLeads(
         DateTime startDate,
         DateTime endDate,
         long? salesRepId = null
@@ -246,12 +246,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
             cmd.AddParameter("@salesRepId", salesRepId.Value);
         }
 
-        var list = new List<DailyLoggedLeadsDto>();
+        var list = new List<DailyLoggedLeads>();
 
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new DailyLoggedLeadsDto(
+            list.Add(new DailyLoggedLeads(
                 reader.GetDateTime("LogDate"),
                 reader.GetInt32("Count")
             ));
@@ -260,7 +260,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         return list;
     }
 
-    public async Task<IReadOnlyList<MonthlyLoggedLeadsDto>> GetMonthlyLoggedLeads(
+    public async Task<IReadOnlyList<MonthlyLoggedLeads>> GetMonthlyLoggedLeads(
         DateTime startDate,
         DateTime endDate,
         long? salesRepId = null
@@ -292,12 +292,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
             cmd.AddParameter("@salesRepId", salesRepId.Value);
         }
 
-        var list = new List<MonthlyLoggedLeadsDto>();
+        var list = new List<MonthlyLoggedLeads>();
         
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new MonthlyLoggedLeadsDto(
+            list.Add(new MonthlyLoggedLeads(
                 reader.GetInt32("Year"),
                 reader.GetInt32("Month"),
                 reader.GetInt32("Count")

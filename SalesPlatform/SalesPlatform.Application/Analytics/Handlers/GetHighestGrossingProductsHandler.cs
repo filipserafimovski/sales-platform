@@ -1,6 +1,6 @@
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -10,10 +10,10 @@ public class GetHighestGrossingProductsHandler(
     IAnalyticsRepository repo
 ) : IQueryHandler<
         GetHighestGrossingProductsQuery,
-        IReadOnlyList<HighestGrossingProductDto>
+        IReadOnlyList<HighestGrossingProduct>
     >
 {
-    public async Task<IReadOnlyList<HighestGrossingProductDto>> Handle(
+    public async Task<IReadOnlyList<HighestGrossingProduct>> Handle(
         GetHighestGrossingProductsQuery query
     )
     {

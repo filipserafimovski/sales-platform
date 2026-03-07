@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Analytics.DTOs;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Api.Controllers
 {
@@ -15,7 +15,7 @@ namespace SalesPlatform.Api.Controllers
     {
         [HttpGet("highest-grossing-products")]
         public async Task<ActionResult<
-            IReadOnlyList<HighestGrossingProductDto>
+            IReadOnlyList<HighestGrossingProduct>
         >> GetHighestGrossingProducts(
             [FromQuery] int limit = 10,
             [FromQuery] DateTime? startDate = null,
@@ -34,7 +34,7 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet("revenue/sales-rep")]
         public async Task<ActionResult<
-            IReadOnlyList<RevenueBySalesRepDto>
+            IReadOnlyList<RevenueBySalesRep>
         >> GetRevenueBySalesRep(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
@@ -53,7 +53,7 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet("revenue/sales-manager")]
         public async Task<ActionResult<
-            IReadOnlyList<RevenueBySalesManagerDto>
+            IReadOnlyList<RevenueBySalesManager>
         >> GetRevenueBySalesManager(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
@@ -72,7 +72,7 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet("revenue/company")]
         public async Task<ActionResult<
-            IReadOnlyList<RevenueByCompanyDto>
+            IReadOnlyList<RevenueByCompany>
         >> GetRevenueByCompany(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
@@ -89,7 +89,7 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet("revenue/industry")]
         public async Task<ActionResult<
-            IReadOnlyList<RevenueByIndustryDto>
+            IReadOnlyList<RevenueByIndustry>
         >> GetRevenueByIndustry(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
@@ -106,7 +106,7 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet("leads/daily")]
         public async Task<ActionResult<
-            IReadOnlyList<DailyLoggedLeadsDto>
+            IReadOnlyList<DailyLoggedLeads>
         >> GetDailyLoggedLeads(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
@@ -125,7 +125,7 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet("leads/monthly")]
         public async Task<ActionResult<
-            IReadOnlyList<MonthlyLoggedLeadsDto>
+            IReadOnlyList<MonthlyLoggedLeads>
         >> GetMonthlyLoggedLeads(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
