@@ -225,20 +225,15 @@ namespace SalesPlatform.Application.Tests.Lead
                         .ReturnsAsync((Entities.Company?)null);
 
             _companyRepo.Setup(x => x.Create(It.IsAny<Entities.Company>()))
-                        .ReturnsAsync(99L);
+                .Callback<Entities.Company>(c => c.Id = 99)
+                .ReturnsAsync(99L);
 
             _contactRepo.Setup(x => x.Create(It.IsAny<Entities.Contact>()))
-                        .ReturnsAsync(100L);
+                .Callback<Entities.Contact>(c => c.Id = 100)
+                .ReturnsAsync(100L);
 
-            _contactRepo.Setup(x => x.GetById(100))
-                        .ReturnsAsync(new Entities.Contact
-                        {
-                            Id = 100,
-                            CompanyId = 99,
-                            Name = "Bob",
-                            Email = "new@test.com",
-                            Phone = "123"
-                        });
+            _leadRepo.Setup(x => x.Create(It.IsAny<Entities.Lead>()))
+                .ReturnsAsync(101L);
 
             var command = new CreateLeadCommand(
                 Name: "Bob",
@@ -250,7 +245,7 @@ namespace SalesPlatform.Application.Tests.Lead
 
             var result = await _createHandler.Handle(command);
 
-            _companyRepo.Verify(x => x.Create(It.Is<Entities.Company>(c => c.Id == 0 && c.Name == "NewCo")), Times.Once);
+            _companyRepo.Verify(x => x.Create(It.Is<Entities.Company>(c => c.Name == "NewCo")), Times.Once);
             _contactRepo.Verify(x => x.Create(It.Is<Entities.Contact>(c => c.Email == "new@test.com" && c.CompanyId == 99)), Times.Once);
             _leadRepo.Verify(x => x.Create(It.IsAny<Entities.Lead>()), Times.Once);
 
@@ -278,6 +273,7 @@ namespace SalesPlatform.Application.Tests.Lead
                 .ReturnsAsync(50L);
 
             _contactRepo.Setup(x => x.Create(It.IsAny<Entities.Contact>()))
+                .Callback<Entities.Contact>(c => c.Id = 101)
                 .ReturnsAsync(101L);
 
             _contactRepo.Setup(x => x.GetById(101))

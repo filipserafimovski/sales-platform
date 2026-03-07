@@ -23,15 +23,12 @@ namespace SalesPlatform.Application.Lead.Handlers
             await unitOfWork.BeginTransactionAsync();
             try
             {
-                var contactId = await GetOrCreateContact(command);
-
-                var contact = await contactRepo.GetById(contactId)
-                              ?? throw new InvalidOperationException("Contact not found");
+                var contact = await GetOrCreateContact(command);
 
                 var companyId = contact.CompanyId;
 
                 await NoCallListGuards.EnsureNotBlocked(
-                    contactId: contactId,
+                    contactId: contact.Id,
                     companyId: companyId,
                     isContactBlocked: nclRepo.IsContactBlocked,
                     isCompanyBlocked: nclRepo.IsCompanyBlocked
@@ -39,13 +36,13 @@ namespace SalesPlatform.Application.Lead.Handlers
 
                 var lead = new Entities.Lead
                 {
-                    ContactId = contactId,
+                    ContactId = contact.Id,
                     SalesRepId = currentUser.EmployeeId,
                     CreatedAt = DateTime.UtcNow,
                 };
 
                 await nclRepo.AddContactEntry(
-                    contactId,
+                    contact.Id,
                     reason: "Lead created",
                     createdBy: currentUser.EmployeeId
                 );
@@ -63,32 +60,36 @@ namespace SalesPlatform.Application.Lead.Handlers
             }
         }
 
-        private async Task<long> GetOrCreateContact(
+        private async Task<Entities.Contact> GetOrCreateContact(
             CreateLeadCommand createLeadCommand
         )
         {
             var contact = await contactRepo.GetByEmail(createLeadCommand.Email);
             if (contact != null)
             {
-                return contact.Id;
+                return contact;
             }
 
-            var companyId = await HandlerHelpers.GetOrCreateCompany(
+            var company = await HandlerHelpers.GetOrCreateCompany(
                 companyRepo,
                 createLeadCommand.CompanyName,
                 createLeadCommand.CompanyIndustry
             );
 
-            return await contactRepo.Create(
-                new Entities.Contact()
-                {
-                    CompanyId = companyId,
-                    Name = createLeadCommand.Name,
-                    Email = createLeadCommand.Email,
-                    Phone = createLeadCommand.Phone,
-                    CreatedBy = currentUser.EmployeeId
-                }
+            var newContact = new Entities.Contact()
+            {
+                CompanyId = company.Id,
+                Name = createLeadCommand.Name,
+                Email = createLeadCommand.Email,
+                Phone = createLeadCommand.Phone,
+                CreatedBy = currentUser.EmployeeId
+            };
+            
+            await contactRepo.Create(
+                newContact
             );
+            
+            return newContact;
         }
     }
 }

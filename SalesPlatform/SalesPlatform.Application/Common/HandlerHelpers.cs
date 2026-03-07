@@ -6,7 +6,7 @@ namespace SalesPlatform.Application.Common
 {
     public static class HandlerHelpers
     {
-        public static async Task<long> GetOrCreateCompany(
+        public static async Task<Entities.Company> GetOrCreateCompany(
             ICompanyRepository companyRepo,
             string name,
             CompanyIndustry industry
@@ -15,17 +15,19 @@ namespace SalesPlatform.Application.Common
             var company = await companyRepo.GetByNameAndIndustry(name, industry);
             if (company != null)
             {
-                return company.Id;
+                return company;
             }
 
-            return await companyRepo.Create(
-                new Entities.Company
-                {
-                    Name = name,
-                    Industry = industry,
-                    CreatedAt = DateTime.UtcNow
-                }
-            );
+            var newCompany = new Entities.Company
+            {
+                Name = name,
+                Industry = industry,
+                CreatedAt = DateTime.UtcNow
+            };
+            
+            await companyRepo.Create(newCompany);
+            
+            return newCompany;
         }
     }
 }
