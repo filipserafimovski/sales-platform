@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Company.Commands;
@@ -26,11 +27,6 @@ public class CompaniesController(
     public async Task<IActionResult> GetById(long id)
     {
         var company = await dispatcher.Send(new GetCompanyByIdQuery(id));
-        if (company == null)
-        {
-            return NotFound();
-        }
-        
         return Ok(company);
     }
 
@@ -44,21 +40,15 @@ public class CompaniesController(
     [HttpPut("{id:long}")]
     public async Task<IActionResult> Update(
         long id,
-        [FromBody] UpdateCompanyCommand command
+        [FromBody] UpdateCompanyRequest request
     )
     {
-        if (id != command.Id)
-        {
-            return BadRequest("Route id and body id do not match.");
-        }
+        await dispatcher.Send(new UpdateCompanyCommand(
+            id,
+            request.Name,
+            request.Industry
+        ));
         
-        var company = await dispatcher.Send(new GetCompanyByIdQuery(id));
-        if (company == null)
-        {
-            return NotFound();
-        }
-        
-        await dispatcher.Send(command);
         return NoContent();
     }
     

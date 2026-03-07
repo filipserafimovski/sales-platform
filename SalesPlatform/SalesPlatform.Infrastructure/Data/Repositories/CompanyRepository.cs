@@ -91,7 +91,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
         return Convert.ToInt64(result);
     }
 
-    public async Task Update(Company company)
+    public async Task<int> Update(Company company)
     {
         var sql = """
             UPDATE operations_Companies
@@ -106,14 +106,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
 
-        var rowsAffected = await cmd.ExecuteNonQueryAsync();
-
-        if (rowsAffected == 0)
-        {
-            throw new InvalidOperationException(
-                $"Company with Id {company.Id} does not exist."
-            );
-        }
+        return await cmd.ExecuteNonQueryAsync();
     }
 
     public async Task<int> Delete(long id)

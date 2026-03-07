@@ -12,15 +12,19 @@ namespace SalesPlatform.Application.Contact.Handlers
         {
             ContactGuards.EnsureCanUpdate(currentUser);
 
-            var contact = await repo.GetById(command.Id)
-                          ?? throw new NotFoundException($"Contact with Id = {command.Id} not found");
+            var affectedRows = await repo.Update(new Domain.Entities.Contact
+            {
+                Id = command.Id,
+                Name = command.Name,
+                Email = command.Email,
+                Phone = command.Phone,
+                LastContactedOn = command.LastContactedOn
+            });
 
-            contact.CompanyId = command.CompanyId;
-            contact.Name = command.Name;
-            contact.Email = command.Email;
-            contact.Phone = command.Phone;
-
-            await repo.Update(contact);
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"Contact with Id = {command.Id} not found");
+            }
         }
     }
 }

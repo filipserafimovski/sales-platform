@@ -12,7 +12,6 @@ namespace SalesPlatform.Application.Company.Handlers
         public async Task<Entities.Company> Handle(GetCompanyByIdQuery query)
         {
             var company = await repo.GetById(query.Id);
-
             return company ?? throw new NotFoundException($"Company with Id = {query.Id} not found");
         }
     }

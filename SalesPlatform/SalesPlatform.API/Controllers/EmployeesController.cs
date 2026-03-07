@@ -27,11 +27,6 @@ public class EmployeesController(
     public async Task<IActionResult> GetById(long id)
     {
         var employee = await dispatcher.Send(new GetEmployeeByIdQuery(id));
-        if (employee == null)
-        {
-            return NotFound();
-        }
-        
         return Ok(employee);
     }
 

@@ -12,7 +12,7 @@ namespace SalesPlatform.Domain.Repositories
 
         Task<IReadOnlyList<Employee>> GetAll();
 
-        Task Update(Employee employee);
+        Task<int> Update(Employee employee);
 
         Task<int> Delete(long id);
 

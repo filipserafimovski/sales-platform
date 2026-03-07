@@ -10,7 +10,7 @@ namespace SalesPlatform.Domain.Repositories
 
         Task<IReadOnlyList<Product>> GetAll();
 
-        Task Update(Product product);
+        Task<int> Update(Product product);
 
         Task<int> Delete(long id);
     }

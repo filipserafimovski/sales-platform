@@ -86,7 +86,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task Update(Contact contact)
+        public async Task<int> Update(Contact contact)
         {
             var sql = """
                     UPDATE sales_Contacts
@@ -105,7 +105,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@phone", contact.Phone);
             cmd.AddParameter("@lastContactedOn", contact.LastContactedOn);
 
-            await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         public async Task<int> Delete(long id)

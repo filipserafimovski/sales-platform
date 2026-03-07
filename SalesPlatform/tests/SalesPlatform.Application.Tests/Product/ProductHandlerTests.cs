@@ -67,6 +67,8 @@ namespace SalesPlatform.Application.Tests.Product
                 Description: null,
                 Price: 1999m
             );
+            
+            _repo.Setup(x => x.Update(It.IsAny<Entities.Product>())).ReturnsAsync(1);
 
             await _updateHandler.Handle(command);
 

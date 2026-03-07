@@ -11,9 +11,9 @@ namespace SalesPlatform.Application.Order.Handlers
         ICurrentUser currentUser, 
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
-    ) : IQueryHandler<GetOrderByIdQuery, Entities.Order?>
+    ) : IQueryHandler<GetOrderByIdQuery, Entities.Order>
     {
-        public async Task<Entities.Order?> Handle(GetOrderByIdQuery query)
+        public async Task<Entities.Order> Handle(GetOrderByIdQuery query)
         {
             var order = await orderRepo.GetById(query.Id) 
                 ?? throw new NotFoundException($"Order with Id = {query.Id} not found");

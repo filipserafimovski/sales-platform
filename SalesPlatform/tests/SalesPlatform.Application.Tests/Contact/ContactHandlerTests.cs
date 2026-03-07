@@ -106,7 +106,7 @@ namespace SalesPlatform.Application.Tests.Contact
         {
             _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Contact?)null);
 
-            var command = new UpdateContactCommand(1, 1, "NewName", "email@test.com", null);
+            var command = new UpdateContactCommand(1, "NewName", "email@test.com", "223305", null);
 
             Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
         }

@@ -11,14 +11,18 @@ namespace SalesPlatform.Application.Company.Handlers
         public async Task Handle(UpdateCompanyCommand command)
         {
             CompanyGuards.EnsureCanUpdate(currentUser);
-
-            var company = await repo.GetById(command.Id)
-                          ?? throw new NotFoundException($"Company with Id = {command.Id} not found");
-
-            company.Name = command.Name;
-            company.Industry = command.Industry;
-
-            await repo.Update(company);
+            
+            var affectedRows = await repo.Update(new Domain.Entities.Company()
+            {
+                Id = command.Id,
+                Name = command.Name,
+                Industry = command.Industry,
+            });
+            
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"Company with Id = {command.Id} not found");
+            }
         }
     }
 }
