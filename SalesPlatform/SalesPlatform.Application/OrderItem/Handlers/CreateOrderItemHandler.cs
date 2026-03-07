@@ -12,17 +12,22 @@ namespace SalesPlatform.Application.OrderItem.Handlers
 {
     public class CreateOrderItemHandler(
         ICurrentUser currentUser,
+        IUnitOfWork unitOfWork,
         IOrderItemRepository orderItemRepo,
         IOrderRepository orderRepo,
-        IEmployeeRepository employeeRepo
+        IEmployeeRepository employeeRepo,
+        IProductRepository productRepo
     ) : ICommandHandler<CreateOrderItemCommand, long>
     {
         public async Task<long> Handle(CreateOrderItemCommand command)
         {
-            Validate(command);
-
             var order = await orderRepo.GetById(command.OrderId)
                 ?? throw new NotFoundException($"Order with Id = {command.OrderId} not found");
+            
+            var product = await productRepo.GetById(command.ProductId)
+                ?? throw new NotFoundException($"Product with Id = {command.ProductId} not found");
+            
+            Validate(command, product);
 
             // Rationale: if you can view the order, you can create orderItems on it
             await OrderGuards.EnsureCanView(
@@ -31,32 +36,40 @@ namespace SalesPlatform.Application.OrderItem.Handlers
                 employeeRepo.IsManagedBy
             );
 
-            var item = new Entities.OrderItem
+            await unitOfWork.BeginTransactionAsync();
+            try
             {
-                OrderId = command.OrderId,
-                ProductId = command.ProductId,
-                Quantity = command.Quantity,
-                UnitPrice = command.UnitPrice,
-                CreatedAt = DateTime.UtcNow
-            };
+                var orderItemId = await orderItemRepo.Create(new Entities.OrderItem
+                {
+                    OrderId = command.OrderId,
+                    ProductId = command.ProductId,
+                    Quantity = command.Quantity,
+                    UnitPrice = product.Price,
+                    DiscountPercent = command.DiscountPercent,
+                    CreatedAt = DateTime.UtcNow
+                });
 
-            var orderItemId = await orderItemRepo.Create(item);
+                await orderRepo.UpdateTotalAmount(
+                    command.OrderId,
+                    OrderTotalCalculator.ComputeTotal(await orderItemRepo.GetByOrderId(command.OrderId))
+                );
+                
+                await unitOfWork.CommitAsync();
 
-            // New item added to order, reevaluate total
-            await OrderTotalCalculator.Calculate(
-                command.OrderId,
-                orderRepo,
-                orderItemRepo
-            );
-
-            return orderItemId;
+                return orderItemId;
+            }
+            catch
+            {
+                await unitOfWork.RollbackAsync();
+                throw;
+            }
         }
 
-        private static void Validate(CreateOrderItemCommand command)
+        private static void Validate(CreateOrderItemCommand command, Entities.Product product)
         {
             OrderItemValidator.Validate(
                 quantity: command.Quantity,
-                unitPrice: command.UnitPrice,
+                unitPrice: product.Price,
                 discountPercent: command.DiscountPercent
             );
 

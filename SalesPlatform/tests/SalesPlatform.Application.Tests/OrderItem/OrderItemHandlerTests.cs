@@ -17,6 +17,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
         private Mock<IOrderItemRepository> _orderItemRepo = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
+        private Mock<IProductRepository> _productRepo = null!;
 
         private CreateOrderItemHandler _createHandler = null!;
         private GetOrderItemsByOrderIdHandler _getByOrderIdHandler = null!;
@@ -29,6 +30,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _orderItemRepo = new Mock<IOrderItemRepository>();
             _orderRepo = new Mock<IOrderRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
+            _productRepo = new Mock<IProductRepository>();
 
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(1);
@@ -43,21 +45,27 @@ namespace SalesPlatform.Application.Tests.OrderItem
 
             _createHandler = new CreateOrderItemHandler(
                 _currentUser.Object,
+                MockHelpers.MockUnitOfWork(),
                 _orderItemRepo.Object,
                 _orderRepo.Object,
-                _employeeRepo.Object);
+                _employeeRepo.Object,
+                _productRepo.Object
+            );
 
             _getByOrderIdHandler = new GetOrderItemsByOrderIdHandler(
                 _currentUser.Object,
                 _orderItemRepo.Object,
                 _orderRepo.Object,
-                _employeeRepo.Object);
+                _employeeRepo.Object
+            );
 
             _deleteHandler = new DeleteOrderItemsByOrderIdHandler(
                 _currentUser.Object,
+                MockHelpers.MockUnitOfWork(),
                 _orderItemRepo.Object,
                 _orderRepo.Object,
-                _employeeRepo.Object);
+                _employeeRepo.Object
+            );
         }
 
         [Test]
@@ -69,12 +77,13 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _employeeRepo
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
+            
+            _productRepo.Setup(x => x.GetById(20)).ReturnsAsync(new Entities.Product() { Id = 20 });
 
             var command = new CreateOrderItemCommand(
                 OrderId: 10,
                 ProductId: 20,
                 Quantity: 3,
-                UnitPrice: 100m,
                 DiscountPercent: 10
             );
 
@@ -95,8 +104,10 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _employeeRepo
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
+            
+            _productRepo.Setup(x => x.GetById(20)).ReturnsAsync(new Entities.Product() { Id = 20 });
 
-            var command = new CreateOrderItemCommand(10, 20, 1, 100m, 0);
+            var command = new CreateOrderItemCommand(10, 20, 1, 0);
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
                 _createHandler.Handle(command));
@@ -181,41 +192,41 @@ namespace SalesPlatform.Application.Tests.OrderItem
         [Test]
         public void CreateOrderItem_InvalidQuantity_Throws()
         {
-            var repo = new Mock<IOrderItemRepository>();
-
             var command = new CreateOrderItemCommand(
                 OrderId: 1,
                 ProductId: 1,
                 Quantity: 0,
-                UnitPrice: 10m,
                 DiscountPercent: 0
             );
+            
+            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Order() { Id = 1 });
+            _productRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Product() { Id = 1 });
 
             Assert.ThrowsAsync<ArgumentException>(() =>
                 _createHandler.Handle(command)
             );
 
-            repo.Verify(x => x.Create(It.IsAny<Entities.OrderItem>()), Times.Never);
+            _orderItemRepo.Verify(x => x.Create(It.IsAny<Entities.OrderItem>()), Times.Never);
         }
 
         [Test]
         public void CreateOrderItem_InvalidDiscountForQuantity_Throws()
         {
-            var repo = new Mock<IOrderItemRepository>();
-
             var command = new CreateOrderItemCommand(
                 OrderId: 1,
                 ProductId: 1,
                 Quantity: 1,
-                UnitPrice: 100m,
                 DiscountPercent: 5
             );
+
+            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Order() { Id = 1 });
+            _productRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Product() { Id = 1 });
 
             Assert.ThrowsAsync<ArgumentException>(() =>
                 _createHandler.Handle(command)
             );
 
-            repo.Verify(x => x.Create(It.IsAny<Entities.OrderItem>()), Times.Never);
+            _orderItemRepo.Verify(x => x.Create(It.IsAny<Entities.OrderItem>()), Times.Never);
         }
     }
 }

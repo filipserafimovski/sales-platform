@@ -18,7 +18,7 @@
                 throw new ArgumentException("Unit price cannot be negative.");
             }
 
-            if (discountPercent < 0 || discountPercent > 100)
+            if (discountPercent is < 0 or > 100)
             {
                 throw new ArgumentException(
                     "Discount percent must be between 0 and 100."
