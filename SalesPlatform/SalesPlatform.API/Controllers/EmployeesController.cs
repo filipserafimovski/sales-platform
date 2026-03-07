@@ -44,4 +44,18 @@ public class EmployeesController(
         await dispatcher.Send(new DeleteEmployeeCommand(id));
         return NoContent();
     }
+    
+    [HttpPatch("{id:long}/assign-manager")]
+    public async Task<IActionResult> AssignManager(long id, long managerId)
+    {
+        await dispatcher.Send(new AssignManagerCommand(id, managerId));
+        return NoContent();
+    }
+    
+    [HttpPatch("{id:long}/assign-product")]
+    public async Task<IActionResult> AssignProduct(long id, long productId)
+    {
+        await dispatcher.Send(new AssignProductCommand(id, productId));
+        return NoContent();
+    }
 }

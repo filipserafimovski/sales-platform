@@ -13,6 +13,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private UnitOfWork _unitOfWork = null!;
         
         private EmployeeRepository _repo = null!;
+        private ProductRepository _productRepo = null!;
 
         [SetUp]
         public async Task SetUp()
@@ -22,6 +23,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
                 
             _repo = new EmployeeRepository(_unitOfWork);
+            _productRepo = new ProductRepository(_unitOfWork);
         }
 
         [TearDown]
@@ -29,6 +31,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             var sql = $"""
                 SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE operations_Products;
                 TRUNCATE TABLE operations_Employees;
                 SET FOREIGN_KEY_CHECKS=1;
                 """;
@@ -141,6 +144,63 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var fetched = await _repo.GetById(id);
             Assert.That(fetched, Is.Null);
+        }
+        
+        [Test]
+        public async Task AssignManager_Works()
+        {
+            var managerId = await _repo.Create(new Employee
+            {
+                Name = "Carol",
+                Role = EmployeeRole.Admin,
+                PasswordHash = string.Empty,
+                Email = "carol@test.com",
+                CreatedAt = DateTime.UtcNow 
+            });
+            
+            var id = await _repo.Create(new Employee
+            {
+                Name = "Mike",
+                Role = EmployeeRole.SalesRep,
+                PasswordHash = string.Empty,
+                Email = "mike@test.com",
+                CreatedAt = DateTime.UtcNow 
+            });
+
+            await _repo.AssignManager(id, managerId);
+
+            var fetched = await _repo.GetById(id);
+            
+            Assert.That(fetched, Is.Not.Null);
+            Assert.That(fetched.ManagerId, Is.EqualTo(managerId));
+        }
+        
+        [Test]
+        public async Task AssignProduct_Works()
+        {
+            var id = await _repo.Create(new Employee
+            {
+                Name = "Mike",
+                Role = EmployeeRole.SalesRep,
+                PasswordHash = string.Empty,
+                Email = "mike@test.com",
+                CreatedAt = DateTime.UtcNow 
+            });
+
+            var productId = await _productRepo.Create(new Product()
+            {
+                Name = "TestProduct",
+                Description = "Test desc 123",
+                Price = 100,
+                CreatedAt = DateTime.Now
+            });
+            
+            await _repo.AssignProduct(id, productId);
+
+            var fetched = await _repo.GetById(id);
+            
+            Assert.That(fetched, Is.Not.Null);
+            Assert.That(fetched.CurrentProductId, Is.EqualTo(productId));
         }
     }
 }
