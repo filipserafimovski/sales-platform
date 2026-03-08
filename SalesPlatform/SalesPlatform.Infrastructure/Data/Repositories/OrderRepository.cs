@@ -137,7 +137,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return results;
         }
 
-        public async Task UpdateTotalAmount(long orderId, decimal totalAmount)
+        public async Task<int> UpdateTotalAmount(long orderId, decimal totalAmount)
         {
             var sql = $"""
                 UPDATE operations_Orders
@@ -149,12 +149,29 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@totalAmount", totalAmount);
             cmd.AddParameter("@orderId", orderId);
 
-            var rowsAffected = await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync();
+        }
 
-            if (rowsAffected == 0)
+        public async Task<bool> ExistsForLead(long leadId)
+        {
+            var sql = $"""
+                       SELECT EXISTS (
+                           SELECT 1
+                           FROM operations_Orders
+                           WHERE LeadId = @leadId
+                       );
+                       """;
+
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@leadId", leadId);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
             {
-                throw new InvalidOperationException($"Order {orderId} was not found.");
+                return reader.GetInt32(0) == 1;
             }
+
+            return false;
         }
 
         private static Order ConstructOrder(DbDataReader reader)

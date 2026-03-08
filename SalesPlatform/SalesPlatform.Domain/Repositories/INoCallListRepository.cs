@@ -17,5 +17,7 @@ namespace SalesPlatform.Domain.Repositories
         Task<bool> IsContactBlocked(long contactId);
 
         Task<bool> IsCompanyBlocked(long companyId);
+
+        Task<int> UpdateExpiresAt(long contactId, DateTime expiresAt);
     }
 }

@@ -1,16 +1,38 @@
 ﻿using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Commands;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Order.Handlers
 {
-    public class CreateOrderHandler(ICurrentUser currentUser, IOrderRepository repo)
-        : ICommandHandler<CreateOrderCommand, long>
+    public class CreateOrderHandler(
+        ICurrentUser currentUser,
+        IOrderRepository orderRepo,
+        ILeadRepository leadRepo
+    ) : ICommandHandler<CreateOrderCommand, long>
     {
-        public Task<long> Handle(CreateOrderCommand command)
+        public async Task<long> Handle(CreateOrderCommand command)
         {
-            OrderGuards.EnsureCanCreate(currentUser);
+            var lead = await leadRepo.GetById(command.LeadId)
+                       ?? throw new NotFoundException($"Lead with Id = {command.LeadId} not found");
+
+            if (lead.Status != LeadStatus.Won)
+            {
+                throw new InvalidOperationException(
+                    "Orders can only be created for won leads"
+                );
+            }
+
+            if (await orderRepo.ExistsForLead(lead.Id))
+            {
+                throw new InvalidOperationException(
+                    $"Order already created for lead with Id = {lead.Id}"
+                );
+            }
+            
+            OrderGuards.EnsureCanCreate(currentUser, lead.SalesRepId);
 
             var order = new Entities.Order
             {
@@ -20,7 +42,7 @@ namespace SalesPlatform.Application.Order.Handlers
                 CreatedAt = DateTime.UtcNow
             };
 
-            return repo.Create(order);
+            return await orderRepo.Create(order);
         }
     }
 }

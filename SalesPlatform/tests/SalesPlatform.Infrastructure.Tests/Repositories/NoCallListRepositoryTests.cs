@@ -162,15 +162,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 createdBy: _employeeId
             );
 
-            var ex = Assert.ThrowsAsync<MySqlException>(async () =>
+            var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
                 await _nclRepo.AddContactEntry(
                     contactId: _contactId, 
                     reason: "Reason 2", 
                     createdBy: _employeeId
                 )
             );
-
-            Assert.That(ex!.Message, Does.Contain("Duplicate"));
 
             // Company
             await _nclRepo.AddCompanyEntry(

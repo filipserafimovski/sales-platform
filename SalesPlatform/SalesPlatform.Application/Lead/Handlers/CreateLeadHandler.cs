@@ -25,11 +25,9 @@ namespace SalesPlatform.Application.Lead.Handlers
             {
                 var contact = await GetOrCreateContact(command);
 
-                var companyId = contact.CompanyId;
-
                 await NoCallListGuards.EnsureNotBlocked(
                     contactId: contact.Id,
-                    companyId: companyId,
+                    companyId: contact.CompanyId,
                     isContactBlocked: nclRepo.IsContactBlocked,
                     isCompanyBlocked: nclRepo.IsCompanyBlocked
                 );
@@ -41,11 +39,19 @@ namespace SalesPlatform.Application.Lead.Handlers
                     CreatedAt = DateTime.UtcNow,
                 };
 
-                await nclRepo.AddContactEntry(
-                    contact.Id,
-                    reason: "Lead created",
-                    createdBy: currentUser.EmployeeId
-                );
+                try
+                {
+                    await nclRepo.AddContactEntry(
+                        contact.Id,
+                        reason: "Lead created",
+                        createdBy: currentUser.EmployeeId
+                    );
+                }
+                catch (Exception ex) 
+                    when (ex.Message.StartsWith("Contact is already being handled"))
+                {
+                    throw;
+                }
 
                 var leadId = await leadRepo.Create(lead);
 
@@ -82,10 +88,11 @@ namespace SalesPlatform.Application.Lead.Handlers
                 Name = createLeadCommand.Name,
                 Email = createLeadCommand.Email,
                 Phone = createLeadCommand.Phone,
-                CreatedBy = currentUser.EmployeeId
+                CreatedBy = currentUser.EmployeeId,
+                LastContactedOn = DateTime.UtcNow
             };
             
-            await contactRepo.Create(
+            newContact.Id = await contactRepo.Create(
                 newContact
             );
             

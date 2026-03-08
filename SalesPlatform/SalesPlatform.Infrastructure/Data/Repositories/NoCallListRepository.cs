@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Data.Common;
+using MySqlConnector;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Repositories;
 
@@ -28,8 +29,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<long> AddContactEntry(long contactId, string reason, long createdBy)
         {
             var sql = $"""
-                INSERT INTO sales_NoCallList (ContactId, Reason, CreatedBy, CreatedAt)
-                VALUES (@contactId, @reason, @createdBy, @createdAt);
+                INSERT INTO sales_NoCallList (ContactId, Reason, CreatedBy, CreatedAt, ExpiresAt)
+                VALUES (@contactId, @reason, @createdBy, @createdAt, @expiresAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
@@ -37,16 +38,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@contactId", contactId);
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
-            cmd.AddParameter("createdAt", DateTime.UtcNow);
+            cmd.AddParameter("@createdAt", DateTime.UtcNow);
+            cmd.AddParameter("@expiresAt", DateTime.UtcNow.AddDays(30));
 
-            var result = await cmd.ExecuteScalarAsync();
-            return Convert.ToInt64(result);
+            try
+            {
+                var result = await cmd.ExecuteScalarAsync();
+                return Convert.ToInt64(result);
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                throw new InvalidOperationException(
+                    "Contact is already being handled by another sales representative."
+                );
+            }
         }
 
         public async Task<NoCallListEntry?> GetByCompanyId(long companyId)
         {
             var sql = $"""
-                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy
+                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy, ExpiresAt
                 FROM sales_NoCallList
                 WHERE CompanyId = @companyId;
                 """;
@@ -66,7 +77,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<NoCallListEntry?> GetByContactId(long contactId)
         {
             var sql = $"""
-                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy
+                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy, ExpiresAt
                 FROM sales_NoCallList
                 WHERE ContactId = @contactId;
                 """;
@@ -141,6 +152,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return false;
         }
 
+        public async Task<int> UpdateExpiresAt(long contactId, DateTime expiresAt)
+        {
+            var sql = $"""
+                        UPDATE sales_NoCallList 
+                        SET ExpiresAt = @expiresAt
+                        WHERE ContactId = @contactId
+                        AND ExpiresAt IS NOT NULL;
+                       """;
+            
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@contactId", contactId);
+            cmd.AddParameter("@expiresAt", expiresAt);
+            
+            return await cmd.ExecuteNonQueryAsync();
+        }
+
         private static NoCallListEntry ConstructNoCallListEntry(DbDataReader reader)
         {
             return new NoCallListEntry
@@ -150,7 +177,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 CompanyId = reader.IsDBNull("CompanyId") ? null : reader.GetInt64("CompanyId"),
                 Reason = reader.GetString("Reason"),
                 CreatedBy = reader.GetInt64("CreatedBy"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CreatedAt = reader.GetDateTime("CreatedAt"),
+                ExpiresAt = reader.GetNullableDateTime("ExpiresAt") 
             };
         }
     }

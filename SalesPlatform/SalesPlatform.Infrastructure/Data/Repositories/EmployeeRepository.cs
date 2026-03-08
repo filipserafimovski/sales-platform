@@ -30,7 +30,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<Employee?> GetById(long id)
         {
             var sql = $"""
-                SELECT Id, Name, Role, Email, CreatedAt
+                SELECT Id, Name, Role, Email, CreatedAt, CurrentProductId, ManagerId
                 FROM operations_Employees
                 WHERE Id = @id;
                 """;
@@ -47,12 +47,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader);
         }
 
+        // ========== IMPORTANT ==========
         // Exclusively use for issuing JWTs
         // Will contain the PasswordHash
         public async Task<Employee?> GetByEmail(string email)
         {
             var sql = $"""
-                       SELECT Id, Name, Role, Email, PasswordHash, CreatedAt
+                       SELECT Id, Name, Role, Email, PasswordHash, CreatedAt, ManagerId, CurrentProductId
                        FROM operations_Employees
                        WHERE Email = @email;
                        """;
@@ -72,7 +73,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<IReadOnlyList<Employee>> GetAll()
         {
             var sql = $"""
-                SELECT Id, Name, Role, Email, CreatedAt
+                SELECT Id, Name, Role, Email, CreatedAt, CurrentProductId, ManagerId
                 FROM operations_Employees;
                 """;
 
@@ -188,7 +189,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return results;
         }
 
-        public async Task AssignManager(long salesRepId, long managerId)
+        public async Task<int> AssignManager(long salesRepId, long managerId)
         {
             var sql = $"""
                        UPDATE operations_Employees
@@ -200,12 +201,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
             
-            var rowsAffected = await cmd.ExecuteNonQueryAsync();
-
-            if (rowsAffected == 0)
-            {
-                throw new InvalidOperationException($"Employee {salesRepId} was not found.");
-            }
+            return await cmd.ExecuteNonQueryAsync();
+        }
+        
+        public async Task<int> AssignProduct(long salesRepId, long productId)
+        {
+            var sql = $"""
+                       UPDATE operations_Employees
+                       SET CurrentProductId = @productId
+                       WHERE Id = @salesRepId;
+                       """;
+            
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@salesRepId", salesRepId);
+            cmd.AddParameter("@productId", productId);
+            
+            return await cmd.ExecuteNonQueryAsync();
         }
 
         private static Employee ConstructEmployee(DbDataReader reader, bool withPassword = false)
@@ -219,7 +230,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Role = (EmployeeRole)reader.GetInt16("Role"),
                 PasswordHash = withPassword
                 ? reader.GetString("PasswordHash")
-                : string.Empty
+                : string.Empty,
+                CurrentProductId = reader.GetNullableInt64("CurrentProductId"),
+                ManagerId = reader.GetNullableInt64("ManagerId"),
             };
         }
     }

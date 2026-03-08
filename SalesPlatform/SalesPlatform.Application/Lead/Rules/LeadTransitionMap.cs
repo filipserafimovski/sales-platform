@@ -4,7 +4,7 @@ namespace SalesPlatform.Application.Lead.Rules
 {
     public static class LeadTransitionMap
     {
-        public static readonly Dictionary<LeadStatus, LeadStatus[]> ValidTransitions = new()
+        private static readonly Dictionary<LeadStatus, LeadStatus[]> ValidTransitions = new()
         {
             [LeadStatus.Contacted] = [LeadStatus.Qualified, LeadStatus.Lost],
             [LeadStatus.Qualified] = [LeadStatus.Won, LeadStatus.Lost],

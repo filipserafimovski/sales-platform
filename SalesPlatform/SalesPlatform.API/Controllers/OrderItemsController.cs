@@ -49,5 +49,12 @@ namespace SalesPlatform.Api.Controllers
 
             return NoContent();
         }
+        
+        [HttpDelete("{id:long}")]
+        public async Task<IActionResult> Delete(long id)
+        {
+            await dispatcher.Send(new DeleteOrderItemCommand(id));
+            return NoContent();
+        }
     }
 }

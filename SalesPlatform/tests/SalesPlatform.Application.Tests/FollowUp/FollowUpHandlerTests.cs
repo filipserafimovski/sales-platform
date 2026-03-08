@@ -17,6 +17,8 @@ namespace SalesPlatform.Application.Tests.FollowUp
         private Mock<IFollowUpRepository> _repo = null!;
         private Mock<ILeadRepository> _leadRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
+        private Mock<IContactRepository> _contactRepo = null!;
+        private Mock<INoCallListRepository> _nclRepo = null!;
         private CreateFollowUpHandler _createHandler = null!;
         private UpdateFollowUpHandler _updateHandler = null!;
         private MarkFollowUpCompletedHandler _markCompletedHandler = null!;
@@ -32,6 +34,8 @@ namespace SalesPlatform.Application.Tests.FollowUp
             _repo = new Mock<IFollowUpRepository>();
             _leadRepo = new Mock<ILeadRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
+            _contactRepo = new Mock<IContactRepository>();
+            _nclRepo = new Mock<INoCallListRepository>();
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(42);
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
@@ -40,7 +44,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
 
             _createHandler = new CreateFollowUpHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
             _updateHandler = new UpdateFollowUpHandler(_currentUser.Object, _repo.Object);
-            _markCompletedHandler = new MarkFollowUpCompletedHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
+            _markCompletedHandler = new MarkFollowUpCompletedHandler(_currentUser.Object, MockHelpers.MockUnitOfWork(), _repo.Object, _leadRepo.Object, _contactRepo.Object, _nclRepo.Object);
             _deleteHandler = new DeleteFollowUpHandler(_currentUser.Object, _repo.Object);
             _getByIdHandler = new GetFollowUpByIdHandler(_currentUser.Object, _repo.Object);
             _getByLeadIdHandler = new GetFollowUpsByLeadIdHandler(_currentUser.Object, _repo.Object, _leadRepo.Object);
@@ -145,6 +149,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             var followUp = new Entities.FollowUp { Id = 1, LeadId = 10, AssignedTo = 42 };
             _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
             _leadRepo.Setup(x => x.UpdateStatus(10, LeadStatus.Qualified)).Returns(Task.CompletedTask);
+            _leadRepo.Setup(x => x.GetById(10)).ReturnsAsync(new Entities.Lead() { Id = 10, Status = LeadStatus.Contacted });
 
             var commandMissingInfo = new MarkFollowUpCompletedCommand(
                 Id: 1,
@@ -184,6 +189,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             var followUp = new Entities.FollowUp { Id = 2, LeadId = 11, AssignedTo = 42 };
             _repo.Setup(x => x.GetById(2)).ReturnsAsync(followUp);
             _leadRepo.Setup(x => x.UpdateStatus(11, LeadStatus.Won)).Returns(Task.CompletedTask);
+            _leadRepo.Setup(x => x.GetById(11)).ReturnsAsync(new Entities.Lead() { Id = 11, Status = LeadStatus.Qualified });
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 2,
@@ -204,6 +210,7 @@ namespace SalesPlatform.Application.Tests.FollowUp
             var followUp = new Entities.FollowUp { Id = 3, LeadId = 12, AssignedTo = 42 };
             _repo.Setup(x => x.GetById(3)).ReturnsAsync(followUp);
             _leadRepo.Setup(x => x.UpdateStatus(12, LeadStatus.Lost)).Returns(Task.CompletedTask);
+            _leadRepo.Setup(x => x.GetById(12)).ReturnsAsync(new Entities.Lead() { Id = 12, Status = LeadStatus.Qualified });
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 3,

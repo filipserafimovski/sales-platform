@@ -148,6 +148,24 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 : null;
         }
 
+        public async Task<int> UpdateLastContactedOn(
+            long id,
+            DateTime lastContactedOn
+        )
+        {
+            var sql = $"""
+                       UPDATE  sales_Contacts
+                       SET LastContactedOn = @lastContactedOn
+                       WHERE Id = @id;
+                       """;
+            
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@lastContactedOn", lastContactedOn);
+            cmd.AddParameter("@id", id);
+            
+            return await cmd.ExecuteNonQueryAsync();
+        }
+
         private static Contact ConstructContact(DbDataReader reader)
         {
             return new Contact

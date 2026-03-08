@@ -2,13 +2,13 @@
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Order.Helpers;
 using SalesPlatform.Application.OrderItem.Commands;
 
 namespace SalesPlatform.Application.OrderItem.Handlers
 {
     public class DeleteOrderItemsByOrderIdHandler(
         ICurrentUser currentUser, 
+        IUnitOfWork unitOfWork,
         IOrderItemRepository orderItemRepo,
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
@@ -25,14 +25,17 @@ namespace SalesPlatform.Application.OrderItem.Handlers
                 employeeRepo.IsManagedBy
             );
 
-            await orderItemRepo.DeleteByOrderId(command.OrderId);
-
-            // Items deleted, reevaluate total
-            await OrderTotalCalculator.Calculate(
-                command.OrderId,
-                orderRepo,
-                orderItemRepo
-            );
+            await unitOfWork.BeginTransactionAsync();
+            try
+            {
+                await orderItemRepo.DeleteByOrderId(command.OrderId);
+                await orderRepo.UpdateTotalAmount(command.OrderId, 0);
+            }
+            catch
+            {
+                await unitOfWork.RollbackAsync();
+                throw;
+            }
         }
     }
 }

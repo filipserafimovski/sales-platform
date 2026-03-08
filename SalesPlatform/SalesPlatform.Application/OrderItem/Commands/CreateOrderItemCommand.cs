@@ -6,7 +6,6 @@ namespace SalesPlatform.Application.OrderItem.Commands
         long OrderId,
         long ProductId,
         int Quantity,
-        decimal UnitPrice,
         int DiscountPercent
     ) : ICommand<long>;
 }

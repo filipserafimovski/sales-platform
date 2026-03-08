@@ -19,13 +19,11 @@ namespace SalesPlatform.Application.Employee.Handlers
                 Name = command.Name,
                 Email = command.Email,
                 Role = command.Role,
-                ManagerId = command.ManagerId,
-                CurrentProductId = command.CurrentProductId
             });
 
             if (affectedRows <= 0)
             {
-                throw new NotFoundException($"Employee with id {command.CurrentProductId} not found");
+                throw new NotFoundException($"Employee with Id = {command.Id} not found");
             }
         }
     }

@@ -20,6 +20,8 @@ namespace SalesPlatform.Application.Tests.Employee
         private DeleteEmployeeHandler _deleteHandler = null!;
         private GetEmployeeByIdHandler _getByIdHandler = null!;
         private GetAllEmployeesHandler _getAllHandler = null!;
+        private AssignManagerHandler _assignManagerHandler = null!;
+        private AssignProductHandler _assignProductHandler = null!;
 
         [SetUp]
         public void SetUp()
@@ -33,6 +35,8 @@ namespace SalesPlatform.Application.Tests.Employee
             _deleteHandler = new DeleteEmployeeHandler(_currentUser.Object, _repo.Object);
             _getByIdHandler = new GetEmployeeByIdHandler(_currentUser.Object, _repo.Object);
             _getAllHandler = new GetAllEmployeesHandler(_currentUser.Object, _repo.Object);
+            _assignManagerHandler = new AssignManagerHandler(_currentUser.Object, _repo.Object);
+            _assignProductHandler = new AssignProductHandler(_currentUser.Object, _repo.Object);
         }
 
         [Test]
@@ -101,6 +105,56 @@ namespace SalesPlatform.Application.Tests.Employee
                 Assert.That(result, Has.Count.EqualTo(2));
                 Assert.That(result.Any(e => e.Name == "Alice"));
             });
+        }
+        
+        [Test]
+        public async Task AssignManager_CallsRepository()
+        {
+            var employee = new Entities.Employee { Id = 1, Role = EmployeeRole.SalesRep };
+
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(employee);
+            _repo.Setup(x => x.AssignManager(1, 10)).ReturnsAsync(1);
+
+            var command = new AssignManagerCommand(1, 10);
+
+            await _assignManagerHandler.Handle(command);
+
+            _repo.Verify(x => x.AssignManager(1, 10), Times.Once);
+        }
+
+        [Test]
+        public void AssignManager_ThrowsIfEmployeeNotFound()
+        {
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Employee?)null);
+
+            var command = new AssignManagerCommand(1, 10);
+
+            Assert.ThrowsAsync<NotFoundException>(() => _assignManagerHandler.Handle(command));
+        }
+        
+        [Test]
+        public async Task AssignProduct_CallsRepository()
+        {
+            var employee = new Entities.Employee { Id = 1, Role = EmployeeRole.SalesRep };
+
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(employee);
+            _repo.Setup(x => x.AssignProduct(1, 20)).ReturnsAsync(1);
+
+            var command = new AssignProductCommand(1, 20);
+
+            await _assignProductHandler.Handle(command);
+
+            _repo.Verify(x => x.AssignProduct(1, 20), Times.Once);
+        }
+
+        [Test]
+        public void AssignProduct_ThrowsIfEmployeeNotFound()
+        {
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Employee?)null);
+
+            var command = new AssignProductCommand(1, 20);
+
+            Assert.ThrowsAsync<NotFoundException>(() => _assignProductHandler.Handle(command));
         }
     }
 }
