@@ -251,5 +251,42 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list.All(f => f.LeadId == _leadId));
             });
         }
+        
+        [Test]
+        public async Task GetDueToday_ReturnsCorrectFollowUps()
+        {
+            var now = DateTime.UtcNow;
+            var dueTodayFollowUpId = await _followUpRepo.Create(new FollowUp
+            {
+                LeadId = _leadId,
+                AssignedTo = _employeeId,
+                DueAt = now.AddHours(2), // safely in the future so IsOverdue = false
+                Notes = "Call client today",
+                CompletedAt = null,
+                CreatedAt = now
+            });
+
+            await _followUpRepo.Create(new FollowUp
+            {
+                LeadId = _leadId,
+                AssignedTo = _employeeId,
+                DueAt = now.AddDays(1),
+                Notes = "Call client tomorrow",
+                CompletedAt = null,
+                CreatedAt = now
+            });
+
+            var list = await _followUpRepo.GetDueToday(_employeeId);
+            Assert.Multiple(() =>
+            {
+                Assert.That(list, Has.Count.EqualTo(1), "Only one follow-up should be due today");
+                var todayFollowUp = list[0];
+                Assert.That(todayFollowUp.FollowUpId, Is.EqualTo(dueTodayFollowUpId));
+                Assert.That(todayFollowUp.LeadId, Is.EqualTo(_leadId));
+                Assert.That(todayFollowUp.ContactName, Is.Not.Empty);
+                Assert.That(todayFollowUp.CompanyName, Is.Not.Empty);
+                Assert.That(todayFollowUp.IsOverdue, Is.False, "Follow-up due later today should not be overdue");
+            });
+        }
     }
 }
