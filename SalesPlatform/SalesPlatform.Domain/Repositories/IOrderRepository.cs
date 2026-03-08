@@ -17,5 +17,7 @@ namespace SalesPlatform.Domain.Repositories
         Task<IReadOnlyList<Order>> GetBySalesReps(IReadOnlyList<long> salesRepIds);
 
         Task<int> UpdateTotalAmount(long orderId, decimal totalAmount);
+
+        Task<bool> ExistsForLead(long leadId);
     }
 }

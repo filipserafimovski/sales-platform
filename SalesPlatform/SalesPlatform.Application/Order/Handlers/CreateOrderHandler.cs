@@ -24,6 +24,13 @@ namespace SalesPlatform.Application.Order.Handlers
                     "Orders can only be created for won leads"
                 );
             }
+
+            if (await orderRepo.ExistsForLead(lead.Id))
+            {
+                throw new InvalidOperationException(
+                    $"Order already created for lead with Id = {lead.Id}"
+                );
+            }
             
             OrderGuards.EnsureCanCreate(currentUser, lead.SalesRepId);
 

@@ -152,6 +152,28 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<bool> ExistsForLead(long leadId)
+        {
+            var sql = $"""
+                       SELECT EXISTS (
+                           SELECT 1
+                           FROM operations_Orders
+                           WHERE LeadId = @leadId
+                       );
+                       """;
+
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@leadId", leadId);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return reader.GetInt32(0) == 1;
+            }
+
+            return false;
+        }
+
         private static Order ConstructOrder(DbDataReader reader)
         {
             return new Order
