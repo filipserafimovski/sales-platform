@@ -25,11 +25,9 @@ namespace SalesPlatform.Application.Lead.Handlers
             {
                 var contact = await GetOrCreateContact(command);
 
-                var companyId = contact.CompanyId;
-
                 await NoCallListGuards.EnsureNotBlocked(
                     contactId: contact.Id,
-                    companyId: companyId,
+                    companyId: contact.CompanyId,
                     isContactBlocked: nclRepo.IsContactBlocked,
                     isCompanyBlocked: nclRepo.IsCompanyBlocked
                 );
@@ -91,10 +89,10 @@ namespace SalesPlatform.Application.Lead.Handlers
                 Email = createLeadCommand.Email,
                 Phone = createLeadCommand.Phone,
                 CreatedBy = currentUser.EmployeeId,
-                LastContactedOn = DateTime.Now
+                LastContactedOn = DateTime.UtcNow
             };
             
-            await contactRepo.Create(
+            newContact.Id = await contactRepo.Create(
                 newContact
             );
             

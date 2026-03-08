@@ -39,7 +39,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
             cmd.AddParameter("@createdAt", DateTime.UtcNow);
-            cmd.AddParameter("@expiresAt", DateTime.UtcNow);
+            cmd.AddParameter("@expiresAt", DateTime.UtcNow.AddDays(30));
 
             try
             {
@@ -57,7 +57,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<NoCallListEntry?> GetByCompanyId(long companyId)
         {
             var sql = $"""
-                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy
+                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy, ExpiresAt
                 FROM sales_NoCallList
                 WHERE CompanyId = @companyId;
                 """;
@@ -77,7 +77,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<NoCallListEntry?> GetByContactId(long contactId)
         {
             var sql = $"""
-                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy
+                SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy, ExpiresAt
                 FROM sales_NoCallList
                 WHERE ContactId = @contactId;
                 """;
@@ -177,7 +177,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 CompanyId = reader.IsDBNull("CompanyId") ? null : reader.GetInt64("CompanyId"),
                 Reason = reader.GetString("Reason"),
                 CreatedBy = reader.GetInt64("CreatedBy"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CreatedAt = reader.GetDateTime("CreatedAt"),
+                ExpiresAt = reader.GetNullableDateTime("ExpiresAt") 
             };
         }
     }

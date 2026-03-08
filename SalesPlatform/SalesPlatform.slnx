@@ -4,6 +4,7 @@
     <Project Path="tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj" />
     <Project Path="tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj" />
     <Project Path="tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj" />
+    <Project Path="tests\SalesPlatform.Integration.Tests\SalesPlatform.Integration.Tests.csproj" Type="Classic C#" />
   </Folder>
   <Project Path="SalesPlatform.API/SalesPlatform.API.csproj" />
   <Project Path="SalesPlatform.Application/SalesPlatform.Application.csproj" />

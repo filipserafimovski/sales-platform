@@ -25,7 +25,7 @@ namespace SalesPlatform.Application.Common
                 CreatedAt = DateTime.UtcNow
             };
             
-            await companyRepo.Create(newCompany);
+            newCompany.Id = await companyRepo.Create(newCompany);
             
             return newCompany;
         }

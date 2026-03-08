@@ -8,5 +8,6 @@
         public string Reason { get; init; } = null!;
         public long CreatedBy { get; init; }
         public DateTime CreatedAt { get; init; }
+        public DateTime? ExpiresAt { get; init; }
     }
 }

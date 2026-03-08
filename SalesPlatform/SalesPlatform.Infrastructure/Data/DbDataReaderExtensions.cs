@@ -15,4 +15,16 @@ public static class DbDataReaderExtensions
 
         return reader.GetInt64(ordinal);
     }
+    
+    public static DateTime? GetNullableDateTime(this DbDataReader reader, string columnName)
+    {
+        var ordinal = reader.GetOrdinal(columnName);
+
+        if (reader.IsDBNull(ordinal))
+        {
+            return null;
+        }
+
+        return reader.GetDateTime(ordinal);
+    }
 }
