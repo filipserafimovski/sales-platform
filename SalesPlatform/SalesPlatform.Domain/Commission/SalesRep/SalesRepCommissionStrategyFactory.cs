@@ -4,17 +4,12 @@
     {
         public static ISalesRepCommissionStrategy Get(decimal revenue)
         {
-            if (revenue >= CommissionConstants.Tier2SalesRepThreshold)
+            return revenue switch
             {
-                return new Tier2SalesRepCommissionStrategy();
-            }
-
-            if (revenue >= CommissionConstants.Tier1SalesRepThreshold)
-            {
-                return new Tier1SalesRepCommissionStrategy();
-            }
-
-            return new BaseSalesRepCommissionStrategy();
+                >= CommissionConstants.Tier2SalesRepThreshold => new Tier2SalesRepCommissionStrategy(),
+                >= CommissionConstants.Tier1SalesRepThreshold => new Tier1SalesRepCommissionStrategy(),
+                _ => new BaseSalesRepCommissionStrategy()
+            };
         }
     }
 }

@@ -37,30 +37,35 @@ public static class AnalyticsGuards
      // Sales rep analytics:
      // Admin -> unrestricted
      // SalesManager -> only reps belonging to them
-     public static async Task EnsureCanAccessSalesRepAnalytics(
+     public static async Task EnsureCanAccessEmployeeAnalytics(
          ICurrentUser user,
-         long requestedSalesRepId,
+         long employeeId,
          Func<long, long, Task<bool>> isManagedByDelegate
      )
      {
+         if (user.EmployeeId == employeeId)
+         {
+             return;
+         }
+         
          switch (user.Role)
          {
              case EmployeeRole.Admin:
                  return;
              
              case EmployeeRole.SalesManager:
-                 if (await isManagedByDelegate(requestedSalesRepId, user.EmployeeId))
+                 if (await isManagedByDelegate(employeeId, user.EmployeeId))
                  {
                      return;
                  }
                  
                  throw new ForbiddenException(
-                     "You cannot access analytics for this sales rep because they are not on your team."
+                     "You cannot access analytics for this employee."
                  );
 
              case EmployeeRole.SalesRep:
              default:
-                 throw new ForbiddenException("You cannot access analytics for this sales rep.");
+                 throw new ForbiddenException("You cannot access analytics for this employee.");
          }
      }
 

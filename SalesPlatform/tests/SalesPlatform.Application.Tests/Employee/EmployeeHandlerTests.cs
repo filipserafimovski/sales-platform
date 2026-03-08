@@ -84,7 +84,7 @@ namespace SalesPlatform.Application.Tests.Employee
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.Not.Null);
-                Assert.That(result!.Name, Is.EqualTo("Alice"));
+                Assert.That(result.Name, Is.EqualTo("Alice"));
             });
         }
 

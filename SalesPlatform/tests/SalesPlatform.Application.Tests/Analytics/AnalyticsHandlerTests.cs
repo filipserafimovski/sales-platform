@@ -4,7 +4,10 @@ using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Analytics;
+using SalesPlatform.Domain.Commission.SalesManager;
+using SalesPlatform.Domain.Commission.SalesRep;
 
 namespace SalesPlatform.Application.Tests.Analytics
 {
@@ -171,6 +174,154 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             var result = await _avgFollowUpsHandler.Handle(new GetAverageFollowUpsUntilDecisionQuery());
             Assert.That(result, Is.EqualTo(2.5m));
+        }
+        
+        [Test]
+        public async Task CommissionPreview_ReturnsCorrectValues_ForSalesRep()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
+
+            _analyticsRepo.Setup(x => x
+                    .GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 2))
+                    .ReturnsAsync(new List<RevenueBySalesRep> { new(2, 5000m) });
+            
+            _employeeRepo.Setup(x => x.GetById(2)).ReturnsAsync(new Domain.Entities.Employee() { Id = 2 });
+
+            var handler = new GetCommissionPreviewHandler(
+                _currentUser.Object,
+                _analyticsRepo.Object,
+                _employeeRepo.Object
+            );
+
+            var (totalRevenue, commission) = await handler.Handle(new GetCommissionPreviewQuery(2));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(totalRevenue, Is.EqualTo(5000m));
+                Assert.That(commission, Is.EqualTo(SalesRepCommissionStrategyFactory.Get(5000m).Calculate(5000m)));
+            });
+        }
+
+        [Test]
+        public async Task CommissionPreview_ReturnsCorrectValues_ForSalesManager()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+
+            _analyticsRepo.Setup(x => x
+                    .GetRevenueBySalesManager(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 10))
+                    .ReturnsAsync(new List<RevenueBySalesManager> { new(10, 15000m) });
+
+            _employeeRepo.Setup(x => x.GetById(10))
+                .ReturnsAsync(new Domain.Entities.Employee()
+                {
+                    Id = 10,
+                    Role = EmployeeRole.SalesManager
+                });
+
+            var handler = new GetCommissionPreviewHandler(
+                _currentUser.Object,
+                _analyticsRepo.Object,
+                _employeeRepo.Object
+            );
+
+            var (totalRevenue, commission) = await handler.Handle(new GetCommissionPreviewQuery(10));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(totalRevenue, Is.EqualTo(15000m));
+                Assert.That(commission, Is.EqualTo(SalesManagerCommissionStrategyFactory.Get(15000m).Calculate(15000m)));
+            });
+        }
+
+        [Test]
+        public void CommissionPreview_Throws_ForUnsupportedRole()
+        {
+            _employeeRepo.Setup(x => x.GetById(5))
+                .ReturnsAsync(new Domain.Entities.Employee()
+                {
+                    Id = 5,
+                    Role = EmployeeRole.Admin
+                });
+
+            var handler = new GetCommissionPreviewHandler(
+                _currentUser.Object,
+                _analyticsRepo.Object,
+                _employeeRepo.Object
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(new GetCommissionPreviewQuery(5)));
+        }
+        
+        [Test]
+        public void CommissionPreview_Throws_WhenSalesRepAccessesOtherRep()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
+
+            var handler = new GetCommissionPreviewHandler(
+                _currentUser.Object,
+                _analyticsRepo.Object,
+                _employeeRepo.Object
+            );
+
+            // Trying to get commission for EmployeeId 5 (not self)
+            Assert.ThrowsAsync<ForbiddenException>(
+                () => handler.Handle(new GetCommissionPreviewQuery(5))
+            );
+        }
+
+        [Test]
+        public void CommissionPreview_Throws_WhenSalesManagerAccessesNonTeamMember()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+
+            // Simulate employee 20 is NOT managed by manager 10
+            _employeeRepo.Setup(x => x.IsManagedBy(20, 10)).ReturnsAsync(false);
+
+            var handler = new GetCommissionPreviewHandler(
+                _currentUser.Object,
+                _analyticsRepo.Object,
+                _employeeRepo.Object
+            );
+
+            Assert.ThrowsAsync<ForbiddenException>(
+                () => handler.Handle(new GetCommissionPreviewQuery(20))
+            );
+        }
+        
+        [Test]
+        public async Task CommissionPreview_Succeeds_WhenSalesManagerAccessesTeamMember()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+
+            _employeeRepo.Setup(x => x.GetById(15))
+                .ReturnsAsync(new Domain.Entities.Employee()
+                {
+                    Id = 15,
+                    Role = EmployeeRole.SalesRep
+                });
+
+            _analyticsRepo.Setup(x => x
+                    .GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 15))
+                    .ReturnsAsync(new List<RevenueBySalesRep> { new(15, 7000m) });
+
+            var handler = new GetCommissionPreviewHandler(
+                _currentUser.Object,
+                _analyticsRepo.Object,
+                _employeeRepo.Object
+            );
+
+            var (totalRevenue, commission) = await handler.Handle(new GetCommissionPreviewQuery(15));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(totalRevenue, Is.EqualTo(7000m));
+                Assert.That(commission, Is.EqualTo(SalesRepCommissionStrategyFactory.Get(7000m).Calculate(7000m)));
+            });
         }
     }
 }

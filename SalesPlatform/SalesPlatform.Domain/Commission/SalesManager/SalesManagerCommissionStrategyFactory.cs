@@ -4,17 +4,12 @@
     {
         public static ISalesManagerCommissionStrategy Get(decimal cumulativeRevenue)
         {
-            if (cumulativeRevenue >= CommissionConstants.Tier2SalesManagerThreshold)
+            return cumulativeRevenue switch
             {
-                return new Tier2SalesManagerCommissionStrategy();
-            }
-
-            if (cumulativeRevenue >= CommissionConstants.Tier1SalesManagerThreshold)
-            {
-                return new Tier1SalesManagerCommissionStrategy();
-            }
-
-            return new BaseSalesManagerCommissionStrategy();
+                >= CommissionConstants.Tier2SalesManagerThreshold => new Tier2SalesManagerCommissionStrategy(),
+                >= CommissionConstants.Tier1SalesManagerThreshold => new Tier1SalesManagerCommissionStrategy(),
+                _ => new BaseSalesManagerCommissionStrategy()
+            };
         }
     }
 }
