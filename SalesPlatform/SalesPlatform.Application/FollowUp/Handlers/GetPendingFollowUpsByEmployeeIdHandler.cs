@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.FollowUp.Handlers
             var employee = await employeeRepo.GetById(query.EmployeeId);
             if (employee == null)
             {
-                throw new NotFoundException($"Employee with id {query.EmployeeId} not found");
+                throw new NotFoundException($"Employee with Id = {query.EmployeeId} not found");
             }
             
             FollowUpGuards.EnsureCanViewPendingFor(currentUser, query.EmployeeId);

@@ -136,6 +136,54 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<IReadOnlyList<FollowUpComposite>> GetDueToday(long employeeId)
+        {
+            var sql = $"""
+                       SELECT 
+                        f.Id AS FollowUpId,
+                        f.LeadId,
+                        c.Id AS ContactId,
+                        c.Name AS ContactName,
+                        c.Email,
+                        c.Phone,
+                        co.Name AS CompanyName,
+                        f.DueAt,
+                        f.Notes
+                       FROM sales_FollowUps f
+                       INNER JOIN sales_Leads l ON f.LeadId = l.Id
+                       INNER JOIN sales_Contacts c ON l.ContactId = c.Id
+                       INNER JOIN operations_Companies co ON c.CompanyId = co.Id
+                       WHERE f.AssignedTo = @employeeId 
+                        AND f.CompletedAt IS NULL
+                        AND DATE(f.DueAt) = DATE(UTC_TIMESTAMP())
+                       ORDER BY f.DueAt ASC;
+                       """;
+            
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@employeeId", employeeId);
+            
+            var list = new List<FollowUpComposite>();
+            
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                list.Add(new FollowUpComposite
+                {
+                    FollowUpId = reader.GetInt64("FollowUpId"),
+                    LeadId = reader.GetInt64("LeadId"),
+                    ContactId = reader.GetInt64("ContactId"),
+                    ContactName = reader.GetString("ContactName"),
+                    Email = reader.GetString("Email"),
+                    Phone = reader.GetNullableString("Phone"),
+                    CompanyName = reader.GetString("CompanyName"),
+                    DueAt = reader.GetDateTime("DueAt"),
+                    Notes = reader.GetNullableString("Notes")
+                });
+            }
+
+            return list;
+        }
+
         private static FollowUp ConstructFollowUp(DbDataReader reader)
         {
             return new FollowUp

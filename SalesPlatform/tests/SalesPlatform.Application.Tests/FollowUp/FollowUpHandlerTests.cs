@@ -314,5 +314,58 @@ namespace SalesPlatform.Application.Tests.FollowUp
 
             _repo.Verify(x => x.Update(It.IsAny<Entities.FollowUp>()), Times.Once);
         }
+        
+        [Test]
+        public async Task GetFollowUpsDueToday_ReturnsTodayFollowUps()
+        {
+            var now = DateTime.UtcNow;
+            
+            var followUps = new List<Entities.FollowUpComposite>
+            {
+                new()
+                {
+                    FollowUpId = 1,
+                    LeadId = 10,
+                    ContactId = 100,
+                    ContactName = "Alice",
+                    Email = "alice@test.com",
+                    Phone = "123456",
+                    CompanyName = "Acme Inc",
+                    DueAt = now.AddHours(2),
+                    Notes = "Call at 10am"
+                },
+                new()
+                {
+                    FollowUpId = 2,
+                    LeadId = 11,
+                    ContactId = 101,
+                    ContactName = "Bob",
+                    Email = "bob@test.com",
+                    Phone = null,
+                    CompanyName = "Beta LLC",
+                    DueAt = now.AddHours(-2),
+                    Notes = "Follow up in afternoon"
+                }
+            };
+
+            _repo.Setup(x => x.GetDueToday(It.IsAny<long>())).ReturnsAsync(followUps);
+
+            var handler = new GetFollowUpsDueTodayHandler(
+                _currentUser.Object,
+                _repo.Object
+            );
+
+            var result = await handler.Handle(new GetFollowUpsDueTodayQuery());
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Has.Count.EqualTo(2));
+                Assert.That(result.All(f => f.DueAt.Date == now.Date));
+                Assert.That(result.Any(f => f.ContactName == "Alice"));
+                Assert.That(result.Any(f => f.ContactName == "Bob"));
+                Assert.That(result[0].IsOverdue, Is.False);
+                Assert.That(result[1].IsOverdue, Is.True);
+            });
+        }
     }
 }

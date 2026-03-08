@@ -88,5 +88,12 @@ namespace SalesPlatform.Api.Controllers
             await dispatcher.Send(new DeleteFollowUpCommand(id));
             return NoContent();
         }
+
+        [HttpGet("today")]
+        public async Task<ActionResult<IReadOnlyList<FollowUpComposite>>> GetFollowUpsDueToday()
+        {
+            var result = await dispatcher.Send(new GetFollowUpsDueTodayQuery());
+            return Ok(result);
+        }
     }
 }
