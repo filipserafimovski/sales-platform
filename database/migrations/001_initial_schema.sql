@@ -1,6 +1,6 @@
 -- Use single database
-CREATE DATABASE IF NOT EXISTS sales_platform_test;
-USE sales_platform_test;
+CREATE DATABASE IF NOT EXISTS {{DatabaseName}};
+USE {{DatabaseName}};
 
 -- 1. Employees table (self-referencing FK applied later)
 CREATE TABLE operations_Employees (
