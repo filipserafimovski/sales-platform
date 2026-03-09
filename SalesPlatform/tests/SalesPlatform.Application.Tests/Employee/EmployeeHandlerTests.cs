@@ -17,7 +17,7 @@ namespace SalesPlatform.Application.Tests.Employee
         private Mock<IEmployeeRepository> _repo = null!;
         private CreateEmployeeHandler _createHandler = null!;
         private UpdateEmployeeHandler _updateHandler = null!;
-        private DeleteEmployeeHandler _deleteHandler = null!;
+        private DeactivateEmployeeHandler _deactivateHandler = null!;
         private GetEmployeeByIdHandler _getByIdHandler = null!;
         private GetAllEmployeesHandler _getAllHandler = null!;
         private AssignManagerHandler _assignManagerHandler = null!;
@@ -32,7 +32,7 @@ namespace SalesPlatform.Application.Tests.Employee
             _repo = new Mock<IEmployeeRepository>();
             _createHandler = new CreateEmployeeHandler(_currentUser.Object, _repo.Object);
             _updateHandler = new UpdateEmployeeHandler(_currentUser.Object, _repo.Object);
-            _deleteHandler = new DeleteEmployeeHandler(_currentUser.Object, _repo.Object);
+            _deactivateHandler = new DeactivateEmployeeHandler(_currentUser.Object, _repo.Object);
             _getByIdHandler = new GetEmployeeByIdHandler(_currentUser.Object, _repo.Object);
             _getAllHandler = new GetAllEmployeesHandler(_currentUser.Object, _repo.Object);
             _assignManagerHandler = new AssignManagerHandler(_currentUser.Object, _repo.Object);
@@ -69,9 +69,9 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Employee?)null);
 
-            var command = new DeleteEmployeeCommand(1);
+            var command = new DeactivateEmployeeCommand(1);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() => _deactivateHandler.Handle(command));
         }
 
         [Test]

@@ -41,7 +41,7 @@ public class EmployeesController(
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
-        await dispatcher.Send(new DeleteEmployeeCommand(id));
+        await dispatcher.Send(new DeactivateEmployeeCommand(id));
         return NoContent();
     }
     

@@ -14,7 +14,7 @@ namespace SalesPlatform.Domain.Repositories
 
         Task<int> Update(Employee employee);
 
-        Task<int> Delete(long id);
+        Task<int> Deactivate(long id);
 
         Task<IReadOnlyList<Employee>> GetByManagerId(long managerId);
 

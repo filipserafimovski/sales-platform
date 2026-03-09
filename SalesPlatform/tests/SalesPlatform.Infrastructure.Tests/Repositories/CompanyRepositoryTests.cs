@@ -106,5 +106,28 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(companies[0].Name, Is.EqualTo("Company Y"));
             });
         }
+        
+        [Test]
+        public async Task GetByNameAndIndustry_DeletedCompany_ReturnsNull()
+        {
+            await _repo.Create(new Company
+            {
+                Name = "Facebook",
+                Industry = CompanyIndustry.Tech,
+                CreatedAt = DateTime.UtcNow,
+            });
+
+            var result = await _repo.GetByNameAndIndustry("Facebook", CompanyIndustry.Tech);
+            
+            await _repo.Delete(result!.Id);
+            
+            var resultAfterDeletion = await _repo.GetByNameAndIndustry("Facebook", CompanyIndustry.Tech);
+            
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Is.Not.Null);
+                Assert.That(resultAfterDeletion, Is.Null);
+            });
+        }
     }
 }

@@ -43,7 +43,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                         LastContactedOn,
                         CreatedAt
                     FROM sales_Contacts
-                    WHERE Id = @id;
+                    WHERE Id = @id
+                        AND IsDeleted = 0;
                     """;
 
             await using var cmd = CreateCommand(sql);
@@ -69,7 +70,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                         LastContactedOn,
                         CreatedAt
                     FROM sales_Contacts
-                    WHERE CompanyId = @companyId;
+                    WHERE CompanyId = @companyId
+                        AND IsDeleted = 0;
                     """;
 
             await using var cmd = CreateCommand(sql);
@@ -95,7 +97,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                         Email = @email,
                         Phone = @phone,
                         LastContactedOn = @lastContactedOn
-                    WHERE Id = @id;
+                    WHERE Id = @id
+                        AND IsDeleted = 0;
                     """;
 
             await using var cmd = CreateCommand(sql);
@@ -111,9 +114,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<int> Delete(long id)
         {
             var sql = $"""
-                DELETE 
-                FROM sales_Contacts 
-                WHERE Id = @id;
+                UPDATE sales_Contacts 
+                SET IsDeleted = 1
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -135,7 +139,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                         LastContactedOn,
                         CreatedAt
                     FROM sales_Contacts
-                    WHERE Email = @email;
+                    WHERE Email = @email
+                        AND IsDeleted = 0;
                     """;
 
             await using var cmd = CreateCommand(sql);
@@ -156,7 +161,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                        UPDATE  sales_Contacts
                        SET LastContactedOn = @lastContactedOn
-                       WHERE Id = @id;
+                       WHERE Id = @id
+                        AND IsDeleted = 0;
                        """;
             
             await using var cmd = CreateCommand(sql);
