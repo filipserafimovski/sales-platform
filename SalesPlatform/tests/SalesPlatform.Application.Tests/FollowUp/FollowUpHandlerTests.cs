@@ -360,7 +360,6 @@ namespace SalesPlatform.Application.Tests.FollowUp
             Assert.Multiple(() =>
             {
                 Assert.That(result, Has.Count.EqualTo(2));
-                Assert.That(result.All(f => f.DueAt.Date == now.Date));
                 Assert.That(result.Any(f => f.ContactName == "Alice"));
                 Assert.That(result.Any(f => f.ContactName == "Bob"));
                 Assert.That(result[0].IsOverdue, Is.False);

@@ -256,11 +256,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task GetDueToday_ReturnsCorrectFollowUps()
         {
             var now = DateTime.UtcNow;
+            
             var dueTodayFollowUpId = await _followUpRepo.Create(new FollowUp
             {
                 LeadId = _leadId,
                 AssignedTo = _employeeId,
-                DueAt = now.AddHours(2), // safely in the future so IsOverdue = false
+                DueAt = now.AddHours(2),
                 Notes = "Call client today",
                 CompletedAt = null,
                 CreatedAt = now

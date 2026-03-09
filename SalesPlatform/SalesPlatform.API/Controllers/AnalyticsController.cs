@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Domain.Analytics;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Api.Controllers
 {
@@ -149,6 +150,13 @@ namespace SalesPlatform.Api.Controllers
                 new GetAverageFollowUpsUntilDecisionQuery()
             );
             
+            return Ok(result);
+        }
+    
+        [HttpGet("commission-preview/{employeeId:long}")]
+        public async Task<ActionResult<CommissionPreview>> GetCommissionPreview(long employeeId)
+        {
+            var result = await dispatcher.Send(new GetCommissionPreviewQuery(employeeId));
             return Ok(result);
         }
     }

@@ -15,7 +15,7 @@ public class GetRevenueBySalesRepHandler(
     {
         if (query.SalesRepId is not null)
         {
-            await AnalyticsGuards.EnsureCanAccessSalesRepAnalytics(
+            await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                 currentUser,
                 query.SalesRepId.Value,
                 employeeRepo.IsManagedBy
