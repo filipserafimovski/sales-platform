@@ -32,7 +32,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt, CurrentProductId, ManagerId
                 FROM operations_Employees
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsActive = 1;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -55,7 +56,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                        SELECT Id, Name, Role, Email, PasswordHash, CreatedAt, ManagerId, CurrentProductId
                        FROM operations_Employees
-                       WHERE Email = @email;
+                       WHERE Email = @email
+                        AND IsActive = 1;
                        """;
 
             await using var cmd = CreateCommand(sql);
@@ -74,7 +76,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt, CurrentProductId, ManagerId
-                FROM operations_Employees;
+                FROM operations_Employees
+                WHERE IsActive = 1;
                 """;
 
             var list = new List<Employee>();
@@ -96,7 +99,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 UPDATE operations_Employees
                 SET Name = @name,
                     Email = @email
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsActive = 1;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -107,11 +111,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task<int> Delete(long id)
+        public async Task<int> Deactivate(long id)
         {
             var sql = $"""
-                DELETE FROM operations_Employees 
-                WHERE Id = @id;
+                UPDATE operations_Employees 
+                SET IsActive = 0
+                WHERE Id = @id
+                    AND IsActive = 1;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -125,7 +131,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id, Name, Role, Email, CreatedAt
                 FROM operations_Employees
-                WHERE ManagerId = @managerId;
+                WHERE ManagerId = @managerId
+                    AND IsActive = 1;
                 """;
 
             var list = new List<Employee>();
@@ -151,6 +158,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     FROM operations_Employees
                     WHERE Id = @salesRepId
                         AND ManagerId = @managerId
+                        AND IsActive = 1
                 );
                 """;
 
@@ -172,7 +180,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id
                 FROM operations_Employees
-                WHERE ManagerId = @managerId;
+                WHERE ManagerId = @managerId
+                    AND IsActive = 1;
                 """;
 
             var results = new List<long>();
@@ -194,7 +203,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                        UPDATE operations_Employees
                        SET ManagerId = @managerId
-                       WHERE Id = @salesRepId;
+                       WHERE Id = @salesRepId
+                        AND IsActive = 1;
                        """;
             
             await using var cmd = CreateCommand(sql);
@@ -209,7 +219,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                        UPDATE operations_Employees
                        SET CurrentProductId = @productId
-                       WHERE Id = @salesRepId;
+                       WHERE Id = @salesRepId
+                        AND IsActive = 1;
                        """;
             
             await using var cmd = CreateCommand(sql);

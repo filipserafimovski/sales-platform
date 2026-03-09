@@ -32,7 +32,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
                 FROM sales_FollowUps
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -52,7 +53,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
                 FROM sales_FollowUps
-                WHERE LeadId = @leadId;
+                WHERE LeadId = @leadId
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -74,7 +76,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
                 FROM sales_FollowUps
-                WHERE AssignedTo = @assignedTo AND CompletedAt IS NULL;
+                WHERE AssignedTo = @assignedTo AND CompletedAt IS NULL
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -97,7 +100,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 UPDATE sales_FollowUps
                 SET DueAt = @dueAt,
                     Notes = @notes
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -113,7 +117,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 UPDATE sales_FollowUps
                 SET CompletedAt = @completedAt
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -126,8 +131,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<int> Delete(long id)
         {
             var sql = $"""
-                DELETE FROM sales_FollowUps 
-                WHERE Id = @id;
+                UPDATE sales_FollowUps 
+                SET IsDeleted = 1
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -156,6 +163,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                        WHERE f.AssignedTo = @employeeId 
                         AND f.CompletedAt IS NULL
                         AND DATE(f.DueAt) = DATE(UTC_TIMESTAMP())
+                        AND f.IsDeleted = 0 
                        ORDER BY f.DueAt ASC;
                        """;
             

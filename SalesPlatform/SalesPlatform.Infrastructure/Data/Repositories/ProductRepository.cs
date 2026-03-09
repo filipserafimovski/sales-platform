@@ -30,7 +30,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
                 FROM operations_Products
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -49,7 +50,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
-                FROM operations_Products;
+                FROM operations_Products
+                WHERE IsDeleted = 0;
                 """;
 
             var list = new List<Product>();
@@ -71,7 +73,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SET Name = @name,
                     Description = @description,
                     Price = @price
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -86,8 +89,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<int> Delete(long id)
         {
             var sql = $"""
-                DELETE FROM operations_Products 
-                WHERE Id = @id;
+                UPDATE operations_Products 
+                SET IsDeleted = 1
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);

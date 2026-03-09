@@ -12,6 +12,7 @@ CREATE TABLE operations_Employees (
     ManagerId BIGINT NULL,
     CurrentProductId BIGINT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    IsActive BIT NOT NULL DEFAULT 1,
     PRIMARY KEY (Id),
     CHECK (Role BETWEEN 0 AND 2)
 );
@@ -22,6 +23,7 @@ CREATE TABLE operations_Companies (
     Name VARCHAR(255) NOT NULL,
     Industry TINYINT NOT NULL COMMENT '0=Tech,1=Finance,2=Healthcare,3=Retail,4=Other',
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    IsDeleted BIT NOT NULL DEFAULT 0,
     PRIMARY KEY (Id)
 );
 
@@ -38,6 +40,7 @@ CREATE TABLE operations_Products (
     Description TEXT NULL,
     Price DECIMAL(10,2) NOT NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    IsDeleted BIT NOT NULL DEFAULT 0,
     PRIMARY KEY (Id)
 );
 
@@ -54,6 +57,7 @@ CREATE TABLE sales_Contacts (
     CreatedBy BIGINT NOT NULL,
     LastContactedOn DATETIME NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    IsDeleted BIT NOT NULL DEFAULT 0,
     PRIMARY KEY (Id)
 );
 
@@ -73,6 +77,7 @@ CREATE TABLE sales_Leads (
     SalesRepId BIGINT NOT NULL,
     Status TINYINT NOT NULL COMMENT '0=New,1=Contacted,2=Qualified,3=Lost,4=Won',
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    IsDeleted BIT NOT NULL DEFAULT 0,
     PRIMARY KEY (Id),
     CHECK (Status BETWEEN 0 AND 4)
 );
@@ -98,6 +103,7 @@ CREATE TABLE sales_FollowUps (
     Notes TEXT NULL,
     CompletedAt DATETIME NULL,
     CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    IsDeleted BIT NOT NULL DEFAULT 0,
     PRIMARY KEY (Id)
 );
 

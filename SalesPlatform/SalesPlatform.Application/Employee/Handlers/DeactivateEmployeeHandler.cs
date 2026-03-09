@@ -5,16 +5,16 @@ using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class DeleteEmployeeHandler(
+    public class DeactivateEmployeeHandler(
         ICurrentUser currentUser,
         IEmployeeRepository repo
-    ) : ICommandHandler<DeleteEmployeeCommand>
+    ) : ICommandHandler<DeactivateEmployeeCommand>
     {
-        public async Task Handle(DeleteEmployeeCommand command)
+        public async Task Handle(DeactivateEmployeeCommand command)
         {
             EmployeeGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Delete(command.Id);
+            var affectedRows = await repo.Deactivate(command.Id);
 
             if (affectedRows <= 0)
             {

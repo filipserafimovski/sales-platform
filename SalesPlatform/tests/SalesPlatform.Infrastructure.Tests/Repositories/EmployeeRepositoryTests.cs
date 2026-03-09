@@ -140,7 +140,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow 
             });
 
-            await _repo.Delete(id);
+            await _repo.Deactivate(id);
 
             var fetched = await _repo.GetById(id);
             Assert.That(fetched, Is.Null);
@@ -201,6 +201,26 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             
             Assert.That(fetched, Is.Not.Null);
             Assert.That(fetched.CurrentProductId, Is.EqualTo(productId));
+        }
+        
+        [Test]
+        public async Task Update_InactiveEmployee_DoesNotAffectRow()
+        {
+            var employee = new Employee
+            {
+                Name = "John Doe",
+                Email = "john@test.com",
+                Role = EmployeeRole.SalesRep,
+                CreatedAt = DateTime.UtcNow,
+                PasswordHash = "Continental"
+            };
+            var employeeId = await _repo.Create(employee);
+            await _repo.Deactivate(employeeId);
+
+            employee.Name = "John Wick";
+            var affected = await _repo.Update(employee);
+
+            Assert.That(affected, Is.EqualTo(0), "Inactive employee should not be updated.");
         }
     }
 }

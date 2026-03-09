@@ -12,7 +12,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
     {
         var sql = """
             SELECT Id, Name, Industry, CreatedAt
-            FROM operations_Companies;
+            FROM operations_Companies
+            WHERE IsDeleted = 0;
             """;
 
         var companies = new List<Company>();
@@ -33,7 +34,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
             FROM operations_Companies
-            WHERE Id = @id;
+            WHERE Id = @id
+                AND IsDeleted = 0;
             """;
 
         await using var cmd = CreateCommand(sql);
@@ -57,7 +59,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
             SELECT Id, Name, Industry, CreatedAt
             FROM operations_Companies
             WHERE Name = @name
-                AND Industry = @industry;
+                AND Industry = @industry
+                AND IsDeleted = 0;
             """;
 
         await using var cmd = CreateCommand(sql);
@@ -98,7 +101,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
             SET
                 Name = @name,
                 Industry = @industry
-            WHERE Id = @id;
+            WHERE Id = @id
+                AND IsDeleted = 0;
             """;
 
         await using var cmd = CreateCommand(sql);
@@ -112,8 +116,10 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
     public async Task<int> Delete(long id)
     {
         var sql = """
-            DELETE FROM operations_Companies
-            WHERE Id = @id;
+            UPDATE operations_Companies
+            SET IsDeleted = 1
+            WHERE Id = @id
+                AND IsDeleted = 0;
             """;
 
         await using var cmd = CreateCommand(sql);
