@@ -14,7 +14,7 @@ public static class Program
             databases.Add("sales_platform_test");
         }
 
-        var migrationsPath = Path.Combine(FindGitRoot(), "database", "migrations");
+        var migrationsPath = Path.Combine(AppContext.BaseDirectory, "Migrations");
         if (!Directory.Exists(migrationsPath))
         {
             Console.WriteLine($"Migrations folder not found at {migrationsPath}");
@@ -234,20 +234,5 @@ public static class Program
     {
         await using var cmd = new MySqlCommand(sql, conn);
         await cmd.ExecuteNonQueryAsync();
-    }
-
-    private static string FindGitRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-
-        while (
-            dir != null && 
-            !Directory.Exists(Path.Combine(dir.FullName, ".git"))
-        )
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new Exception("Git root not found.");
     }
 }
