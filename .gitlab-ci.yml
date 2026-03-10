@@ -8,10 +8,8 @@ stages:
 variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
-  MYSQL_ROOT_PASSWORD: "rootpw"
-  MYSQL_DATABASE: "salesplatform_test"
-  SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=salesplatform"
-  SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=salesplatform_test"
+  SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
+  SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"
 
 before_script:
   - apt-get update
@@ -45,6 +43,8 @@ migrate:
   services:
     - name: mysql:8.0
       alias: mysql
+      variables:
+        MYSQL_ROOT_PASSWORD: rootpw
   script:
     - |
       echo "Waiting for MySQL..."
