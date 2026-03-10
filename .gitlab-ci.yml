@@ -10,9 +10,11 @@ variables:
   DOTNET_NOLOGO: "true"
   MYSQL_ROOT_PASSWORD: "rootpw"
   MYSQL_DATABASE: "salesplatform_test"
+  SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=salesplatform"
   SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=salesplatform_test"
 
 before_script:
+  - apt-get install -y default-mysql-client
   - dotnet --version
 
 restore:
