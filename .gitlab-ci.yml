@@ -14,6 +14,7 @@ variables:
   SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=salesplatform_test"
 
 before_script:
+  - apt-get update
   - apt-get install -y default-mysql-client
   - dotnet --version
 
