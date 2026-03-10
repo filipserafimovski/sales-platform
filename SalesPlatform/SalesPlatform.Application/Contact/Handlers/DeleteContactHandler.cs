@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Commands;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
@@ -11,7 +11,7 @@ namespace SalesPlatform.Application.Contact.Handlers
         public async Task Handle(DeleteContactCommand command)
         {
             ContactGuards.EnsureCanDelete(currentUser);
-            
+
             var affectedRows = await repo.Delete(command.Id);
 
             if (affectedRows <= 0)

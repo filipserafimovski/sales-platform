@@ -1,11 +1,11 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
 using SalesPlatform.Application.NoCallList.Queries;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Tests.NoCallList
 {
@@ -48,18 +48,18 @@ namespace SalesPlatform.Application.Tests.NoCallList
 
             Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command));
         }
-        
+
         [Test]
         public async Task CheckContactOnNCL_Succeeds()
         {
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
             _nclRepo.Setup(x => x.IsContactBlocked(5).Result).Returns(true);
-            
+
             var handler = new CheckContactNoCallHandler(_nclRepo.Object);
             var command = new CheckContactNoCallQuery(5);
-            
+
             var result = await handler.Handle(command);
-            
+
             Assert.That(result, Is.True);
         }
 
@@ -68,12 +68,12 @@ namespace SalesPlatform.Application.Tests.NoCallList
         {
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
             _nclRepo.Setup(x => x.IsCompanyBlocked(5).Result).Returns(true);
-            
+
             var handler = new CheckCompanyNoCallHandler(_nclRepo.Object);
             var command = new CheckCompanyNoCallQuery(5);
-            
+
             var result = await handler.Handle(command);
-            
+
             Assert.That(result, Is.True);
         }
     }

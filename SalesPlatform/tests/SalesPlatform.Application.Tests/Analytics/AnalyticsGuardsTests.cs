@@ -1,8 +1,8 @@
 using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.Analytics
 {
@@ -18,57 +18,73 @@ namespace SalesPlatform.Application.Tests.Analytics
         }
 
         [Test]
-        public void GlobalAnalytics_Allows_Admin()
-            => Assert.DoesNotThrow(() =>
-                AnalyticsGuards.EnsureCanAccessGlobalAnalytics(User(EmployeeRole.Admin)));
+        public void GlobalAnalytics_Allows_Admin() =>
+            Assert.DoesNotThrow(() =>
+                AnalyticsGuards.EnsureCanAccessGlobalAnalytics(User(EmployeeRole.Admin))
+            );
 
         [Test]
-        public void GlobalAnalytics_Denies_Manager()
-            => Assert.Throws<ForbiddenException>(() =>
-                AnalyticsGuards.EnsureCanAccessGlobalAnalytics(User(EmployeeRole.SalesManager)));
+        public void GlobalAnalytics_Denies_Manager() =>
+            Assert.Throws<ForbiddenException>(() =>
+                AnalyticsGuards.EnsureCanAccessGlobalAnalytics(User(EmployeeRole.SalesManager))
+            );
 
         [Test]
-        public void GlobalAnalytics_Denies_SalesRep()
-            => Assert.Throws<ForbiddenException>(() =>
-                AnalyticsGuards.EnsureCanAccessGlobalAnalytics(User(EmployeeRole.SalesRep)));
+        public void GlobalAnalytics_Denies_SalesRep() =>
+            Assert.Throws<ForbiddenException>(() =>
+                AnalyticsGuards.EnsureCanAccessGlobalAnalytics(User(EmployeeRole.SalesRep))
+            );
 
         [Test]
-        public void ManagerAnalytics_Allows_Admin()
-            => Assert.DoesNotThrow(() =>
-                AnalyticsGuards.EnsureCanAccessManagerAnalytics(User(EmployeeRole.Admin), 42));
+        public void ManagerAnalytics_Allows_Admin() =>
+            Assert.DoesNotThrow(() =>
+                AnalyticsGuards.EnsureCanAccessManagerAnalytics(User(EmployeeRole.Admin), 42)
+            );
 
         [Test]
-        public void ManagerAnalytics_Allows_Manager_ForSelf()
-            => Assert.DoesNotThrow(() =>
-                AnalyticsGuards.EnsureCanAccessManagerAnalytics(User(EmployeeRole.SalesManager, 42), 42));
+        public void ManagerAnalytics_Allows_Manager_ForSelf() =>
+            Assert.DoesNotThrow(() =>
+                AnalyticsGuards.EnsureCanAccessManagerAnalytics(
+                    User(EmployeeRole.SalesManager, 42),
+                    42
+                )
+            );
 
         [Test]
-        public void ManagerAnalytics_Denies_Manager_ForOther()
-            => Assert.Throws<ForbiddenException>(() =>
-                AnalyticsGuards.EnsureCanAccessManagerAnalytics(User(EmployeeRole.SalesManager, 10), 42));
+        public void ManagerAnalytics_Denies_Manager_ForOther() =>
+            Assert.Throws<ForbiddenException>(() =>
+                AnalyticsGuards.EnsureCanAccessManagerAnalytics(
+                    User(EmployeeRole.SalesManager, 10),
+                    42
+                )
+            );
 
         [Test]
-        public void ManagerAnalytics_Denies_SalesRep()
-            => Assert.Throws<ForbiddenException>(() =>
-                AnalyticsGuards.EnsureCanAccessManagerAnalytics(User(EmployeeRole.SalesRep), 42));
+        public void ManagerAnalytics_Denies_SalesRep() =>
+            Assert.Throws<ForbiddenException>(() =>
+                AnalyticsGuards.EnsureCanAccessManagerAnalytics(User(EmployeeRole.SalesRep), 42)
+            );
 
         [Test]
-        public void SalesRepAnalytics_Allows_Admin()
-            => Assert.DoesNotThrowAsync(async () =>
+        public void SalesRepAnalytics_Allows_Admin() =>
+            Assert.DoesNotThrowAsync(async () =>
                 await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
-                    User(EmployeeRole.Admin), 
+                    User(EmployeeRole.Admin),
                     employeeId: 100,
                     isManagedByDelegate: (_, _) => Task.FromResult(false)
-                ));
+                )
+            );
 
         [Test]
         public void SalesRepAnalytics_Allows_Manager_ForManagedRep()
         {
             var manager = User(EmployeeRole.SalesManager, 42);
-            Func<long, long, Task<bool>> isManagedBy = (repId, managerId) => Task.FromResult(repId == 100 && managerId == 42);
+            Func<long, long, Task<bool>> isManagedBy = (repId, managerId) =>
+                Task.FromResult(repId == 100 && managerId == 42);
 
             Assert.DoesNotThrowAsync(async () =>
-                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(manager, 100, isManagedBy));
+                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(manager, 100, isManagedBy)
+            );
         }
 
         [Test]
@@ -78,7 +94,8 @@ namespace SalesPlatform.Application.Tests.Analytics
             Func<long, long, Task<bool>> isManagedBy = (_, _) => Task.FromResult(false);
 
             Assert.ThrowsAsync<ForbiddenException>(async () =>
-                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(manager, 100, isManagedBy));
+                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(manager, 100, isManagedBy)
+            );
         }
 
         [Test]
@@ -88,22 +105,26 @@ namespace SalesPlatform.Application.Tests.Analytics
             Func<long, long, Task<bool>> dummyDelegate = (_, _) => Task.FromResult(true);
 
             Assert.ThrowsAsync<ForbiddenException>(async () =>
-                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(rep, 100, dummyDelegate));
+                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(rep, 100, dummyDelegate)
+            );
         }
 
         [Test]
-        public void AnalyticsEntry_Allows_Admin()
-            => Assert.DoesNotThrow(() =>
-                AnalyticsGuards.EnsureCanAccessAnalytics(User(EmployeeRole.Admin)));
+        public void AnalyticsEntry_Allows_Admin() =>
+            Assert.DoesNotThrow(() =>
+                AnalyticsGuards.EnsureCanAccessAnalytics(User(EmployeeRole.Admin))
+            );
 
         [Test]
-        public void AnalyticsEntry_Allows_Manager()
-            => Assert.DoesNotThrow(() =>
-                AnalyticsGuards.EnsureCanAccessAnalytics(User(EmployeeRole.SalesManager)));
+        public void AnalyticsEntry_Allows_Manager() =>
+            Assert.DoesNotThrow(() =>
+                AnalyticsGuards.EnsureCanAccessAnalytics(User(EmployeeRole.SalesManager))
+            );
 
         [Test]
-        public void AnalyticsEntry_Denies_SalesRep()
-            => Assert.Throws<ForbiddenException>(() =>
-                AnalyticsGuards.EnsureCanAccessAnalytics(User(EmployeeRole.SalesRep)));
+        public void AnalyticsEntry_Denies_SalesRep() =>
+            Assert.Throws<ForbiddenException>(() =>
+                AnalyticsGuards.EnsureCanAccessAnalytics(User(EmployeeRole.SalesRep))
+            );
     }
 }

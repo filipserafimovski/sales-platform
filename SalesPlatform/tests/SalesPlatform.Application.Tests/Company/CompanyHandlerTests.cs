@@ -1,13 +1,13 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
-using Entities = SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Company.Commands;
 using SalesPlatform.Application.Company.Handlers;
+using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
 using CompanyIndustry = SalesPlatform.Domain.Enums.CompanyIndustry;
 using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.Company
 {
@@ -44,7 +44,15 @@ namespace SalesPlatform.Application.Tests.Company
             var command = new CreateCompanyCommand("TestCo", CompanyIndustry.Tech);
             var result = await _createHandler.Handle(command);
 
-            _repo.Verify(x => x.Create(It.Is<Entities.Company>(c => c.Name == "TestCo" && c.Industry == CompanyIndustry.Tech)), Times.Once);
+            _repo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Entities.Company>(c =>
+                            c.Name == "TestCo" && c.Industry == CompanyIndustry.Tech
+                        )
+                    ),
+                Times.Once
+            );
             Assert.That(result, Is.EqualTo(42L));
         }
 
@@ -53,8 +61,18 @@ namespace SalesPlatform.Application.Tests.Company
         {
             var list = new List<Entities.Company>
             {
-                new() { Id = 1, Name = "Co1", Industry = CompanyIndustry.Tech },
-                new() { Id = 2, Name = "Co2", Industry = CompanyIndustry.Finance }
+                new()
+                {
+                    Id = 1,
+                    Name = "Co1",
+                    Industry = CompanyIndustry.Tech,
+                },
+                new()
+                {
+                    Id = 2,
+                    Name = "Co2",
+                    Industry = CompanyIndustry.Finance,
+                },
             };
             _repo.Setup(x => x.GetAll()).ReturnsAsync(list);
 
@@ -70,7 +88,16 @@ namespace SalesPlatform.Application.Tests.Company
         [Test]
         public async Task GetCompanyById_ReturnsCompany()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Company { Id = 1, Name = "Co1", Industry = CompanyIndustry.Tech });
+            _repo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(
+                    new Entities.Company
+                    {
+                        Id = 1,
+                        Name = "Co1",
+                        Industry = CompanyIndustry.Tech,
+                    }
+                );
 
             var result = await _getByIdHandler.Handle(new GetCompanyByIdQuery(1));
 

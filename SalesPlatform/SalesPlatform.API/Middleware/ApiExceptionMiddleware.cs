@@ -30,7 +30,7 @@ public class ApiExceptionMiddleware(RequestDelegate next)
                 statusCode = StatusCodes.Status400BadRequest;
                 response = new { error = exception.Message };
                 break;
-            
+
             case UnauthorizedAccessException:
                 statusCode = StatusCodes.Status401Unauthorized;
                 response = new { error = exception.Message };
@@ -45,7 +45,7 @@ public class ApiExceptionMiddleware(RequestDelegate next)
                 statusCode = StatusCodes.Status404NotFound;
                 response = new { error = exception.Message };
                 break;
-            
+
             default:
                 statusCode = StatusCodes.Status500InternalServerError;
                 response = new { error = "An unexpected error occurred." };

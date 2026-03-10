@@ -1,8 +1,8 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.FollowUp.Queries;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
@@ -11,7 +11,8 @@ namespace SalesPlatform.Application.FollowUp.Handlers
     {
         public async Task<Entities.FollowUp> Handle(GetFollowUpByIdQuery query)
         {
-            var followUp = await repo.GetById(query.Id) 
+            var followUp =
+                await repo.GetById(query.Id)
                 ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found.");
 
             FollowUpGuards.EnsureCanView(currentUser, followUp);

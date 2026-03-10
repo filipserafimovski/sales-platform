@@ -7,9 +7,7 @@ namespace SalesPlatform.Application;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApplication(
-        this IServiceCollection services
-    )
+    public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.RegisterHandlers();
 
@@ -17,10 +15,8 @@ public static class DependencyInjection
 
         return services;
     }
-    
-    private static IServiceCollection RegisterHandlers(
-        this IServiceCollection services
-    )
+
+    private static IServiceCollection RegisterHandlers(this IServiceCollection services)
     {
         var assembly = Assembly.GetExecutingAssembly();
 
@@ -28,19 +24,16 @@ public static class DependencyInjection
         {
             typeof(ICommandHandler<>),
             typeof(ICommandHandler<,>),
-            typeof(IQueryHandler<,>)
+            typeof(IQueryHandler<,>),
         };
 
-        var types = assembly.GetTypes()
-            .Where(t => t is { IsAbstract: false, IsInterface: false });
+        var types = assembly.GetTypes().Where(t => t is { IsAbstract: false, IsInterface: false });
 
         foreach (var type in types)
         {
-            var interfaces = type
-                .GetInterfaces()
-                .Where(i => 
-                    i.IsGenericType &&
-                    handlerInterfaces.Contains(i.GetGenericTypeDefinition())
+            var interfaces = type.GetInterfaces()
+                .Where(i =>
+                    i.IsGenericType && handlerInterfaces.Contains(i.GetGenericTypeDefinition())
                 );
 
             foreach (var handlerInterface in interfaces)

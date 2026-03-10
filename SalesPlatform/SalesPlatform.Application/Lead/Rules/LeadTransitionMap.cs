@@ -9,10 +9,10 @@ namespace SalesPlatform.Application.Lead.Rules
             [LeadStatus.Contacted] = [LeadStatus.Qualified, LeadStatus.Lost],
             [LeadStatus.Qualified] = [LeadStatus.Won, LeadStatus.Lost],
             [LeadStatus.Lost] = [],
-            [LeadStatus.Won] = []
+            [LeadStatus.Won] = [],
         };
 
-        public static bool CanTransition(LeadStatus from, LeadStatus to)
-            => ValidTransitions.TryGetValue(from, out var allowed) && allowed.Contains(to);
+        public static bool CanTransition(LeadStatus from, LeadStatus to) =>
+            ValidTransitions.TryGetValue(from, out var allowed) && allowed.Contains(to);
     }
 }

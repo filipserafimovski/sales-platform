@@ -5,6 +5,6 @@
         Contacted = 1,
         Qualified = 2,
         Lost = 3,
-        Won = 4
+        Won = 4,
     }
 }

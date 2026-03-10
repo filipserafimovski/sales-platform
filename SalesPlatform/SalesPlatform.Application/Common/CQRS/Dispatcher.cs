@@ -7,8 +7,7 @@ public class Dispatcher(IServiceProvider provider) : IDispatcher
 {
     public async Task Send(ICommand command)
     {
-        var handlerType = typeof(ICommandHandler<>)
-            .MakeGenericType(command.GetType());
+        var handlerType = typeof(ICommandHandler<>).MakeGenericType(command.GetType());
 
         dynamic handler = provider.GetRequiredService(handlerType);
 
@@ -17,8 +16,10 @@ public class Dispatcher(IServiceProvider provider) : IDispatcher
 
     public async Task<TResult> Send<TResult>(ICommand<TResult> command)
     {
-        var handlerType = typeof(ICommandHandler<,>)
-            .MakeGenericType(command.GetType(), typeof(TResult));
+        var handlerType = typeof(ICommandHandler<,>).MakeGenericType(
+            command.GetType(),
+            typeof(TResult)
+        );
 
         dynamic handler = provider.GetRequiredService(handlerType);
 
@@ -27,8 +28,10 @@ public class Dispatcher(IServiceProvider provider) : IDispatcher
 
     public async Task<TResult> Send<TResult>(IQuery<TResult> query)
     {
-        var handlerType = typeof(IQueryHandler<,>)
-            .MakeGenericType(query.GetType(), typeof(TResult));
+        var handlerType = typeof(IQueryHandler<,>).MakeGenericType(
+            query.GetType(),
+            typeof(TResult)
+        );
 
         dynamic handler = provider.GetRequiredService(handlerType);
 

@@ -1,8 +1,8 @@
 ﻿using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Domain.Repositories;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Company.Handlers
 {
@@ -12,8 +12,8 @@ namespace SalesPlatform.Application.Company.Handlers
         public async Task<Entities.Company> Handle(GetCompanyByIdQuery query)
         {
             var company = await repo.GetById(query.Id);
-            return company ?? throw new NotFoundException($"Company with Id = {query.Id} not found");
+            return company
+                ?? throw new NotFoundException($"Company with Id = {query.Id} not found");
         }
     }
-
 }

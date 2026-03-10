@@ -1,12 +1,12 @@
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.FollowUp.Queries;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
     public class GetFollowUpsDueTodayHandler(
-        ICurrentUser currentUser, 
+        ICurrentUser currentUser,
         IFollowUpRepository followUpRepo
     ) : IQueryHandler<GetFollowUpsDueTodayQuery, IReadOnlyList<FollowUpComposite>>
     {

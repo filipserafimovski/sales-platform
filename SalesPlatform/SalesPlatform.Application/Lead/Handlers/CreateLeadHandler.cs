@@ -1,8 +1,8 @@
-﻿using SalesPlatform.Application.Common;
-using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.NoCallList;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Lead.Commands;
+using SalesPlatform.Application.NoCallList;
+using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Lead.Handlers
@@ -47,7 +47,7 @@ namespace SalesPlatform.Application.Lead.Handlers
                         createdBy: currentUser.EmployeeId
                     );
                 }
-                catch (Exception ex) 
+                catch (Exception ex)
                     when (ex.Message.StartsWith("Contact is already being handled"))
                 {
                     throw;
@@ -66,9 +66,7 @@ namespace SalesPlatform.Application.Lead.Handlers
             }
         }
 
-        private async Task<Entities.Contact> GetOrCreateContact(
-            CreateLeadCommand createLeadCommand
-        )
+        private async Task<Entities.Contact> GetOrCreateContact(CreateLeadCommand createLeadCommand)
         {
             var contact = await contactRepo.GetByEmail(createLeadCommand.Email);
             if (contact != null)
@@ -89,13 +87,11 @@ namespace SalesPlatform.Application.Lead.Handlers
                 Email = createLeadCommand.Email,
                 Phone = createLeadCommand.Phone,
                 CreatedBy = currentUser.EmployeeId,
-                LastContactedOn = DateTime.UtcNow
+                LastContactedOn = DateTime.UtcNow,
             };
-            
-            newContact.Id = await contactRepo.Create(
-                newContact
-            );
-            
+
+            newContact.Id = await contactRepo.Create(newContact);
+
             return newContact;
         }
     }

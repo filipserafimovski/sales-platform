@@ -1,7 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.Company.Queries;
 
 namespace SalesPlatform.Application.Company.Handlers
 {
@@ -13,5 +13,4 @@ namespace SalesPlatform.Application.Company.Handlers
             return repo.GetAll();
         }
     }
-
 }

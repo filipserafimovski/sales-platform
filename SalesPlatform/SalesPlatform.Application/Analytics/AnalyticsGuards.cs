@@ -1,27 +1,24 @@
-using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Analytics;
 
 public static class AnalyticsGuards
 {
-     // Global analytics:
-     // Products, company revenue, industry revenue, global averages, etc.
-     // Admin only.
+    // Global analytics:
+    // Products, company revenue, industry revenue, global averages, etc.
+    // Admin only.
     public static void EnsureCanAccessGlobalAnalytics(ICurrentUser user)
     {
         AuthorizationGuard.RequireAdmin(user);
     }
 
-     // Manager-level analytics:
-     // Admin -> unrestricted
-     // SalesManager -> only self
-    public static void EnsureCanAccessManagerAnalytics(
-        ICurrentUser user,
-        long managerId
-    )
+    // Manager-level analytics:
+    // Admin -> unrestricted
+    // SalesManager -> only self
+    public static void EnsureCanAccessManagerAnalytics(ICurrentUser user, long managerId)
     {
         switch (user.Role)
         {
@@ -34,49 +31,43 @@ public static class AnalyticsGuards
         }
     }
 
-     // Sales rep analytics:
-     // Admin -> unrestricted
-     // SalesManager -> only reps belonging to them
-     public static async Task EnsureCanAccessEmployeeAnalytics(
-         ICurrentUser user,
-         long employeeId,
-         Func<long, long, Task<bool>> isManagedByDelegate
-     )
-     {
-         if (user.EmployeeId == employeeId)
-         {
-             return;
-         }
-         
-         switch (user.Role)
-         {
-             case EmployeeRole.Admin:
-                 return;
-             
-             case EmployeeRole.SalesManager:
-                 if (await isManagedByDelegate(employeeId, user.EmployeeId))
-                 {
-                     return;
-                 }
-                 
-                 throw new ForbiddenException(
-                     "You cannot access analytics for this employee."
-                 );
+    // Sales rep analytics:
+    // Admin -> unrestricted
+    // SalesManager -> only reps belonging to them
+    public static async Task EnsureCanAccessEmployeeAnalytics(
+        ICurrentUser user,
+        long employeeId,
+        Func<long, long, Task<bool>> isManagedByDelegate
+    )
+    {
+        if (user.EmployeeId == employeeId)
+        {
+            return;
+        }
 
-             case EmployeeRole.SalesRep:
-             default:
-                 throw new ForbiddenException("You cannot access analytics for this employee.");
-         }
-     }
+        switch (user.Role)
+        {
+            case EmployeeRole.Admin:
+                return;
 
-     // Shared entry guard:
-     // Only Admin or Manager may enter analytics layer at all.
+            case EmployeeRole.SalesManager:
+                if (await isManagedByDelegate(employeeId, user.EmployeeId))
+                {
+                    return;
+                }
+
+                throw new ForbiddenException("You cannot access analytics for this employee.");
+
+            case EmployeeRole.SalesRep:
+            default:
+                throw new ForbiddenException("You cannot access analytics for this employee.");
+        }
+    }
+
+    // Shared entry guard:
+    // Only Admin or Manager may enter analytics layer at all.
     public static void EnsureCanAccessAnalytics(ICurrentUser user)
     {
-        AuthorizationGuard.RequireRole(
-            user,
-            EmployeeRole.Admin,
-            EmployeeRole.SalesManager
-        );
+        AuthorizationGuard.RequireRole(user, EmployeeRole.Admin, EmployeeRole.SalesManager);
     }
 }

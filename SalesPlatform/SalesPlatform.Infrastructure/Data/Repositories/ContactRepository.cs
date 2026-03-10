@@ -1,21 +1,23 @@
-﻿using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
-using System.Data;
+﻿using System.Data;
 using System.Data.Common;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public sealed class ContactRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IContactRepository
+    public sealed class ContactRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            IContactRepository
     {
         public async Task<long> Create(Contact contact)
         {
             var sql = """
-                    INSERT INTO sales_Contacts
-                        (CompanyId, Name, Email, Phone, CreatedBy, LastContactedOn, CreatedAt)
-                    VALUES
-                        (@companyId, @name, @email, @phone, @createdBy, @lastContactedOn, @createdAt);
-                    SELECT LAST_INSERT_ID();
-                    """;
+                INSERT INTO sales_Contacts
+                    (CompanyId, Name, Email, Phone, CreatedBy, LastContactedOn, CreatedAt)
+                VALUES
+                    (@companyId, @name, @email, @phone, @createdBy, @lastContactedOn, @createdAt);
+                SELECT LAST_INSERT_ID();
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", contact.CompanyId);
@@ -33,46 +35,44 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<Contact?> GetById(long id)
         {
             var sql = """
-                    SELECT
-                        Id,
-                        CompanyId,
-                        Name,
-                        Email,
-                        Phone,
-                        CreatedBy,
-                        LastContactedOn,
-                        CreatedAt
-                    FROM sales_Contacts
-                    WHERE Id = @id
-                        AND IsDeleted = 0;
-                    """;
+                SELECT
+                    Id,
+                    CompanyId,
+                    Name,
+                    Email,
+                    Phone,
+                    CreatedBy,
+                    LastContactedOn,
+                    CreatedAt
+                FROM sales_Contacts
+                WHERE Id = @id
+                    AND IsDeleted = 0;
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
 
-            return await reader.ReadAsync()
-                ? ConstructContact(reader)
-                : null;
+            return await reader.ReadAsync() ? ConstructContact(reader) : null;
         }
 
         public async Task<IReadOnlyList<Contact>> GetByCompanyId(long companyId)
         {
             var sql = """
-                    SELECT
-                        Id,
-                        CompanyId,
-                        Name,
-                        Email,
-                        Phone,
-                        CreatedBy,
-                        LastContactedOn,
-                        CreatedAt
-                    FROM sales_Contacts
-                    WHERE CompanyId = @companyId
-                        AND IsDeleted = 0;
-                    """;
+                SELECT
+                    Id,
+                    CompanyId,
+                    Name,
+                    Email,
+                    Phone,
+                    CreatedBy,
+                    LastContactedOn,
+                    CreatedAt
+                FROM sales_Contacts
+                WHERE CompanyId = @companyId
+                    AND IsDeleted = 0;
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
@@ -91,15 +91,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<int> Update(Contact contact)
         {
             var sql = """
-                    UPDATE sales_Contacts
-                    SET
-                        Name = @name,
-                        Email = @email,
-                        Phone = @phone,
-                        LastContactedOn = @lastContactedOn
-                    WHERE Id = @id
-                        AND IsDeleted = 0;
-                    """;
+                UPDATE sales_Contacts
+                SET
+                    Name = @name,
+                    Email = @email,
+                    Phone = @phone,
+                    LastContactedOn = @lastContactedOn
+                WHERE Id = @id
+                    AND IsDeleted = 0;
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", contact.Id);
@@ -129,46 +129,41 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<Contact?> GetByEmail(string email)
         {
             var sql = """
-                    SELECT
-                        Id,
-                        CompanyId,
-                        Name,
-                        Email,
-                        Phone,
-                        CreatedBy,
-                        LastContactedOn,
-                        CreatedAt
-                    FROM sales_Contacts
-                    WHERE Email = @email
-                        AND IsDeleted = 0;
-                    """;
+                SELECT
+                    Id,
+                    CompanyId,
+                    Name,
+                    Email,
+                    Phone,
+                    CreatedBy,
+                    LastContactedOn,
+                    CreatedAt
+                FROM sales_Contacts
+                WHERE Email = @email
+                    AND IsDeleted = 0;
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@email", email);
 
             await using var reader = await cmd.ExecuteReaderAsync();
 
-            return await reader.ReadAsync()
-                ? ConstructContact(reader)
-                : null;
+            return await reader.ReadAsync() ? ConstructContact(reader) : null;
         }
 
-        public async Task<int> UpdateLastContactedOn(
-            long id,
-            DateTime lastContactedOn
-        )
+        public async Task<int> UpdateLastContactedOn(long id, DateTime lastContactedOn)
         {
             var sql = $"""
-                       UPDATE  sales_Contacts
-                       SET LastContactedOn = @lastContactedOn
-                       WHERE Id = @id
-                        AND IsDeleted = 0;
-                       """;
-            
+                UPDATE  sales_Contacts
+                SET LastContactedOn = @lastContactedOn
+                WHERE Id = @id
+                 AND IsDeleted = 0;
+                """;
+
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@lastContactedOn", lastContactedOn);
             cmd.AddParameter("@id", id);
-            
+
             return await cmd.ExecuteNonQueryAsync();
         }
 
@@ -185,7 +180,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 LastContactedOn = reader.IsDBNull("LastContactedOn")
                     ? null
                     : reader.GetDateTime("LastContactedOn"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }
     }

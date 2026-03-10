@@ -1,12 +1,14 @@
 ﻿using System.Data;
 using System.Data.Common;
-using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class EmployeeRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IEmployeeRepository
+    public class EmployeeRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            IEmployeeRepository
     {
         public async Task<long> Create(Employee employee)
         {
@@ -54,11 +56,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<Employee?> GetByEmail(string email)
         {
             var sql = $"""
-                       SELECT Id, Name, Role, Email, PasswordHash, CreatedAt, ManagerId, CurrentProductId
-                       FROM operations_Employees
-                       WHERE Email = @email
-                        AND IsActive = 1;
-                       """;
+                SELECT Id, Name, Role, Email, PasswordHash, CreatedAt, ManagerId, CurrentProductId
+                FROM operations_Employees
+                WHERE Email = @email
+                 AND IsActive = 1;
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@email", email);
@@ -190,7 +192,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@managerId", managerId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
-            while(await reader.ReadAsync())
+            while (await reader.ReadAsync())
             {
                 results.Add(reader.GetInt64("Id"));
             }
@@ -201,32 +203,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<int> AssignManager(long salesRepId, long managerId)
         {
             var sql = $"""
-                       UPDATE operations_Employees
-                       SET ManagerId = @managerId
-                       WHERE Id = @salesRepId
-                        AND IsActive = 1;
-                       """;
-            
+                UPDATE operations_Employees
+                SET ManagerId = @managerId
+                WHERE Id = @salesRepId
+                 AND IsActive = 1;
+                """;
+
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
-            
+
             return await cmd.ExecuteNonQueryAsync();
         }
-        
+
         public async Task<int> AssignProduct(long salesRepId, long productId)
         {
             var sql = $"""
-                       UPDATE operations_Employees
-                       SET CurrentProductId = @productId
-                       WHERE Id = @salesRepId
-                        AND IsActive = 1;
-                       """;
-            
+                UPDATE operations_Employees
+                SET CurrentProductId = @productId
+                WHERE Id = @salesRepId
+                 AND IsActive = 1;
+                """;
+
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@productId", productId);
-            
+
             return await cmd.ExecuteNonQueryAsync();
         }
 
@@ -239,9 +241,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Email = reader.GetString("Email"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
                 Role = (EmployeeRole)reader.GetInt16("Role"),
-                PasswordHash = withPassword
-                ? reader.GetString("PasswordHash")
-                : string.Empty,
+                PasswordHash = withPassword ? reader.GetString("PasswordHash") : string.Empty,
                 CurrentProductId = reader.GetNullableInt64("CurrentProductId"),
                 ManagerId = reader.GetNullableInt64("ManagerId"),
             };

@@ -2,22 +2,18 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Product.Queries;
 using SalesPlatform.Application.Product.Commands;
+using SalesPlatform.Application.Product.Queries;
 
 namespace SalesPlatform.API.Controllers;
 
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class ProductsController(
-    IDispatcher dispatcher
-) : ControllerBase
+public class ProductsController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateProductCommand command
-    )
+    public async Task<IActionResult> Create([FromBody] CreateProductCommand command)
     {
         var id = await dispatcher.Send(command);
         return CreatedAtAction(nameof(GetById), new { id }, id);
@@ -38,18 +34,12 @@ public class ProductsController(
     }
 
     [HttpPut("{id:long}")]
-    public async Task<IActionResult> Update(
-        long id,
-        [FromBody] UpdateProductRequest request
-    )
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateProductRequest request)
     {
-        await dispatcher.Send(new UpdateProductCommand(
-            id,
-            request.Name,
-            request.Description,
-            request.Price
-        ));
-        
+        await dispatcher.Send(
+            new UpdateProductCommand(id, request.Name, request.Description, request.Price)
+        );
+
         return NoContent();
     }
 

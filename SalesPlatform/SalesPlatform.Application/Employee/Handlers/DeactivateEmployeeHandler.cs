@@ -1,14 +1,12 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class DeactivateEmployeeHandler(
-        ICurrentUser currentUser,
-        IEmployeeRepository repo
-    ) : ICommandHandler<DeactivateEmployeeCommand>
+    public class DeactivateEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
+        : ICommandHandler<DeactivateEmployeeCommand>
     {
         public async Task Handle(DeactivateEmployeeCommand command)
         {

@@ -1,5 +1,5 @@
-﻿using MySqlConnector;
-using System.Data.Common;
+﻿using System.Data.Common;
+using MySqlConnector;
 
 namespace SalesPlatform.Infrastructure.Data
 {

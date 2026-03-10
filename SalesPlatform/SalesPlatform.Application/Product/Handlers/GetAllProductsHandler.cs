@@ -1,7 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Product.Queries;
 using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.Product.Queries;
 
 namespace SalesPlatform.Application.Product.Handlers
 {

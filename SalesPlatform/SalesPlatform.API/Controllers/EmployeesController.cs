@@ -1,23 +1,19 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Employee.Queries;
 using SalesPlatform.Application.Employee.Commands;
+using SalesPlatform.Application.Employee.Queries;
 
 namespace SalesPlatform.API.Controllers;
 
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class EmployeesController(
-    IDispatcher dispatcher
-) : ControllerBase
+public class EmployeesController(IDispatcher dispatcher) : ControllerBase
 {
     [Authorize(Roles = "Admin")]
     [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateEmployeeCommand command
-    )
+    public async Task<IActionResult> Create([FromBody] CreateEmployeeCommand command)
     {
         var id = await dispatcher.Send(command);
         return CreatedAtAction(nameof(GetById), new { id }, id);
@@ -37,21 +33,21 @@ public class EmployeesController(
         var employees = await dispatcher.Send(new GetAllEmployeesQuery());
         return Ok(employees);
     }
-    
+
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {
         await dispatcher.Send(new DeactivateEmployeeCommand(id));
         return NoContent();
     }
-    
+
     [HttpPatch("{id:long}/assign-manager")]
     public async Task<IActionResult> AssignManager(long id, long managerId)
     {
         await dispatcher.Send(new AssignManagerCommand(id, managerId));
         return NoContent();
     }
-    
+
     [HttpPatch("{id:long}/assign-product")]
     public async Task<IActionResult> AssignProduct(long id, long productId)
     {

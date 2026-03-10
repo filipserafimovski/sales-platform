@@ -7,7 +7,7 @@ namespace SalesPlatform.Application.FollowUp.Commands
         long Id,
         DateTime CompletedAt,
         FollowUpCompletionResult Result,
-        DateTime? NewFollowUpDueAt = null,  // optional fields: only needed when
-        string? NewFollowUpNotes = null     // result == NotReady
+        DateTime? NewFollowUpDueAt = null, // optional fields: only needed when
+        string? NewFollowUpNotes = null // result == NotReady
     ) : ICommand;
 }

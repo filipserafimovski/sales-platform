@@ -35,7 +35,11 @@ namespace SalesPlatform.Application.Tests.Contact
             _updateHandler = new UpdateContactHandler(_currentUser.Object, _contactRepo.Object);
             _deleteHandler = new DeleteContactHandler(_currentUser.Object, _contactRepo.Object);
             _getByIdHandler = new GetContactByIdHandler(_currentUser.Object, _contactRepo.Object);
-            _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(_currentUser.Object, _contactRepo.Object, _companyRepo.Object);
+            _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(
+                _currentUser.Object,
+                _contactRepo.Object,
+                _companyRepo.Object
+            );
         }
 
         [Test]
@@ -49,18 +53,17 @@ namespace SalesPlatform.Application.Tests.Contact
                 "123"
             );
 
-            _contactRepo
-                .Setup(x => x.Create(It.IsAny<Entities.Contact>()))
-                .ReturnsAsync(42L);
+            _contactRepo.Setup(x => x.Create(It.IsAny<Entities.Contact>())).ReturnsAsync(42L);
 
             var result = await _createHandler.Handle(command);
 
-            _contactRepo.Verify(x =>
-                x.Create(It.Is<Entities.Contact>(c =>
-                    c.Name == "Alice" &&
-                    c.Email == "alice@test.com" &&
-                    c.Phone == "123"
-                )),
+            _contactRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Entities.Contact>(c =>
+                            c.Name == "Alice" && c.Email == "alice@test.com" && c.Phone == "123"
+                        )
+                    ),
                 Times.Once
             );
 
@@ -70,7 +73,16 @@ namespace SalesPlatform.Application.Tests.Contact
         [Test]
         public async Task GetContactById_ReturnsContact()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Contact { Id = 1, Name = "Alice", CompanyId = 1 });
+            _contactRepo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(
+                    new Entities.Contact
+                    {
+                        Id = 1,
+                        Name = "Alice",
+                        CompanyId = 1,
+                    }
+                );
 
             var result = await _getByIdHandler.Handle(new GetContactByIdQuery(1));
 
@@ -86,8 +98,18 @@ namespace SalesPlatform.Application.Tests.Contact
         {
             var list = new List<Entities.Contact>
             {
-                new() { Id = 1, CompanyId = 1, Name = "A" },
-                new() { Id = 2, CompanyId = 1, Name = "B" }
+                new()
+                {
+                    Id = 1,
+                    CompanyId = 1,
+                    Name = "A",
+                },
+                new()
+                {
+                    Id = 2,
+                    CompanyId = 1,
+                    Name = "B",
+                },
             };
             _contactRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
             _companyRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Company { Id = 1 });

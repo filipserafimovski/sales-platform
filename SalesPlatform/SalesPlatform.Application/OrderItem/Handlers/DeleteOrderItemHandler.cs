@@ -16,18 +16,18 @@ public class DeleteOrderItemHandler(
 {
     public async Task Handle(DeleteOrderItemCommand command)
     {
-        var orderItem = await orderItemRepo.GetById(command.Id)
+        var orderItem =
+            await orderItemRepo.GetById(command.Id)
             ?? throw new NotFoundException($"OrderItem with Id = {command.Id} not found");
 
-        var order = await orderRepo.GetById(orderItem.OrderId)
-            ?? throw new NotFoundException($"Order referenced by OrderItem with Id = {command.Id} not found");
+        var order =
+            await orderRepo.GetById(orderItem.OrderId)
+            ?? throw new NotFoundException(
+                $"Order referenced by OrderItem with Id = {command.Id} not found"
+            );
 
-        await OrderGuards.EnsureCanView(
-            currentUser,
-            order,
-            employeeRepo.IsManagedBy
-        );
-        
+        await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
+
         await unitOfWork.BeginTransactionAsync();
         try
         {

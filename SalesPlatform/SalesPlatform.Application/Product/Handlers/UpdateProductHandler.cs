@@ -1,8 +1,8 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Product.Commands;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Product.Handlers
 {
@@ -13,13 +13,15 @@ namespace SalesPlatform.Application.Product.Handlers
         {
             ProductGuards.EnsureCanUpdate(currentUser);
 
-            var affectedRows = await repo.Update(new Entities.Product
-            {
-                Id = command.Id,
-                Name = command.Name,
-                Description = command.Description,
-                Price = command.Price
-            });
+            var affectedRows = await repo.Update(
+                new Entities.Product
+                {
+                    Id = command.Id,
+                    Name = command.Name,
+                    Description = command.Description,
+                    Price = command.Price,
+                }
+            );
 
             if (affectedRows <= 0)
             {

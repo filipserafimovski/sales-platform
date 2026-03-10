@@ -9,7 +9,7 @@ namespace SalesPlatform.Domain.Repositories
         Task<IReadOnlyList<OrderItem>> GetByOrderId(long orderId);
 
         Task DeleteByOrderId(long orderId);
-        
+
         Task<OrderItem?> GetById(long id);
 
         Task<int> Delete(long id);

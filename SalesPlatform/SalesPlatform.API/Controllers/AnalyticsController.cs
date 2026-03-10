@@ -10,14 +10,12 @@ namespace SalesPlatform.Api.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class AnalyticsController(
-        IDispatcher dispatcher
-    ) : ControllerBase
+    public class AnalyticsController(IDispatcher dispatcher) : ControllerBase
     {
         [HttpGet("highest-grossing-products")]
-        public async Task<ActionResult<
-            IReadOnlyList<HighestGrossingProduct>
-        >> GetHighestGrossingProducts(
+        public async Task<
+            ActionResult<IReadOnlyList<HighestGrossingProduct>>
+        > GetHighestGrossingProducts(
             [FromQuery] int limit = 10,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
@@ -34,9 +32,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("revenue/sales-rep")]
-        public async Task<ActionResult<
-            IReadOnlyList<RevenueBySalesRep>
-        >> GetRevenueBySalesRep(
+        public async Task<ActionResult<IReadOnlyList<RevenueBySalesRep>>> GetRevenueBySalesRep(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? salesRepId = null
@@ -53,9 +49,9 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("revenue/sales-manager")]
-        public async Task<ActionResult<
-            IReadOnlyList<RevenueBySalesManager>
-        >> GetRevenueBySalesManager(
+        public async Task<
+            ActionResult<IReadOnlyList<RevenueBySalesManager>>
+        > GetRevenueBySalesManager(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? managerId = null
@@ -72,9 +68,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("revenue/company")]
-        public async Task<ActionResult<
-            IReadOnlyList<RevenueByCompany>
-        >> GetRevenueByCompany(
+        public async Task<ActionResult<IReadOnlyList<RevenueByCompany>>> GetRevenueByCompany(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
         )
@@ -89,9 +83,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("revenue/industry")]
-        public async Task<ActionResult<
-            IReadOnlyList<RevenueByIndustry>
-        >> GetRevenueByIndustry(
+        public async Task<ActionResult<IReadOnlyList<RevenueByIndustry>>> GetRevenueByIndustry(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
         )
@@ -106,9 +98,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("leads/daily")]
-        public async Task<ActionResult<
-            IReadOnlyList<DailyLoggedLeads>
-        >> GetDailyLoggedLeads(
+        public async Task<ActionResult<IReadOnlyList<DailyLoggedLeads>>> GetDailyLoggedLeads(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? salesRepId = null
@@ -125,9 +115,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("leads/monthly")]
-        public async Task<ActionResult<
-            IReadOnlyList<MonthlyLoggedLeads>
-        >> GetMonthlyLoggedLeads(
+        public async Task<ActionResult<IReadOnlyList<MonthlyLoggedLeads>>> GetMonthlyLoggedLeads(
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? salesRepId = null
@@ -146,13 +134,11 @@ namespace SalesPlatform.Api.Controllers
         [HttpGet("followups/average-until-decision")]
         public async Task<ActionResult<decimal?>> GetAverageFollowUpsUntilDecision()
         {
-            var result = await dispatcher.Send(
-                new GetAverageFollowUpsUntilDecisionQuery()
-            );
-            
+            var result = await dispatcher.Send(new GetAverageFollowUpsUntilDecisionQuery());
+
             return Ok(result);
         }
-    
+
         [HttpGet("commission-preview/{employeeId:long}")]
         public async Task<ActionResult<CommissionPreview>> GetCommissionPreview(long employeeId)
         {

@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Lead.Queries;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Lead.Queries;
+using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Lead.Handlers
@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.Lead.Handlers
         ICurrentUser currentUser,
         ILeadRepository leadRepo,
         IContactRepository contactRepo
-    )
-        : IQueryHandler<GetLeadsByContactIdQuery, IReadOnlyList<Entities.Lead>>
+    ) : IQueryHandler<GetLeadsByContactIdQuery, IReadOnlyList<Entities.Lead>>
     {
         public async Task<IReadOnlyList<Entities.Lead>> Handle(GetLeadsByContactIdQuery query)
         {
@@ -22,7 +21,7 @@ namespace SalesPlatform.Application.Lead.Handlers
             {
                 throw new NotFoundException($"Contact with Id = {query.ContactId} not found");
             }
-            
+
             return await leadRepo.GetByContactId(query.ContactId);
         }
     }

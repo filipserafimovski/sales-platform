@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private LeadRepository _leadsRepo = null!;
         private EmployeeRepository _employeesRepo = null!;
         private CompanyRepository _companiesRepo = null!;
@@ -26,37 +26,43 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
-            
+
             _leadsRepo = new LeadRepository(_unitOfWork);
             _employeesRepo = new EmployeeRepository(_unitOfWork);
             _companiesRepo = new CompanyRepository(_unitOfWork);
             _contactsRepo = new ContactRepository(_unitOfWork);
 
-            _employeeId = await _employeesRepo.Create(new Employee
-            {
-                Name = "SalesRep Test",
-                Role = EmployeeRole.SalesRep,
-                Email = "rep@test.com",
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow
-            });
+            _employeeId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "SalesRep Test",
+                    Role = EmployeeRole.SalesRep,
+                    Email = "rep@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            _companyId = await _companiesRepo.Create(new Company
-            {
-                Name = "Test Company",
-                Industry = CompanyIndustry.Tech,
-                CreatedAt = DateTime.UtcNow
-            });
+            _companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            _contactId = await _contactsRepo.Create(new Contact
-            {
-                Name = "Contact Test",
-                Email = "contact@test.com",
-                Phone = "123456",
-                CompanyId = _companyId,
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
+            _contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "Contact Test",
+                    Email = "contact@test.com",
+                    Phone = "123456",
+                    CompanyId = _companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
         }
 
         [TearDown]
@@ -74,7 +80,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
-            
+
             await cmd.ExecuteNonQueryAsync();
 
             await _unitOfWork.DisposeAsync();
@@ -88,7 +94,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 ContactId = _contactId,
                 SalesRepId = _employeeId,
                 Status = LeadStatus.Contacted,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id = await _leadsRepo.Create(lead);
@@ -106,7 +112,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetByContactId_ReturnsLeads()
         {
-            await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var leads = await _leadsRepo.GetByContactId(_contactId);
 
@@ -120,7 +134,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetBySalesRepId_ReturnsLeads()
         {
-            await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var leads = await _leadsRepo.GetBySalesRepId(_employeeId);
 
@@ -134,7 +156,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task UpdateStatus_Works()
         {
-            var id = await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            var id = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _leadsRepo.UpdateStatus(id, LeadStatus.Contacted);
             var lead = await _leadsRepo.GetById(id);
@@ -145,10 +175,18 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_WorksAndPreservesContactAndEmployeeRecords()
         {
-            var id = await _leadsRepo.Create(new Lead { ContactId = _contactId, SalesRepId = _employeeId, Status = LeadStatus.Contacted, CreatedAt = DateTime.UtcNow });
+            var id = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _leadsRepo.Delete(id);
-            
+
             var fetchedLead = await _leadsRepo.GetById(id);
             var fetchedContact = await _contactsRepo.GetById(_contactId);
             var fetchedEmployee = await _employeesRepo.GetById(_employeeId);

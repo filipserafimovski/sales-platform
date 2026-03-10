@@ -5,7 +5,9 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class ProductRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IProductRepository
+    public class ProductRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            IProductRepository
     {
         public async Task<long> Create(Product product)
         {
@@ -97,7 +99,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
-            
+
             return await cmd.ExecuteNonQueryAsync();
         }
 
@@ -107,9 +109,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             {
                 Id = reader.GetInt64("Id"),
                 Name = reader.GetString("Name"),
-                Description = reader.IsDBNull("Description") ? null : reader.GetString("Description"),
+                Description = reader.IsDBNull("Description")
+                    ? null
+                    : reader.GetString("Description"),
                 Price = reader.GetDecimal("Price"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }
     }

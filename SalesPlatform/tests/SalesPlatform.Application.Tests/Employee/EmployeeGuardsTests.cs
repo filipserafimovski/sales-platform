@@ -1,8 +1,8 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Employee;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Employee;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.Employee
@@ -18,11 +18,7 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _user = new Mock<ICurrentUser>();
 
-            _employee = new Entities.Employee
-            {
-                Id = 10,
-                ManagerId = 5
-            };
+            _employee = new Entities.Employee { Id = 10, ManagerId = 5 };
         }
 
         [Test]
@@ -30,25 +26,21 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                EmployeeGuards.EnsureCanCreate(_user.Object));
+            Assert.DoesNotThrow(() => EmployeeGuards.EnsureCanCreate(_user.Object));
         }
 
         [Test]
         public void EnsureCanCreate_NonAdmin_IsForbidden()
         {
-            var roles = new[]
-            {
-                EmployeeRole.SalesRep,
-                EmployeeRole.SalesManager
-            };
+            var roles = new[] { EmployeeRole.SalesRep, EmployeeRole.SalesManager };
 
             foreach (var role in roles)
             {
                 _user.SetupGet(x => x.Role).Returns(role);
 
                 Assert.Throws<ForbiddenException>(() =>
-                    EmployeeGuards.EnsureCanCreate(_user.Object));
+                    EmployeeGuards.EnsureCanCreate(_user.Object)
+                );
             }
         }
 
@@ -57,8 +49,7 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                EmployeeGuards.EnsureCanRead(_user.Object, _employee));
+            Assert.DoesNotThrow(() => EmployeeGuards.EnsureCanRead(_user.Object, _employee));
         }
 
         [Test]
@@ -67,8 +58,7 @@ namespace SalesPlatform.Application.Tests.Employee
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
             _user.SetupGet(x => x.EmployeeId).Returns(5);
 
-            Assert.DoesNotThrow(() =>
-                EmployeeGuards.EnsureCanRead(_user.Object, _employee));
+            Assert.DoesNotThrow(() => EmployeeGuards.EnsureCanRead(_user.Object, _employee));
         }
 
         [Test]
@@ -78,7 +68,8 @@ namespace SalesPlatform.Application.Tests.Employee
             _user.SetupGet(x => x.EmployeeId).Returns(99);
 
             Assert.Throws<ForbiddenException>(() =>
-                EmployeeGuards.EnsureCanRead(_user.Object, _employee));
+                EmployeeGuards.EnsureCanRead(_user.Object, _employee)
+            );
         }
 
         [Test]
@@ -87,7 +78,8 @@ namespace SalesPlatform.Application.Tests.Employee
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
             Assert.Throws<ForbiddenException>(() =>
-                EmployeeGuards.EnsureCanRead(_user.Object, _employee));
+                EmployeeGuards.EnsureCanRead(_user.Object, _employee)
+            );
         }
 
         [Test]
@@ -95,25 +87,21 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                EmployeeGuards.EnsureCanUpdate(_user.Object));
+            Assert.DoesNotThrow(() => EmployeeGuards.EnsureCanUpdate(_user.Object));
         }
 
         [Test]
         public void EnsureCanUpdate_NonAdmin_IsForbidden()
         {
-            var roles = new[]
-            {
-                EmployeeRole.SalesRep,
-                EmployeeRole.SalesManager
-            };
+            var roles = new[] { EmployeeRole.SalesRep, EmployeeRole.SalesManager };
 
             foreach (var role in roles)
             {
                 _user.SetupGet(x => x.Role).Returns(role);
 
                 Assert.Throws<ForbiddenException>(() =>
-                    EmployeeGuards.EnsureCanUpdate(_user.Object));
+                    EmployeeGuards.EnsureCanUpdate(_user.Object)
+                );
             }
         }
 
@@ -122,25 +110,21 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                EmployeeGuards.EnsureCanDelete(_user.Object));
+            Assert.DoesNotThrow(() => EmployeeGuards.EnsureCanDelete(_user.Object));
         }
 
         [Test]
         public void EnsureCanDelete_NonAdmin_IsForbidden()
         {
-            var roles = new[]
-            {
-                EmployeeRole.SalesRep,
-                EmployeeRole.SalesManager
-            };
+            var roles = new[] { EmployeeRole.SalesRep, EmployeeRole.SalesManager };
 
             foreach (var role in roles)
             {
                 _user.SetupGet(x => x.Role).Returns(role);
 
                 Assert.Throws<ForbiddenException>(() =>
-                    EmployeeGuards.EnsureCanDelete(_user.Object));
+                    EmployeeGuards.EnsureCanDelete(_user.Object)
+                );
             }
         }
 
@@ -149,8 +133,7 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                EmployeeGuards.EnsureCanAccessList(_user.Object));
+            Assert.DoesNotThrow(() => EmployeeGuards.EnsureCanAccessList(_user.Object));
         }
 
         [Test]
@@ -158,8 +141,7 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-            Assert.DoesNotThrow(() =>
-                EmployeeGuards.EnsureCanAccessList(_user.Object));
+            Assert.DoesNotThrow(() => EmployeeGuards.EnsureCanAccessList(_user.Object));
         }
 
         [Test]
@@ -168,7 +150,8 @@ namespace SalesPlatform.Application.Tests.Employee
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
             Assert.Throws<ForbiddenException>(() =>
-                EmployeeGuards.EnsureCanAccessList(_user.Object));
+                EmployeeGuards.EnsureCanAccessList(_user.Object)
+            );
         }
     }
 }

@@ -6,9 +6,11 @@
         {
             return cumulativeRevenue switch
             {
-                >= CommissionConstants.Tier2SalesManagerThreshold => new Tier2SalesManagerCommissionStrategy(),
-                >= CommissionConstants.Tier1SalesManagerThreshold => new Tier1SalesManagerCommissionStrategy(),
-                _ => new BaseSalesManagerCommissionStrategy()
+                >= CommissionConstants.Tier2SalesManagerThreshold =>
+                    new Tier2SalesManagerCommissionStrategy(),
+                >= CommissionConstants.Tier1SalesManagerThreshold =>
+                    new Tier1SalesManagerCommissionStrategy(),
+                _ => new BaseSalesManagerCommissionStrategy(),
             };
         }
     }

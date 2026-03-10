@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private CompanyRepository _repo = null!;
 
         [SetUp]
@@ -19,7 +19,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
-            
+
             _repo = new CompanyRepository(_unitOfWork);
         }
 
@@ -27,10 +27,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task TearDown()
         {
             var sql = "DELETE FROM operations_Companies;";
-            
+
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
-            
+
             await cmd.ExecuteNonQueryAsync();
 
             await _unitOfWork.DisposeAsync();
@@ -39,8 +39,22 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsInsertedCompanies()
         {
-            await _repo.Create(new Company() { Name = "Company A", Industry = CompanyIndustry.Tech, CreatedAt = DateTime.UtcNow});
-            await _repo.Create(new Company() { Name = "Company B", Industry = CompanyIndustry.Finance, CreatedAt = DateTime.UtcNow });
+            await _repo.Create(
+                new Company()
+                {
+                    Name = "Company A",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            await _repo.Create(
+                new Company()
+                {
+                    Name = "Company B",
+                    Industry = CompanyIndustry.Finance,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var companies = await _repo.GetAll();
 
@@ -55,7 +69,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetById_ReturnsCorrectCompany()
         {
-            var id = await _repo.Create(new Company() { Name = "UniqueCo", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(
+                new Company()
+                {
+                    Name = "UniqueCo",
+                    Industry = CompanyIndustry.Healthcare,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var company = await _repo.GetById(id);
 
@@ -69,7 +90,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_ReturnsUpdatedCompany()
         {
-            var id = await _repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(
+                new Company()
+                {
+                    Name = "Company X",
+                    Industry = CompanyIndustry.Healthcare,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var company = await _repo.GetById(id);
             if (company is null)
@@ -93,8 +121,22 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_DeletesSpecifiedCompany()
         {
-            var id1 = await _repo.Create(new Company() { Name = "Company X", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
-            await _repo.Create(new Company() { Name = "Company Y", Industry = CompanyIndustry.Healthcare, CreatedAt = DateTime.UtcNow });
+            var id1 = await _repo.Create(
+                new Company()
+                {
+                    Name = "Company X",
+                    Industry = CompanyIndustry.Healthcare,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            await _repo.Create(
+                new Company()
+                {
+                    Name = "Company Y",
+                    Industry = CompanyIndustry.Healthcare,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _repo.Delete(id1);
 
@@ -106,23 +148,28 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(companies[0].Name, Is.EqualTo("Company Y"));
             });
         }
-        
+
         [Test]
         public async Task GetByNameAndIndustry_DeletedCompany_ReturnsNull()
         {
-            await _repo.Create(new Company
-            {
-                Name = "Facebook",
-                Industry = CompanyIndustry.Tech,
-                CreatedAt = DateTime.UtcNow,
-            });
+            await _repo.Create(
+                new Company
+                {
+                    Name = "Facebook",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var result = await _repo.GetByNameAndIndustry("Facebook", CompanyIndustry.Tech);
-            
+
             await _repo.Delete(result!.Id);
-            
-            var resultAfterDeletion = await _repo.GetByNameAndIndustry("Facebook", CompanyIndustry.Tech);
-            
+
+            var resultAfterDeletion = await _repo.GetByNameAndIndustry(
+                "Facebook",
+                CompanyIndustry.Tech
+            );
+
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.Not.Null);

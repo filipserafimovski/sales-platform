@@ -27,17 +27,17 @@ namespace SalesPlatform.Integration.Tests.Helpers
         private async Task CleanDatabaseAsync()
         {
             var sql = $"""
-                       SET FOREIGN_KEY_CHECKS=0;
-                       TRUNCATE TABLE operations_OrderItems;
-                       TRUNCATE TABLE operations_Orders;
-                       TRUNCATE TABLE sales_FollowUps;
-                       TRUNCATE TABLE sales_Leads;
-                       TRUNCATE TABLE sales_NoCallList;
-                       TRUNCATE TABLE sales_Contacts;
-                       TRUNCATE TABLE operations_Companies;
-                       TRUNCATE TABLE operations_Employees;
-                       SET FOREIGN_KEY_CHECKS=1;
-                       """;
+                SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE operations_OrderItems;
+                TRUNCATE TABLE operations_Orders;
+                TRUNCATE TABLE sales_FollowUps;
+                TRUNCATE TABLE sales_Leads;
+                TRUNCATE TABLE sales_NoCallList;
+                TRUNCATE TABLE sales_Contacts;
+                TRUNCATE TABLE operations_Companies;
+                TRUNCATE TABLE operations_Employees;
+                SET FOREIGN_KEY_CHECKS=1;
+                """;
 
             await using var db = await Factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);

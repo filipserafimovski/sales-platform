@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private OrderRepository _ordersRepo = null!;
         private CompanyRepository _companiesRepo = null!;
         private ContactRepository _contactsRepo = null!;
@@ -35,36 +35,39 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _employeesRepo = new EmployeeRepository(_unitOfWork);
             _ordersRepo = new OrderRepository(_unitOfWork);
 
-            _companyId = await _companiesRepo.Create(new Company
-            {
-                Name = "Order Test Company"
-            });
+            _companyId = await _companiesRepo.Create(new Company { Name = "Order Test Company" });
 
-            _salesRepId = await _employeesRepo.Create(new Employee
-            {
-                Name = "John Doe",
-                Email = "john@test.com",
-                PasswordHash = string.Empty,
-                Role = EmployeeRole.SalesRep,
-                CreatedAt = DateTime.UtcNow
-            });
+            _salesRepId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "John Doe",
+                    Email = "john@test.com",
+                    PasswordHash = string.Empty,
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            _contactId = await _contactsRepo.Create(new Contact
-            {
-                Name = "Alice",
-                Email = "alice@test.com",
-                CompanyId = _companyId,
-                CreatedAt = DateTime.UtcNow,
-                CreatedBy = _salesRepId
-            });
+            _contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "Alice",
+                    Email = "alice@test.com",
+                    CompanyId = _companyId,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = _salesRepId,
+                }
+            );
 
-            _leadId = await _leadsRepo.Create(new Lead
-            {
-                ContactId = _contactId,
-                SalesRepId = _salesRepId,
-                Status = LeadStatus.Contacted,
-                CreatedAt = DateTime.UtcNow
-            });
+            _leadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _salesRepId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
         }
 
         [TearDown]
@@ -82,8 +85,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 """;
 
             await using var db = await _factory.OpenConnectionAsync();
-            await using var cmd =  db.CreateCommand(sql);
-            
+            await using var cmd = db.CreateCommand(sql);
+
             await cmd.ExecuteNonQueryAsync();
 
             await _unitOfWork.DisposeAsync();
@@ -97,7 +100,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 LeadId = _leadId,
                 SalesRepId = _salesRepId,
                 TotalAmount = 1500m,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id = await _ordersRepo.Create(order);
@@ -115,27 +118,31 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsOrders()
         {
-            await _ordersRepo.Create(new Order
-            {
-                LeadId = _leadId,
-                SalesRepId = _salesRepId,
-                TotalAmount = 100m,
-                CreatedAt = DateTime.UtcNow
-            });
+            await _ordersRepo.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 100m,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            await _ordersRepo.Create(new Order
-            {
-                LeadId = _leadId,
-                SalesRepId = _salesRepId,
-                TotalAmount = 200m,
-                CreatedAt = DateTime.UtcNow
-            });
+            await _ordersRepo.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 200m,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var orders = await _ordersRepo.GetAll();
 
             Assert.That(orders, Has.Count.EqualTo(2));
         }
-        
+
         [Test]
         public async Task CreateAndUpdateTotalAmount_Works()
         {
@@ -143,7 +150,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 LeadId = _leadId,
                 SalesRepId = _salesRepId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id = await _ordersRepo.Create(order);
@@ -159,10 +166,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await _ordersRepo.UpdateTotalAmount(id, 1500m);
             var updated = await _ordersRepo.GetById(id);
-            
+
             Assert.That(updated, Is.Not.Null);
             Assert.That(updated.TotalAmount, Is.EqualTo(1500));
         }
-
     }
 }

@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private CompanyRepository _companyRepo = null!;
         private ContactRepository _contactRepo = null!;
         private EmployeeRepository _employeeRepo = null!;
@@ -30,22 +30,26 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _employeeRepo = new EmployeeRepository(_unitOfWork);
 
             // Inserting a company for FK
-            _companyId = await _companyRepo.Create(new Company
-            {
-                Name = "Test Company",
-                Industry = 0,
-                CreatedAt = DateTime.UtcNow
-            });
+            _companyId = await _companyRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = 0,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             // Inserting an employee for FK (CreatedBy)
-            _employeeId = await _employeeRepo.Create(new Employee()
-            {
-                Name = "Test Employee",
-                Email = "employee@test.com",
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow,
-                Role = EmployeeRole.SalesRep
-            });
+            _employeeId = await _employeeRepo.Create(
+                new Employee()
+                {
+                    Name = "Test Employee",
+                    Email = "employee@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                    Role = EmployeeRole.SalesRep,
+                }
+            );
         }
 
         [TearDown]
@@ -54,12 +58,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             // Temporarily disabling FK checks to ensure error-safe teardown
             // Will be using this approach moving forward
             var sql = $"""
-                    SET FOREIGN_KEY_CHECKS=0;
-                    TRUNCATE TABLE sales_Contacts;
-                    TRUNCATE TABLE operations_Employees;
-                    TRUNCATE TABLE operations_Companies;
-                    SET FOREIGN_KEY_CHECKS=1;
-                    """;
+                SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE sales_Contacts;
+                TRUNCATE TABLE operations_Employees;
+                TRUNCATE TABLE operations_Companies;
+                SET FOREIGN_KEY_CHECKS=1;
+                """;
 
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
@@ -80,7 +84,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Phone = null,
                 CreatedBy = _employeeId,
                 LastContactedOn = null,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id = await _contactRepo.Create(contact);
@@ -99,24 +103,28 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetByCompanyId_ReturnsAllContacts()
         {
-            await _contactRepo.Create(new Contact
-            {
-                CompanyId = _companyId,
-                Name = "Bob",
-                Email = "bob@test.com",
-                Phone = "12345",
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
-            await _contactRepo.Create(new Contact
-            {
-                CompanyId = _companyId,
-                Name = "Carol",
-                Email = "carol@test.com",
-                Phone = null,
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
+            await _contactRepo.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Bob",
+                    Email = "bob@test.com",
+                    Phone = "12345",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            await _contactRepo.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Carol",
+                    Email = "carol@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var list = await _contactRepo.GetByCompanyId(_companyId);
 
@@ -131,15 +139,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await _contactRepo.Create(new Contact
-            {
-                CompanyId = _companyId,
-                Name = "Dave",
-                Email = "dave@test.com",
-                Phone = null,
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
+            var id = await _contactRepo.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Dave",
+                    Email = "dave@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var fetched = await _contactRepo.GetById(id);
             Assert.That(fetched, Is.Not.Null);
@@ -166,15 +176,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _contactRepo.Create(new Contact
-            {
-                CompanyId = _companyId,
-                Name = "Eve",
-                Email = "eve@test.com",
-                Phone = null,
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
+            var id = await _contactRepo.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Eve",
+                    Email = "eve@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _contactRepo.Delete(id);
 

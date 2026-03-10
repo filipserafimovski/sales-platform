@@ -9,16 +9,18 @@ namespace SalesPlatform.Infrastructure.Identity;
 
 public class JwtTokenGenerator : IJwtTokenGenerator
 {
-    private readonly string _key = 
-        Environment.GetEnvironmentVariable("SALESPLATFORM_JWT_KEY") 
-        ?? throw new InvalidOperationException("SALESPLATFORM_JWT_KEY environment variable is not set.");
+    private readonly string _key =
+        Environment.GetEnvironmentVariable("SALESPLATFORM_JWT_KEY")
+        ?? throw new InvalidOperationException(
+            "SALESPLATFORM_JWT_KEY environment variable is not set."
+        );
 
     public string Generate(Employee employee)
     {
         var claims = new[]
         {
             new Claim("employeeId", employee.Id.ToString()),
-            new Claim(ClaimTypes.Role, employee.Role.ToString())
+            new Claim(ClaimTypes.Role, employee.Role.ToString()),
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_key));

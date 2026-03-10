@@ -1,13 +1,13 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Order.Queries;
-using Entities = SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Repositories;
 using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Order.Handlers
 {
     public class GetAllOrdersHandler(
-        ICurrentUser currentUser, 
+        ICurrentUser currentUser,
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
     ) : IQueryHandler<GetAllOrdersQuery, IReadOnlyList<Entities.Order>>

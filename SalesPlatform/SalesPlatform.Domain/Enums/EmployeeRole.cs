@@ -4,6 +4,6 @@
     {
         SalesRep = 0,
         SalesManager = 1,
-        Admin = 2
+        Admin = 2,
     }
 }

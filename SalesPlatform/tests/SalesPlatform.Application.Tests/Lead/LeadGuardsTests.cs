@@ -1,8 +1,8 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Lead;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Lead;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.Lead;
@@ -16,8 +16,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanCreate(user.Object));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanCreate(user.Object));
     }
 
     [Test]
@@ -26,8 +25,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanCreate(user.Object));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanCreate(user.Object));
     }
 
     [Test]
@@ -36,8 +34,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        Assert.Throws<ForbiddenException>(() =>
-            LeadGuards.EnsureCanCreate(user.Object));
+        Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanCreate(user.Object));
     }
 
     [Test]
@@ -48,8 +45,7 @@ public class LeadGuardsTests
 
         var lead = new Entities.Lead { SalesRepId = 999 };
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewLead(user.Object, lead));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
 
     [Test]
@@ -60,8 +56,7 @@ public class LeadGuardsTests
 
         var lead = new Entities.Lead { SalesRepId = 999 };
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewLead(user.Object, lead));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
 
     [Test]
@@ -73,8 +68,7 @@ public class LeadGuardsTests
 
         var lead = new Entities.Lead { SalesRepId = 5 };
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewLead(user.Object, lead));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
 
     [Test]
@@ -86,8 +80,7 @@ public class LeadGuardsTests
 
         var lead = new Entities.Lead { SalesRepId = 6 };
 
-        Assert.Throws<ForbiddenException>(() =>
-            LeadGuards.EnsureCanViewLead(user.Object, lead));
+        Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
 
     [Test]
@@ -96,8 +89,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewByContact(user.Object));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewByContact(user.Object));
     }
 
     [Test]
@@ -106,8 +98,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewByContact(user.Object));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewByContact(user.Object));
     }
 
     [Test]
@@ -116,8 +107,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
-        Assert.Throws<ForbiddenException>(() =>
-            LeadGuards.EnsureCanViewByContact(user.Object));
+        Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanViewByContact(user.Object));
     }
 
     [Test]
@@ -126,8 +116,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
     }
 
     [Test]
@@ -136,8 +125,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
     }
 
     [Test]
@@ -147,8 +135,7 @@ public class LeadGuardsTests
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
         user.SetupGet(x => x.EmployeeId).Returns(42);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanViewBySalesRep(user.Object, 42));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewBySalesRep(user.Object, 42));
     }
 
     [Test]
@@ -159,7 +146,8 @@ public class LeadGuardsTests
         user.SetupGet(x => x.EmployeeId).Returns(42);
 
         Assert.Throws<ForbiddenException>(() =>
-            LeadGuards.EnsureCanViewBySalesRep(user.Object, 99));
+            LeadGuards.EnsureCanViewBySalesRep(user.Object, 99)
+        );
     }
 
     [Test]
@@ -168,8 +156,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            LeadGuards.EnsureCanDelete(user.Object));
+        Assert.DoesNotThrow(() => LeadGuards.EnsureCanDelete(user.Object));
     }
 
     [Test]
@@ -178,8 +165,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        Assert.Throws<ForbiddenException>(() =>
-            LeadGuards.EnsureCanDelete(user.Object));
+        Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanDelete(user.Object));
     }
 
     [Test]
@@ -188,7 +174,6 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
-        Assert.Throws<ForbiddenException>(() =>
-            LeadGuards.EnsureCanDelete(user.Object));
+        Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanDelete(user.Object));
     }
 }

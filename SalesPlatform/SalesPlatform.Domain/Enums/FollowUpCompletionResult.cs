@@ -4,6 +4,6 @@
     {
         NotReady,
         Bought,
-        Declined
+        Declined,
     }
 }

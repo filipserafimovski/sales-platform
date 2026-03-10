@@ -1,14 +1,14 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.FollowUp.Commands;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
     public class MarkFollowUpCompletedHandler(
-        ICurrentUser currentUser, 
+        ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IFollowUpRepository followUpRepo,
         ILeadRepository leadRepo,
@@ -21,10 +21,12 @@ namespace SalesPlatform.Application.FollowUp.Handlers
             await unitOfWork.BeginTransactionAsync();
             try
             {
-                var followUp = await followUpRepo.GetById(command.Id)
+                var followUp =
+                    await followUpRepo.GetById(command.Id)
                     ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
-                
-                var lead = await leadRepo.GetById(followUp.LeadId)
+
+                var lead =
+                    await leadRepo.GetById(followUp.LeadId)
                     ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");
 
                 if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
@@ -35,15 +37,15 @@ namespace SalesPlatform.Application.FollowUp.Handlers
                 FollowUpGuards.EnsureCanComplete(currentUser, followUp);
 
                 await followUpRepo.MarkCompleted(command.Id, command.CompletedAt);
-                
+
                 // Update lead status based on followUp result
                 var newStatus = GetStatusFromCompletionResult(command.Result);
 
                 if (newStatus == LeadStatus.Qualified)
                 {
                     if (
-                        !command.NewFollowUpDueAt.HasValue || 
-                        string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
+                        !command.NewFollowUpDueAt.HasValue
+                        || string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
                     )
                     {
                         throw new InvalidOperationException(
@@ -57,26 +59,17 @@ namespace SalesPlatform.Application.FollowUp.Handlers
                         AssignedTo = currentUser.EmployeeId,
                         DueAt = command.NewFollowUpDueAt.Value,
                         Notes = command.NewFollowUpNotes,
-                        CreatedAt = command.CompletedAt
+                        CreatedAt = command.CompletedAt,
                     };
 
                     await followUpRepo.Create(newFollowUp);
                 }
 
-                await leadRepo.UpdateStatus(
-                    followUp.LeadId,
-                    newStatus
-                );
+                await leadRepo.UpdateStatus(followUp.LeadId, newStatus);
 
-                await contactRepo.UpdateLastContactedOn(
-                    lead.ContactId,
-                    command.CompletedAt
-                );
+                await contactRepo.UpdateLastContactedOn(lead.ContactId, command.CompletedAt);
 
-                await nclRepo.UpdateExpiresAt(
-                    lead.ContactId,
-                    command.CompletedAt.AddDays(30)
-                );
+                await nclRepo.UpdateExpiresAt(lead.ContactId, command.CompletedAt.AddDays(30));
 
                 await unitOfWork.CommitAsync();
             }
@@ -94,7 +87,7 @@ namespace SalesPlatform.Application.FollowUp.Handlers
                 FollowUpCompletionResult.NotReady => LeadStatus.Qualified,
                 FollowUpCompletionResult.Bought => LeadStatus.Won,
                 FollowUpCompletionResult.Declined => LeadStatus.Lost,
-                _ => throw new NotImplementedException()
+                _ => throw new NotImplementedException(),
             };
         }
     }

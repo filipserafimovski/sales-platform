@@ -16,9 +16,6 @@ namespace SalesPlatform.Domain.Repositories
 
         Task<Contact?> GetByEmail(string email);
 
-        Task<int> UpdateLastContactedOn(
-            long id,
-            DateTime lastContactedOn
-        );
+        Task<int> UpdateLastContactedOn(long id, DateTime lastContactedOn);
     }
 }

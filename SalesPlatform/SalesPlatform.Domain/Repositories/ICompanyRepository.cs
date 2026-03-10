@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Domain.Repositories;
 
@@ -9,10 +9,7 @@ public interface ICompanyRepository
 
     Task<Company?> GetById(long id);
 
-    Task<Company?> GetByNameAndIndustry(
-        string name,
-        CompanyIndustry industry
-    );
+    Task<Company?> GetByNameAndIndustry(string name, CompanyIndustry industry);
 
     Task<long> Create(Company company);
 

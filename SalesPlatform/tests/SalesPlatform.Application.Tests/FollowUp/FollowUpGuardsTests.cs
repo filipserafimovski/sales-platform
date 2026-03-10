@@ -1,6 +1,6 @@
-﻿using SalesPlatform.Domain.Enums;
+﻿using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp;
-using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.FollowUp;
@@ -13,8 +13,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanCreate(user));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanCreate(user));
     }
 
     [Test]
@@ -22,8 +21,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanCreate(user));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanCreate(user));
     }
 
     [Test]
@@ -31,8 +29,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesManager);
 
-        Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanCreate(user));
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanCreate(user));
     }
 
     [Test]
@@ -41,8 +38,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
         var followUp = FollowUpAssignedTo(99);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanView(user, followUp));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -51,8 +47,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.SalesManager);
         var followUp = FollowUpAssignedTo(99);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanView(user, followUp));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -61,8 +56,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 5);
         var followUp = FollowUpAssignedTo(5);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanView(user, followUp));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -71,8 +65,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 5);
         var followUp = FollowUpAssignedTo(6);
 
-        Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanView(user, followUp));
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -80,8 +73,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewPendingFor(user, 10));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewPendingFor(user, 10));
     }
 
     [Test]
@@ -89,8 +81,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesManager);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewPendingFor(user, 10));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewPendingFor(user, 10));
     }
 
     [Test]
@@ -98,8 +89,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 7);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewPendingFor(user, 7));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewPendingFor(user, 7));
     }
 
     [Test]
@@ -107,8 +97,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 7);
 
-        Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanViewPendingFor(user, 8));
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanViewPendingFor(user, 8));
     }
 
     [Test]
@@ -117,8 +106,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
         var followUp = FollowUpAssignedTo(5);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanComplete(user, followUp));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanComplete(user, followUp));
     }
 
     [Test]
@@ -127,8 +115,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 5);
         var followUp = FollowUpAssignedTo(5);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanComplete(user, followUp));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanComplete(user, followUp));
     }
 
     [Test]
@@ -137,8 +124,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.SalesManager);
         var followUp = FollowUpAssignedTo(5);
 
-        Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanComplete(user, followUp));
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanComplete(user, followUp));
     }
 
     [Test]
@@ -147,8 +133,7 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 5);
         var followUp = FollowUpAssignedTo(6);
 
-        Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanComplete(user, followUp));
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanComplete(user, followUp));
     }
 
     [Test]
@@ -156,8 +141,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanDelete(user));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanDelete(user));
     }
 
     [Test]
@@ -165,8 +149,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep);
 
-        Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanDelete(user));
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanDelete(user));
     }
 
     [Test]
@@ -174,8 +157,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 999));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 999));
     }
 
     [Test]
@@ -183,8 +165,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesManager, 2);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 999));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 999));
     }
 
     [Test]
@@ -192,8 +173,7 @@ public class FollowUpGuardsTests
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 5);
 
-        Assert.DoesNotThrow(() =>
-            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 5));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 5));
     }
 
     [Test]
@@ -202,12 +182,10 @@ public class FollowUpGuardsTests
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 3);
 
         Assert.Throws<ForbiddenException>(() =>
-            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 7));
+            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 7)
+        );
     }
 
-    private static Entities.FollowUp FollowUpAssignedTo(long employeeId)
-        => new()
-        {
-            AssignedTo = employeeId
-        };
+    private static Entities.FollowUp FollowUpAssignedTo(long employeeId) =>
+        new() { AssignedTo = employeeId };
 }

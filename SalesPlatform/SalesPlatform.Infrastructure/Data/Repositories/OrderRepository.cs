@@ -5,7 +5,9 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class OrderRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IOrderRepository
+    public class OrderRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            IOrderRepository
     {
         public async Task<long> Create(Order order)
         {
@@ -155,12 +157,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<bool> ExistsForLead(long leadId)
         {
             var sql = $"""
-                       SELECT EXISTS (
-                           SELECT 1
-                           FROM operations_Orders
-                           WHERE LeadId = @leadId
-                       );
-                       """;
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM operations_Orders
+                    WHERE LeadId = @leadId
+                );
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@leadId", leadId);
@@ -182,7 +184,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 LeadId = reader.GetInt64("LeadId"),
                 SalesRepId = reader.GetInt64("SalesRepId"),
                 TotalAmount = reader.GetDecimal("TotalAmount"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }
     }

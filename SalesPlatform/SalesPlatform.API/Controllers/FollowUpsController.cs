@@ -2,23 +2,19 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.FollowUp.Queries;
 using SalesPlatform.Application.FollowUp.Commands;
+using SalesPlatform.Application.FollowUp.Queries;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Api.Controllers
 {
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class FollowUpsController(
-        IDispatcher dispatcher
-    ) : ControllerBase
+    public class FollowUpsController(IDispatcher dispatcher) : ControllerBase
     {
         [HttpPost]
-        public async Task<ActionResult<long>> Create(
-            [FromBody] CreateFollowUpCommand command
-        )
+        public async Task<ActionResult<long>> Create([FromBody] CreateFollowUpCommand command)
         {
             var id = await dispatcher.Send(command);
             return CreatedAtAction(nameof(GetById), new { id }, id);
@@ -32,34 +28,25 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("lead/{leadId:long}")]
-        public async Task<ActionResult<
-            IReadOnlyList<FollowUp>
-        >> GetByLead(long leadId)
+        public async Task<ActionResult<IReadOnlyList<FollowUp>>> GetByLead(long leadId)
         {
-            var list = await dispatcher.Send(
-                new GetFollowUpsByLeadIdQuery(leadId)
-            );
-            
+            var list = await dispatcher.Send(new GetFollowUpsByLeadIdQuery(leadId));
+
             return Ok(list);
         }
 
         [HttpGet("pending/{employeeId:long}")]
-        public async Task<ActionResult<
-            IReadOnlyList<FollowUp>
-        >> GetPendingByEmployee(long employeeId)
+        public async Task<ActionResult<IReadOnlyList<FollowUp>>> GetPendingByEmployee(
+            long employeeId
+        )
         {
-            var list = await dispatcher.Send(
-                new GetPendingFollowUpsByEmployeeQuery(employeeId)
-            );
-            
+            var list = await dispatcher.Send(new GetPendingFollowUpsByEmployeeQuery(employeeId));
+
             return Ok(list);
         }
 
         [HttpPut("{id:long}")]
-        public async Task<IActionResult> Update(
-            long id,
-            [FromBody] UpdateFollowUpRequest request
-        )
+        public async Task<IActionResult> Update(long id, [FromBody] UpdateFollowUpRequest request)
         {
             await dispatcher.Send(new UpdateFollowUpCommand(id, request.DueAt, request.Notes));
             return NoContent();
@@ -71,14 +58,16 @@ namespace SalesPlatform.Api.Controllers
             [FromBody] MarkFollowUpCompletedRequest request
         )
         {
-            await dispatcher.Send(new MarkFollowUpCompletedCommand(
-                id,
-                request.CompletedAt,
-                request.Result,
-                request.NewFollowUpDueAt,
-                request.NewFollowUpNotes
-            ));
-            
+            await dispatcher.Send(
+                new MarkFollowUpCompletedCommand(
+                    id,
+                    request.CompletedAt,
+                    request.Result,
+                    request.NewFollowUpDueAt,
+                    request.NewFollowUpNotes
+                )
+            );
+
             return NoContent();
         }
 

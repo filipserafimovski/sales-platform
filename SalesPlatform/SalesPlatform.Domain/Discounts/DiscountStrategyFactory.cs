@@ -9,7 +9,7 @@
                 1 => new DiscountForOneStrategy(),
                 2 => new DiscountForTwoStrategy(),
                 >= 3 => new DiscountForThreePlusStrategy(),
-                _ => throw new InvalidOperationException("Invalid quantity.")
+                _ => throw new InvalidOperationException("Invalid quantity."),
             };
         }
     }

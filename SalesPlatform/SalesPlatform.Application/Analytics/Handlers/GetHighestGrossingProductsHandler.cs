@@ -5,13 +5,8 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 
-public class GetHighestGrossingProductsHandler(
-    ICurrentUser currentUser,
-    IAnalyticsRepository repo
-) : IQueryHandler<
-        GetHighestGrossingProductsQuery,
-        IReadOnlyList<HighestGrossingProduct>
-    >
+public class GetHighestGrossingProductsHandler(ICurrentUser currentUser, IAnalyticsRepository repo)
+    : IQueryHandler<GetHighestGrossingProductsQuery, IReadOnlyList<HighestGrossingProduct>>
 {
     public async Task<IReadOnlyList<HighestGrossingProduct>> Handle(
         GetHighestGrossingProductsQuery query
@@ -19,9 +14,6 @@ public class GetHighestGrossingProductsHandler(
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
-        return await repo.GetHighestGrossingProducts(
-            query.Limit,
-            query.StartDate,query.EndDate
-        );
+        return await repo.GetHighestGrossingProducts(query.Limit, query.StartDate, query.EndDate);
     }
 }

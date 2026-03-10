@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Lead;
@@ -20,10 +20,7 @@ public static class LeadGuards
             return;
         }
 
-        if (
-            user.Role is EmployeeRole.SalesRep && 
-            user.EmployeeId == lead.SalesRepId
-        )
+        if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == lead.SalesRepId)
         {
             return;
         }
@@ -49,10 +46,7 @@ public static class LeadGuards
             return;
         }
 
-        if (
-            user.Role is EmployeeRole.SalesRep &&
-            user.EmployeeId == salesRepId
-        )
+        if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == salesRepId)
         {
             return;
         }

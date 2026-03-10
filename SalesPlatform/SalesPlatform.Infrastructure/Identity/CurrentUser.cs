@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
-using SalesPlatform.Domain.Enums;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Identity
 {
@@ -11,9 +11,9 @@ namespace SalesPlatform.Infrastructure.Identity
             get
             {
                 var claim = httpContextAccessor.HttpContext?.User.FindFirst("employeeId");
-                
-                return claim == null 
-                    ? throw new UnauthorizedAccessException("Missing employeeId claim.") 
+
+                return claim == null
+                    ? throw new UnauthorizedAccessException("Missing employeeId claim.")
                     : long.Parse(claim.Value);
             }
         }
@@ -22,10 +22,12 @@ namespace SalesPlatform.Infrastructure.Identity
         {
             get
             {
-                var claim = httpContextAccessor.HttpContext?.User.FindFirst(System.Security.Claims.ClaimTypes.Role);
-                
-                return claim == null 
-                    ? throw new UnauthorizedAccessException("Missing role claim.") 
+                var claim = httpContextAccessor.HttpContext?.User.FindFirst(
+                    System.Security.Claims.ClaimTypes.Role
+                );
+
+                return claim == null
+                    ? throw new UnauthorizedAccessException("Missing role claim.")
                     : Enum.Parse<EmployeeRole>(claim.Value);
             }
         }

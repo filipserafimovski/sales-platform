@@ -2,9 +2,7 @@
 {
     public static class CompanyValidator
     {
-        public static void Validate(
-            string name
-        )
+        public static void Validate(string name)
         {
             if (string.IsNullOrWhiteSpace(name))
             {

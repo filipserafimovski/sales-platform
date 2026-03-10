@@ -1,14 +1,14 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.FollowUp.Handlers;
 
 public class CreateFollowUpHandler(
-    ICurrentUser currentUser, 
+    ICurrentUser currentUser,
     IFollowUpRepository repo,
     ILeadRepository leadRepo
 ) : ICommandHandler<CreateFollowUpCommand, long>
@@ -17,14 +17,13 @@ public class CreateFollowUpHandler(
     {
         FollowUpGuards.EnsureCanCreate(currentUser);
 
-        var lead = await leadRepo.GetById(command.LeadId)
+        var lead =
+            await leadRepo.GetById(command.LeadId)
             ?? throw new NotFoundException($"Lead with Id = {command.LeadId} not found");
 
         if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
         {
-            throw new InvalidOperationException(
-                "Cannot create followUp for closed lead"
-            );
+            throw new InvalidOperationException("Cannot create followUp for closed lead");
         }
 
         var followUp = new Entities.FollowUp
@@ -34,7 +33,7 @@ public class CreateFollowUpHandler(
             DueAt = command.DueAt,
             Notes = command.Notes,
             CompletedAt = null,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
         };
 
         return await repo.Create(followUp);

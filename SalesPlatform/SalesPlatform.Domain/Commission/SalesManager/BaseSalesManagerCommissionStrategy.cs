@@ -2,7 +2,7 @@
 {
     public sealed class BaseSalesManagerCommissionStrategy : ISalesManagerCommissionStrategy
     {
-        public decimal Calculate(decimal cumulativeRevenue)
-            => cumulativeRevenue * CommissionConstants.BaseSalesManagerMultiplier;
+        public decimal Calculate(decimal cumulativeRevenue) =>
+            cumulativeRevenue * CommissionConstants.BaseSalesManagerMultiplier;
     }
 }

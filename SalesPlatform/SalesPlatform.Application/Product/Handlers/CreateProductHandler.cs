@@ -1,8 +1,8 @@
-﻿using SalesPlatform.Domain.Validation;
-using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
-using Entities = SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Product.Commands;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Domain.Validation;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Product.Handlers
 {
@@ -13,17 +13,14 @@ namespace SalesPlatform.Application.Product.Handlers
         {
             ProductGuards.EnsureCanCreate(currentUser);
 
-            ProductValidator.Validate(
-                command.Name,
-                command.Price
-            );
+            ProductValidator.Validate(command.Name, command.Price);
 
             var product = new Entities.Product
             {
                 Name = command.Name,
                 Description = command.Description,
                 Price = command.Price,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             return repo.Create(product);

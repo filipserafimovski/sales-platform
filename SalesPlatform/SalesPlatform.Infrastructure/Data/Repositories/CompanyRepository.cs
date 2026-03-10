@@ -1,12 +1,14 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
-using System.Data;
+﻿using System.Data;
 using System.Data.Common;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), ICompanyRepository
+public sealed class CompanyRepository(IUnitOfWork unitOfWork)
+    : RepositoryBase(unitOfWork),
+        ICompanyRepository
 {
     public async Task<IReadOnlyList<Company>> GetAll()
     {
@@ -50,10 +52,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
         return ConstructCompany(reader);
     }
 
-    public async Task<Company?> GetByNameAndIndustry(
-        string name,
-        CompanyIndustry industry
-    )
+    public async Task<Company?> GetByNameAndIndustry(string name, CompanyIndustry industry)
     {
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
@@ -135,7 +134,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork) : RepositoryBase(u
             Id = reader.GetInt64("Id"),
             Name = reader.GetString("Name"),
             Industry = (CompanyIndustry)reader.GetInt16("Industry"),
-            CreatedAt = reader.GetDateTime("CreatedAt")
+            CreatedAt = reader.GetDateTime("CreatedAt"),
         };
     }
 }

@@ -19,9 +19,9 @@ namespace SalesPlatform.Domain.Tests.Commission
     [TestFixture]
     public class SalesRepCommissionCalculationTests
     {
-        [TestCase(5000, 250)]       // 5000 * 5%
-        [TestCase(15000, 1125)]     // 15000 * 7.5%
-        [TestCase(25000, 2500)]     // 25000 * 10%
+        [TestCase(5000, 250)] // 5000 * 5%
+        [TestCase(15000, 1125)] // 15000 * 7.5%
+        [TestCase(25000, 2500)] // 25000 * 10%
         public void Calculate_Commission_ReturnsExpected(decimal revenue, decimal expected)
         {
             var strategy = SalesRepCommissionStrategyFactory.Get(revenue);

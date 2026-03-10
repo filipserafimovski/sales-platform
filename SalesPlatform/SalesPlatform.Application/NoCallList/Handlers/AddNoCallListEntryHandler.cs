@@ -1,28 +1,22 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
+using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
 {
-    public class AddNoCallListEntryHandler(
-        ICurrentUser currentUser,
-        INoCallListRepository repo
-    ) : ICommandHandler<AddNoCallListEntryCommand, long>
+    public class AddNoCallListEntryHandler(ICurrentUser currentUser, INoCallListRepository repo)
+        : ICommandHandler<AddNoCallListEntryCommand, long>
     {
         public async Task<long> Handle(AddNoCallListEntryCommand command)
         {
-            NoCallListEntryValidator.Validate(
-                command.ContactId,
-                command.CompanyId,
-                command.Reason
-            );
+            NoCallListEntryValidator.Validate(command.ContactId, command.CompanyId, command.Reason);
 
             if (command.ContactId.HasValue)
             {
                 return await repo.AddContactEntry(
-                    command.ContactId.Value, 
-                    command.Reason, 
+                    command.ContactId.Value,
+                    command.Reason,
                     currentUser.EmployeeId
                 );
             }
@@ -30,7 +24,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
             if (command.CompanyId.HasValue)
             {
                 return await repo.AddCompanyEntry(
-                    command.CompanyId.Value, 
+                    command.CompanyId.Value,
                     command.Reason,
                     currentUser.EmployeeId
                 );

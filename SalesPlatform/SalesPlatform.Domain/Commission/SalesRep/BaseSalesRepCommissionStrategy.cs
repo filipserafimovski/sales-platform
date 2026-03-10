@@ -2,7 +2,7 @@
 {
     public sealed class BaseSalesRepCommissionStrategy : ISalesRepCommissionStrategy
     {
-        public decimal Calculate(decimal revenue)
-            => revenue * CommissionConstants.BaseSalesRepMultiplier;
+        public decimal Calculate(decimal revenue) =>
+            revenue * CommissionConstants.BaseSalesRepMultiplier;
     }
 }

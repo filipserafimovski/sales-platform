@@ -26,10 +26,6 @@ public class GetRevenueBySalesRepHandler(
             AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
         }
 
-        return await repo.GetRevenueBySalesRep(
-            query.StartDate,
-            query.EndDate,
-            query.SalesRepId
-        );
+        return await repo.GetRevenueBySalesRep(query.StartDate, query.EndDate, query.SalesRepId);
     }
 }

@@ -8,22 +8,14 @@ namespace SalesPlatform.Domain.Tests.Validation
         [Test]
         public void Validate_AllValuesValid_DoesNotThrow()
         {
-            Assert.DoesNotThrow(() =>
-                ProductValidator.Validate(
-                    name: "Asus Laptop",
-                    price: 50m
-                )
-            );
+            Assert.DoesNotThrow(() => ProductValidator.Validate(name: "Asus Laptop", price: 50m));
         }
 
         [Test]
         public void Validate_EmptyStringName_Throws()
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                ProductValidator.Validate(
-                    name: string.Empty,
-                    price: 10m
-                )
+                ProductValidator.Validate(name: string.Empty, price: 10m)
             );
 
             Assert.That(ex!.Message, Does.Contain("name"));
@@ -33,10 +25,7 @@ namespace SalesPlatform.Domain.Tests.Validation
         public void Validate_PriceNegative_Throws()
         {
             Assert.Throws<ArgumentException>(() =>
-                ProductValidator.Validate(
-                    name: "Blowdryer",
-                    price: -10m
-                )
+                ProductValidator.Validate(name: "Blowdryer", price: -10m)
             );
         }
     }

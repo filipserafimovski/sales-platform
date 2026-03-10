@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Commands;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Order.Handlers
 {
@@ -11,7 +11,7 @@ namespace SalesPlatform.Application.Order.Handlers
         public async Task Handle(DeleteOrderCommand command)
         {
             OrderGuards.EnsureCanDelete(currentUser);
-            
+
             var affectedRows = await repo.Delete(command.Id);
 
             if (affectedRows <= 0)

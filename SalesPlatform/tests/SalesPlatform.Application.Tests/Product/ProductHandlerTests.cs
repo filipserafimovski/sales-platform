@@ -1,11 +1,11 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
-using Entities = SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.Product.Queries;
 using SalesPlatform.Application.Product.Commands;
 using SalesPlatform.Application.Product.Handlers;
+using SalesPlatform.Application.Product.Queries;
+using SalesPlatform.Domain.Repositories;
 using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.Product
 {
@@ -24,8 +24,7 @@ namespace SalesPlatform.Application.Tests.Product
         public void SetUp()
         {
             _repo = new Mock<IProductRepository>();
-            _repo.Setup(x => x.Create(It.IsAny<Entities.Product>()))
-                 .ReturnsAsync(999L);
+            _repo.Setup(x => x.Create(It.IsAny<Entities.Product>())).ReturnsAsync(999L);
 
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
@@ -48,12 +47,18 @@ namespace SalesPlatform.Application.Tests.Product
 
             var id = await _createHandler.Handle(command);
 
-            _repo.Verify(x => x.Create(It.Is<Entities.Product>(p =>
-                p.Name == "Laptop" &&
-                p.Description == "High-end device" &&
-                p.Price == 2500m &&
-                p.CreatedAt != default
-            )), Times.Once);
+            _repo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Entities.Product>(p =>
+                            p.Name == "Laptop"
+                            && p.Description == "High-end device"
+                            && p.Price == 2500m
+                            && p.CreatedAt != default
+                        )
+                    ),
+                Times.Once
+            );
 
             Assert.That(id, Is.EqualTo(999L));
         }
@@ -67,24 +72,30 @@ namespace SalesPlatform.Application.Tests.Product
                 Description: null,
                 Price: 1999m
             );
-            
+
             _repo.Setup(x => x.Update(It.IsAny<Entities.Product>())).ReturnsAsync(1);
 
             await _updateHandler.Handle(command);
 
-            _repo.Verify(x => x.Update(It.Is<Entities.Product>(p =>
-                p.Id == 1 &&
-                p.Name == "Updated" &&
-                p.Description == null &&
-                p.Price == 1999m
-            )), Times.Once);
+            _repo.Verify(
+                x =>
+                    x.Update(
+                        It.Is<Entities.Product>(p =>
+                            p.Id == 1
+                            && p.Name == "Updated"
+                            && p.Description == null
+                            && p.Price == 1999m
+                        )
+                    ),
+                Times.Once
+            );
         }
 
         [Test]
         public async Task DeleteProduct_CallsRepository()
         {
             _repo.Setup(x => x.Delete(5)).ReturnsAsync(1);
-            
+
             await _deleteHandler.Handle(new DeleteProductCommand(5));
 
             _repo.Verify(x => x.Delete(5), Times.Once);
@@ -108,12 +119,12 @@ namespace SalesPlatform.Application.Tests.Product
         [Test]
         public async Task GetAllProducts_ReturnsAll()
         {
-            _repo.Setup(x => x.GetAll()).ReturnsAsync(
-                [
+            _repo
+                .Setup(x => x.GetAll())
+                .ReturnsAsync([
                     new Entities.Product { Id = 1, Name = "A" },
-                    new Entities.Product { Id = 2, Name = "B" }
-                ]
-            );
+                    new Entities.Product { Id = 2, Name = "B" },
+                ]);
 
             var result = await _getAllHandler.Handle(new GetAllProductsQuery());
 

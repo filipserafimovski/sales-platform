@@ -6,9 +6,7 @@
         {
             if (discountPercent != 0)
             {
-                throw new ArgumentException(
-                    "Discount is not allowed when quantity is 1."
-                );
+                throw new ArgumentException("Discount is not allowed when quantity is 1.");
             }
         }
     }
