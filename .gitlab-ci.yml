@@ -61,4 +61,4 @@ format:
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
     - dotnet tool restore
-    - dotnet csharpier --check SalesPlatform
+    - dotnet csharpier check SalesPlatform
