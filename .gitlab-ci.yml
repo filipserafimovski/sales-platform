@@ -33,7 +33,8 @@ build:
     paths:
       - ~/.nuget/packages/
   script:
-    - dotnet build SalesPlatform/SalesPlatform.slnx -c Release --no-restore
+    - dotnet restore SalesPlatform/SalesPlatform.slnx
+    - dotnet build SalesPlatform/SalesPlatform.slnx
 
 migrate:
   stage: migrate
