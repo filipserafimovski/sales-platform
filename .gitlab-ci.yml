@@ -18,12 +18,20 @@ before_script:
 restore:
   stage: restore
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  cache:
+    key: nuget
+    paths:
+      - ~/.nuget/packages/
   script:
     - dotnet restore SalesPlatform/SalesPlatform.slnx
 
 build:
   stage: build
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  cache:
+    key: nuget
+    paths:
+      - ~/.nuget/packages/
   script:
     - dotnet build SalesPlatform/SalesPlatform.slnx -c Release --no-restore
 
