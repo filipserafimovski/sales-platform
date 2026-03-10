@@ -176,5 +176,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(resultAfterDeletion, Is.Null);
             });
         }
+
+        [Test]
+        public void RedundantPassingTest()
+        {
+            int x = 1 + 1;
+            Assert.That(x, Is.EqualTo(2));
+        }
     }
 }
