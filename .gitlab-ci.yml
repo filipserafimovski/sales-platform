@@ -38,7 +38,7 @@ build:
 
 migrate:
   stage: migrate
-  image: docker:24.0.5
+  image: mcr.microsoft.com/dotnet/sdk:10.0
   services:
     - name: mysql:8.0
       alias: mysql
