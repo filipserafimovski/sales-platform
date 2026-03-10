@@ -6,7 +6,9 @@ public static class Program
 {
     public static async Task<int> Main()
     {
-        var testDbConnection = Environment.GetEnvironmentVariable("SALESPLATFORM_TEST_DB_CONNECTION");
+        var testDbConnection = Environment.GetEnvironmentVariable(
+            "SALESPLATFORM_TEST_DB_CONNECTION"
+        );
 
         var databases = new List<string> { "sales_platform" };
         if (!string.IsNullOrWhiteSpace(testDbConnection))
@@ -94,15 +96,15 @@ public static class Program
     private static string GetConnectionString(string dbName) =>
         dbName switch
         {
-            "sales_platform" =>
-                Environment.GetEnvironmentVariable("SALESPLATFORM_DEFAULT_CONNECTION")
-                ?? throw new Exception("SALESPLATFORM_DEFAULT_CONNECTION not set"),
+            "sales_platform" => Environment.GetEnvironmentVariable(
+                "SALESPLATFORM_DEFAULT_CONNECTION"
+            ) ?? throw new Exception("SALESPLATFORM_DEFAULT_CONNECTION not set"),
 
-            "sales_platform_test" =>
-                Environment.GetEnvironmentVariable("SALESPLATFORM_TEST_DB_CONNECTION")
-                ?? throw new Exception("SALESPLATFORM_TEST_DB_CONNECTION not set"),
+            "sales_platform_test" => Environment.GetEnvironmentVariable(
+                "SALESPLATFORM_TEST_DB_CONNECTION"
+            ) ?? throw new Exception("SALESPLATFORM_TEST_DB_CONNECTION not set"),
 
-            _ => throw new Exception($"Unknown database {dbName}")
+            _ => throw new Exception($"Unknown database {dbName}"),
         };
 
     private static string GetServerConnectionString()
@@ -111,10 +113,7 @@ public static class Program
             Environment.GetEnvironmentVariable("SALESPLATFORM_DEFAULT_CONNECTION")
             ?? throw new Exception("SALESPLATFORM_DEFAULT_CONNECTION not set");
 
-        var builder = new MySqlConnectionStringBuilder(connStr)
-        {
-            Database = ""
-        };
+        var builder = new MySqlConnectionStringBuilder(connStr) { Database = "" };
 
         return builder.ConnectionString;
     }
@@ -124,10 +123,10 @@ public static class Program
         await using var conn = await OpenConnection(GetServerConnectionString());
 
         var sql = $"""
-                   SELECT SCHEMA_NAME 
-                   FROM INFORMATION_SCHEMA.SCHEMATA
-                   WHERE SCHEMA_NAME = @name;
-                   """;
+            SELECT SCHEMA_NAME 
+            FROM INFORMATION_SCHEMA.SCHEMATA
+            WHERE SCHEMA_NAME = @name;
+            """;
 
         await using var cmd = new MySqlCommand(sql, conn);
         cmd.Parameters.AddWithValue("@name", dbName);
@@ -138,12 +137,12 @@ public static class Program
     private static async Task EnsureMigrationTableExists(MySqlConnection conn)
     {
         var sql = """
-                CREATE TABLE IF NOT EXISTS schema_Migrations (
-                    Id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                    ScriptName VARCHAR(255) NOT NULL UNIQUE,
-                    AppliedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-                );
-                """;
+            CREATE TABLE IF NOT EXISTS schema_Migrations (
+                Id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                ScriptName VARCHAR(255) NOT NULL UNIQUE,
+                AppliedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            """;
 
         await Execute(conn, sql);
     }
@@ -151,9 +150,9 @@ public static class Program
     private static async Task<HashSet<string>> GetAppliedMigrations(MySqlConnection conn)
     {
         var sql = $"""
-                    SELECT ScriptName
-                    FROM schema_Migrations;
-                   """;
+             SELECT ScriptName
+             FROM schema_Migrations;
+            """;
 
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -168,11 +167,7 @@ public static class Program
         return result;
     }
 
-    private static async Task ApplyMigration(
-        MySqlConnection conn,
-        string dbName,
-        FileInfo file
-    )
+    private static async Task ApplyMigration(MySqlConnection conn, string dbName, FileInfo file)
     {
         await ApplyMigrationInternal(conn, dbName, file, recordMigration: true);
     }
@@ -220,9 +215,9 @@ public static class Program
     )
     {
         var sql = $"""
-                   INSERT INTO schema_Migrations (ScriptName)
-                   VALUES (@name);
-                   """;
+            INSERT INTO schema_Migrations (ScriptName)
+            VALUES (@name);
+            """;
 
         await using var cmd = new MySqlCommand(sql, conn, tx);
         cmd.Parameters.AddWithValue("@name", fileName);

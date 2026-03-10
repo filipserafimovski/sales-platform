@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.FollowUp;
@@ -20,10 +20,7 @@ public static class FollowUpGuards
             return;
         }
 
-        if (
-            user.Role is EmployeeRole.SalesRep && 
-            followUp.AssignedTo == user.EmployeeId
-        )
+        if (user.Role is EmployeeRole.SalesRep && followUp.AssignedTo == user.EmployeeId)
         {
             return;
         }
@@ -38,10 +35,7 @@ public static class FollowUpGuards
             return;
         }
 
-        if (
-            user.Role is EmployeeRole.SalesRep &&
-            followUp.AssignedTo == user.EmployeeId
-        )
+        if (user.Role is EmployeeRole.SalesRep && followUp.AssignedTo == user.EmployeeId)
         {
             return;
         }
@@ -56,10 +50,7 @@ public static class FollowUpGuards
             return;
         }
 
-        if (
-            user.Role is EmployeeRole.SalesRep && 
-            user.EmployeeId == employeeId
-        )
+        if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == employeeId)
         {
             return;
         }
@@ -80,10 +71,7 @@ public static class FollowUpGuards
             return;
         }
 
-        if (
-            user.Role is EmployeeRole.SalesRep && 
-            followUp.AssignedTo == user.EmployeeId
-        )
+        if (user.Role is EmployeeRole.SalesRep && followUp.AssignedTo == user.EmployeeId)
         {
             return;
         }

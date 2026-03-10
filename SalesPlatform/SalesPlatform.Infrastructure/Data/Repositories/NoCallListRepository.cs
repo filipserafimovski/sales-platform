@@ -6,7 +6,9 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class NoCallListRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), INoCallListRepository
+    public class NoCallListRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            INoCallListRepository
     {
         public async Task<long> AddCompanyEntry(long companyId, string reason, long createdBy)
         {
@@ -155,16 +157,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<int> UpdateExpiresAt(long contactId, DateTime expiresAt)
         {
             var sql = $"""
-                        UPDATE sales_NoCallList 
-                        SET ExpiresAt = @expiresAt
-                        WHERE ContactId = @contactId
-                        AND ExpiresAt IS NOT NULL;
-                       """;
-            
+                 UPDATE sales_NoCallList 
+                 SET ExpiresAt = @expiresAt
+                 WHERE ContactId = @contactId
+                 AND ExpiresAt IS NOT NULL;
+                """;
+
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@contactId", contactId);
             cmd.AddParameter("@expiresAt", expiresAt);
-            
+
             return await cmd.ExecuteNonQueryAsync();
         }
 
@@ -178,7 +180,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Reason = reader.GetString("Reason"),
                 CreatedBy = reader.GetInt64("CreatedBy"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
-                ExpiresAt = reader.GetNullableDateTime("ExpiresAt") 
+                ExpiresAt = reader.GetNullableDateTime("ExpiresAt"),
             };
         }
     }

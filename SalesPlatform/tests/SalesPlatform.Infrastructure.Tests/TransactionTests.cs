@@ -1,5 +1,5 @@
-using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
@@ -34,21 +34,25 @@ namespace SalesPlatform.Infrastructure.Tests
             _contactsRepo = new ContactRepository(_unitOfWork);
             _nclRepo = new NoCallListRepository(_unitOfWork);
 
-            _employeeId = await _employeesRepo.Create(new Employee
-            {
-                Name = "SalesRep Test",
-                Role = EmployeeRole.SalesRep,
-                Email = "rep@test.com",
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow
-            });
+            _employeeId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "SalesRep Test",
+                    Role = EmployeeRole.SalesRep,
+                    Email = "rep@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            _companyId = await _companiesRepo.Create(new Company
-            {
-                Name = "Test Company",
-                Industry = CompanyIndustry.Tech,
-                CreatedAt = DateTime.UtcNow
-            });
+            _companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
         }
 
         [TearDown]
@@ -56,14 +60,14 @@ namespace SalesPlatform.Infrastructure.Tests
         {
             // FK-safe teardown
             var sql = """
-                       SET FOREIGN_KEY_CHECKS=0;
-                       TRUNCATE TABLE sales_Leads;
-                       TRUNCATE TABLE sales_Contacts;
-                       TRUNCATE TABLE operations_Companies;
-                       TRUNCATE TABLE operations_Employees;
-                       TRUNCATE TABLE sales_NoCallList;
-                       SET FOREIGN_KEY_CHECKS=1;
-                       """;
+                SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE sales_Leads;
+                TRUNCATE TABLE sales_Contacts;
+                TRUNCATE TABLE operations_Companies;
+                TRUNCATE TABLE operations_Employees;
+                TRUNCATE TABLE sales_NoCallList;
+                SET FOREIGN_KEY_CHECKS=1;
+                """;
 
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
@@ -77,15 +81,17 @@ namespace SalesPlatform.Infrastructure.Tests
         {
             await _unitOfWork.BeginTransactionAsync();
 
-            var contactId = await _contactsRepo.Create(new Contact
-            {
-                CompanyId = _companyId,
-                Name = "Alice",
-                Email = "alice@test.com",
-                Phone = "555-1234",
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
+            var contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Alice",
+                    Email = "alice@test.com",
+                    Phone = "555-1234",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _nclRepo.AddContactEntry(contactId, "Lead created", _employeeId);
 
@@ -94,7 +100,7 @@ namespace SalesPlatform.Infrastructure.Tests
                 ContactId = contactId,
                 SalesRepId = _employeeId,
                 Status = LeadStatus.Contacted,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
             var leadId = await _leadsRepo.Create(lead);
 
@@ -123,15 +129,17 @@ namespace SalesPlatform.Infrastructure.Tests
 
             try
             {
-                contactId = await _contactsRepo.Create(new Contact
-                {
-                    CompanyId = _companyId,
-                    Name = "Bob",
-                    Email = "bob@test.com",
-                    Phone = "555-5678",
-                    CreatedBy = _employeeId,
-                    CreatedAt = DateTime.UtcNow
-                });
+                contactId = await _contactsRepo.Create(
+                    new Contact
+                    {
+                        CompanyId = _companyId,
+                        Name = "Bob",
+                        Email = "bob@test.com",
+                        Phone = "555-5678",
+                        CreatedBy = _employeeId,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
 
                 // Step 2: Add NoCallList entry but throw to simulate failure
                 throw new InvalidOperationException("Simulated failure");

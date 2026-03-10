@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Queries;
+using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Order.Handlers
@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.Order.Handlers
         ICurrentUser currentUser,
         IOrderRepository orderRepo,
         ICompanyRepository companyRepo
-    )
-        : IQueryHandler<GetOrdersByCompanyIdQuery, IReadOnlyList<Entities.Order>>
+    ) : IQueryHandler<GetOrdersByCompanyIdQuery, IReadOnlyList<Entities.Order>>
     {
         public async Task<IReadOnlyList<Entities.Order>> Handle(GetOrdersByCompanyIdQuery query)
         {
@@ -20,7 +19,7 @@ namespace SalesPlatform.Application.Order.Handlers
             {
                 throw new NotFoundException($"Company with Id = {query.CompanyId} not found");
             }
-            
+
             OrderGuards.EnsureCanViewByCompany(currentUser);
             return await orderRepo.GetByCompanyId(query.CompanyId);
         }

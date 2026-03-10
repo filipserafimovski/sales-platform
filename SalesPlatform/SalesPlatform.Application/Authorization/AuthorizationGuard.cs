@@ -6,9 +6,7 @@ namespace SalesPlatform.Application.Authorization;
 
 public static class AuthorizationGuard
 {
-    public static void RequireRole(
-        ICurrentUser user,
-        params EmployeeRole[] allowedRoles)
+    public static void RequireRole(ICurrentUser user, params EmployeeRole[] allowedRoles)
     {
         if (allowedRoles.Contains(user.Role))
         {

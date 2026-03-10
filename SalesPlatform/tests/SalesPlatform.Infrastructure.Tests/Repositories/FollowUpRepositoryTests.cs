@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private FollowUpRepository _followUpRepo = null!;
         private CompanyRepository _companyRepo = null!;
         private EmployeeRepository _employeeRepo = null!;
@@ -34,38 +34,46 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _contactRepo = new ContactRepository(_unitOfWork);
             _leadRepo = new LeadRepository(_unitOfWork);
 
-            _companyId = await _companyRepo.Create(new Company
-            {
-                Name = "TestCo",
-                Industry = CompanyIndustry.Tech,
-                CreatedAt = DateTime.UtcNow
-            });
+            _companyId = await _companyRepo.Create(
+                new Company
+                {
+                    Name = "TestCo",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            _employeeId = await _employeeRepo.Create(new Employee
-            {
-                Name = "John Doe",
-                Email = "john.doe@test.com",
-                PasswordHash = string.Empty,
-                Role = EmployeeRole.SalesRep,
-                CreatedAt = DateTime.UtcNow
-            });
+            _employeeId = await _employeeRepo.Create(
+                new Employee
+                {
+                    Name = "John Doe",
+                    Email = "john.doe@test.com",
+                    PasswordHash = string.Empty,
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            var contactId = await _contactRepo.Create(new Contact
-            {
-                CompanyId = _companyId,
-                Name = "Contact Person",
-                Email = "contact@test.com",
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
+            var contactId = await _contactRepo.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Contact Person",
+                    Email = "contact@test.com",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            _leadId = await _leadRepo.Create(new Lead
-            {
-                ContactId = contactId,
-                SalesRepId = _employeeId,
-                Status = LeadStatus.Contacted,
-                CreatedAt = DateTime.UtcNow
-            });
+            _leadId = await _leadRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
         }
 
         [TearDown]
@@ -83,7 +91,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
-            
+
             await cmd.ExecuteNonQueryAsync();
 
             await _unitOfWork.DisposeAsync();
@@ -99,7 +107,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 DueAt = DateTime.UtcNow.AddDays(1),
                 Notes = "Call about proposal",
                 CompletedAt = null,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id = await _followUpRepo.Create(followUp);
@@ -118,24 +126,28 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetPendingByAssignedTo_ReturnsOnlyPending()
         {
-            var pendingId = await _followUpRepo.Create(new FollowUp
-            {
-                LeadId = _leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = null,
-                CompletedAt = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            var pendingId = await _followUpRepo.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = null,
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            var completedId = await _followUpRepo.Create(new FollowUp
-            {
-                LeadId = _leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            var completedId = await _followUpRepo.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = null,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
             await _followUpRepo.MarkCompleted(completedId, DateTime.UtcNow);
 
             var pendingList = await _followUpRepo.GetPendingByAssignedTo(_employeeId);
@@ -151,15 +163,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_AllowsPostponingAndNotes()
         {
-            var id = await _followUpRepo.Create(new FollowUp
-            {
-                LeadId = _leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Initial",
-                CompletedAt = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            var id = await _followUpRepo.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Initial",
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var followUp = await _followUpRepo.GetById(id);
             followUp!.DueAt = followUp.DueAt.AddDays(2);
@@ -178,15 +192,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task MarkCompleted_Works()
         {
-            var id = await _followUpRepo.Create(new FollowUp
-            {
-                LeadId = _leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = null,
-                CompletedAt = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            var id = await _followUpRepo.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = null,
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var completedAt = DateTime.UtcNow;
             await _followUpRepo.MarkCompleted(id, completedAt);
@@ -201,15 +217,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _followUpRepo.Create(new FollowUp
-            {
-                LeadId = _leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = null,
-                CompletedAt = null,
-                CreatedAt = DateTime.UtcNow
-            });
+            var id = await _followUpRepo.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = null,
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _followUpRepo.Delete(id);
             var fetched = await _followUpRepo.GetById(id);
@@ -226,7 +244,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 DueAt = DateTime.UtcNow.AddDays(1),
                 Notes = "First call",
                 CompletedAt = null,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
             var followUp2 = new FollowUp
             {
@@ -235,7 +253,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 DueAt = DateTime.UtcNow.AddDays(2),
                 Notes = "Second call",
                 CompletedAt = null,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id1 = await _followUpRepo.Create(followUp1);
@@ -251,31 +269,35 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list.All(f => f.LeadId == _leadId));
             });
         }
-        
+
         [Test]
         public async Task GetDueToday_ReturnsCorrectFollowUps()
         {
             var now = DateTime.UtcNow;
-            
-            var dueTodayFollowUpId = await _followUpRepo.Create(new FollowUp
-            {
-                LeadId = _leadId,
-                AssignedTo = _employeeId,
-                DueAt = now.AddHours(2),
-                Notes = "Call client today",
-                CompletedAt = null,
-                CreatedAt = now
-            });
 
-            await _followUpRepo.Create(new FollowUp
-            {
-                LeadId = _leadId,
-                AssignedTo = _employeeId,
-                DueAt = now.AddDays(1),
-                Notes = "Call client tomorrow",
-                CompletedAt = null,
-                CreatedAt = now
-            });
+            var dueTodayFollowUpId = await _followUpRepo.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = now.AddHours(2),
+                    Notes = "Call client today",
+                    CompletedAt = null,
+                    CreatedAt = now,
+                }
+            );
+
+            await _followUpRepo.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = now.AddDays(1),
+                    Notes = "Call client tomorrow",
+                    CompletedAt = null,
+                    CreatedAt = now,
+                }
+            );
 
             var list = await _followUpRepo.GetDueToday(_employeeId);
             Assert.Multiple(() =>
@@ -286,7 +308,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(todayFollowUp.LeadId, Is.EqualTo(_leadId));
                 Assert.That(todayFollowUp.ContactName, Is.Not.Empty);
                 Assert.That(todayFollowUp.CompanyName, Is.Not.Empty);
-                Assert.That(todayFollowUp.IsOverdue, Is.False, "Follow-up due later today should not be overdue");
+                Assert.That(
+                    todayFollowUp.IsOverdue,
+                    Is.False,
+                    "Follow-up due later today should not be overdue"
+                );
             });
         }
     }

@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Product.Commands;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Product.Handlers
 {
@@ -11,7 +11,7 @@ namespace SalesPlatform.Application.Product.Handlers
         public async Task Handle(DeleteProductCommand command)
         {
             ProductGuards.EnsureCanDelete(currentUser);
-            
+
             var affectedRows = await repo.Delete(command.Id);
 
             if (affectedRows <= 0)

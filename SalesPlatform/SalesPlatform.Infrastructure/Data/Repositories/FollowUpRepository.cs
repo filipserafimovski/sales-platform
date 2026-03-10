@@ -5,7 +5,9 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class FollowUpRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IFollowUpRepository
+    public class FollowUpRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            IFollowUpRepository
     {
         public async Task<long> Create(FollowUp followUp)
         {
@@ -61,7 +63,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@leadId", leadId);
 
             var followUps = new List<FollowUp>();
-            
+
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
@@ -84,7 +86,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@assignedTo", employeeId);
 
             var followUps = new List<FollowUp>();
-            
+
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
@@ -146,47 +148,49 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<IReadOnlyList<FollowUpComposite>> GetDueToday(long employeeId)
         {
             var sql = $"""
-                       SELECT 
-                        f.Id AS FollowUpId,
-                        f.LeadId,
-                        c.Id AS ContactId,
-                        c.Name AS ContactName,
-                        c.Email,
-                        c.Phone,
-                        co.Name AS CompanyName,
-                        f.DueAt,
-                        f.Notes
-                       FROM sales_FollowUps f
-                       INNER JOIN sales_Leads l ON f.LeadId = l.Id
-                       INNER JOIN sales_Contacts c ON l.ContactId = c.Id
-                       INNER JOIN operations_Companies co ON c.CompanyId = co.Id
-                       WHERE f.AssignedTo = @employeeId 
-                        AND f.CompletedAt IS NULL
-                        AND DATE(f.DueAt) = DATE(UTC_TIMESTAMP())
-                        AND f.IsDeleted = 0 
-                       ORDER BY f.DueAt ASC;
-                       """;
-            
+                SELECT 
+                 f.Id AS FollowUpId,
+                 f.LeadId,
+                 c.Id AS ContactId,
+                 c.Name AS ContactName,
+                 c.Email,
+                 c.Phone,
+                 co.Name AS CompanyName,
+                 f.DueAt,
+                 f.Notes
+                FROM sales_FollowUps f
+                INNER JOIN sales_Leads l ON f.LeadId = l.Id
+                INNER JOIN sales_Contacts c ON l.ContactId = c.Id
+                INNER JOIN operations_Companies co ON c.CompanyId = co.Id
+                WHERE f.AssignedTo = @employeeId 
+                 AND f.CompletedAt IS NULL
+                 AND DATE(f.DueAt) = DATE(UTC_TIMESTAMP())
+                 AND f.IsDeleted = 0 
+                ORDER BY f.DueAt ASC;
+                """;
+
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@employeeId", employeeId);
-            
+
             var list = new List<FollowUpComposite>();
-            
+
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(new FollowUpComposite
-                {
-                    FollowUpId = reader.GetInt64("FollowUpId"),
-                    LeadId = reader.GetInt64("LeadId"),
-                    ContactId = reader.GetInt64("ContactId"),
-                    ContactName = reader.GetString("ContactName"),
-                    Email = reader.GetString("Email"),
-                    Phone = reader.GetNullableString("Phone"),
-                    CompanyName = reader.GetString("CompanyName"),
-                    DueAt = reader.GetDateTime("DueAt"),
-                    Notes = reader.GetNullableString("Notes")
-                });
+                list.Add(
+                    new FollowUpComposite
+                    {
+                        FollowUpId = reader.GetInt64("FollowUpId"),
+                        LeadId = reader.GetInt64("LeadId"),
+                        ContactId = reader.GetInt64("ContactId"),
+                        ContactName = reader.GetString("ContactName"),
+                        Email = reader.GetString("Email"),
+                        Phone = reader.GetNullableString("Phone"),
+                        CompanyName = reader.GetString("CompanyName"),
+                        DueAt = reader.GetDateTime("DueAt"),
+                        Notes = reader.GetNullableString("Notes"),
+                    }
+                );
             }
 
             return list;
@@ -201,8 +205,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 AssignedTo = reader.GetInt64("AssignedTo"),
                 DueAt = reader.GetDateTime("DueAt"),
                 Notes = reader.IsDBNull("Notes") ? null : reader.GetString("Notes"),
-                CompletedAt = reader.IsDBNull("CompletedAt") ? null : reader.GetDateTime("CompletedAt"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CompletedAt = reader.IsDBNull("CompletedAt")
+                    ? null
+                    : reader.GetDateTime("CompletedAt"),
+                CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }
     }

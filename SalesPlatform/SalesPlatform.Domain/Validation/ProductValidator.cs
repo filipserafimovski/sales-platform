@@ -2,10 +2,7 @@
 {
     public static class ProductValidator
     {
-        public static void Validate(
-            string name,
-            decimal price
-        )
+        public static void Validate(string name, decimal price)
         {
             if (string.IsNullOrEmpty(name))
             {

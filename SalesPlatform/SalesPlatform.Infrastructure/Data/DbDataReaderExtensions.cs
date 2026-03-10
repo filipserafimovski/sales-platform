@@ -9,7 +9,7 @@ public static class DbDataReaderExtensions
         var ordinal = reader.GetOrdinal(columnName);
         return reader.IsDBNull(ordinal) ? null : reader.GetInt64(ordinal);
     }
-    
+
     public static DateTime? GetNullableDateTime(this DbDataReader reader, string columnName)
     {
         var ordinal = reader.GetOrdinal(columnName);

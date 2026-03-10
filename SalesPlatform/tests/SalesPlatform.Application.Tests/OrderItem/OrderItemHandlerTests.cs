@@ -1,12 +1,12 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using Entities = SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.OrderItem.Queries;
 using SalesPlatform.Application.OrderItem.Commands;
 using SalesPlatform.Application.OrderItem.Handlers;
+using SalesPlatform.Application.OrderItem.Queries;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.OrderItem
 {
@@ -36,13 +36,9 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(1);
 
-            _orderItemRepo
-                .Setup(x => x.Create(It.IsAny<Entities.OrderItem>()))
-                .ReturnsAsync(555L);
+            _orderItemRepo.Setup(x => x.Create(It.IsAny<Entities.OrderItem>())).ReturnsAsync(555L);
 
-            _orderItemRepo
-                .Setup(x => x.GetByOrderId(10))
-                .ReturnsAsync([]);
+            _orderItemRepo.Setup(x => x.GetByOrderId(10)).ReturnsAsync([]);
 
             _createHandler = new CreateOrderItemHandler(
                 _currentUser.Object,
@@ -86,7 +82,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _employeeRepo
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
-            
+
             _productRepo.Setup(x => x.GetById(20)).ReturnsAsync(new Entities.Product() { Id = 20 });
 
             var command = new CreateOrderItemCommand(
@@ -113,13 +109,12 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _employeeRepo
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
-            
+
             _productRepo.Setup(x => x.GetById(20)).ReturnsAsync(new Entities.Product() { Id = 20 });
 
             var command = new CreateOrderItemCommand(10, 20, 1, 0);
 
-            Assert.ThrowsAsync<ForbiddenException>(() =>
-                _createHandler.Handle(command));
+            Assert.ThrowsAsync<ForbiddenException>(() => _createHandler.Handle(command));
         }
 
         [Test]
@@ -130,15 +125,25 @@ namespace SalesPlatform.Application.Tests.OrderItem
 
             var items = new List<Entities.OrderItem>
             {
-                new() { Id = 1, OrderId = 10, ProductId = 1, Quantity = 2 },
-                new() { Id = 2, OrderId = 10, ProductId = 2, Quantity = 1 }
+                new()
+                {
+                    Id = 1,
+                    OrderId = 10,
+                    ProductId = 1,
+                    Quantity = 2,
+                },
+                new()
+                {
+                    Id = 2,
+                    OrderId = 10,
+                    ProductId = 2,
+                    Quantity = 1,
+                },
             };
 
             _orderItemRepo.Setup(x => x.GetByOrderId(10)).ReturnsAsync(items);
 
-            var result = await _getByOrderIdHandler.Handle(
-                new GetOrderItemsByOrderIdQuery(10)
-            );
+            var result = await _getByOrderIdHandler.Handle(new GetOrderItemsByOrderIdQuery(10));
 
             Assert.Multiple(() =>
             {
@@ -161,7 +166,8 @@ namespace SalesPlatform.Application.Tests.OrderItem
                 .ReturnsAsync(false);
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _getByOrderIdHandler.Handle(new GetOrderItemsByOrderIdQuery(10)));
+                _getByOrderIdHandler.Handle(new GetOrderItemsByOrderIdQuery(10))
+            );
         }
 
         [Test]
@@ -169,16 +175,11 @@ namespace SalesPlatform.Application.Tests.OrderItem
         {
             var order = new Entities.Order { Id = 10, SalesRepId = 2 };
 
-            _orderRepo
-                .Setup(x => x.GetById(10))
-                .ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
             await _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10));
 
-            _orderItemRepo.Verify(
-                x => x.DeleteByOrderId(10), 
-                Times.Once
-            );
+            _orderItemRepo.Verify(x => x.DeleteByOrderId(10), Times.Once);
         }
 
         [Test]
@@ -195,7 +196,8 @@ namespace SalesPlatform.Application.Tests.OrderItem
                 .ReturnsAsync(false);
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10)));
+                _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10))
+            );
         }
 
         [Test]
@@ -207,13 +209,11 @@ namespace SalesPlatform.Application.Tests.OrderItem
                 Quantity: 0,
                 DiscountPercent: 0
             );
-            
+
             _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Order() { Id = 1 });
             _productRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Product() { Id = 1 });
 
-            Assert.ThrowsAsync<ArgumentException>(() =>
-                _createHandler.Handle(command)
-            );
+            Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
 
             _orderItemRepo.Verify(x => x.Create(It.IsAny<Entities.OrderItem>()), Times.Never);
         }
@@ -231,32 +231,25 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Order() { Id = 1 });
             _productRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Product() { Id = 1 });
 
-            Assert.ThrowsAsync<ArgumentException>(() =>
-                _createHandler.Handle(command)
-            );
+            Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
 
             _orderItemRepo.Verify(x => x.Create(It.IsAny<Entities.OrderItem>()), Times.Never);
         }
-        
+
         [Test]
         public async Task DeleteOrderItem_Deletes_WhenAuthorized()
         {
             var order = new Entities.Order { Id = 10, SalesRepId = 2 };
 
-            _orderRepo
-                .Setup(x => x.GetById(10))
-                .ReturnsAsync(order);
-            
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
             _orderItemRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new Entities.OrderItem() {  Id = 10, OrderId = 10});
+                .ReturnsAsync(new Entities.OrderItem() { Id = 10, OrderId = 10 });
 
             await _deleteHandler.Handle(new DeleteOrderItemCommand(10));
 
-            _orderItemRepo.Verify(
-                x => x.Delete(10), 
-                Times.Once
-            );
+            _orderItemRepo.Verify(x => x.Delete(10), Times.Once);
         }
 
         [Test]
@@ -271,13 +264,14 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _employeeRepo
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
-            
+
             _orderItemRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new Entities.OrderItem() {  Id = 10, OrderId = 10});
+                .ReturnsAsync(new Entities.OrderItem() { Id = 10, OrderId = 10 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteHandler.Handle(new DeleteOrderItemCommand(10)));
+                _deleteHandler.Handle(new DeleteOrderItemCommand(10))
+            );
         }
     }
 }

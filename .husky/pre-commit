@@ -1,0 +1,13 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+dotnet tool restore
+
+# get staged C# files
+STAGED=$(git diff --name-only --cached | grep '\.cs$' || true)
+
+# only format if there are staged C# files
+if [ -n "$STAGED" ]; then
+  dotnet csharpier format $STAGED
+  git add $STAGED
+fi

@@ -1,8 +1,8 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
-using Entities = SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Queries;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.Contact.Handlers
         ICurrentUser currentUser,
         IContactRepository contactRepo,
         ICompanyRepository companyRepo
-    )
-        : IQueryHandler<GetContactsByCompanyIdQuery, IReadOnlyList<Entities.Contact>>
+    ) : IQueryHandler<GetContactsByCompanyIdQuery, IReadOnlyList<Entities.Contact>>
     {
         public async Task<IReadOnlyList<Entities.Contact>> Handle(GetContactsByCompanyIdQuery query)
         {
@@ -20,9 +19,9 @@ namespace SalesPlatform.Application.Contact.Handlers
             {
                 throw new NotFoundException($"Company with Id = {query.CompanyId} not found");
             }
-            
+
             ContactGuards.EnsureCanReadDirectly(currentUser);
-            
+
             return await contactRepo.GetByCompanyId(query.CompanyId);
         }
     }

@@ -1,12 +1,14 @@
 ﻿using System.Data;
 using System.Data.Common;
-using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class LeadRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), ILeadRepository
+    public class LeadRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            ILeadRepository
     {
         public async Task<long> Create(Lead lead)
         {
@@ -118,7 +120,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
-            
+
             return await cmd.ExecuteNonQueryAsync();
         }
 
@@ -130,7 +132,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 ContactId = reader.GetInt64("ContactId"),
                 SalesRepId = reader.GetInt64("SalesRepId"),
                 Status = (LeadStatus)reader.GetByte("Status"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }
     }

@@ -1,8 +1,8 @@
 ﻿using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Domain.Validation;
-using SalesPlatform.Domain.Repositories;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Company.Commands;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Domain.Validation;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Company.Handlers
 {
@@ -17,7 +17,7 @@ namespace SalesPlatform.Application.Company.Handlers
             {
                 Name = command.Name,
                 Industry = command.Industry,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             return await repo.Create(company);

@@ -7,7 +7,7 @@ namespace SalesPlatform.Domain.Repositories
         Task<long> Create(Employee employee);
 
         Task<Employee?> GetById(long id);
-        
+
         Task<Employee?> GetByEmail(string email);
 
         Task<IReadOnlyList<Employee>> GetAll();
@@ -23,8 +23,7 @@ namespace SalesPlatform.Domain.Repositories
         Task<IReadOnlyList<long>> GetManagedSalesRepIds(long managerId);
 
         Task<int> AssignManager(long salesRepId, long managerId);
-        
+
         Task<int> AssignProduct(long salesRepId, long productId);
-        
     }
 }

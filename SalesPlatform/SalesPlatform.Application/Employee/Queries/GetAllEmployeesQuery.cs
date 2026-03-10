@@ -2,6 +2,5 @@
 
 namespace SalesPlatform.Application.Employee.Queries
 {
-    public record GetAllEmployeesQuery() 
-        : IQuery<IReadOnlyList<Domain.Entities.Employee>>;
+    public record GetAllEmployeesQuery() : IQuery<IReadOnlyList<Domain.Entities.Employee>>;
 }

@@ -1,5 +1,5 @@
-using SalesPlatform.Domain.Enums;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private AnalyticsRepository _analyticsRepo = null!;
         private EmployeeRepository _employeeRepo = null!;
         private CompanyRepository _companyRepo = null!;
@@ -30,7 +30,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
-            
+
             _analyticsRepo = new AnalyticsRepository(_unitOfWork);
             _employeeRepo = new EmployeeRepository(_unitOfWork);
             _companyRepo = new CompanyRepository(_unitOfWork);
@@ -40,113 +40,137 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _orderRepo = new OrderRepository(_unitOfWork);
             _orderItemRepo = new OrderItemRepository(_unitOfWork);
             _productRepo = new ProductRepository(_unitOfWork);
-            
+
             // Seed employees
-            _managerId = await _employeeRepo.Create(new Employee
-            {
-                Name = "Manager",
-                Email = "manager@test.com",
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow,
-                Role = EmployeeRole.SalesManager,
-            });
-            _salesRepId = await _employeeRepo.Create(new Employee
-            {
-                Name = "Rep",
-                Role = EmployeeRole.SalesRep,
-                Email = "rep@test.com",
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow,
-                ManagerId = _managerId
-            });
+            _managerId = await _employeeRepo.Create(
+                new Employee
+                {
+                    Name = "Manager",
+                    Email = "manager@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                    Role = EmployeeRole.SalesManager,
+                }
+            );
+            _salesRepId = await _employeeRepo.Create(
+                new Employee
+                {
+                    Name = "Rep",
+                    Role = EmployeeRole.SalesRep,
+                    Email = "rep@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                    ManagerId = _managerId,
+                }
+            );
             await _employeeRepo.AssignManager(_salesRepId, _managerId);
 
             // Seed company
-            var companyId = await _companyRepo.Create(new Company()
-            {
-                Name = "TestCo",
-                Industry = CompanyIndustry.Finance,
-                CreatedAt = DateTime.UtcNow,
-            });
-            
+            var companyId = await _companyRepo.Create(
+                new Company()
+                {
+                    Name = "TestCo",
+                    Industry = CompanyIndustry.Finance,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             // Seed contact (reuse 1 across multiple leads for simplicity's sake)
-            var contactId = await _contactRepo.Create(new Contact()
-            {
-                CompanyId = companyId,
-                Name = "Contact",
-                Email = "contact@contact.com",
-                Phone = "",
-                CreatedBy = _salesRepId,
-                LastContactedOn = DateTime.UtcNow.AddDays(-36),
-                CreatedAt = DateTime.UtcNow.AddDays(-36)
-            });
+            var contactId = await _contactRepo.Create(
+                new Contact()
+                {
+                    CompanyId = companyId,
+                    Name = "Contact",
+                    Email = "contact@contact.com",
+                    Phone = "",
+                    CreatedBy = _salesRepId,
+                    LastContactedOn = DateTime.UtcNow.AddDays(-36),
+                    CreatedAt = DateTime.UtcNow.AddDays(-36),
+                }
+            );
 
             // Seed leads
-            var leadId1 = await _leadRepo.Create(new Lead
-            {
-                ContactId = contactId,
-                SalesRepId = _salesRepId,
-                CreatedAt = DateTime.UtcNow,
-            });
+            var leadId1 = await _leadRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
             await _leadRepo.UpdateStatus(leadId1, LeadStatus.Won);
-            var leadId2 = await _leadRepo.Create(new Lead
-            {
-                ContactId = contactId,
-                SalesRepId = _salesRepId,
-                CreatedAt = DateTime.UtcNow,
-            });
+            var leadId2 = await _leadRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
             await _leadRepo.UpdateStatus(leadId2, LeadStatus.Lost);
-            
+
             // Seed follow-ups
-            await _followUpRepo.Create(new FollowUp()
-            {
-                LeadId = leadId1,
-                AssignedTo = _salesRepId,
-                DueAt = DateTime.UtcNow,
-                Notes = "abc",
-                CreatedAt = DateTime.UtcNow.AddHours(-20)
-            });
-            await _followUpRepo.Create(new FollowUp()
-            {
-                LeadId = leadId1,
-                AssignedTo = _salesRepId,
-                DueAt = DateTime.UtcNow.AddDays(-1),
-                Notes = "abc",
-                CreatedAt = DateTime.UtcNow.AddDays(-8),
-            });
-            await _followUpRepo.Create(new FollowUp()
-            {
-                LeadId = leadId2,
-                AssignedTo = _managerId,
-                DueAt = DateTime.UtcNow.AddDays(-1),
-                Notes = "abc",
-                CreatedAt = DateTime.UtcNow.AddDays(-8),
-            });
+            await _followUpRepo.Create(
+                new FollowUp()
+                {
+                    LeadId = leadId1,
+                    AssignedTo = _salesRepId,
+                    DueAt = DateTime.UtcNow,
+                    Notes = "abc",
+                    CreatedAt = DateTime.UtcNow.AddHours(-20),
+                }
+            );
+            await _followUpRepo.Create(
+                new FollowUp()
+                {
+                    LeadId = leadId1,
+                    AssignedTo = _salesRepId,
+                    DueAt = DateTime.UtcNow.AddDays(-1),
+                    Notes = "abc",
+                    CreatedAt = DateTime.UtcNow.AddDays(-8),
+                }
+            );
+            await _followUpRepo.Create(
+                new FollowUp()
+                {
+                    LeadId = leadId2,
+                    AssignedTo = _managerId,
+                    DueAt = DateTime.UtcNow.AddDays(-1),
+                    Notes = "abc",
+                    CreatedAt = DateTime.UtcNow.AddDays(-8),
+                }
+            );
 
             // Seed product
-            var productId = await _productRepo.Create(new Product()
-            {
-                Name = "Product1",
-                Description = "Test Product",
-                Price = 25m,
-                CreatedAt = DateTime.UtcNow
-            });
-            
+            var productId = await _productRepo.Create(
+                new Product()
+                {
+                    Name = "Product1",
+                    Description = "Test Product",
+                    Price = 25m,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             // Seed order & item
-            var orderId = await _orderRepo.Create(new Order()
-            {
-                SalesRepId = _salesRepId,
-                CreatedAt = DateTime.UtcNow,
-                LeadId = leadId1,
-                TotalAmount = 0
-            });
-            await _orderItemRepo.Create(new OrderItem()
-            {
-                OrderId = orderId,
-                ProductId = productId,
-                Quantity = 2,
-                UnitPrice = 25m,
-            });
+            var orderId = await _orderRepo.Create(
+                new Order()
+                {
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                    LeadId = leadId1,
+                    TotalAmount = 0,
+                }
+            );
+            await _orderItemRepo.Create(
+                new OrderItem()
+                {
+                    OrderId = orderId,
+                    ProductId = productId,
+                    Quantity = 2,
+                    UnitPrice = 25m,
+                }
+            );
             await _orderRepo.UpdateTotalAmount(orderId, 50m);
         }
 
@@ -154,17 +178,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task TearDown()
         {
             var sql = $"""
-                SET FOREIGN_KEY_CHECKS=0;
-                TRUNCATE TABLE operations_Companies;
-                TRUNCATE TABLE operations_Employees;
-                TRUNCATE TABLE operations_OrderItems;
-                TRUNCATE TABLE operations_Orders;
-                TRUNCATE TABLE operations_Products;
-                TRUNCATE TABLE sales_Contacts;
-                TRUNCATE TABLE sales_FollowUps;
-                TRUNCATE TABLE sales_Leads;
-                SET FOREIGN_KEY_CHECKS=1;
-            """;
+                    SET FOREIGN_KEY_CHECKS=0;
+                    TRUNCATE TABLE operations_Companies;
+                    TRUNCATE TABLE operations_Employees;
+                    TRUNCATE TABLE operations_OrderItems;
+                    TRUNCATE TABLE operations_Orders;
+                    TRUNCATE TABLE operations_Products;
+                    TRUNCATE TABLE sales_Contacts;
+                    TRUNCATE TABLE sales_FollowUps;
+                    TRUNCATE TABLE sales_Leads;
+                    SET FOREIGN_KEY_CHECKS=1;
+                """;
 
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);

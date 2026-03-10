@@ -2,11 +2,7 @@
 {
     public static class NoCallListEntryValidator
     {
-        public static void Validate(
-            long? contactId,
-            long? companyId,
-            string reason
-        )
+        public static void Validate(long? contactId, long? companyId, string reason)
         {
             if (contactId == null && companyId == null)
             {
@@ -15,7 +11,9 @@
 
             if (contactId != null && companyId != null)
             {
-                throw new ArgumentException("Inconclusive, NoCallList entry must be either contact or company.");
+                throw new ArgumentException(
+                    "Inconclusive, NoCallList entry must be either contact or company."
+                );
             }
 
             if (string.IsNullOrWhiteSpace(reason))

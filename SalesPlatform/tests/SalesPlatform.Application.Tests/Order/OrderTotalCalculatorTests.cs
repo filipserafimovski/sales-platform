@@ -1,6 +1,6 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Order.Helpers;
+using SalesPlatform.Domain.Repositories;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.Order
@@ -13,9 +13,24 @@ namespace SalesPlatform.Application.Tests.Order
         {
             var items = new List<Entities.OrderItem>
             {
-                new() { Quantity = 1, UnitPrice = 100m, DiscountPercent = 0 },
-                new() { Quantity = 2, UnitPrice = 50m, DiscountPercent = 10 },
-                new() { Quantity = 3, UnitPrice = 30m, DiscountPercent = 20 }
+                new()
+                {
+                    Quantity = 1,
+                    UnitPrice = 100m,
+                    DiscountPercent = 0,
+                },
+                new()
+                {
+                    Quantity = 2,
+                    UnitPrice = 50m,
+                    DiscountPercent = 10,
+                },
+                new()
+                {
+                    Quantity = 3,
+                    UnitPrice = 30m,
+                    DiscountPercent = 20,
+                },
             };
 
             var total = OrderTotalCalculator.ComputeTotal(items);

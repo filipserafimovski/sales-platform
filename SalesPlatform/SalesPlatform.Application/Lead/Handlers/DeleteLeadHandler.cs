@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Lead.Commands;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Lead.Handlers
 {
@@ -11,7 +11,7 @@ namespace SalesPlatform.Application.Lead.Handlers
         public async Task Handle(DeleteLeadCommand command)
         {
             LeadGuards.EnsureCanDelete(currentUser);
-            
+
             var affectedRows = await repo.Delete(command.Id);
 
             if (affectedRows <= 0)

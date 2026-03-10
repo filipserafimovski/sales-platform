@@ -1,18 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.Order.Queries;
 using SalesPlatform.Application.Order.Commands;
+using SalesPlatform.Application.Order.Queries;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Api.Controllers
 {
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class OrdersController(
-        IDispatcher dispatcher
-    ) : ControllerBase
+    public class OrdersController(IDispatcher dispatcher) : ControllerBase
     {
         [HttpPost]
         public async Task<ActionResult<long>> Create([FromBody] CreateOrderCommand command)
@@ -36,9 +34,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("company/{companyId:long}")]
-        public async Task<ActionResult<
-            IReadOnlyList<Order>
-        >> GetByCompany(long companyId)
+        public async Task<ActionResult<IReadOnlyList<Order>>> GetByCompany(long companyId)
         {
             var result = await dispatcher.Send(new GetOrdersByCompanyIdQuery(companyId));
             return Ok(result);

@@ -6,6 +6,6 @@
         Finance = 1,
         Healthcare = 2,
         Retail = 3,
-        Other = 4
+        Other = 4,
     }
 }

@@ -2,22 +2,18 @@
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Company.Queries;
 using SalesPlatform.Application.Company.Commands;
+using SalesPlatform.Application.Company.Queries;
 
 namespace SalesPlatform.API.Controllers;
 
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class CompaniesController(
-    IDispatcher dispatcher
-) : ControllerBase
+public class CompaniesController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateCompanyCommand command
-    )
+    public async Task<IActionResult> Create([FromBody] CreateCompanyCommand command)
     {
         var id = await dispatcher.Send(command);
         return CreatedAtAction(nameof(GetById), new { id }, id);
@@ -38,20 +34,13 @@ public class CompaniesController(
     }
 
     [HttpPut("{id:long}")]
-    public async Task<IActionResult> Update(
-        long id,
-        [FromBody] UpdateCompanyRequest request
-    )
+    public async Task<IActionResult> Update(long id, [FromBody] UpdateCompanyRequest request)
     {
-        await dispatcher.Send(new UpdateCompanyCommand(
-            id,
-            request.Name,
-            request.Industry
-        ));
-        
+        await dispatcher.Send(new UpdateCompanyCommand(id, request.Name, request.Industry));
+
         return NoContent();
     }
-    
+
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id)
     {

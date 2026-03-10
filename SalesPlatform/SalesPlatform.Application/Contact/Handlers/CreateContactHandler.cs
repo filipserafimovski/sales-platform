@@ -1,9 +1,9 @@
 ﻿using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Domain.Validation;
 using SalesPlatform.Application.Common;
-using SalesPlatform.Domain.Repositories;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Application.Contact.Commands;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Domain.Validation;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
@@ -20,10 +20,7 @@ namespace SalesPlatform.Application.Contact.Handlers
                 command.CompanyIndustry
             );
 
-            ContactValidator.Validate(
-                command.Name,
-                command.Email
-            );
+            ContactValidator.Validate(command.Name, command.Email);
 
             var contact = new Entities.Contact
             {
@@ -31,7 +28,7 @@ namespace SalesPlatform.Application.Contact.Handlers
                 Name = command.Name,
                 Email = command.Email,
                 Phone = command.Phone,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             return await contactRepo.Create(contact);

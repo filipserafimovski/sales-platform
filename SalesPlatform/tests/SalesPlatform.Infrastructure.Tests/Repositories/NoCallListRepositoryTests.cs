@@ -1,8 +1,8 @@
 ﻿using MySqlConnector;
 using SalesPlatform.Infrastructure.Data;
-using Enums = SalesPlatform.Domain.Enums;
-using Entities = SalesPlatform.Domain.Entities;
 using SalesPlatform.Infrastructure.Data.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
+using Enums = SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Tests.Repositories
 {
@@ -12,7 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private NoCallListRepository _nclRepo = null!;
         private ContactRepository _contactRepo = null!;
         private CompanyRepository _companyRepo = null!;
@@ -27,7 +27,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
-            
+
             _nclRepo = new NoCallListRepository(_unitOfWork);
             _contactRepo = new ContactRepository(_unitOfWork);
             _companyRepo = new CompanyRepository(_unitOfWork);
@@ -38,7 +38,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 {
                     Name = "TestCompany",
                     Industry = Enums.CompanyIndustry.Retail,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
                 }
             );
 
@@ -49,7 +49,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Email = "test@employee.com",
                     PasswordHash = string.Empty,
                     Role = Enums.EmployeeRole.Admin,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
                 }
             );
 
@@ -60,7 +60,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "TestContact",
                     Email = "test@email.com",
                     CreatedBy = _employeeId,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = DateTime.UtcNow,
                 }
             );
         }
@@ -79,7 +79,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
-            
+
             await cmd.ExecuteNonQueryAsync();
 
             await _unitOfWork.DisposeAsync();
@@ -89,8 +89,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task AddContactEntry_CreatesEntry()
         {
             var entryId = await _nclRepo.AddContactEntry(
-                contactId: _contactId, 
-                reason: "Legal threat", 
+                contactId: _contactId,
+                reason: "Legal threat",
                 createdBy: _employeeId
             );
             var fetched = await _nclRepo.GetByContactId(_contactId);
@@ -109,8 +109,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task AddCompanyEntry_CreatesEntry()
         {
             var entryId = await _nclRepo.AddCompanyEntry(
-                companyId: _companyId, 
-                reason: "Hostile behavior", 
+                companyId: _companyId,
+                reason: "Hostile behavior",
                 createdBy: _employeeId
             );
             var fetched = await _nclRepo.GetByCompanyId(_companyId);
@@ -137,8 +137,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         public async Task IsBlocked_ReturnsTrueIfExists()
         {
             await _nclRepo.AddContactEntry(
-                contactId: _contactId, 
-                reason: "Legal", 
+                contactId: _contactId,
+                reason: "Legal",
                 createdBy: _employeeId
             );
 
@@ -158,29 +158,29 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             // Contact
             await _nclRepo.AddContactEntry(
                 contactId: _contactId,
-                reason: "Reason 1", 
+                reason: "Reason 1",
                 createdBy: _employeeId
             );
 
             var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
                 await _nclRepo.AddContactEntry(
-                    contactId: _contactId, 
-                    reason: "Reason 2", 
+                    contactId: _contactId,
+                    reason: "Reason 2",
                     createdBy: _employeeId
                 )
             );
 
             // Company
             await _nclRepo.AddCompanyEntry(
-                companyId: _companyId, 
-                reason: "Reason A", 
+                companyId: _companyId,
+                reason: "Reason A",
                 createdBy: _employeeId
             );
 
             var ex2 = Assert.ThrowsAsync<MySqlException>(async () =>
                 await _nclRepo.AddCompanyEntry(
-                    companyId: _companyId, 
-                    reason: "Reason B", 
+                    companyId: _companyId,
+                    reason: "Reason B",
                     createdBy: _employeeId
                 )
             );

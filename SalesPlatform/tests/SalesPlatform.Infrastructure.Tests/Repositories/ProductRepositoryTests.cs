@@ -10,7 +10,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private ProductRepository _repo = null!;
 
         [SetUp]
@@ -18,7 +18,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
-                
+
             _repo = new ProductRepository(_unitOfWork);
         }
 
@@ -32,8 +32,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 """;
 
             await using var db = await _factory.OpenConnectionAsync();
-            await using var cmd =  db.CreateCommand(sql);
-            
+            await using var cmd = db.CreateCommand(sql);
+
             await cmd.ExecuteNonQueryAsync();
 
             await _unitOfWork.DisposeAsync();
@@ -47,7 +47,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Name = "Laptop",
                 Description = "Gaming Laptop",
                 Price = 1999.99m,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id = await _repo.Create(product);
@@ -65,8 +65,24 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsAllProducts()
         {
-            await _repo.Create(new Product { Name = "P1", Description = null, Price = 10, CreatedAt = DateTime.UtcNow });
-            await _repo.Create(new Product { Name = "P2", Description = "Desc", Price = 20, CreatedAt = DateTime.UtcNow });
+            await _repo.Create(
+                new Product
+                {
+                    Name = "P1",
+                    Description = null,
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            await _repo.Create(
+                new Product
+                {
+                    Name = "P2",
+                    Description = "Desc",
+                    Price = 20,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var list = await _repo.GetAll();
 
@@ -81,7 +97,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await _repo.Create(new Product { Name = "Old", Description = "OldDesc", Price = 50, CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(
+                new Product
+                {
+                    Name = "Old",
+                    Description = "OldDesc",
+                    Price = 50,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var product = await _repo.GetById(id);
             if (product == null)
@@ -107,7 +131,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _repo.Create(new Product { Name = "ToDelete", Description = null, Price = 10, CreatedAt = DateTime.UtcNow });
+            var id = await _repo.Create(
+                new Product
+                {
+                    Name = "ToDelete",
+                    Description = null,
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _repo.Delete(id);
 

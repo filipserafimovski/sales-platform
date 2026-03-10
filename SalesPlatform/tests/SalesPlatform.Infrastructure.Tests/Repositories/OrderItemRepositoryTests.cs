@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,7 +11,7 @@ public class OrderItemRepositoryTests
 {
     private DbConnectionFactory _factory = null!;
     private UnitOfWork _unitOfWork = null!;
-    
+
     private OrderItemRepository _orderItemsRepo = null!;
     private OrderRepository _ordersRepo = null!;
     private CompanyRepository _companiesRepo = null!;
@@ -37,51 +37,60 @@ public class OrderItemRepositoryTests
         _ordersRepo = new OrderRepository(_unitOfWork);
         _orderItemsRepo = new OrderItemRepository(_unitOfWork);
 
-        var companyId = await _companiesRepo.Create(new Company
-        {
-            Name = "OrderItem Test Company"
-        });
+        var companyId = await _companiesRepo.Create(
+            new Company { Name = "OrderItem Test Company" }
+        );
 
-        var salesRepId = await _employeesRepo.Create(new Employee
-        {
-            Name = "Jane Doe",
-            Email = "jane@test.com",
-            PasswordHash = string.Empty,
-            Role = EmployeeRole.SalesRep,
-            CreatedAt = DateTime.UtcNow
-        });
+        var salesRepId = await _employeesRepo.Create(
+            new Employee
+            {
+                Name = "Jane Doe",
+                Email = "jane@test.com",
+                PasswordHash = string.Empty,
+                Role = EmployeeRole.SalesRep,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
 
-        var contactId = await _contactsRepo.Create(new Contact
-        {
-            CompanyId = companyId,
-            Name = "Test Contact",
-            Email = "contact@test.com",
-            CreatedAt = DateTime.UtcNow,
-            CreatedBy = salesRepId
-        });
+        var contactId = await _contactsRepo.Create(
+            new Contact
+            {
+                CompanyId = companyId,
+                Name = "Test Contact",
+                Email = "contact@test.com",
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = salesRepId,
+            }
+        );
 
-        var leadId = await _leadsRepo.Create(new Lead
-        {
-            ContactId = contactId,
-            SalesRepId = salesRepId,
-            Status = LeadStatus.Qualified,
-            CreatedAt = DateTime.UtcNow
-        });
+        var leadId = await _leadsRepo.Create(
+            new Lead
+            {
+                ContactId = contactId,
+                SalesRepId = salesRepId,
+                Status = LeadStatus.Qualified,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
 
-        _productId = await _productsRepo.Create(new Product
-        {
-            Name = "Test Product",
-            Price = 50m,
-            CreatedAt = DateTime.UtcNow
-        });
+        _productId = await _productsRepo.Create(
+            new Product
+            {
+                Name = "Test Product",
+                Price = 50m,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
 
-        _orderId = await _ordersRepo.Create(new Order
-        {
-            LeadId = leadId,
-            SalesRepId = salesRepId,
-            TotalAmount = 0m, // derived later
-            CreatedAt = DateTime.UtcNow
-        });
+        _orderId = await _ordersRepo.Create(
+            new Order
+            {
+                LeadId = leadId,
+                SalesRepId = salesRepId,
+                TotalAmount = 0m, // derived later
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
     }
 
     [TearDown]
@@ -101,7 +110,7 @@ public class OrderItemRepositoryTests
 
         await using var db = await _factory.OpenConnectionAsync();
         await using var cmd = db.CreateCommand(sql);
-        
+
         await cmd.ExecuteNonQueryAsync();
 
         await _unitOfWork.DisposeAsync();
@@ -110,15 +119,17 @@ public class OrderItemRepositoryTests
     [Test]
     public async Task CreateAndGetByOrderId_Works()
     {
-        await _orderItemsRepo.Create(new OrderItem
-        {
-            OrderId = _orderId,
-            ProductId = _productId,
-            Quantity = 2,
-            UnitPrice = 50m,
-            DiscountPercent = 0,
-            CreatedAt = DateTime.UtcNow
-        });
+        await _orderItemsRepo.Create(
+            new OrderItem
+            {
+                OrderId = _orderId,
+                ProductId = _productId,
+                Quantity = 2,
+                UnitPrice = 50m,
+                DiscountPercent = 0,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
 
         var items = await _orderItemsRepo.GetByOrderId(_orderId);
 
@@ -133,25 +144,29 @@ public class OrderItemRepositoryTests
     [Test]
     public async Task OnDeleteCascade_DeletesOrderItems_WhenOrderIsDeleted()
     {
-        await _orderItemsRepo.Create(new OrderItem
-        {
-            OrderId = _orderId,
-            ProductId = _productId,
-            Quantity = 2,
-            UnitPrice = 50m,
-            DiscountPercent = 0,
-            CreatedAt = DateTime.UtcNow
-        });
+        await _orderItemsRepo.Create(
+            new OrderItem
+            {
+                OrderId = _orderId,
+                ProductId = _productId,
+                Quantity = 2,
+                UnitPrice = 50m,
+                DiscountPercent = 0,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
 
-        await _orderItemsRepo.Create(new OrderItem
-        {
-            OrderId = _orderId,
-            ProductId = _productId,
-            Quantity = 4,
-            UnitPrice = 100m,
-            DiscountPercent = 20,
-            CreatedAt = DateTime.UtcNow
-        });
+        await _orderItemsRepo.Create(
+            new OrderItem
+            {
+                OrderId = _orderId,
+                ProductId = _productId,
+                Quantity = 4,
+                UnitPrice = 100m,
+                DiscountPercent = 20,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
 
         var items = await _orderItemsRepo.GetByOrderId(_orderId);
 

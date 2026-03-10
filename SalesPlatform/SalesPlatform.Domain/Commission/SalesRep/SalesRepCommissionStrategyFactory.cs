@@ -6,9 +6,11 @@
         {
             return revenue switch
             {
-                >= CommissionConstants.Tier2SalesRepThreshold => new Tier2SalesRepCommissionStrategy(),
-                >= CommissionConstants.Tier1SalesRepThreshold => new Tier1SalesRepCommissionStrategy(),
-                _ => new BaseSalesRepCommissionStrategy()
+                >= CommissionConstants.Tier2SalesRepThreshold =>
+                    new Tier2SalesRepCommissionStrategy(),
+                >= CommissionConstants.Tier1SalesRepThreshold =>
+                    new Tier1SalesRepCommissionStrategy(),
+                _ => new BaseSalesRepCommissionStrategy(),
             };
         }
     }

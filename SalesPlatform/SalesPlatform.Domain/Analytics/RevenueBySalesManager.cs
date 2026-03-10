@@ -1,6 +1,3 @@
 namespace SalesPlatform.Domain.Analytics;
 
-public record RevenueBySalesManager(
-    long SalesManagerId,
-    decimal Revenue
-);
+public record RevenueBySalesManager(long SalesManagerId, decimal Revenue);

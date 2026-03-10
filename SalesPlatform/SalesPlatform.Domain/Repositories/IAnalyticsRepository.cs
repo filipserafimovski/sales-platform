@@ -22,10 +22,7 @@ public interface IAnalyticsRepository
         long? salesManagerId = null
     );
 
-    Task<IReadOnlyList<RevenueByCompany>> GetRevenueByCompany(
-        DateTime startDate,
-        DateTime endDate
-    );
+    Task<IReadOnlyList<RevenueByCompany>> GetRevenueByCompany(DateTime startDate, DateTime endDate);
 
     Task<IReadOnlyList<RevenueByIndustry>> GetRevenueByIndustry(
         DateTime startDate,

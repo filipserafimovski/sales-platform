@@ -1,14 +1,12 @@
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class AssignProductHandler(
-        ICurrentUser currentUser,
-        IEmployeeRepository repo
-    ) : ICommandHandler<AssignProductCommand>
+    public class AssignProductHandler(ICurrentUser currentUser, IEmployeeRepository repo)
+        : ICommandHandler<AssignProductCommand>
     {
         public async Task Handle(AssignProductCommand command)
         {

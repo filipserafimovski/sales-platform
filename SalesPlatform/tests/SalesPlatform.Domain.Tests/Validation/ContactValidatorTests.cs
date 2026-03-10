@@ -9,10 +9,7 @@ namespace SalesPlatform.Domain.Tests.Validation
         public void Validate_ValidNameAndEmail_DoesNotThrow()
         {
             Assert.DoesNotThrow(() =>
-                ContactValidator.Validate(
-                    name: "John Doe",
-                    email: "john.doe@example.com"
-                )
+                ContactValidator.Validate(name: "John Doe", email: "john.doe@example.com")
             );
         }
 
@@ -20,10 +17,7 @@ namespace SalesPlatform.Domain.Tests.Validation
         public void Validate_EmptyName_Throws()
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                ContactValidator.Validate(
-                    name: string.Empty,
-                    email: "john.doe@example.com"
-                )
+                ContactValidator.Validate(name: string.Empty, email: "john.doe@example.com")
             );
 
             Assert.That(ex!.Message, Does.Contain("name"));
@@ -33,10 +27,7 @@ namespace SalesPlatform.Domain.Tests.Validation
         public void Validate_InvalidEmail_Throws()
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                ContactValidator.Validate(
-                    name: "John Doe",
-                    email: "not-an-email"
-                )
+                ContactValidator.Validate(name: "John Doe", email: "not-an-email")
             );
 
             Assert.That(ex!.Message, Does.Contain("email"));

@@ -33,7 +33,7 @@ namespace SalesPlatform.Infrastructure.Data
             {
                 throw new InvalidOperationException("No active transaction.");
             }
-            
+
             await Transaction.CommitAsync();
             await Transaction.DisposeAsync();
             Transaction = null;
@@ -45,7 +45,7 @@ namespace SalesPlatform.Infrastructure.Data
             {
                 return;
             }
-            
+
             await Transaction.RollbackAsync();
             await Transaction.DisposeAsync();
             Transaction = null;

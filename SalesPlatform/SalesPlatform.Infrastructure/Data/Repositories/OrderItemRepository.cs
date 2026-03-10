@@ -5,17 +5,19 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class OrderItemRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IOrderItemRepository
+    public class OrderItemRepository(IUnitOfWork unitOfWork)
+        : RepositoryBase(unitOfWork),
+            IOrderItemRepository
     {
         public async Task<long> Create(OrderItem item)
         {
             var sql = $"""
-                       INSERT INTO operations_OrderItems
-                           (OrderId, ProductId, Quantity, UnitPrice, DiscountPercent, CreatedAt)
-                       VALUES
-                           (@orderId, @productId, @quantity, @unitPrice, @discountPercent, @createdAt);
-                       SELECT LAST_INSERT_ID();
-                       """;
+                INSERT INTO operations_OrderItems
+                    (OrderId, ProductId, Quantity, UnitPrice, DiscountPercent, CreatedAt)
+                VALUES
+                    (@orderId, @productId, @quantity, @unitPrice, @discountPercent, @createdAt);
+                SELECT LAST_INSERT_ID();
+                """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@orderId", item.OrderId);
@@ -65,31 +67,31 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<OrderItem?> GetById(long id)
         {
             var sql = $"""
-                        SELECT *
-                        FROM operations_OrderItems
-                        WHERE Id = @id;
-                       """;
-            
+                 SELECT *
+                 FROM operations_OrderItems
+                 WHERE Id = @id;
+                """;
+
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
-            
+
             await using var reader = await cmd.ExecuteReaderAsync();
             if (!await reader.ReadAsync())
             {
                 return null;
             }
-            
+
             return ConstructOrderItem(reader);
         }
 
         public async Task<int> Delete(long id)
         {
             var sql = $"""
-                       DELETE 
-                       FROM operations_OrderItems
-                       WHERE Id = @id;
-                       """;
-            
+                DELETE 
+                FROM operations_OrderItems
+                WHERE Id = @id;
+                """;
+
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
@@ -106,7 +108,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Quantity = reader.GetInt32("Quantity"),
                 UnitPrice = reader.GetDecimal("UnitPrice"),
                 DiscountPercent = reader.GetInt32("DiscountPercent"),
-                CreatedAt = reader.GetDateTime("CreatedAt")
+                CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }
     }

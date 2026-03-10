@@ -1,7 +1,7 @@
-using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 using SalesPlatform.Infrastructure.Identity;
 
@@ -9,21 +9,18 @@ namespace SalesPlatform.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(
-        this IServiceCollection services
-    )
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
         // Connection Factory
-        services.AddSingleton<IDbConnectionFactory>(_ =>
-            new DbConnectionFactory("SALESPLATFORM_DEFAULT_CONNECTION"));
+        services.AddSingleton<IDbConnectionFactory>(_ => new DbConnectionFactory(
+            "SALESPLATFORM_DEFAULT_CONNECTION"
+        ));
 
         // UnitOfWork (scoped per request)
         services.AddScoped<IUnitOfWork>(sp =>
         {
             var factory = sp.GetRequiredService<IDbConnectionFactory>();
-            return UnitOfWork.CreateAsync(factory)
-                .GetAwaiter()
-                .GetResult();
+            return UnitOfWork.CreateAsync(factory).GetAwaiter().GetResult();
         });
 
         // Repositories

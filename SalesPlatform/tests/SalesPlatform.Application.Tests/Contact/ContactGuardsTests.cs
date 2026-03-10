@@ -1,8 +1,8 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Contact;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Contact;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.Contact
 {
@@ -22,8 +22,7 @@ namespace SalesPlatform.Application.Tests.Contact
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                ContactGuards.EnsureCanReadDirectly(_user.Object));
+            Assert.DoesNotThrow(() => ContactGuards.EnsureCanReadDirectly(_user.Object));
         }
 
         [Test]
@@ -31,8 +30,7 @@ namespace SalesPlatform.Application.Tests.Contact
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-            Assert.DoesNotThrow(() =>
-                ContactGuards.EnsureCanReadDirectly(_user.Object));
+            Assert.DoesNotThrow(() => ContactGuards.EnsureCanReadDirectly(_user.Object));
         }
 
         [Test]
@@ -41,7 +39,8 @@ namespace SalesPlatform.Application.Tests.Contact
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
             Assert.Throws<ForbiddenException>(() =>
-                ContactGuards.EnsureCanReadDirectly(_user.Object));
+                ContactGuards.EnsureCanReadDirectly(_user.Object)
+            );
         }
 
         [Test]
@@ -49,25 +48,21 @@ namespace SalesPlatform.Application.Tests.Contact
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                ContactGuards.EnsureCanUpdate(_user.Object));
+            Assert.DoesNotThrow(() => ContactGuards.EnsureCanUpdate(_user.Object));
         }
 
         [Test]
         public void EnsureCanUpdate_NonAdmin_IsForbidden()
         {
-            var roles = new[]
-            {
-                EmployeeRole.SalesRep,
-                EmployeeRole.SalesManager
-            };
+            var roles = new[] { EmployeeRole.SalesRep, EmployeeRole.SalesManager };
 
             foreach (var role in roles)
             {
                 _user.SetupGet(x => x.Role).Returns(role);
 
                 Assert.Throws<ForbiddenException>(() =>
-                    ContactGuards.EnsureCanUpdate(_user.Object));
+                    ContactGuards.EnsureCanUpdate(_user.Object)
+                );
             }
         }
 
@@ -76,25 +71,21 @@ namespace SalesPlatform.Application.Tests.Contact
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            Assert.DoesNotThrow(() =>
-                ContactGuards.EnsureCanDelete(_user.Object));
+            Assert.DoesNotThrow(() => ContactGuards.EnsureCanDelete(_user.Object));
         }
 
         [Test]
         public void EnsureCanDelete_NonAdmin_IsForbidden()
         {
-            var roles = new[]
-            {
-                EmployeeRole.SalesRep,
-                EmployeeRole.SalesManager
-            };
+            var roles = new[] { EmployeeRole.SalesRep, EmployeeRole.SalesManager };
 
             foreach (var role in roles)
             {
                 _user.SetupGet(x => x.Role).Returns(role);
 
                 Assert.Throws<ForbiddenException>(() =>
-                    ContactGuards.EnsureCanDelete(_user.Object));
+                    ContactGuards.EnsureCanDelete(_user.Object)
+                );
             }
         }
     }

@@ -2,11 +2,7 @@
 {
     public static class OrderItemValidator
     {
-        public static void Validate(
-            int quantity,
-            decimal unitPrice,
-            int discountPercent
-        )
+        public static void Validate(int quantity, decimal unitPrice, int discountPercent)
         {
             if (quantity <= 0)
             {
@@ -20,9 +16,7 @@
 
             if (discountPercent is < 0 or > 100)
             {
-                throw new ArgumentException(
-                    "Discount percent must be between 0 and 100."
-                );
+                throw new ArgumentException("Discount percent must be between 0 and 100.");
             }
         }
     }

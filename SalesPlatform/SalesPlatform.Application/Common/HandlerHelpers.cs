@@ -22,11 +22,11 @@ namespace SalesPlatform.Application.Common
             {
                 Name = name,
                 Industry = industry,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
-            
+
             newCompany.Id = await companyRepo.Create(newCompany);
-            
+
             return newCompany;
         }
     }

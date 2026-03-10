@@ -1,9 +1,9 @@
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Lead.Commands;
-using SalesPlatform.Application.Lead.Handlers;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Application.FollowUp.Handlers;
+using SalesPlatform.Application.Lead.Commands;
+using SalesPlatform.Application.Lead.Handlers;
 using SalesPlatform.Application.Order.Commands;
 using SalesPlatform.Application.Order.Handlers;
 using SalesPlatform.Domain.Entities;
@@ -38,36 +38,42 @@ namespace SalesPlatform.Integration.Tests.Workflows
             _ordersRepo = new OrderRepository(UnitOfWork);
             _nclRepo = new NoCallListRepository(UnitOfWork);
 
-            _employeeId = await _employeesRepo.Create(new Employee
-            {
-                Name = "SalesRep Test",
-                Role = EmployeeRole.SalesRep,
-                Email = "rep@test.com",
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow
-            });
+            _employeeId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "SalesRep Test",
+                    Role = EmployeeRole.SalesRep,
+                    Email = "rep@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
         }
 
         [Test]
         public async Task LeadCreation_CompanyAndContactExist_AddsLeadAndAddsContactToNCL()
         {
-            var companyId = await _companiesRepo.Create(new Company
-            {
-                Name = "Test Company",
-                Industry = CompanyIndustry.Tech,
-                CreatedAt = DateTime.UtcNow
-            });
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            var contactId = await _contactsRepo.Create(new Contact
-            {
-                Name = "Contact Test",
-                Email = "contact@test.com",
-                Phone = "123456",
-                CompanyId = companyId,
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
-            
+            var contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "Contact Test",
+                    Email = "contact@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             var createLeadHandler = new CreateLeadHandler(
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
@@ -77,13 +83,15 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _nclRepo
             );
 
-            var leadId = await createLeadHandler.Handle(new CreateLeadCommand(
-                "Contact Test",
-                "contact@test.com",
-                "123456",
-                "Test Company",
-                CompanyIndustry.Tech
-            ));
+            var leadId = await createLeadHandler.Handle(
+                new CreateLeadCommand(
+                    "Contact Test",
+                    "contact@test.com",
+                    "123456",
+                    "Test Company",
+                    CompanyIndustry.Tech
+                )
+            );
 
             var lead = await _leadsRepo.GetById(leadId);
             var ncl = await _nclRepo.GetByContactId(contactId);
@@ -95,7 +103,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Assert.That(ncl, Is.Not.Null, "Contact should be added to NCL upon lead creation");
             });
         }
-        
+
         [Test]
         public async Task LeadCreation_CompanyAndContactDoNotExist_AddsCompanyContactLeadNcl()
         {
@@ -105,7 +113,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var contact = await _contactsRepo.GetById(lead!.ContactId);
             var company = await _companiesRepo.GetById(contact!.CompanyId);
             var isOnNcl = await _nclRepo.IsContactBlocked(contact.Id);
-            
+
             Assert.Multiple(() =>
             {
                 Assert.That(lead, Is.Not.Null);
@@ -125,7 +133,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         {
             // Step 1: Create lead first
             var leadId = await CreateLead();
-        
+
             // Step 2: Create initial follow-up
             var initialFollowUp = new FollowUp
             {
@@ -133,10 +141,10 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 AssignedTo = _employeeId,
                 DueAt = DateTime.UtcNow.AddDays(1),
                 Notes = "Initial follow-up",
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
             var followUpId = await _followUpsRepo.Create(initialFollowUp);
-        
+
             // Step 3: Complete follow-up with NotReady -> Qualified
             var markHandler = CreateMarkFollowUpHandler();
 
@@ -147,139 +155,161 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 DateTime.UtcNow.AddDays(2),
                 "Second follow-up"
             );
-        
+
             await markHandler.Handle(command);
-        
+
             var lead = await _leadsRepo.GetById(leadId);
             var followUps = await _followUpsRepo.GetByLeadId(leadId);
-        
+
             Assert.Multiple(() =>
             {
                 Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Qualified));
-                Assert.That(followUps, Has.Count.EqualTo(2), "A new follow-up should have been created");
+                Assert.That(
+                    followUps,
+                    Has.Count.EqualTo(2),
+                    "A new follow-up should have been created"
+                );
             });
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_Bought_UpdatesLeadToWon()
         {
             // Lead + initial follow-up
             var leadId = await CreateLead();
-        
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Final follow-up",
-                CreatedAt = DateTime.UtcNow
-            });
-        
+
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Final follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             var markHandler = CreateMarkFollowUpHandler();
 
-            await markHandler.Handle(new MarkFollowUpCompletedCommand(
-                followUpId,
-                DateTime.UtcNow,
-                FollowUpCompletionResult.Bought
-            ));
-        
+            await markHandler.Handle(
+                new MarkFollowUpCompletedCommand(
+                    followUpId,
+                    DateTime.UtcNow,
+                    FollowUpCompletionResult.Bought
+                )
+            );
+
             var lead = await _leadsRepo.GetById(leadId);
-        
+
             Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Won));
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_Declined_UpdatesLeadToLost()
         {
             var leadId = await CreateLead();
-        
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Final follow-up",
-                CreatedAt = DateTime.UtcNow
-            });
-        
+
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Final follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             var markHandler = CreateMarkFollowUpHandler();
 
-            await markHandler.Handle(new MarkFollowUpCompletedCommand
-            (
-                followUpId,
-                DateTime.UtcNow,
-                FollowUpCompletionResult.Declined
-            ));
-        
+            await markHandler.Handle(
+                new MarkFollowUpCompletedCommand(
+                    followUpId,
+                    DateTime.UtcNow,
+                    FollowUpCompletionResult.Declined
+                )
+            );
+
             var lead = await _leadsRepo.GetById(leadId);
-        
+
             Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Lost));
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_UpdatesLastContactedAndExpiresAt()
         {
             var leadId = await CreateLead();
             var lead = await _leadsRepo.GetById(leadId);
-            
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Follow-up notes",
-                CreatedAt = DateTime.UtcNow
-            });
-        
+
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Follow-up notes",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             var now = DateTime.UtcNow;
-        
+
             var markHandler = CreateMarkFollowUpHandler();
 
-            await markHandler.Handle(new MarkFollowUpCompletedCommand
-            (
-                followUpId,
-                now,
-                FollowUpCompletionResult.NotReady,
-                now.AddDays(2),
-                "Next follow-up"
-            ));
-        
+            await markHandler.Handle(
+                new MarkFollowUpCompletedCommand(
+                    followUpId,
+                    now,
+                    FollowUpCompletionResult.NotReady,
+                    now.AddDays(2),
+                    "Next follow-up"
+                )
+            );
+
             var contact = await _contactsRepo.GetById(lead!.ContactId);
             var ncl = await _nclRepo.GetByContactId(lead.ContactId);
-        
+
             Assert.Multiple(() =>
             {
-                Assert.That(contact!.LastContactedOn, Is.EqualTo(now).Within(TimeSpan.FromSeconds(1)));
-                Assert.That(ncl!.ExpiresAt, Is.EqualTo(now.AddDays(30)).Within(TimeSpan.FromSeconds(1)));
+                Assert.That(
+                    contact!.LastContactedOn,
+                    Is.EqualTo(now).Within(TimeSpan.FromSeconds(1))
+                );
+                Assert.That(
+                    ncl!.ExpiresAt,
+                    Is.EqualTo(now.AddDays(30)).Within(TimeSpan.FromSeconds(1))
+                );
             });
         }
-        
+
         [Test]
         public async Task CreatingOrderAfterLeadWon_Works()
         {
             // Lead already Won
             var leadId = await CreateLead();
             await _leadsRepo.UpdateStatus(leadId, LeadStatus.Won);
-        
+
             var createOrderHandler = new CreateOrderHandler(
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 _ordersRepo,
                 _leadsRepo
             );
-        
-            var orderId = await createOrderHandler.Handle(new CreateOrderCommand(leadId, _employeeId));
+
+            var orderId = await createOrderHandler.Handle(
+                new CreateOrderCommand(leadId, _employeeId)
+            );
             var order = await _ordersRepo.GetById(orderId);
-        
+
             Assert.That(order, Is.Not.Null);
             Assert.That(order!.LeadId, Is.EqualTo(leadId));
         }
-        
+
         [Test]
         public async Task CreatingOrderBeforeLeadWon_Throws()
         {
             // Lead already Won
             var leadId = await CreateLead();
-        
+
             var createOrderHandler = new CreateOrderHandler(
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 _ordersRepo,
@@ -294,137 +324,156 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var orders = await _ordersRepo.GetAll();
             Assert.That(orders, Is.Empty);
         }
-        
+
         [Test]
         public async Task LeadCreation_Throws_WhenContactOnNoCallList()
         {
             // Step 1: Ensure company and contat added beforehand
-            var companyId = await _companiesRepo.Create(new Company
-            {
-                Name = "Test Company",
-                Industry = CompanyIndustry.Tech,
-                CreatedAt = DateTime.UtcNow
-            });
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            var contactId = await _contactsRepo.Create(new Contact
-            {
-                Name = "Contact Test",
-                Email = "contact@test.com",
-                Phone = "123456",
-                CompanyId = companyId,
-                CreatedBy = _employeeId,
-                CreatedAt = DateTime.UtcNow
-            });
+            var contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "Contact Test",
+                    Email = "contact@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             // Step 2: Add contact to NCL manually
             await _nclRepo.AddContactEntry(contactId, "Test NCL", _employeeId);
-        
+
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
                 await CreateLead();
             });
         }
-        
+
         [Test]
         public async Task FollowUpCanBeAssignedToManager()
         {
             // Create manager
-            var managerId = await _employeesRepo.Create(new Employee
-            {
-                Name = "Manager Test",
-                Role = EmployeeRole.SalesManager,
-                Email = "manager@test.com",
-                PasswordHash = "",
-                CreatedAt = DateTime.UtcNow
-            });
-        
+            var managerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager Test",
+                    Role = EmployeeRole.SalesManager,
+                    Email = "manager@test.com",
+                    PasswordHash = "",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             // Lead
             var leadId = await CreateLead();
-        
+
             // Create follow-up assigned to manager
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = managerId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Manager follow-up",
-                CreatedAt = DateTime.UtcNow
-            });
-        
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = managerId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Manager follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             var followUp = await _followUpsRepo.GetById(followUpId);
             Assert.That(followUp!.AssignedTo, Is.EqualTo(managerId));
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_Throws_WhenLeadAlreadyClosed()
         {
             var leadId = await CreateLead();
             await _leadsRepo.UpdateStatus(leadId, LeadStatus.Won);
 
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Follow-up notes 123",
-                CreatedAt = DateTime.UtcNow
-            });
-        
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Follow-up notes 123",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             var markHandler = CreateMarkFollowUpHandler();
-        
+
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
-                await markHandler.Handle(new MarkFollowUpCompletedCommand(
-                    followUpId,
-                    DateTime.UtcNow,
-                    FollowUpCompletionResult.Bought
-                ));
+                await markHandler.Handle(
+                    new MarkFollowUpCompletedCommand(
+                        followUpId,
+                        DateTime.UtcNow,
+                        FollowUpCompletionResult.Bought
+                    )
+                );
             });
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_RollsBackOnFailure()
         {
             var leadId = await CreateLead();
-        
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Follow-up",
-                CreatedAt = DateTime.UtcNow
-            });
-        
+
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
             var markHandler = CreateMarkFollowUpHandler();
-        
+
             Assert.ThrowsAsync<NotImplementedException>(async () =>
             {
                 // Handle faulty command to simulate failure
-                await markHandler.Handle(new MarkFollowUpCompletedCommand(
-                    followUpId,
-                    DateTime.UtcNow.AddDays(1),
-                    (FollowUpCompletionResult)99 // Invalid -> NotImplementedException
-                ));
+                await markHandler.Handle(
+                    new MarkFollowUpCompletedCommand(
+                        followUpId,
+                        DateTime.UtcNow.AddDays(1),
+                        (FollowUpCompletionResult)99 // Invalid -> NotImplementedException
+                    )
+                );
             });
-        
+
             var followUp = await _followUpsRepo.GetById(followUpId);
             var lead = await _leadsRepo.GetById(leadId);
             var contact = await _contactsRepo.GetById(lead!.ContactId);
             Assert.Multiple(() =>
             {
                 Assert.That(
-                    followUp!.CompletedAt, Is.Null,
+                    followUp!.CompletedAt,
+                    Is.Null,
                     "Transaction should rollback follow-up update"
                 );
-                
+
                 Assert.That(
-                    lead.Status, Is.EqualTo(LeadStatus.Contacted),
+                    lead.Status,
+                    Is.EqualTo(LeadStatus.Contacted),
                     "Lead status should not change due to rollback"
                 );
-                
+
                 Assert.That(
-                    contact!.LastContactedOn, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromSeconds(1)),
+                    contact!.LastContactedOn,
+                    Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromSeconds(1)),
                     "Contact lastContactedOn should not change due to rollback"
                 );
             });
@@ -435,11 +484,14 @@ namespace SalesPlatform.Integration.Tests.Workflows
         {
             var leadId = await CreateLead();
             var lead = await _leadsRepo.GetById(leadId);
-        
+
             var ncl = await _nclRepo.GetByContactId(lead!.ContactId);
-            Assert.That(ncl!.ExpiresAt, Is.EqualTo(DateTime.UtcNow.AddDays(30)).Within(TimeSpan.FromSeconds(5)));
+            Assert.That(
+                ncl!.ExpiresAt,
+                Is.EqualTo(DateTime.UtcNow.AddDays(30)).Within(TimeSpan.FromSeconds(5))
+            );
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_QualifiedWithoutNewFollowUp_Throws()
         {
@@ -451,22 +503,26 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _companiesRepo,
                 _nclRepo
             );
-            var leadId = await createLeadHandler.Handle(new CreateLeadCommand(
-                "Contact Test",
-                "contact@test.com",
-                "123456",
-                "Test Company",
-                CompanyIndustry.Tech
-            ));
-            
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Follow-up",
-                CreatedAt = DateTime.UtcNow
-            });
+            var leadId = await createLeadHandler.Handle(
+                new CreateLeadCommand(
+                    "Contact Test",
+                    "contact@test.com",
+                    "123456",
+                    "Test Company",
+                    CompanyIndustry.Tech
+                )
+            );
+
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var markHandler = CreateMarkFollowUpHandler();
 
@@ -474,46 +530,52 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 followUpId,
                 DateTime.UtcNow,
                 FollowUpCompletionResult.NotReady // => Qualified
-                // Missing NewFollowUpDueAt and Notes
+            // Missing NewFollowUpDueAt and Notes
             );
-        
+
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
             {
                 await markHandler.Handle(command);
             });
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_Twice_Throws()
         {
             var leadId = await CreateLead();
 
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Follow-up",
-                CreatedAt = DateTime.UtcNow
-            });
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var handler = CreateMarkFollowUpHandler();
 
-            await handler.Handle(new MarkFollowUpCompletedCommand(
-                followUpId,
-                DateTime.UtcNow,
-                FollowUpCompletionResult.Bought
-            ));
-
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await handler.Handle(new MarkFollowUpCompletedCommand(
+            await handler.Handle(
+                new MarkFollowUpCompletedCommand(
                     followUpId,
                     DateTime.UtcNow,
                     FollowUpCompletionResult.Bought
-                ))
+                )
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await handler.Handle(
+                    new MarkFollowUpCompletedCommand(
+                        followUpId,
+                        DateTime.UtcNow,
+                        FollowUpCompletionResult.Bought
+                    )
+                )
             );
         }
-        
+
         [Test]
         public async Task CreatingOrder_TwiceForSameLead_Throws()
         {
@@ -532,41 +594,47 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 await handler.Handle(new CreateOrderCommand(leadId, _employeeId))
             );
         }
-        
+
         [Test]
         public async Task CompletingFollowUp_AssignedToOtherRep_Throws()
         {
-            var otherRep = await _employeesRepo.Create(new Employee
-            {
-                Name = "Other Rep",
-                Role = EmployeeRole.SalesRep,
-                Email = "other@test.com",
-                PasswordHash = "",
-                CreatedAt = DateTime.UtcNow
-            });
+            var otherRep = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Other Rep",
+                    Role = EmployeeRole.SalesRep,
+                    Email = "other@test.com",
+                    PasswordHash = "",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var leadId = await CreateLead();
 
-            var followUpId = await _followUpsRepo.Create(new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = otherRep,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Other rep follow-up",
-                CreatedAt = DateTime.UtcNow
-            });
+            var followUpId = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = otherRep,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Other rep follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var handler = CreateMarkFollowUpHandler();
 
             Assert.ThrowsAsync<ForbiddenException>(async () =>
-                await handler.Handle(new MarkFollowUpCompletedCommand(
-                    followUpId,
-                    DateTime.UtcNow,
-                    FollowUpCompletionResult.Bought
-                ))
+                await handler.Handle(
+                    new MarkFollowUpCompletedCommand(
+                        followUpId,
+                        DateTime.UtcNow,
+                        FollowUpCompletionResult.Bought
+                    )
+                )
             );
         }
-        
+
         private CreateLeadHandler CreateLeadHandler()
         {
             return new CreateLeadHandler(
@@ -590,18 +658,19 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _nclRepo
             );
         }
-        
+
         private async Task<long> CreateLead()
         {
-            return await CreateLeadHandler().Handle(
-                new CreateLeadCommand(
-                    "Contact Test",
-                    "contact@test.com",
-                    "123456",
-                    "Test Company",
-                    CompanyIndustry.Tech
-                )
-            );
+            return await CreateLeadHandler()
+                .Handle(
+                    new CreateLeadCommand(
+                        "Contact Test",
+                        "contact@test.com",
+                        "123456",
+                        "Test Company",
+                        CompanyIndustry.Tech
+                    )
+                );
         }
     }
 

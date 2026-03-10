@@ -1,8 +1,8 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Company;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Company;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.Company;
 
@@ -22,8 +22,7 @@ public class CompanyGuardsTests
     {
         _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            CompanyGuards.EnsureCanUpdate(_user.Object));
+        Assert.DoesNotThrow(() => CompanyGuards.EnsureCanUpdate(_user.Object));
     }
 
     [Test]
@@ -31,8 +30,7 @@ public class CompanyGuardsTests
     {
         _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
-        Assert.Throws<ForbiddenException>(() =>
-            CompanyGuards.EnsureCanUpdate(_user.Object));
+        Assert.Throws<ForbiddenException>(() => CompanyGuards.EnsureCanUpdate(_user.Object));
     }
 
     [Test]
@@ -40,8 +38,7 @@ public class CompanyGuardsTests
     {
         _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        Assert.DoesNotThrow(() =>
-            CompanyGuards.EnsureCanDelete(_user.Object));
+        Assert.DoesNotThrow(() => CompanyGuards.EnsureCanDelete(_user.Object));
     }
 
     [Test]
@@ -49,7 +46,6 @@ public class CompanyGuardsTests
     {
         _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        Assert.Throws<ForbiddenException>(() =>
-            CompanyGuards.EnsureCanDelete(_user.Object));
+        Assert.Throws<ForbiddenException>(() => CompanyGuards.EnsureCanDelete(_user.Object));
     }
 }

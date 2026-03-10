@@ -1,11 +1,13 @@
-using SalesPlatform.Domain.Repositories;
 using System.Data;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOfWork), IAnalyticsRepository
+public class AnalyticsRepository(IUnitOfWork unitOfWork)
+    : RepositoryBase(unitOfWork),
+        IAnalyticsRepository
 {
     public async Task<IReadOnlyList<HighestGrossingProduct>> GetHighestGrossingProducts(
         int limit,
@@ -14,19 +16,19 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     )
     {
         var sql = """
-                SELECT
-                    p.Id AS ProductId,
-                    p.Name AS ProductName,
-                    SUM(oi.UnitPrice * oi.Quantity * (100 - oi.DiscountPercent) / 100) AS Revenue
-                FROM operations_OrderItems oi
-                JOIN operations_Orders o ON o.Id = oi.OrderId
-                JOIN operations_Products p ON p.Id = oi.ProductId
-                WHERE o.CreatedAt >= @startDate
-                  AND o.CreatedAt < @endDate
-                GROUP BY p.Id, p.Name
-                ORDER BY Revenue DESC
-                LIMIT @limit;
-                """;
+            SELECT
+                p.Id AS ProductId,
+                p.Name AS ProductName,
+                SUM(oi.UnitPrice * oi.Quantity * (100 - oi.DiscountPercent) / 100) AS Revenue
+            FROM operations_OrderItems oi
+            JOIN operations_Orders o ON o.Id = oi.OrderId
+            JOIN operations_Products p ON p.Id = oi.ProductId
+            WHERE o.CreatedAt >= @startDate
+              AND o.CreatedAt < @endDate
+            GROUP BY p.Id, p.Name
+            ORDER BY Revenue DESC
+            LIMIT @limit;
+            """;
 
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
@@ -34,15 +36,17 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         cmd.AddParameter("@limit", limit);
 
         var list = new List<HighestGrossingProduct>();
-        
+
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new HighestGrossingProduct(
-                reader.GetInt64("ProductId"),
-                reader.GetString("ProductName"),
-                reader.GetDecimal("Revenue")
-            ));
+            list.Add(
+                new HighestGrossingProduct(
+                    reader.GetInt64("ProductId"),
+                    reader.GetString("ProductName"),
+                    reader.GetDecimal("Revenue")
+                )
+            );
         }
 
         return list;
@@ -55,13 +59,13 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     )
     {
         var sql = $"""
-                   SELECT
-                       o.SalesRepId,
-                       SUM(o.TotalAmount) AS Revenue
-                   FROM operations_Orders o
-                   WHERE o.CreatedAt >= @startDate
-                     AND o.CreatedAt < @endDate 
-                   """;
+            SELECT
+                o.SalesRepId,
+                SUM(o.TotalAmount) AS Revenue
+            FROM operations_Orders o
+            WHERE o.CreatedAt >= @startDate
+              AND o.CreatedAt < @endDate 
+            """;
 
         if (salesRepId.HasValue)
         {
@@ -84,10 +88,9 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueBySalesRep(
-                reader.GetInt64("SalesRepId"),
-                reader.GetDecimal("Revenue")
-            ));
+            list.Add(
+                new RevenueBySalesRep(reader.GetInt64("SalesRepId"), reader.GetDecimal("Revenue"))
+            );
         }
 
         return list;
@@ -100,14 +103,14 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     )
     {
         var sql = $"""
-                   SELECT
-                       e.ManagerId AS SalesManagerId,
-                       SUM(o.TotalAmount) AS Revenue
-                   FROM operations_Orders o
-                   JOIN operations_Employees e ON e.Id = o.SalesRepId
-                   WHERE o.CreatedAt >= @startDate
-                     AND o.CreatedAt < @endDate
-                   """;
+            SELECT
+                e.ManagerId AS SalesManagerId,
+                SUM(o.TotalAmount) AS Revenue
+            FROM operations_Orders o
+            JOIN operations_Employees e ON e.Id = o.SalesRepId
+            WHERE o.CreatedAt >= @startDate
+              AND o.CreatedAt < @endDate
+            """;
 
         if (salesManagerId.HasValue)
         {
@@ -130,10 +133,12 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueBySalesManager(
-                reader.GetInt64("SalesManagerId"),
-                reader.GetDecimal("Revenue")
-            ));
+            list.Add(
+                new RevenueBySalesManager(
+                    reader.GetInt64("SalesManagerId"),
+                    reader.GetDecimal("Revenue")
+                )
+            );
         }
 
         return list;
@@ -145,19 +150,19 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     )
     {
         var sql = $"""
-                   SELECT
-                       c.Id AS CompanyId,
-                       c.Name AS CompanyName,
-                       SUM(o.TotalAmount) AS Revenue
-                   FROM operations_Orders o
-                   JOIN sales_Leads l ON l.Id = o.LeadId
-                   JOIN sales_Contacts ct ON ct.Id = l.ContactId
-                   JOIN operations_Companies c ON c.Id = ct.CompanyId
-                   WHERE o.CreatedAt >= @startDate
-                     AND o.CreatedAt < @endDate
-                   GROUP BY c.Id, c.Name
-                   ORDER BY Revenue DESC;
-                   """;
+            SELECT
+                c.Id AS CompanyId,
+                c.Name AS CompanyName,
+                SUM(o.TotalAmount) AS Revenue
+            FROM operations_Orders o
+            JOIN sales_Leads l ON l.Id = o.LeadId
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            JOIN operations_Companies c ON c.Id = ct.CompanyId
+            WHERE o.CreatedAt >= @startDate
+              AND o.CreatedAt < @endDate
+            GROUP BY c.Id, c.Name
+            ORDER BY Revenue DESC;
+            """;
 
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
@@ -168,11 +173,13 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueByCompany(
-                reader.GetInt64("CompanyId"),
-                reader.GetString("CompanyName"),
-                reader.GetDecimal("Revenue")
-            ));
+            list.Add(
+                new RevenueByCompany(
+                    reader.GetInt64("CompanyId"),
+                    reader.GetString("CompanyName"),
+                    reader.GetDecimal("Revenue")
+                )
+            );
         }
 
         return list;
@@ -184,32 +191,34 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     )
     {
         var sql = $"""
-                   SELECT
-                       c.Industry,
-                       SUM(o.TotalAmount) AS Revenue
-                   FROM operations_Orders o
-                   JOIN sales_Leads l ON l.Id = o.LeadId
-                   JOIN sales_Contacts ct ON ct.Id = l.ContactId
-                   JOIN operations_Companies c ON c.Id = ct.CompanyId
-                   WHERE o.CreatedAt >= @startDate
-                     AND o.CreatedAt < @endDate
-                   GROUP BY c.Industry
-                   ORDER BY Revenue DESC;
-                   """;
+            SELECT
+                c.Industry,
+                SUM(o.TotalAmount) AS Revenue
+            FROM operations_Orders o
+            JOIN sales_Leads l ON l.Id = o.LeadId
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            JOIN operations_Companies c ON c.Id = ct.CompanyId
+            WHERE o.CreatedAt >= @startDate
+              AND o.CreatedAt < @endDate
+            GROUP BY c.Industry
+            ORDER BY Revenue DESC;
+            """;
 
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
         var list = new List<RevenueByIndustry>();
-        
+
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new RevenueByIndustry(
-                (CompanyIndustry)reader.GetInt16("Industry"),
-                reader.GetDecimal("Revenue")
-            ));
+            list.Add(
+                new RevenueByIndustry(
+                    (CompanyIndustry)reader.GetInt16("Industry"),
+                    reader.GetDecimal("Revenue")
+                )
+            );
         }
 
         return list;
@@ -222,13 +231,13 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     )
     {
         var sql = $"""
-                   SELECT
-                       DATE(l.CreatedAt) AS LogDate,
-                       COUNT(*) AS Count
-                   FROM sales_Leads l
-                   WHERE l.CreatedAt >= @startDate
-                        AND l.CreatedAt < @endDate
-                   """;
+            SELECT
+                DATE(l.CreatedAt) AS LogDate,
+                COUNT(*) AS Count
+            FROM sales_Leads l
+            WHERE l.CreatedAt >= @startDate
+                 AND l.CreatedAt < @endDate
+            """;
 
         if (salesRepId.HasValue)
         {
@@ -251,10 +260,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new DailyLoggedLeads(
-                reader.GetDateTime("LogDate"),
-                reader.GetInt32("Count")
-            ));
+            list.Add(new DailyLoggedLeads(reader.GetDateTime("LogDate"), reader.GetInt32("Count")));
         }
 
         return list;
@@ -267,14 +273,14 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     )
     {
         var sql = $"""
-                   SELECT
-                       YEAR(l.CreatedAt) AS Year,
-                       MONTH(l.CreatedAt) AS Month,
-                       COUNT(*) AS Count
-                   FROM sales_Leads l
-                   WHERE l.CreatedAt >= @startDate
-                       AND l.CreatedAt < @endDate
-                   """;
+            SELECT
+                YEAR(l.CreatedAt) AS Year,
+                MONTH(l.CreatedAt) AS Month,
+                COUNT(*) AS Count
+            FROM sales_Leads l
+            WHERE l.CreatedAt >= @startDate
+                AND l.CreatedAt < @endDate
+            """;
 
         if (salesRepId.HasValue)
         {
@@ -293,15 +299,17 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
         }
 
         var list = new List<MonthlyLoggedLeads>();
-        
+
         await using var reader = await cmd.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            list.Add(new MonthlyLoggedLeads(
-                reader.GetInt32("Year"),
-                reader.GetInt32("Month"),
-                reader.GetInt32("Count")
-            ));
+            list.Add(
+                new MonthlyLoggedLeads(
+                    reader.GetInt32("Year"),
+                    reader.GetInt32("Month"),
+                    reader.GetInt32("Count")
+                )
+            );
         }
 
         return list;
@@ -310,18 +318,18 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork) : RepositoryBase(unitOf
     public async Task<decimal?> GetAverageFollowUpsUntilDecision()
     {
         var sql = $"""
-                   SELECT
-                       AVG(followup_count) AS AvgFollowUps
-                   FROM (
-                       SELECT
-                           l.Id,
-                           COUNT(f.Id) AS followup_count
-                       FROM sales_Leads l
-                       LEFT JOIN sales_FollowUps f ON f.LeadId = l.Id
-                       WHERE l.Status IN (@won, @lost)
-                       GROUP BY l.Id
-                   ) tmp;
-                   """;
+            SELECT
+                AVG(followup_count) AS AvgFollowUps
+            FROM (
+                SELECT
+                    l.Id,
+                    COUNT(f.Id) AS followup_count
+                FROM sales_Leads l
+                LEFT JOIN sales_FollowUps f ON f.LeadId = l.Id
+                WHERE l.Status IN (@won, @lost)
+                GROUP BY l.Id
+            ) tmp;
+            """;
 
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@won", (int)LeadStatus.Won);

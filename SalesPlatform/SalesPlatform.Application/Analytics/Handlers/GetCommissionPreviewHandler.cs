@@ -15,19 +15,18 @@ public class GetCommissionPreviewHandler(
     IEmployeeRepository employeeRepo
 ) : IQueryHandler<GetCommissionPreviewQuery, CommissionPreview>
 {
-    public async Task<CommissionPreview> 
-        Handle(GetCommissionPreviewQuery query)
+    public async Task<CommissionPreview> Handle(GetCommissionPreviewQuery query)
     {
         await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
             currentUser,
             query.EmployeeId,
             employeeRepo.IsManagedBy
         );
-        
-        
-        var employee = await employeeRepo.GetById(query.EmployeeId)
+
+        var employee =
+            await employeeRepo.GetById(query.EmployeeId)
             ?? throw new NotFoundException($"Employee with Id = {query.EmployeeId} not found.");
-        
+
         var now = DateTime.UtcNow;
         var start = new DateTime(now.Year, now.Month, 1);
         var end = start.AddMonths(1);
@@ -39,14 +38,20 @@ public class GetCommissionPreviewHandler(
         {
             case EmployeeRole.SalesRep:
                 totalRevenue = await GetSalesRepRevenue(start, end, employee.Id);
-                commission = SalesRepCommissionStrategyFactory.Get(totalRevenue).Calculate(totalRevenue);
+                commission = SalesRepCommissionStrategyFactory
+                    .Get(totalRevenue)
+                    .Calculate(totalRevenue);
                 break;
             case EmployeeRole.SalesManager:
                 totalRevenue = await GetSalesManagerRevenue(start, end, employee.Id);
-                commission = SalesManagerCommissionStrategyFactory.Get(totalRevenue).Calculate(totalRevenue);
+                commission = SalesManagerCommissionStrategyFactory
+                    .Get(totalRevenue)
+                    .Calculate(totalRevenue);
                 break;
             default:
-                throw new InvalidOperationException("User role not supported for commission preview.");
+                throw new InvalidOperationException(
+                    "User role not supported for commission preview."
+                );
         }
 
         return new CommissionPreview(totalRevenue, commission);
@@ -58,7 +63,11 @@ public class GetCommissionPreviewHandler(
         return result.FirstOrDefault()?.Revenue ?? 0m;
     }
 
-    private async Task<decimal> GetSalesManagerRevenue(DateTime start, DateTime end, long employeeId)
+    private async Task<decimal> GetSalesManagerRevenue(
+        DateTime start,
+        DateTime end,
+        long employeeId
+    )
     {
         var result = await analyticsRepo.GetRevenueBySalesManager(start, end, employeeId);
         return result.FirstOrDefault()?.Revenue ?? 0m;

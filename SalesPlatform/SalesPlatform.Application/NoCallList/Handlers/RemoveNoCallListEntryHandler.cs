@@ -1,6 +1,6 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
 {

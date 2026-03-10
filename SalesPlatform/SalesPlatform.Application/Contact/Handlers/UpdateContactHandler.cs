@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Commands;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
@@ -12,14 +12,16 @@ namespace SalesPlatform.Application.Contact.Handlers
         {
             ContactGuards.EnsureCanUpdate(currentUser);
 
-            var affectedRows = await repo.Update(new Domain.Entities.Contact
-            {
-                Id = command.Id,
-                Name = command.Name,
-                Email = command.Email,
-                Phone = command.Phone,
-                LastContactedOn = command.LastContactedOn
-            });
+            var affectedRows = await repo.Update(
+                new Domain.Entities.Contact
+                {
+                    Id = command.Id,
+                    Name = command.Name,
+                    Email = command.Email,
+                    Phone = command.Phone,
+                    LastContactedOn = command.LastContactedOn,
+                }
+            );
 
             if (affectedRows <= 0)
             {

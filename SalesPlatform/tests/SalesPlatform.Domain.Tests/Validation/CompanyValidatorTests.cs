@@ -8,20 +8,14 @@ namespace SalesPlatform.Domain.Tests.Validation
         [Test]
         public void Validate_ValidName_DoesNotThrow()
         {
-            Assert.DoesNotThrow(() =>
-                CompanyValidator.Validate(
-                    name: "Contoso"
-                )
-            );
+            Assert.DoesNotThrow(() => CompanyValidator.Validate(name: "Contoso"));
         }
 
         [Test]
         public void Validate_EmptyStringName_Throws()
         {
             var ex = Assert.Throws<ArgumentException>(() =>
-                CompanyValidator.Validate(
-                    name: string.Empty
-                )
+                CompanyValidator.Validate(name: string.Empty)
             );
 
             Assert.That(ex!.Message, Does.Contain("name"));

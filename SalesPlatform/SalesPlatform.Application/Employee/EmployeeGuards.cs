@@ -1,7 +1,7 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Employee
@@ -20,10 +20,7 @@ namespace SalesPlatform.Application.Employee
                 return;
             }
 
-            if (
-                user.Role is EmployeeRole.SalesManager &&
-                employee.ManagerId == user.EmployeeId
-            )
+            if (user.Role is EmployeeRole.SalesManager && employee.ManagerId == user.EmployeeId)
             {
                 return;
             }

@@ -2,10 +2,7 @@
 {
     public static class ContactValidator
     {
-        public static void Validate(
-            string name,
-            string email
-        )
+        public static void Validate(string name, string email)
         {
             if (string.IsNullOrWhiteSpace(name))
             {

@@ -1,24 +1,19 @@
-﻿using SalesPlatform.Domain.Validation;
-using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
-using Entities = SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
+using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Domain.Validation;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class CreateEmployeeHandler(
-        ICurrentUser currentUser,
-        IEmployeeRepository repo
-    ) : ICommandHandler<CreateEmployeeCommand, long>
+    public class CreateEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
+        : ICommandHandler<CreateEmployeeCommand, long>
     {
         public async Task<long> Handle(CreateEmployeeCommand command)
         {
             EmployeeGuards.EnsureCanCreate(currentUser);
 
-            EmployeeValidator.Validate(
-                command.Name,
-                command.Email
-            );
+            EmployeeValidator.Validate(command.Name, command.Email);
 
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(command.Password);
 
@@ -30,7 +25,7 @@ namespace SalesPlatform.Application.Employee.Handlers
                 Role = command.Role,
                 ManagerId = command.ManagerId,
                 CurrentProductId = command.CurrentProductId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             return await repo.Create(employee);

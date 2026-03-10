@@ -1,13 +1,13 @@
-﻿using SalesPlatform.Application.Order;
-using SalesPlatform.Domain.Repositories;
-using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Order;
 using SalesPlatform.Application.OrderItem.Commands;
+using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.OrderItem.Handlers
 {
     public class DeleteOrderItemsByOrderIdHandler(
-        ICurrentUser currentUser, 
+        ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IOrderItemRepository orderItemRepo,
         IOrderRepository orderRepo,
@@ -16,14 +16,11 @@ namespace SalesPlatform.Application.OrderItem.Handlers
     {
         public async Task Handle(DeleteOrderItemsByOrderIdCommand command)
         {
-            var order = await orderRepo.GetById(command.OrderId)
+            var order =
+                await orderRepo.GetById(command.OrderId)
                 ?? throw new NotFoundException($"Order with Id = {command.OrderId} not found");
 
-            await OrderGuards.EnsureCanView(
-                currentUser,
-                order,
-                employeeRepo.IsManagedBy
-            );
+            await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
 
             await unitOfWork.BeginTransactionAsync();
             try

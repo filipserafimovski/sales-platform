@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -11,17 +11,16 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
     {
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
-        
+
         private EmployeeRepository _repo = null!;
         private ProductRepository _productRepo = null!;
 
         [SetUp]
         public async Task SetUp()
         {
-
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
-                
+
             _repo = new EmployeeRepository(_unitOfWork);
             _productRepo = new ProductRepository(_unitOfWork);
         }
@@ -38,7 +37,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await using var db = await _factory.OpenConnectionAsync();
             await using var cmd = db.CreateCommand(sql);
-            
+
             await cmd.ExecuteNonQueryAsync();
 
             await _unitOfWork.DisposeAsync();
@@ -53,7 +52,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Role = EmployeeRole.SalesRep,
                 Email = "alice@test.com",
                 PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
             };
 
             var id = await _repo.Create(employee);
@@ -70,22 +69,26 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsAllEmployees()
         {
-            await _repo.Create(new Employee
-            {
-                Name = "Emp1", 
-                Role = EmployeeRole.SalesManager, 
-                Email = "emp1@test.com", 
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow
-            });
-            await _repo.Create(new Employee
-            {
-                Name = "Emp2", 
-                Role = EmployeeRole.SalesManager, 
-                Email = "emp2@test.com", 
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow
-            });
+            await _repo.Create(
+                new Employee
+                {
+                    Name = "Emp1",
+                    Role = EmployeeRole.SalesManager,
+                    Email = "emp1@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            await _repo.Create(
+                new Employee
+                {
+                    Name = "Emp2",
+                    Role = EmployeeRole.SalesManager,
+                    Email = "emp2@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var list = await _repo.GetAll();
 
@@ -100,14 +103,16 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await _repo.Create(new Employee
-            {
-                Name = "Bob",
-                Role = EmployeeRole.SalesRep, 
-                Email = "bob@test.com", 
-                PasswordHash = string.Empty,
-                CreatedAt = DateTime.UtcNow 
-            });
+            var id = await _repo.Create(
+                new Employee
+                {
+                    Name = "Bob",
+                    Role = EmployeeRole.SalesRep,
+                    Email = "bob@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             var employee = await _repo.GetById(id);
             if (employee == null)
@@ -131,78 +136,88 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _repo.Create(new Employee
-            {
-                Name = "Carol",
-                Role = EmployeeRole.Admin,
-                PasswordHash = string.Empty,
-                Email = "carol@test.com",
-                CreatedAt = DateTime.UtcNow 
-            });
+            var id = await _repo.Create(
+                new Employee
+                {
+                    Name = "Carol",
+                    Role = EmployeeRole.Admin,
+                    PasswordHash = string.Empty,
+                    Email = "carol@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _repo.Deactivate(id);
 
             var fetched = await _repo.GetById(id);
             Assert.That(fetched, Is.Null);
         }
-        
+
         [Test]
         public async Task AssignManager_Works()
         {
-            var managerId = await _repo.Create(new Employee
-            {
-                Name = "Carol",
-                Role = EmployeeRole.Admin,
-                PasswordHash = string.Empty,
-                Email = "carol@test.com",
-                CreatedAt = DateTime.UtcNow 
-            });
-            
-            var id = await _repo.Create(new Employee
-            {
-                Name = "Mike",
-                Role = EmployeeRole.SalesRep,
-                PasswordHash = string.Empty,
-                Email = "mike@test.com",
-                CreatedAt = DateTime.UtcNow 
-            });
+            var managerId = await _repo.Create(
+                new Employee
+                {
+                    Name = "Carol",
+                    Role = EmployeeRole.Admin,
+                    PasswordHash = string.Empty,
+                    Email = "carol@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var id = await _repo.Create(
+                new Employee
+                {
+                    Name = "Mike",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "mike@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
             await _repo.AssignManager(id, managerId);
 
             var fetched = await _repo.GetById(id);
-            
+
             Assert.That(fetched, Is.Not.Null);
             Assert.That(fetched.ManagerId, Is.EqualTo(managerId));
         }
-        
+
         [Test]
         public async Task AssignProduct_Works()
         {
-            var id = await _repo.Create(new Employee
-            {
-                Name = "Mike",
-                Role = EmployeeRole.SalesRep,
-                PasswordHash = string.Empty,
-                Email = "mike@test.com",
-                CreatedAt = DateTime.UtcNow 
-            });
+            var id = await _repo.Create(
+                new Employee
+                {
+                    Name = "Mike",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "mike@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
 
-            var productId = await _productRepo.Create(new Product()
-            {
-                Name = "TestProduct",
-                Description = "Test desc 123",
-                Price = 100,
-                CreatedAt = DateTime.Now
-            });
-            
+            var productId = await _productRepo.Create(
+                new Product()
+                {
+                    Name = "TestProduct",
+                    Description = "Test desc 123",
+                    Price = 100,
+                    CreatedAt = DateTime.Now,
+                }
+            );
+
             await _repo.AssignProduct(id, productId);
 
             var fetched = await _repo.GetById(id);
-            
+
             Assert.That(fetched, Is.Not.Null);
             Assert.That(fetched.CurrentProductId, Is.EqualTo(productId));
         }
-        
+
         [Test]
         public async Task Update_InactiveEmployee_DoesNotAffectRow()
         {
@@ -212,7 +227,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Email = "john@test.com",
                 Role = EmployeeRole.SalesRep,
                 CreatedAt = DateTime.UtcNow,
-                PasswordHash = "Continental"
+                PasswordHash = "Continental",
             };
             var employeeId = await _repo.Create(employee);
             await _repo.Deactivate(employeeId);

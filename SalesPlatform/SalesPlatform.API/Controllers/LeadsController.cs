@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Lead.Queries;
 using SalesPlatform.Application.Lead.Commands;
+using SalesPlatform.Application.Lead.Queries;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.API.Controllers;
@@ -10,14 +10,10 @@ namespace SalesPlatform.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class LeadsController(
-    IDispatcher dispatcher
-) : ControllerBase
+public class LeadsController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateLeadCommand command
-    )
+    public async Task<IActionResult> Create([FromBody] CreateLeadCommand command)
     {
         var id = await dispatcher.Send(command);
         return CreatedAtAction(nameof(GetById), new { id }, id);
@@ -31,10 +27,7 @@ public class LeadsController(
     }
 
     [HttpPut("{id:long}/status")]
-    public async Task<IActionResult> UpdateStatus(
-        [FromRoute] long id,
-        LeadStatus status
-    )
+    public async Task<IActionResult> UpdateStatus([FromRoute] long id, LeadStatus status)
     {
         await dispatcher.Send(new UpdateLeadStatusCommand(id, status));
         return Ok();
@@ -50,20 +43,16 @@ public class LeadsController(
     [HttpGet("by-contact/{contactId:long}")]
     public async Task<IActionResult> GetByContact(long contactId)
     {
-        var leads = await dispatcher.Send(
-            new GetLeadsByContactIdQuery(contactId)
-        );
-        
+        var leads = await dispatcher.Send(new GetLeadsByContactIdQuery(contactId));
+
         return Ok(leads);
     }
 
     [HttpGet("by-salesrep/{employeeId:long}")]
     public async Task<IActionResult> GetBySalesRep(long employeeId)
     {
-        var leads = await dispatcher.Send(
-            new GetLeadsBySalesRepIdQuery(employeeId)
-        );
-        
+        var leads = await dispatcher.Send(new GetLeadsBySalesRepIdQuery(employeeId));
+
         return Ok(leads);
     }
 }

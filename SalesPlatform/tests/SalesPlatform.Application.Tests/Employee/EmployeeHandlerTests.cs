@@ -1,12 +1,12 @@
 ﻿using Moq;
-using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Application.Abstractions;
-using Entities = SalesPlatform.Domain.Entities;
-using SalesPlatform.Application.Employee.Queries;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Employee.Handlers;
+using SalesPlatform.Application.Employee.Queries;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Repositories;
+using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Tests.Employee
 {
@@ -44,13 +44,25 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _repo.Setup(x => x.Create(It.IsAny<Entities.Employee>())).ReturnsAsync(101L);
 
-            var command = new CreateEmployeeCommand("Alice", "alice@test.com", "Alice123!", EmployeeRole.SalesRep);
+            var command = new CreateEmployeeCommand(
+                "Alice",
+                "alice@test.com",
+                "Alice123!",
+                EmployeeRole.SalesRep
+            );
             var result = await _createHandler.Handle(command);
 
-            _repo.Verify(x => x.Create(It.Is<Entities.Employee>(e => 
-                e.Name == "Alice" && 
-                e.Email == "alice@test.com" &&
-                e.Role == EmployeeRole.SalesRep)), Times.Once);
+            _repo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Entities.Employee>(e =>
+                            e.Name == "Alice"
+                            && e.Email == "alice@test.com"
+                            && e.Role == EmployeeRole.SalesRep
+                        )
+                    ),
+                Times.Once
+            );
             Assert.That(result, Is.EqualTo(101L));
         }
 
@@ -59,7 +71,12 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             _repo.Setup(x => x.GetById(1)).ReturnsAsync((Entities.Employee?)null);
 
-            var command = new UpdateEmployeeCommand(1, "NewName", "email@test.com", EmployeeRole.SalesRep);
+            var command = new UpdateEmployeeCommand(
+                1,
+                "NewName",
+                "email@test.com",
+                EmployeeRole.SalesRep
+            );
 
             Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
         }
@@ -77,7 +94,16 @@ namespace SalesPlatform.Application.Tests.Employee
         [Test]
         public async Task GetEmployeeById_ReturnsEmployee()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(new Entities.Employee { Id = 1, Name = "Alice", Role = EmployeeRole.SalesRep });
+            _repo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(
+                    new Entities.Employee
+                    {
+                        Id = 1,
+                        Name = "Alice",
+                        Role = EmployeeRole.SalesRep,
+                    }
+                );
 
             var result = await _getByIdHandler.Handle(new GetEmployeeByIdQuery(1));
 
@@ -93,8 +119,18 @@ namespace SalesPlatform.Application.Tests.Employee
         {
             var list = new List<Entities.Employee>
             {
-                new() { Id = 1, Name = "Alice", Role = EmployeeRole.SalesRep },
-                new() { Id = 2, Name = "Bob", Role = EmployeeRole.SalesManager }
+                new()
+                {
+                    Id = 1,
+                    Name = "Alice",
+                    Role = EmployeeRole.SalesRep,
+                },
+                new()
+                {
+                    Id = 2,
+                    Name = "Bob",
+                    Role = EmployeeRole.SalesManager,
+                },
             };
             _repo.Setup(x => x.GetAll()).ReturnsAsync(list);
 
@@ -106,7 +142,7 @@ namespace SalesPlatform.Application.Tests.Employee
                 Assert.That(result.Any(e => e.Name == "Alice"));
             });
         }
-        
+
         [Test]
         public async Task AssignManager_CallsRepository()
         {
@@ -131,7 +167,7 @@ namespace SalesPlatform.Application.Tests.Employee
 
             Assert.ThrowsAsync<NotFoundException>(() => _assignManagerHandler.Handle(command));
         }
-        
+
         [Test]
         public async Task AssignProduct_CallsRepository()
         {

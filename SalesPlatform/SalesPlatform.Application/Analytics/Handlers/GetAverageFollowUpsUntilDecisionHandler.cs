@@ -9,9 +9,7 @@ public sealed class GetAverageFollowUpsUntilDecisionHandler(
     IAnalyticsRepository repo
 ) : IQueryHandler<GetAverageFollowUpsUntilDecisionQuery, decimal?>
 {
-    public async Task<decimal?> Handle(
-        GetAverageFollowUpsUntilDecisionQuery _
-    )
+    public async Task<decimal?> Handle(GetAverageFollowUpsUntilDecisionQuery _)
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
