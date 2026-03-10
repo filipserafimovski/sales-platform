@@ -34,7 +34,7 @@ build:
       - ~/.nuget/packages/
   script:
     - dotnet restore SalesPlatform/SalesPlatform.slnx
-    - dotnet build SalesPlatform/SalesPlatform.slnx
+    - dotnet build SalesPlatform/SalesPlatform.slnx --no-restore
 
 migrate:
   stage: migrate
@@ -42,21 +42,26 @@ migrate:
   services:
     - name: mysql:8.0
       alias: mysql
-      command: ["--default-authentication-plugin=mysql_native_password"]
   script:
-    - apk add --no-cache bash curl
     - |
       echo "Waiting for MySQL..."
       for i in $(seq 1 30); do
-        mysqladmin ping -h mysql -u root -prootpw && break
+        if mysqladmin ping -h mysql -u root -prootpw --silent; then
+          echo "MySQL is ready"
+          break
+        fi
         sleep 1
       done
-    - dotnet run --project ./SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
+    - dotnet run --project SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
 
 test:
   stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  services:
+    - name: mysql:8.0
+      alias: mysql
   script:
-    - dotnet test SalesPlatform/SalesPlatform.slnx --no-build --logger "trx;LogFileName=TestResults.trx"
+    - dotnet test SalesPlatform/SalesPlatform.slnx --logger "trx;LogFileName=TestResults.trx"
   artifacts:
     when: always
     reports:
