@@ -19,13 +19,13 @@ restore:
   stage: restore
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
-    - dotnet restore
+    - dotnet restore SalesPlatform/SalesPlatform.slnx
 
 build:
   stage: build
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
-    - dotnet build --no-restore -c Release
+    - dotnet build SalesPlatform/SalesPlatform.slnx -c Release --no-restore
 
 migrate:
   stage: migrate
@@ -46,17 +46,16 @@ migrate:
 
 test:
   stage: test
-  image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
-    - dotnet test --no-restore -c Release
+    - dotnet test SalesPlatform/SalesPlatform.slnx --no-build --logger "trx;LogFileName=TestResults.trx"
   artifacts:
     when: always
     reports:
-      junit: "**/TestResults/*.trx"
+      junit: SalesPlatform/**/TestResults.trx
 
 format:
   stage: format
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
     - dotnet tool restore
-    - dotnet csharpier --check .
+    - dotnet csharpier --check SalesPlatform
