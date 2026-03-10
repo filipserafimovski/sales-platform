@@ -1,0 +1,62 @@
+stages:
+  - restore
+  - build
+  - migrate
+  - test
+  - format
+
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+  MYSQL_ROOT_PASSWORD: "rootpw"
+  MYSQL_DATABASE: "salesplatform_test"
+  SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=salesplatform_test"
+
+before_script:
+  - dotnet --version
+
+restore:
+  stage: restore
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet restore
+
+build:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet build --no-restore -c Release
+
+migrate:
+  stage: migrate
+  image: docker:24.0.5
+  services:
+    - name: mysql:8.0
+      alias: mysql
+      command: ["--default-authentication-plugin=mysql_native_password"]
+  script:
+    - apk add --no-cache bash curl
+    - |
+      echo "Waiting for MySQL..."
+      for i in $(seq 1 30); do
+        mysqladmin ping -h mysql -u root -prootpw && break
+        sleep 1
+      done
+    - dotnet run --project ./SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
+
+test:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet test --no-restore -c Release
+  artifacts:
+    when: always
+    reports:
+      junit: "**/TestResults/*.trx"
+
+format:
+  stage: format
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet tool restore
+    - dotnet csharpier --check .
