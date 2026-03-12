@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\SalesPlatform.Application\SalesPlatform.Application.csproj" />
+    <ProjectReference Include="..\..\src\SalesPlatform.Application\SalesPlatform.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

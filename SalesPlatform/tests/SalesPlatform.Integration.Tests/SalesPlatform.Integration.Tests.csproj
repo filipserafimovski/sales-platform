@@ -20,8 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\SalesPlatform.Application\SalesPlatform.Application.csproj" />
-    <ProjectReference Include="..\..\SalesPlatform.Domain\SalesPlatform.Domain.csproj" />
-    <ProjectReference Include="..\..\SalesPlatform.Infrastructure\SalesPlatform.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\SalesPlatform.Application\SalesPlatform.Application.csproj" />
+    <ProjectReference Include="..\..\src\SalesPlatform.Domain\SalesPlatform.Domain.csproj" />
+    <ProjectReference Include="..\..\src\SalesPlatform.Infrastructure\SalesPlatform.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

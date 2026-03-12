@@ -1,19 +1,18 @@
 <Solution>
   <Folder Name="/Solution Items/" />
+  <Folder Name="/Src/">
+    <Project Path="src/SalesPlatform.API/SalesPlatform.API.csproj" />
+    <Project Path="src/SalesPlatform.Application/SalesPlatform.Application.csproj" />
+    <Project Path="src/SalesPlatform.Domain/SalesPlatform.Domain.csproj" />
+    <Project Path="src/SalesPlatform.Infrastructure/SalesPlatform.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj" />
     <Project Path="tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj" />
     <Project Path="tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj" />
-    <Project
-      Path="tests\SalesPlatform.Integration.Tests\SalesPlatform.Integration.Tests.csproj"
-      Type="C#"
-    />
+    <Project Path="tests\SalesPlatform.Integration.Tests\SalesPlatform.Integration.Tests.csproj" />
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj" />
   </Folder>
-  <Project Path="SalesPlatform.API/SalesPlatform.API.csproj" />
-  <Project Path="SalesPlatform.Application/SalesPlatform.Application.csproj" />
-  <Project Path="SalesPlatform.Domain/SalesPlatform.Domain.csproj" />
-  <Project Path="SalesPlatform.Infrastructure/SalesPlatform.Infrastructure.csproj" />
 </Solution>
