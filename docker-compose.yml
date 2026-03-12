@@ -5,12 +5,18 @@ services:
     container_name: salesplatform-mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: rootpw
-      MYSQL_DATABASE: sales_platform
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     ports:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 5
 
   redis:
     image: redis:7
@@ -27,7 +33,7 @@ services:
       - ./SalesPlatform:/app
     working_dir: /app
     environment:
-      SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
+      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
     command: >
       bash -c "
       echo 'Waiting 10s for MySQL...';
@@ -48,8 +54,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://0.0.0.0:8080"
-      SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
-      SALESPLATFORM_JWT_KEY: ${SALESPLATFORM_JWT_KEY}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      SALESPLATFORM_JWT_KEY: ${JWT_KEY}
     ports:
       - "5000:8080"
 
