@@ -12,6 +12,7 @@ public class ApiExceptionMiddleware(RequestDelegate next)
         }
         catch (Exception ex)
         {
+            // ToDo: Add logging here
             await HandleExceptionAsync(context, ex);
         }
     }

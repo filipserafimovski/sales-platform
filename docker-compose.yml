@@ -1,0 +1,63 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: salesplatform-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: salesplatform-redis
+    ports:
+      - "6379:6379"
+
+  migrator:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    container_name: salesplatform-migrator
+    depends_on:
+      - mysql
+    volumes:
+      - ./SalesPlatform:/app
+    working_dir: /app
+    environment:
+      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+    command: >
+      bash -c "
+      echo 'Waiting 10s for MySQL...';
+      sleep 10;
+      echo 'Running DB migrations...';
+      dotnet run --project ./tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj
+      && echo 'Migrations complete.'"
+
+  api:
+    build:
+      context: .
+      dockerfile: SalesPlatform/src/SalesPlatform.API/Dockerfile
+    container_name: salesplatform-api
+    depends_on:
+      - mysql
+      - redis
+      - migrator
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: "http://0.0.0.0:8080"
+      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      SALESPLATFORM_JWT_KEY: ${JWT_KEY}
+    ports:
+      - "5000:8080"
+
+volumes:
+  mysql_data:
