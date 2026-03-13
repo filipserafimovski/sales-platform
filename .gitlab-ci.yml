@@ -6,6 +6,8 @@ stages:
 variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
+  SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
+  SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"
 
 cache:
   key: nuget
