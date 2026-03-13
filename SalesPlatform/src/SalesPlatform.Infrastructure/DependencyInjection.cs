@@ -4,6 +4,7 @@ using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 using SalesPlatform.Infrastructure.Identity;
+using SalesPlatform.Infrastructure.Jobs;
 
 namespace SalesPlatform.Infrastructure;
 
@@ -36,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<IProductRepository, ProductRepository>();
 
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+
+        services.AddScoped<IBackgroundJobScheduler, BackgroundJobScheduler>();
 
         return services;
     }

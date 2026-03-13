@@ -25,21 +25,20 @@ services:
       - "6379:6379"
 
   migrator:
-    image: mcr.microsoft.com/dotnet/sdk:10.0
+    build:
+      context: .
+      dockerfile: SalesPlatform/tools/Tools.DatabaseMigrator/Dockerfile
     container_name: salesplatform-migrator
     depends_on:
-      - mysql
-    volumes:
-      - ./SalesPlatform:/app
-    working_dir: /app
+      mysql:
+        condition: service_healthy
     environment:
       SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
     command: >
       bash -c "
       echo 'Waiting 10s for MySQL...';
       sleep 10;
-      echo 'Running DB migrations...';
-      dotnet run --project ./tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj
+      dotnet Tools.DatabaseMigrator.dll
       && echo 'Migrations complete.'"
 
   api:
@@ -56,6 +55,7 @@ services:
       ASPNETCORE_URLS: "http://0.0.0.0:8080"
       SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
       SALESPLATFORM_JWT_KEY: ${JWT_KEY}
+      SALESPLATFORM_REDIS: redis:6379
     ports:
       - "5000:8080"
 
