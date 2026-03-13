@@ -1,7 +1,5 @@
 stages:
-  - restore
   - build
-  - migrate
   - test
   - format
 
@@ -11,31 +9,16 @@ variables:
   SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
   SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"
 
-before_script:
-  - apt-get update
-  - apt-get install -y default-mysql-client
-  - dotnet --version
-
-restore:
-  stage: restore
-  image: mcr.microsoft.com/dotnet/sdk:10.0
-  cache:
-    key: nuget
-    paths:
-      - ~/.nuget/packages/
-  script:
-    - dotnet restore SalesPlatform/SalesPlatform.slnx
+cache:
+  key: nuget
+  paths:
+    - ~/.nuget/packages/
 
 build:
   stage: build
   image: mcr.microsoft.com/dotnet/sdk:10.0
-  cache:
-    key: nuget
-    paths:
-      - ~/.nuget/packages/
   script:
-    - dotnet restore SalesPlatform/SalesPlatform.slnx
-    - dotnet build SalesPlatform/SalesPlatform.slnx --no-restore
+    - dotnet build SalesPlatform/SalesPlatform.slnx
 
 test:
   stage: test
@@ -46,15 +29,12 @@ test:
       command: ["--default-authentication-plugin=mysql_native_password"]
       variables:
         MYSQL_ROOT_PASSWORD: rootpw
+  before_script:
+    - apt-get update && apt-get install -y default-mysql-client
   script:
-    - |
-      echo "Waiting for MySQL..."
-      for i in $(seq 1 30); do
-        mysqladmin ping -h mysql -u root -prootpw && break
-        sleep 1
-      done
+    - until mysqladmin ping -h mysql -u root -prootpw --silent; do sleep 1; done
     - dotnet run --project ./SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
-    - dotnet test SalesPlatform/SalesPlatform.slnx --no-build --logger "trx;LogFileName=TestResults.trx"
+    - dotnet test SalesPlatform/SalesPlatform.slnx --no-build
 
 format:
   stage: format

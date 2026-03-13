@@ -5,6 +5,7 @@
     <Project Path="src/SalesPlatform.Application/SalesPlatform.Application.csproj" />
     <Project Path="src/SalesPlatform.Domain/SalesPlatform.Domain.csproj" />
     <Project Path="src/SalesPlatform.Infrastructure/SalesPlatform.Infrastructure.csproj" />
+    <Project Path="src/SalesPlatform.Worker/SalesPlatform.Worker.csproj" />
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj" />

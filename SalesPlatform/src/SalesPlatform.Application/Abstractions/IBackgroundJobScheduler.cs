@@ -4,6 +4,15 @@ namespace SalesPlatform.Application.Abstractions;
 
 public interface IBackgroundJobScheduler
 {
-    void Enqueue(Expression<Func<Task>> job);
-    void Schedule(Expression<Func<Task>> job, TimeSpan delay);
+    void Enqueue<TJob>()
+        where TJob : class, IPlainBackgroundJob;
+
+    void Schedule<TJob>(TimeSpan delay)
+        where TJob : class, IPlainBackgroundJob;
+
+    void Enqueue<TJob>(Expression<Func<TJob, Task>> job)
+        where TJob : IBackgroundJob;
+
+    void Schedule<TJob>(Expression<Func<TJob, Task>> job, TimeSpan delay)
+        where TJob : IBackgroundJob;
 }

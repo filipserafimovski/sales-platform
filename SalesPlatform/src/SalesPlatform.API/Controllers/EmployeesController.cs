@@ -3,13 +3,15 @@ using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Employee.Queries;
+using SalesPlatform.Application.Jobs;
 
 namespace SalesPlatform.API.Controllers;
 
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class EmployeesController(IDispatcher dispatcher) : ControllerBase
+public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler scheduler)
+    : ControllerBase
 {
     [Authorize(Roles = "Admin")]
     [HttpPost]
@@ -53,5 +55,12 @@ public class EmployeesController(IDispatcher dispatcher) : ControllerBase
     {
         await dispatcher.Send(new AssignProductCommand(id, productId));
         return NoContent();
+    }
+
+    [HttpPost("print-employee/{employeeId:long}")]
+    public IActionResult PrintEmployee(long employeeId)
+    {
+        scheduler.Enqueue<PrintEmployeeInfoJob>(job => job.ExecuteAsync(employeeId));
+        return Ok($"PrintEmployeeInfoJob for employee {employeeId} enqueued!");
     }
 }

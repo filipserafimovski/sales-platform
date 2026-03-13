@@ -7,16 +7,16 @@ namespace SalesPlatform.Application;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    public static void AddApplication(this IServiceCollection services)
     {
         services.RegisterHandlers();
 
-        services.AddScoped<IDispatcher, Dispatcher>();
+        services.RegisterJobs();
 
-        return services;
+        services.AddScoped<IDispatcher, Dispatcher>();
     }
 
-    private static IServiceCollection RegisterHandlers(this IServiceCollection services)
+    private static void RegisterHandlers(this IServiceCollection services)
     {
         var assembly = Assembly.GetExecutingAssembly();
 
@@ -41,7 +41,22 @@ public static class DependencyInjection
                 services.AddScoped(handlerInterface, type);
             }
         }
+    }
 
-        return services;
+    private static void RegisterJobs(this IServiceCollection services)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var jobInterface = typeof(IBackgroundJob);
+
+        var types = assembly
+            .GetTypes()
+            .Where(t =>
+                t is { IsClass: true, IsAbstract: false } && jobInterface.IsAssignableFrom(t)
+            );
+
+        foreach (var type in types)
+        {
+            services.AddScoped(type);
+        }
     }
 }
