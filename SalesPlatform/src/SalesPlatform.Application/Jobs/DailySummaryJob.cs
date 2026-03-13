@@ -4,7 +4,8 @@ using SalesPlatform.Application.Analytics.Queries;
 
 namespace SalesPlatform.Application.Jobs
 {
-    public class DailySummaryJob(IDispatcher dispatcher) : IBackgroundJob
+    // ToDo: Remove once legit background jobs are implemented, this serves as an example
+    public class DailySummaryJob(IDispatcher dispatcher) : IPlainBackgroundJob
     {
         public async Task ExecuteAsync()
         {

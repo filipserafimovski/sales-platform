@@ -4,7 +4,7 @@
 dotnet tool restore
 
 # get staged C# files
-STAGED=$(git diff --name-only --cached | grep '\.cs$' || true)
+STAGED=$(git diff --name-only --cached | grep '\.cs$|\.csproj$' || true)
 
 # only format if there are staged C# files
 if [ -n "$STAGED" ]; then
