@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Jobs;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Entities;
 
@@ -10,7 +11,8 @@ namespace SalesPlatform.Api.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class AnalyticsController(IDispatcher dispatcher) : ControllerBase
+    public class AnalyticsController(IDispatcher dispatcher, IBackgroundJobScheduler scheduler)
+        : ControllerBase
     {
         [HttpGet("highest-grossing-products")]
         public async Task<
@@ -135,7 +137,6 @@ namespace SalesPlatform.Api.Controllers
         public async Task<ActionResult<decimal?>> GetAverageFollowUpsUntilDecision()
         {
             var result = await dispatcher.Send(new GetAverageFollowUpsUntilDecisionQuery());
-
             return Ok(result);
         }
 
@@ -144,6 +145,13 @@ namespace SalesPlatform.Api.Controllers
         {
             var result = await dispatcher.Send(new GetCommissionPreviewQuery(employeeId));
             return Ok(result);
+        }
+
+        [HttpPost("daily-summary")]
+        public IActionResult TriggerDailySummary()
+        {
+            scheduler.Enqueue<DailySummaryJob>();
+            return Ok(new { Message = "Daily summary job scheduled" });
         }
     }
 }

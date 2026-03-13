@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Hangfire;
 using SalesPlatform.Application.Abstractions;
 
@@ -6,13 +5,15 @@ namespace SalesPlatform.Infrastructure.Jobs;
 
 public class BackgroundJobScheduler : IBackgroundJobScheduler
 {
-    public void Enqueue(Expression<Func<Task>> job)
+    public void Enqueue<TJob>()
+        where TJob : class, IBackgroundJob
     {
-        BackgroundJob.Enqueue(job);
+        BackgroundJob.Enqueue<TJob>(job => job.ExecuteAsync());
     }
 
-    public void Schedule(Expression<Func<Task>> job, TimeSpan delay)
+    public void Schedule<TJob>(TimeSpan delay)
+        where TJob : class, IBackgroundJob
     {
-        BackgroundJob.Schedule(job, delay);
+        BackgroundJob.Schedule<TJob>(job => job.ExecuteAsync(), delay);
     }
 }

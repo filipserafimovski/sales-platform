@@ -58,6 +58,18 @@ services:
       SALESPLATFORM_REDIS: redis:6379
     ports:
       - "5000:8080"
+        
+  worker:
+    build:
+      context: .
+      dockerfile: SalesPlatform/src/SalesPlatform.Worker/Dockerfile
+    container_name: salesplatform-worker
+    depends_on:
+      - redis
+      - mysql
+    environment:
+      SALESPLATFORM_REDIS: redis:6379
+      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
 
 volumes:
   mysql_data:

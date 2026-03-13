@@ -1,9 +1,11 @@
 using Hangfire;
 using Hangfire.Dashboard;
 using Hangfire.Redis.StackExchange;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using SalesPlatform.Infrastructure.Redis;
 
-namespace SalesPlatform.API.Configuration;
+namespace SalesPlatform.Infrastructure.Jobs;
 
 public static class HangfireSetup
 {
@@ -18,8 +20,6 @@ public static class HangfireSetup
                 new RedisStorageOptions { Prefix = "hangfire:" }
             )
         );
-
-        services.AddHangfireServer(); // temporary: runs inside API container
     }
 
     public static void UseHangfireDashboard(this IApplicationBuilder app)
