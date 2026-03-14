@@ -70,6 +70,17 @@ services:
     environment:
       SALESPLATFORM_REDIS: redis:6379
       SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      
+  orchestrator:
+    build:
+      context: .
+      dockerfile: SalesPlatform/src/SalesPlatform.Orchestrator/Dockerfile
+    container_name: salesplatform-orchestrator
+    depends_on:
+      - redis
+    environment:
+      SALESPLATFORM_REDIS: redis:6379
+      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING} # optional, only if jobs need DB
 
 volumes:
   mysql_data:
