@@ -170,6 +170,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<int> RemoveExpiringToday()
+        {
+            var today = DateTime.Today;
+            var tomorrow = today.AddDays(1);
+
+            var sql = """
+                DELETE
+                FROM sales_NoCallList
+                WHERE ExpiresAt >= @today
+                AND ExpiresAt < @tomorrow;
+                """;
+
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@today", today);
+            cmd.AddParameter("@tomorrow", tomorrow);
+
+            return await cmd.ExecuteNonQueryAsync();
+        }
+
         private static NoCallListEntry ConstructNoCallListEntry(DbDataReader reader)
         {
             return new NoCallListEntry
