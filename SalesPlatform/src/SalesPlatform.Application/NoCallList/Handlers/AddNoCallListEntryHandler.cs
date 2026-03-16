@@ -1,12 +1,16 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
 {
-    public class AddNoCallListEntryHandler(ICurrentUser currentUser, INoCallListRepository repo)
-        : ICommandHandler<AddNoCallListEntryCommand, long>
+    public class AddNoCallListEntryHandler(
+        ILogger<AddNoCallListEntryHandler> logger,
+        ICurrentUser currentUser,
+        INoCallListRepository repo
+    ) : ICommandHandler<AddNoCallListEntryCommand, long>
     {
         public async Task<long> Handle(AddNoCallListEntryCommand command)
         {
@@ -14,6 +18,12 @@ namespace SalesPlatform.Application.NoCallList.Handlers
 
             if (command.ContactId.HasValue)
             {
+                logger.LogInformation(
+                    "Employee {EmployeeId} is adding Contact {ContactId} to No-Call-List",
+                    currentUser.EmployeeId,
+                    command.ContactId
+                );
+
                 return await repo.AddContactEntry(
                     command.ContactId.Value,
                     command.Reason,
@@ -23,6 +33,12 @@ namespace SalesPlatform.Application.NoCallList.Handlers
 
             if (command.CompanyId.HasValue)
             {
+                logger.LogInformation(
+                    "Employee {EmployeeId} is adding Company {CompanyId} to No-Call-List",
+                    currentUser.EmployeeId,
+                    command.CompanyId
+                );
+
                 return await repo.AddCompanyEntry(
                     command.CompanyId.Value,
                     command.Reason,

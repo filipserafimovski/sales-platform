@@ -1,12 +1,16 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class UpdateEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
-        : ICommandHandler<UpdateEmployeeCommand>
+    public class UpdateEmployeeHandler(
+        ILogger<UpdateEmployeeHandler> logger,
+        ICurrentUser currentUser,
+        IEmployeeRepository repo
+    ) : ICommandHandler<UpdateEmployeeCommand>
     {
         public async Task Handle(UpdateEmployeeCommand command)
         {
@@ -20,11 +24,16 @@ namespace SalesPlatform.Application.Employee.Handlers
                     Role = command.Role,
                 }
             );
-
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Employee with Id = {command.Id} not found");
             }
+
+            logger.LogInformation(
+                "Employee {Id} updated by employee {EmployeeId}",
+                command.Id,
+                currentUser.EmployeeId
+            );
         }
     }
 }

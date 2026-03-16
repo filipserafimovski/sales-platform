@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Domain.Enums;
@@ -8,6 +9,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
     public class MarkFollowUpCompletedHandler(
+        ILogger<MarkFollowUpCompletedHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IFollowUpRepository followUpRepo,
@@ -72,9 +74,22 @@ namespace SalesPlatform.Application.FollowUp.Handlers
                 await nclRepo.UpdateExpiresAt(lead.ContactId, command.CompletedAt.AddDays(30));
 
                 await unitOfWork.CommitAsync();
+
+                logger.LogInformation(
+                    "Follow-up {FollowUpId} successfully completed by {EmployeeId}",
+                    command.Id,
+                    currentUser.EmployeeId
+                );
             }
-            catch
+            catch (Exception ex)
             {
+                logger.LogError(
+                    ex,
+                    "FollowUp {FollowUpId} unsuccessfully completed by {EmployeeId}",
+                    command.Id,
+                    currentUser.EmployeeId
+                );
+
                 await unitOfWork.RollbackAsync();
                 throw;
             }

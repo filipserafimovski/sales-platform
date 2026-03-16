@@ -1,14 +1,22 @@
+using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Queries;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.NoCallList.Handlers;
 
-public sealed class CheckContactNoCallHandler(INoCallListRepository repo)
-    : IQueryHandler<CheckContactNoCallQuery, bool>
+public sealed class CheckContactNoCallHandler(
+    ILogger<CheckContactNoCallHandler> logger,
+    INoCallListRepository repo
+) : IQueryHandler<CheckContactNoCallQuery, bool>
 {
     public async Task<bool> Handle(CheckContactNoCallQuery query)
     {
+        logger.LogInformation(
+            "Checking whether Contact {ContactId} is on No-Call-List",
+            query.ContactId
+        );
+
         return await repo.IsContactBlocked(query.ContactId);
     }
 }

@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Contact.Commands;
 using SalesPlatform.Domain.Repositories;
@@ -8,6 +9,8 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Contact.Handlers
 {
     public class CreateContactHandler(
+        ILogger<CreateContactHandler> logger,
+        ICurrentUser currentUser,
         IContactRepository contactRepo,
         ICompanyRepository companyRepo
     ) : ICommandHandler<CreateContactCommand, long>
@@ -31,7 +34,24 @@ namespace SalesPlatform.Application.Contact.Handlers
                 CreatedAt = DateTime.UtcNow,
             };
 
-            return await contactRepo.Create(contact);
+            try
+            {
+                var contactId = await contactRepo.Create(contact);
+
+                logger.LogInformation(
+                    "Contact {ContactId} created by employee {EmployeeId}",
+                    contactId,
+                    currentUser.EmployeeId
+                );
+
+                return contactId;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "CreateContact failed for email {ContactEmail}", command.Email);
+
+                throw;
+            }
         }
     }
 }

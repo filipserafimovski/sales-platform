@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp.Commands;
@@ -43,12 +44,18 @@ namespace SalesPlatform.Application.Tests.FollowUp
             _repo.Setup(x => x.Create(It.IsAny<Entities.FollowUp>())).ReturnsAsync(123L);
 
             _createHandler = new CreateFollowUpHandler(
+                new Mock<ILogger<CreateFollowUpHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object,
                 _leadRepo.Object
             );
-            _updateHandler = new UpdateFollowUpHandler(_currentUser.Object, _repo.Object);
+            _updateHandler = new UpdateFollowUpHandler(
+                new Mock<ILogger<UpdateFollowUpHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
             _markCompletedHandler = new MarkFollowUpCompletedHandler(
+                new Mock<ILogger<MarkFollowUpCompletedHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _repo.Object,
@@ -56,14 +63,24 @@ namespace SalesPlatform.Application.Tests.FollowUp
                 _contactRepo.Object,
                 _nclRepo.Object
             );
-            _deleteHandler = new DeleteFollowUpHandler(_currentUser.Object, _repo.Object);
-            _getByIdHandler = new GetFollowUpByIdHandler(_currentUser.Object, _repo.Object);
+            _deleteHandler = new DeleteFollowUpHandler(
+                new Mock<ILogger<DeleteFollowUpHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getByIdHandler = new GetFollowUpByIdHandler(
+                new Mock<ILogger<GetFollowUpByIdHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
             _getByLeadIdHandler = new GetFollowUpsByLeadIdHandler(
+                new Mock<ILogger<GetFollowUpsByLeadIdHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object,
                 _leadRepo.Object
             );
             _getPendingHandler = new GetPendingFollowUpsByEmployeeIdHandler(
+                new Mock<ILogger<GetPendingFollowUpsByEmployeeIdHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object,
                 _employeeRepo.Object
@@ -460,7 +477,11 @@ namespace SalesPlatform.Application.Tests.FollowUp
 
             _repo.Setup(x => x.GetDueToday(It.IsAny<long>())).ReturnsAsync(followUps);
 
-            var handler = new GetFollowUpsDueTodayHandler(_currentUser.Object, _repo.Object);
+            var handler = new GetFollowUpsDueTodayHandler(
+                new Mock<ILogger<GetFollowUpsDueTodayHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
 
             var result = await handler.Handle(new GetFollowUpsDueTodayQuery());
 

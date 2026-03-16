@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Domain.Repositories;
@@ -5,6 +6,7 @@ using SalesPlatform.Domain.Repositories;
 namespace SalesPlatform.Application.Analytics.Handlers;
 
 public sealed class GetAverageFollowUpsUntilDecisionHandler(
+    ILogger<GetAverageFollowUpsUntilDecisionHandler> logger,
     ICurrentUser currentUser,
     IAnalyticsRepository repo
 ) : IQueryHandler<GetAverageFollowUpsUntilDecisionQuery, decimal?>
@@ -12,6 +14,11 @@ public sealed class GetAverageFollowUpsUntilDecisionHandler(
     public async Task<decimal?> Handle(GetAverageFollowUpsUntilDecisionQuery _)
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
+
+        logger.LogInformation(
+            "Employee {EmployeeId} fetched average follow-ps until decision analytic",
+            currentUser.EmployeeId
+        );
 
         return await repo.GetAverageFollowUpsUntilDecision();
     }

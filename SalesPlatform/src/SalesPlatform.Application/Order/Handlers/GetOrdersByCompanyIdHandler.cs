@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Queries;
 using SalesPlatform.Domain.Repositories;
@@ -7,6 +8,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Order.Handlers
 {
     public class GetOrdersByCompanyIdHandler(
+        ILogger<GetOrdersByCompanyIdHandler> logger,
         ICurrentUser currentUser,
         IOrderRepository orderRepo,
         ICompanyRepository companyRepo
@@ -21,6 +23,13 @@ namespace SalesPlatform.Application.Order.Handlers
             }
 
             OrderGuards.EnsureCanViewByCompany(currentUser);
+
+            logger.LogInformation(
+                "All orders for company {CompanyId} fetched by employee {EmployeeId}",
+                query.CompanyId,
+                currentUser.EmployeeId
+            );
+
             return await orderRepo.GetByCompanyId(query.CompanyId);
         }
     }

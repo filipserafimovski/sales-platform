@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Order.Queries;
 using SalesPlatform.Domain.Repositories;
 using EmployeeRole = SalesPlatform.Domain.Enums.EmployeeRole;
@@ -7,6 +8,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Order.Handlers
 {
     public class GetAllOrdersHandler(
+        ILogger<GetAllOrdersHandler> logger,
         ICurrentUser currentUser,
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
@@ -14,6 +16,11 @@ namespace SalesPlatform.Application.Order.Handlers
     {
         public async Task<IReadOnlyList<Entities.Order>> Handle(GetAllOrdersQuery _)
         {
+            logger.LogInformation(
+                "Employee {EmployeeId} is attempting to fetch all orders",
+                currentUser.EmployeeId
+            );
+
             return currentUser.Role switch
             {
                 // Admin has access to all

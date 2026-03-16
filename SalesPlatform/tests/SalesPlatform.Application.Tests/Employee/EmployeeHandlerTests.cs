@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Application.Employee.Handlers;
@@ -30,13 +31,41 @@ namespace SalesPlatform.Application.Tests.Employee
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
 
             _repo = new Mock<IEmployeeRepository>();
-            _createHandler = new CreateEmployeeHandler(_currentUser.Object, _repo.Object);
-            _updateHandler = new UpdateEmployeeHandler(_currentUser.Object, _repo.Object);
-            _deactivateHandler = new DeactivateEmployeeHandler(_currentUser.Object, _repo.Object);
-            _getByIdHandler = new GetEmployeeByIdHandler(_currentUser.Object, _repo.Object);
-            _getAllHandler = new GetAllEmployeesHandler(_currentUser.Object, _repo.Object);
-            _assignManagerHandler = new AssignManagerHandler(_currentUser.Object, _repo.Object);
-            _assignProductHandler = new AssignProductHandler(_currentUser.Object, _repo.Object);
+            _createHandler = new CreateEmployeeHandler(
+                new Mock<ILogger<CreateEmployeeHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _updateHandler = new UpdateEmployeeHandler(
+                new Mock<ILogger<UpdateEmployeeHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _deactivateHandler = new DeactivateEmployeeHandler(
+                new Mock<ILogger<DeactivateEmployeeHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getByIdHandler = new GetEmployeeByIdHandler(
+                new Mock<ILogger<GetEmployeeByIdHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getAllHandler = new GetAllEmployeesHandler(
+                new Mock<ILogger<GetAllEmployeesHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _assignManagerHandler = new AssignManagerHandler(
+                new Mock<ILogger<AssignManagerHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _assignProductHandler = new AssignProductHandler(
+                new Mock<ILogger<AssignProductHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
         }
 
         [Test]

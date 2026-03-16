@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Queries;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Repositories;
@@ -7,6 +8,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Contact.Handlers
 {
     public class GetContactsByCompanyIdHandler(
+        ILogger<GetContactsByCompanyIdHandler> logger,
         ICurrentUser currentUser,
         IContactRepository contactRepo,
         ICompanyRepository companyRepo
@@ -21,6 +23,12 @@ namespace SalesPlatform.Application.Contact.Handlers
             }
 
             ContactGuards.EnsureCanReadDirectly(currentUser);
+
+            logger.LogInformation(
+                "Contacts in company {CompanyId} fetched by employee {EmployeeId}",
+                query.CompanyId,
+                currentUser.EmployeeId
+            );
 
             return await contactRepo.GetByCompanyId(query.CompanyId);
         }

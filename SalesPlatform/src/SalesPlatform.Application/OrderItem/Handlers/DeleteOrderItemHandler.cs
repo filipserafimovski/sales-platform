@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order;
@@ -7,6 +8,7 @@ using SalesPlatform.Domain.Repositories;
 namespace SalesPlatform.Application.OrderItem.Handlers;
 
 public class DeleteOrderItemHandler(
+    ILogger<DeleteOrderItemHandler> logger,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
     IOrderItemRepository orderItemRepo,
@@ -33,9 +35,18 @@ public class DeleteOrderItemHandler(
         {
             await orderItemRepo.Delete(command.Id);
             await orderRepo.UpdateTotalAmount(order.Id, 0);
+
+            logger.LogInformation(
+                "Employee {EmployeeId} deleted orderItem {OrderItemId} on order {OrderId}",
+                currentUser.EmployeeId,
+                order.Id,
+                command.Id
+            );
         }
-        catch
+        catch (Exception ex)
         {
+            logger.LogError(ex, "DeleteOrderItem {OrderItemId} unsuccessful", command.Id);
+
             await unitOfWork.RollbackAsync();
             throw;
         }

@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employee.Commands;
 using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Domain.Validation;
@@ -6,8 +7,11 @@ using Entities = SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Employee.Handlers
 {
-    public class CreateEmployeeHandler(ICurrentUser currentUser, IEmployeeRepository repo)
-        : ICommandHandler<CreateEmployeeCommand, long>
+    public class CreateEmployeeHandler(
+        ILogger<CreateEmployeeHandler> logger,
+        ICurrentUser currentUser,
+        IEmployeeRepository repo
+    ) : ICommandHandler<CreateEmployeeCommand, long>
     {
         public async Task<long> Handle(CreateEmployeeCommand command)
         {
@@ -28,7 +32,20 @@ namespace SalesPlatform.Application.Employee.Handlers
                 CreatedAt = DateTime.UtcNow,
             };
 
-            return await repo.Create(employee);
+            try
+            {
+                var employeeId = await repo.Create(employee);
+
+                logger.LogInformation("Employee {Email} successfully created", command.Email);
+
+                return employeeId;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "CreateEmployee failed for {EmployeeEmail}", command.Email);
+
+                throw;
+            }
         }
     }
 }

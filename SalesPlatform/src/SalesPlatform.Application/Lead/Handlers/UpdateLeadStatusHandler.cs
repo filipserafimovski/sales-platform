@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Lead.Commands;
 using SalesPlatform.Application.Lead.Rules;
@@ -6,8 +7,11 @@ using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Lead.Handlers
 {
-    public class UpdateLeadStatusHandler(ICurrentUser currentUser, ILeadRepository repo)
-        : ICommandHandler<UpdateLeadStatusCommand>
+    public class UpdateLeadStatusHandler(
+        ILogger<UpdateLeadStatusHandler> logger,
+        ICurrentUser currentUser,
+        ILeadRepository repo
+    ) : ICommandHandler<UpdateLeadStatusCommand>
     {
         public async Task Handle(UpdateLeadStatusCommand command)
         {
@@ -23,6 +27,13 @@ namespace SalesPlatform.Application.Lead.Handlers
                     $"Invalid status transition from {lead.Status} to {command.Status}"
                 );
             }
+
+            logger.LogInformation(
+                "Lead {Id}'s status updated to {Status} by employee {EmployeeId}",
+                command.Id,
+                command.Status,
+                currentUser.EmployeeId
+            );
 
             await repo.UpdateStatus(command.Id, command.Status);
         }

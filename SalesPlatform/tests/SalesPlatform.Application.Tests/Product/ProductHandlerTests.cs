@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Product.Commands;
 using SalesPlatform.Application.Product.Handlers;
@@ -29,9 +30,21 @@ namespace SalesPlatform.Application.Tests.Product
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
 
-            _createHandler = new CreateProductHandler(_currentUser.Object, _repo.Object);
-            _updateHandler = new UpdateProductHandler(_currentUser.Object, _repo.Object);
-            _deleteHandler = new DeleteProductHandler(_currentUser.Object, _repo.Object);
+            _createHandler = new CreateProductHandler(
+                new Mock<ILogger<CreateProductHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _updateHandler = new UpdateProductHandler(
+                new Mock<ILogger<UpdateProductHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _deleteHandler = new DeleteProductHandler(
+                new Mock<ILogger<DeleteProductHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
             _getByIdHandler = new GetProductByIdHandler(_repo.Object);
             _getAllHandler = new GetAllProductsHandler(_repo.Object);
         }

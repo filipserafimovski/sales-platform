@@ -100,8 +100,13 @@ services:
   prometheus:
     image: prom/prometheus:latest
     container_name: salesplatform-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+      - "--storage.tsdb.retention.size=5GB"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
     ports:
       - "9090:9090"
     depends_on:
@@ -124,6 +129,8 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
     depends_on:
       - prometheus
       - jaeger
@@ -135,6 +142,8 @@ services:
       discovery.type: single-node
       xpack.security.enabled: false
       ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
     ports:
       - "9200:9200"
 
@@ -160,3 +169,6 @@ services:
 
 volumes:
   mysql_data:
+  prometheus_data:
+  grafana_data:
+  elasticsearch_data:

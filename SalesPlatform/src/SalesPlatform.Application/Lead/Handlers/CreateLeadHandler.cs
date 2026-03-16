@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Lead.Commands;
 using SalesPlatform.Application.NoCallList;
@@ -8,6 +9,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Lead.Handlers
 {
     public class CreateLeadHandler(
+        ILogger<CreateLeadHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         ILeadRepository leadRepo,
@@ -54,13 +56,21 @@ namespace SalesPlatform.Application.Lead.Handlers
                 }
 
                 var leadId = await leadRepo.Create(lead);
+                logger.LogInformation(
+                    "Lead {LeadId} created for contact {ContactId} by employee {EmployeeId}",
+                    leadId,
+                    contact.Id,
+                    currentUser.EmployeeId
+                );
 
                 await unitOfWork.CommitAsync();
 
                 return leadId;
             }
-            catch
+            catch (Exception ex)
             {
+                logger.LogError(ex, "CreateLead failed for email {Email}", command.Email);
+
                 await unitOfWork.RollbackAsync();
                 throw;
             }
@@ -71,6 +81,12 @@ namespace SalesPlatform.Application.Lead.Handlers
             var contact = await contactRepo.GetByEmail(createLeadCommand.Email);
             if (contact != null)
             {
+                logger.LogInformation(
+                    "Reusing existing contact {ContactId} for email {ContactEmail}",
+                    contact.Id,
+                    createLeadCommand.Email
+                );
+
                 return contact;
             }
 
@@ -91,6 +107,11 @@ namespace SalesPlatform.Application.Lead.Handlers
             };
 
             newContact.Id = await contactRepo.Create(newContact);
+            logger.LogInformation(
+                "Created new contact {ContactId} for email {ContactEmail}",
+                newContact.Id,
+                newContact.Email
+            );
 
             return newContact;
         }

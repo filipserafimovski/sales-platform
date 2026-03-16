@@ -1,14 +1,22 @@
+using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Queries;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.NoCallList.Handlers;
 
-public sealed class CheckCompanyNoCallHandler(INoCallListRepository repo)
-    : IQueryHandler<CheckCompanyNoCallQuery, bool>
+public sealed class CheckCompanyNoCallHandler(
+    ILogger<CheckCompanyNoCallHandler> logger,
+    INoCallListRepository repo
+) : IQueryHandler<CheckCompanyNoCallQuery, bool>
 {
     public async Task<bool> Handle(CheckCompanyNoCallQuery query)
     {
+        logger.LogInformation(
+            "Checking whether Company {CompanyId} is on No-Call-List",
+            query.CompanyId
+        );
+
         return await repo.IsCompanyBlocked(query.CompanyId);
     }
 }
