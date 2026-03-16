@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order;
 using SalesPlatform.Application.Order.Helpers;
@@ -11,6 +12,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.OrderItem.Handlers
 {
     public class CreateOrderItemHandler(
+        ILogger<CreateOrderItemHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IOrderItemRepository orderItemRepo,
@@ -58,10 +60,24 @@ namespace SalesPlatform.Application.OrderItem.Handlers
 
                 await unitOfWork.CommitAsync();
 
+                logger.LogInformation(
+                    "Employee {EmployeeId} added OrderItem {OrderItemId} on Order {OrderId}",
+                    currentUser.EmployeeId,
+                    orderItemId,
+                    command.OrderId
+                );
+
                 return orderItemId;
             }
-            catch
+            catch (Exception ex)
             {
+                logger.LogError(
+                    ex,
+                    "Attempt by {EmployeeId} to create an order item on order {OrderId} failed",
+                    currentUser.EmployeeId,
+                    command.OrderId
+                );
+
                 await unitOfWork.RollbackAsync();
                 throw;
             }

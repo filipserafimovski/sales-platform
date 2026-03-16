@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Domain.Enums;
@@ -8,6 +9,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.FollowUp.Handlers;
 
 public class CreateFollowUpHandler(
+    ILogger<CreateFollowUpHandler> logger,
     ICurrentUser currentUser,
     IFollowUpRepository repo,
     ILeadRepository leadRepo
@@ -36,6 +38,12 @@ public class CreateFollowUpHandler(
             CreatedAt = DateTime.UtcNow,
         };
 
+        logger.LogInformation(
+            "{CurrentUserId} created follow-up for lead {LeadId}, assigned to {EmployeeId}",
+            currentUser.EmployeeId,
+            lead.Id,
+            command.AssignedTo
+        );
         return await repo.Create(followUp);
     }
 }

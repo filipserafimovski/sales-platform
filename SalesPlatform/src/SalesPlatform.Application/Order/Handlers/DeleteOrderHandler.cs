@@ -1,23 +1,32 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Commands;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Order.Handlers
 {
-    public class DeleteOrderHandler(ICurrentUser currentUser, IOrderRepository repo)
-        : ICommandHandler<DeleteOrderCommand>
+    public class DeleteOrderHandler(
+        ILogger<DeleteOrderHandler> logger,
+        ICurrentUser currentUser,
+        IOrderRepository repo
+    ) : ICommandHandler<DeleteOrderCommand>
     {
         public async Task Handle(DeleteOrderCommand command)
         {
             OrderGuards.EnsureCanDelete(currentUser);
 
             var affectedRows = await repo.Delete(command.Id);
-
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Order with Id = {command.Id} was not found");
             }
+
+            logger.LogInformation(
+                "Employee {EmployeeId} successfully deleted order {OrderId}",
+                currentUser.EmployeeId,
+                command.Id
+            );
         }
     }
 }

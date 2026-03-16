@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Lead.Commands;
@@ -49,6 +50,7 @@ namespace SalesPlatform.Application.Tests.Lead
             _employeeRepo = new Mock<IEmployeeRepository>();
 
             _createHandler = new CreateLeadHandler(
+                new Mock<ILogger<CreateLeadHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _leadRepo.Object,
@@ -56,15 +58,29 @@ namespace SalesPlatform.Application.Tests.Lead
                 _companyRepo.Object,
                 _nclRepo.Object
             );
-            _updateHandler = new UpdateLeadStatusHandler(_currentUser.Object, _leadRepo.Object);
-            _deleteHandler = new DeleteLeadHandler(_currentUser.Object, _leadRepo.Object);
-            _getByIdHandler = new GetLeadByIdHandler(_currentUser.Object, _leadRepo.Object);
+            _updateHandler = new UpdateLeadStatusHandler(
+                new Mock<ILogger<UpdateLeadStatusHandler>>().Object,
+                _currentUser.Object,
+                _leadRepo.Object
+            );
+            _deleteHandler = new DeleteLeadHandler(
+                new Mock<ILogger<DeleteLeadHandler>>().Object,
+                _currentUser.Object,
+                _leadRepo.Object
+            );
+            _getByIdHandler = new GetLeadByIdHandler(
+                new Mock<ILogger<GetLeadByIdHandler>>().Object,
+                _currentUser.Object,
+                _leadRepo.Object
+            );
             _getByContactIdHandler = new GetLeadsByContactIdHandler(
+                new Mock<ILogger<GetLeadsByContactIdHandler>>().Object,
                 _currentUser.Object,
                 _leadRepo.Object,
                 _contactRepo.Object
             );
             _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(
+                new Mock<ILogger<GetLeadsBySalesRepIdHandler>>().Object,
                 _currentUser.Object,
                 _leadRepo.Object,
                 _employeeRepo.Object
@@ -140,7 +156,7 @@ namespace SalesPlatform.Application.Tests.Lead
             var result = await _getByIdHandler.Handle(new GetLeadByIdQuery(1));
 
             Assert.That(result, Is.Not.Null);
-            Assert.That(result!.Id, Is.EqualTo(1));
+            Assert.That(result.Id, Is.EqualTo(1));
         }
 
         [Test]

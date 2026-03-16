@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Domain.Analytics;
@@ -6,6 +7,7 @@ using SalesPlatform.Domain.Repositories;
 namespace SalesPlatform.Application.Analytics.Handlers;
 
 public class GetMonthlyLoggedLeadsHandler(
+    ILogger<GetMonthlyLoggedLeadsHandler> logger,
     ICurrentUser currentUser,
     IAnalyticsRepository repo,
     IEmployeeRepository employeeRepo
@@ -25,6 +27,11 @@ public class GetMonthlyLoggedLeadsHandler(
         {
             AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
         }
+
+        logger.LogInformation(
+            "Employee {EmployeeId} fetched monthly logged leads analytic",
+            currentUser.EmployeeId
+        );
 
         return await repo.GetMonthlyLoggedLeads(query.StartDate, query.EndDate, query.SalesRepId);
     }

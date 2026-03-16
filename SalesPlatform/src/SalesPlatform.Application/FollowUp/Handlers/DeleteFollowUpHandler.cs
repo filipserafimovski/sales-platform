@@ -1,23 +1,32 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
-    public class DeleteFollowUpHandler(ICurrentUser currentUser, IFollowUpRepository repo)
-        : ICommandHandler<DeleteFollowUpCommand>
+    public class DeleteFollowUpHandler(
+        ILogger<DeleteFollowUpHandler> logger,
+        ICurrentUser currentUser,
+        IFollowUpRepository repo
+    ) : ICommandHandler<DeleteFollowUpCommand>
     {
         public async Task Handle(DeleteFollowUpCommand command)
         {
             FollowUpGuards.EnsureCanCreate(currentUser);
 
             var affectedRows = await repo.Delete(command.Id);
-
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
             }
+
+            logger.LogInformation(
+                "{EmployeeId} deleted a follow-up {FollowUpId}",
+                currentUser.EmployeeId,
+                command.Id
+            );
         }
     }
 }

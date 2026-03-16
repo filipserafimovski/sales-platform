@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Commands;
 using SalesPlatform.Application.Contact.Handlers;
@@ -31,11 +32,29 @@ namespace SalesPlatform.Application.Tests.Contact
 
             _contactRepo = new Mock<IContactRepository>();
             _companyRepo = new Mock<ICompanyRepository>();
-            _createHandler = new CreateContactHandler(_contactRepo.Object, _companyRepo.Object);
-            _updateHandler = new UpdateContactHandler(_currentUser.Object, _contactRepo.Object);
-            _deleteHandler = new DeleteContactHandler(_currentUser.Object, _contactRepo.Object);
-            _getByIdHandler = new GetContactByIdHandler(_currentUser.Object, _contactRepo.Object);
+            _createHandler = new CreateContactHandler(
+                new Mock<ILogger<CreateContactHandler>>().Object,
+                _currentUser.Object,
+                _contactRepo.Object,
+                _companyRepo.Object
+            );
+            _updateHandler = new UpdateContactHandler(
+                new Mock<ILogger<UpdateContactHandler>>().Object,
+                _currentUser.Object,
+                _contactRepo.Object
+            );
+            _deleteHandler = new DeleteContactHandler(
+                new Mock<ILogger<DeleteContactHandler>>().Object,
+                _currentUser.Object,
+                _contactRepo.Object
+            );
+            _getByIdHandler = new GetContactByIdHandler(
+                new Mock<ILogger<GetContactByIdHandler>>().Object,
+                _currentUser.Object,
+                _contactRepo.Object
+            );
             _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(
+                new Mock<ILogger<GetContactsByCompanyIdHandler>>().Object,
                 _currentUser.Object,
                 _contactRepo.Object,
                 _companyRepo.Object

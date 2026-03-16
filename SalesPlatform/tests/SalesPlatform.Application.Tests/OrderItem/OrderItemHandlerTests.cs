@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItem.Commands;
@@ -41,6 +42,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
             _orderItemRepo.Setup(x => x.GetByOrderId(10)).ReturnsAsync([]);
 
             _createHandler = new CreateOrderItemHandler(
+                new Mock<ILogger<CreateOrderItemHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _orderItemRepo.Object,
@@ -50,6 +52,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
             );
 
             _getByOrderIdHandler = new GetOrderItemsByOrderIdHandler(
+                new Mock<ILogger<GetOrderItemsByOrderIdHandler>>().Object,
                 _currentUser.Object,
                 _orderItemRepo.Object,
                 _orderRepo.Object,
@@ -57,6 +60,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
             );
 
             _deleteByOrderIdHandler = new DeleteOrderItemsByOrderIdHandler(
+                new Mock<ILogger<DeleteOrderItemsByOrderIdHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _orderItemRepo.Object,
@@ -65,6 +69,7 @@ namespace SalesPlatform.Application.Tests.OrderItem
             );
 
             _deleteHandler = new DeleteOrderItemHandler(
+                new Mock<ILogger<DeleteOrderItemHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _orderItemRepo.Object,

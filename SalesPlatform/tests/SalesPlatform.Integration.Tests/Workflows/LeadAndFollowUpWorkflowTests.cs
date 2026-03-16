@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp.Commands;
@@ -75,6 +76,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             var createLeadHandler = new CreateLeadHandler(
+                NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
                 _leadsRepo,
@@ -290,6 +292,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             await _leadsRepo.UpdateStatus(leadId, LeadStatus.Won);
 
             var createOrderHandler = new CreateOrderHandler(
+                NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 _ordersRepo,
                 _leadsRepo
@@ -311,6 +314,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var leadId = await CreateLead();
 
             var createOrderHandler = new CreateOrderHandler(
+                NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 _ordersRepo,
                 _leadsRepo
@@ -496,6 +500,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         public async Task CompletingFollowUp_QualifiedWithoutNewFollowUp_Throws()
         {
             var createLeadHandler = new CreateLeadHandler(
+                NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
                 _leadsRepo,
@@ -583,6 +588,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             await _leadsRepo.UpdateStatus(leadId, LeadStatus.Won);
 
             var handler = new CreateOrderHandler(
+                NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 _ordersRepo,
                 _leadsRepo
@@ -638,6 +644,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         private CreateLeadHandler CreateLeadHandler()
         {
             return new CreateLeadHandler(
+                NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
                 _leadsRepo,
@@ -650,6 +657,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         private MarkFollowUpCompletedHandler CreateMarkFollowUpHandler()
         {
             return new MarkFollowUpCompletedHandler(
+                NullLogger<MarkFollowUpCompletedHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
                 _followUpsRepo,

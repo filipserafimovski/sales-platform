@@ -1,12 +1,16 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUp.Commands;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.FollowUp.Handlers
 {
-    public class UpdateFollowUpHandler(ICurrentUser currentUser, IFollowUpRepository repo)
-        : ICommandHandler<UpdateFollowUpCommand>
+    public class UpdateFollowUpHandler(
+        ILogger<UpdateFollowUpHandler> logger,
+        ICurrentUser currentUser,
+        IFollowUpRepository repo
+    ) : ICommandHandler<UpdateFollowUpCommand>
     {
         public async Task Handle(UpdateFollowUpCommand command)
         {
@@ -29,6 +33,12 @@ namespace SalesPlatform.Application.FollowUp.Handlers
                 : followUp.Notes + "\n" + command.Notes;
 
             await repo.Update(followUp);
+
+            logger.LogInformation(
+                "FollowUp {FollowUpId} updated by employee {EmployeeId}",
+                command.Id,
+                currentUser.EmployeeId
+            );
         }
     }
 }

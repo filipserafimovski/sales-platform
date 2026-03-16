@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Handlers;
@@ -83,37 +84,45 @@ namespace SalesPlatform.Application.Tests.Analytics
                 .ReturnsAsync(true);
 
             _highestGrossingHandler = new GetHighestGrossingProductsHandler(
+                new Mock<ILogger<GetHighestGrossingProductsHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object
             );
             _revenueByRepHandler = new GetRevenueBySalesRepHandler(
+                new Mock<ILogger<GetRevenueBySalesRepHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
             );
             _revenueByManagerHandler = new GetRevenueBySalesManagerHandler(
+                new Mock<ILogger<GetRevenueBySalesManagerHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object
             );
             _revenueByCompanyHandler = new GetRevenueByCompanyHandler(
+                new Mock<ILogger<GetRevenueByCompanyHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object
             );
             _revenueByIndustryHandler = new GetRevenueByIndustryHandler(
+                new Mock<ILogger<GetRevenueByIndustryHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object
             );
             _dailyLoggedHandler = new GetDailyLoggedLeadsHandler(
+                new Mock<ILogger<GetDailyLoggedLeadsHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
             );
             _monthlyLoggedHandler = new GetMonthlyLoggedLeadsHandler(
+                new Mock<ILogger<GetMonthlyLoggedLeadsHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
             );
             _avgFollowUpsHandler = new GetAverageFollowUpsUntilDecisionHandler(
+                new Mock<ILogger<GetAverageFollowUpsUntilDecisionHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object
             );
@@ -219,6 +228,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 .ReturnsAsync(new Domain.Entities.Employee() { Id = 2 });
 
             var handler = new GetCommissionPreviewHandler(
+                new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
@@ -255,6 +265,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 );
 
             var handler = new GetCommissionPreviewHandler(
+                new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
@@ -282,6 +293,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 .ReturnsAsync(new Domain.Entities.Employee() { Id = 5, Role = EmployeeRole.Admin });
 
             var handler = new GetCommissionPreviewHandler(
+                new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
@@ -299,6 +311,7 @@ namespace SalesPlatform.Application.Tests.Analytics
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
 
             var handler = new GetCommissionPreviewHandler(
+                new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
@@ -320,6 +333,7 @@ namespace SalesPlatform.Application.Tests.Analytics
             _employeeRepo.Setup(x => x.IsManagedBy(20, 10)).ReturnsAsync(false);
 
             var handler = new GetCommissionPreviewHandler(
+                new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object
@@ -347,6 +361,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(15, 7000m) });
 
             var handler = new GetCommissionPreviewHandler(
+                new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
                 _currentUser.Object,
                 _analyticsRepo.Object,
                 _employeeRepo.Object

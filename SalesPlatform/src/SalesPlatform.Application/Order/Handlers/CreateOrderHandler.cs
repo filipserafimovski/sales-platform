@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Commands;
 using SalesPlatform.Domain.Enums;
@@ -8,6 +9,7 @@ using Entities = SalesPlatform.Domain.Entities;
 namespace SalesPlatform.Application.Order.Handlers
 {
     public class CreateOrderHandler(
+        ILogger<CreateOrderHandler> logger,
         ICurrentUser currentUser,
         IOrderRepository orderRepo,
         ILeadRepository leadRepo
@@ -41,7 +43,15 @@ namespace SalesPlatform.Application.Order.Handlers
                 CreatedAt = DateTime.UtcNow,
             };
 
-            return await orderRepo.Create(order);
+            var orderId = await orderRepo.Create(order);
+
+            logger.LogInformation(
+                "Employee {EmployeeId} successfully created order for Lead {LeadId}",
+                currentUser.EmployeeId,
+                command.LeadId
+            );
+
+            return orderId;
         }
     }
 }

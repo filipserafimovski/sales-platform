@@ -1,23 +1,32 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Product.Commands;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Product.Handlers
 {
-    public class DeleteProductHandler(ICurrentUser currentUser, IProductRepository repo)
-        : ICommandHandler<DeleteProductCommand>
+    public class DeleteProductHandler(
+        ILogger<DeleteProductHandler> logger,
+        ICurrentUser currentUser,
+        IProductRepository repo
+    ) : ICommandHandler<DeleteProductCommand>
     {
         public async Task Handle(DeleteProductCommand command)
         {
             ProductGuards.EnsureCanDelete(currentUser);
 
             var affectedRows = await repo.Delete(command.Id);
-
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Product with Id = {command.Id} not found");
             }
+
+            logger.LogInformation(
+                "Employee {EmployeeId} deleted product {ProductId}",
+                currentUser.EmployeeId,
+                command.Id
+            );
         }
     }
 }

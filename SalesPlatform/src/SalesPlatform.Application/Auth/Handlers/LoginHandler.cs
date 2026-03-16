@@ -1,11 +1,15 @@
+using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Auth.Commands;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Auth.Handlers;
 
-public class LoginHandler(IEmployeeRepository employeeRepository, IJwtTokenGenerator jwtGenerator)
-    : ICommandHandler<LoginCommand, string>
+public class LoginHandler(
+    ILogger<LoginHandler> logger,
+    IEmployeeRepository employeeRepository,
+    IJwtTokenGenerator jwtGenerator
+) : ICommandHandler<LoginCommand, string>
 {
     public async Task<string> Handle(LoginCommand command)
     {
@@ -16,6 +20,12 @@ public class LoginHandler(IEmployeeRepository employeeRepository, IJwtTokenGener
         }
 
         var valid = BCrypt.Net.BCrypt.Verify(command.Password, employee.PasswordHash);
+
+        logger.LogInformation(
+            "Login attempt by {CommandEmail} {result}",
+            command.Email,
+            valid ? "successful" : "unsuccessful"
+        );
 
         return valid
             ? jwtGenerator.Generate(employee)

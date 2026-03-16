@@ -4,8 +4,11 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Infrastructure;
 using SalesPlatform.Infrastructure.Identity;
 using SalesPlatform.Infrastructure.Jobs;
+using SalesPlatform.Infrastructure.Logging;
+using SalesPlatform.Infrastructure.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Host.ConfigureSalesPlatformLogging();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -17,7 +20,9 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
 builder.Services.AddJwtAuthentication();
 builder.Services.AddSwaggerWithJwt();
-builder.Services.AddHangfireServices();
+var redisConnection = builder.Services.AddHangfireServices();
+
+builder.Services.AddTelemetry(serviceName: "salesplatform-api", redisConnection: redisConnection);
 
 var app = builder.Build();
 
@@ -35,5 +40,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapPrometheusScrapingEndpoint("/metrics");
 
 app.Run();

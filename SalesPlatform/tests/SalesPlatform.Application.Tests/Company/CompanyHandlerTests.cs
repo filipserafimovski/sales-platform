@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Company.Commands;
 using SalesPlatform.Application.Company.Handlers;
@@ -29,11 +30,31 @@ namespace SalesPlatform.Application.Tests.Company
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
 
             _repo = new Mock<ICompanyRepository>();
-            _createHandler = new CreateCompanyHandler(_repo.Object);
-            _updateHandler = new UpdateCompanyHandler(_currentUser.Object, _repo.Object);
-            _deleteHandler = new DeleteCompanyHandler(_currentUser.Object, _repo.Object);
-            _getAllHandler = new GetAllCompaniesHandler(_repo.Object);
-            _getByIdHandler = new GetCompanyByIdHandler(_repo.Object);
+            _createHandler = new CreateCompanyHandler(
+                new Mock<ILogger<CreateCompanyHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _updateHandler = new UpdateCompanyHandler(
+                new Mock<ILogger<UpdateCompanyHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _deleteHandler = new DeleteCompanyHandler(
+                new Mock<ILogger<DeleteCompanyHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getAllHandler = new GetAllCompaniesHandler(
+                new Mock<ILogger<GetAllCompaniesHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getByIdHandler = new GetCompanyByIdHandler(
+                new Mock<ILogger<GetCompanyByIdHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
         }
 
         [Test]

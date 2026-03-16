@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Exceptions;
@@ -10,6 +11,7 @@ using SalesPlatform.Domain.Repositories;
 namespace SalesPlatform.Application.Analytics.Handlers;
 
 public class GetCommissionPreviewHandler(
+    ILogger<GetCommissionPreviewHandler> logger,
     ICurrentUser currentUser,
     IAnalyticsRepository analyticsRepo,
     IEmployeeRepository employeeRepo
@@ -53,6 +55,12 @@ public class GetCommissionPreviewHandler(
                     "User role not supported for commission preview."
                 );
         }
+
+        logger.LogInformation(
+            "Commission preview for employee {TargetEmployeeId} fetched by employee {EmployeeId}",
+            query.EmployeeId,
+            currentUser.EmployeeId
+        );
 
         return new CommissionPreview(totalRevenue, commission);
     }

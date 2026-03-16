@@ -56,6 +56,9 @@ services:
       SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
       SALESPLATFORM_JWT_KEY: ${JWT_KEY}
       SALESPLATFORM_REDIS: redis:6379
+      JAEGER_HOST: jaeger
+      JAEGER_PORT: 6831
+      LOGSTASH_HOST: logstash
     ports:
       - "5000:8080"
         
@@ -70,6 +73,12 @@ services:
     environment:
       SALESPLATFORM_REDIS: redis:6379
       SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      PROMETHEUS_PORT: 9184
+      JAEGER_HOST: jaeger
+      JAEGER_PORT: 6831
+      LOGSTASH_HOST: logstash
+    ports:
+      - "9184:9184"
       
   orchestrator:
     build:
@@ -81,6 +90,85 @@ services:
     environment:
       SALESPLATFORM_REDIS: redis:6379
       SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING} # optional, only if jobs need DB
+      PROMETHEUS_PORT: 9185
+      JAEGER_HOST: jaeger
+      JAEGER_PORT: 6831
+      LOGSTASH_HOST: logstash
+    ports:
+      - "9185:9185"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: salesplatform-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=15d"
+      - "--storage.tsdb.retention.size=5GB"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
+      - worker
+      - orchestrator
+  
+  jaeger:
+    image: jaegertracing/all-in-one:1.49
+    container_name: salesplatform-jaeger
+    ports:
+      - "16686:16686" # UI
+      - "6831:6831/udp" # Agent for services
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: salesplatform-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - jaeger
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.3
+    container_name: salesplatform-elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: false
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.13.3
+    container_name: salesplatform-logstash
+    ports:
+      - "5044:5044"
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline
+    depends_on:
+      - elasticsearch
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.13.3
+    container_name: salesplatform-kibana
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
 
 volumes:
   mysql_data:
+  prometheus_data:
+  grafana_data:
+  elasticsearch_data:

@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.Commands;
@@ -31,7 +32,11 @@ namespace SalesPlatform.Application.Tests.NoCallList
             _nclRepo.Setup(x => x.AddContactEntry(5, "Threat", 2)).ReturnsAsync(101L);
 
             var command = new AddNoCallListEntryCommand(5, null, "Threat");
-            var handler = new AddNoCallListEntryHandler(_currentUser.Object, _nclRepo.Object);
+            var handler = new AddNoCallListEntryHandler(
+                new Mock<ILogger<AddNoCallListEntryHandler>>().Object,
+                _currentUser.Object,
+                _nclRepo.Object
+            );
 
             var id = await handler.Handle(command);
 
@@ -43,7 +48,11 @@ namespace SalesPlatform.Application.Tests.NoCallList
         {
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
 
-            var handler = new RemoveNoCallListEntryHandler(_nclRepo.Object, _currentUser.Object);
+            var handler = new RemoveNoCallListEntryHandler(
+                new Mock<ILogger<RemoveNoCallListEntryHandler>>().Object,
+                _nclRepo.Object,
+                _currentUser.Object
+            );
             var command = new RemoveNoCallListEntryCommand(101);
 
             Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command));
@@ -55,7 +64,10 @@ namespace SalesPlatform.Application.Tests.NoCallList
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
             _nclRepo.Setup(x => x.IsContactBlocked(5).Result).Returns(true);
 
-            var handler = new CheckContactNoCallHandler(_nclRepo.Object);
+            var handler = new CheckContactNoCallHandler(
+                new Mock<ILogger<CheckContactNoCallHandler>>().Object,
+                _nclRepo.Object
+            );
             var command = new CheckContactNoCallQuery(5);
 
             var result = await handler.Handle(command);
@@ -69,7 +81,10 @@ namespace SalesPlatform.Application.Tests.NoCallList
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
             _nclRepo.Setup(x => x.IsCompanyBlocked(5).Result).Returns(true);
 
-            var handler = new CheckCompanyNoCallHandler(_nclRepo.Object);
+            var handler = new CheckCompanyNoCallHandler(
+                new Mock<ILogger<CheckCompanyNoCallHandler>>().Object,
+                _nclRepo.Object
+            );
             var command = new CheckCompanyNoCallQuery(5);
 
             var result = await handler.Handle(command);

@@ -1,12 +1,16 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Company.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Company.Handlers
 {
-    public class UpdateCompanyHandler(ICurrentUser currentUser, ICompanyRepository repo)
-        : ICommandHandler<UpdateCompanyCommand>
+    public class UpdateCompanyHandler(
+        ILogger<UpdateCompanyHandler> logger,
+        ICurrentUser currentUser,
+        ICompanyRepository repo
+    ) : ICommandHandler<UpdateCompanyCommand>
     {
         public async Task Handle(UpdateCompanyCommand command)
         {
@@ -25,6 +29,12 @@ namespace SalesPlatform.Application.Company.Handlers
             {
                 throw new NotFoundException($"Company with Id = {command.Id} not found");
             }
+
+            logger.LogInformation(
+                "Company {CompanyId} updated by employee {EmployeeId}",
+                command.Id,
+                currentUser.EmployeeId
+            );
         }
     }
 }

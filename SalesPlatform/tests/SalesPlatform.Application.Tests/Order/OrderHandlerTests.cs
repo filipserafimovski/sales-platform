@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Microsoft.Extensions.Logging;
+using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Order.Commands;
@@ -44,22 +45,30 @@ namespace SalesPlatform.Application.Tests.Order
             _leadRepo = new Mock<ILeadRepository>();
 
             _createHandler = new CreateOrderHandler(
+                new Mock<ILogger<CreateOrderHandler>>().Object,
                 _currentUser.Object,
                 _orderRepo.Object,
                 _leadRepo.Object
             );
-            _deleteHandler = new DeleteOrderHandler(_currentUser.Object, _orderRepo.Object);
+            _deleteHandler = new DeleteOrderHandler(
+                new Mock<ILogger<DeleteOrderHandler>>().Object,
+                _currentUser.Object,
+                _orderRepo.Object
+            );
             _getByIdHandler = new GetOrderByIdHandler(
+                new Mock<ILogger<GetOrderByIdHandler>>().Object,
                 _currentUser.Object,
                 _orderRepo.Object,
                 _employeeRepo.Object
             );
             _getByCompanyIdHandler = new GetOrdersByCompanyIdHandler(
+                new Mock<ILogger<GetOrdersByCompanyIdHandler>>().Object,
                 _currentUser.Object,
                 _orderRepo.Object,
                 _companyRepo.Object
             );
             _getAllHandler = new GetAllOrdersHandler(
+                new Mock<ILogger<GetAllOrdersHandler>>().Object,
                 _currentUser.Object,
                 _orderRepo.Object,
                 _employeeRepo.Object

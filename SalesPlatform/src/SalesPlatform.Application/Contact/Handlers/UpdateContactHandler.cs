@@ -1,12 +1,16 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contact.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Contact.Handlers
 {
-    public class UpdateContactHandler(ICurrentUser currentUser, IContactRepository repo)
-        : ICommandHandler<UpdateContactCommand>
+    public class UpdateContactHandler(
+        ILogger<UpdateContactHandler> logger,
+        ICurrentUser currentUser,
+        IContactRepository repo
+    ) : ICommandHandler<UpdateContactCommand>
     {
         public async Task Handle(UpdateContactCommand command)
         {
@@ -27,6 +31,12 @@ namespace SalesPlatform.Application.Contact.Handlers
             {
                 throw new NotFoundException($"Contact with Id = {command.Id} not found");
             }
+
+            logger.LogInformation(
+                "Contact {ContactId} updated by employee {EmployeeId}",
+                command.Id,
+                currentUser.EmployeeId
+            );
         }
     }
 }
