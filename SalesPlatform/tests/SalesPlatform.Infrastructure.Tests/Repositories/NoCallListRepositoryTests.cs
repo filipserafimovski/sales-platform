@@ -1,8 +1,8 @@
 ﻿using MySqlConnector;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
-using Entities = SalesPlatform.Domain.Entities;
-using Enums = SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Tests.Repositories
 {
@@ -34,27 +34,27 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _employeeRepo = new EmployeeRepository(_unitOfWork);
 
             _companyId = await _companyRepo.Create(
-                new Entities.Company
+                new Company
                 {
                     Name = "TestCompany",
-                    Industry = Enums.CompanyIndustry.Retail,
+                    Industry = CompanyIndustry.Retail,
                     CreatedAt = DateTime.UtcNow,
                 }
             );
 
             _employeeId = await _employeeRepo.Create(
-                new Entities.Employee
+                new Employee
                 {
                     Name = "TestEmployee",
                     Email = "test@employee.com",
                     PasswordHash = string.Empty,
-                    Role = Enums.EmployeeRole.Admin,
+                    Role = EmployeeRole.Admin,
                     CreatedAt = DateTime.UtcNow,
                 }
             );
 
             _contactId = await _contactRepo.Create(
-                new Entities.Contact
+                new Contact
                 {
                     CompanyId = _companyId,
                     Name = "TestContact",
@@ -162,7 +162,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 createdBy: _employeeId
             );
 
-            var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
                 await _nclRepo.AddContactEntry(
                     contactId: _contactId,
                     reason: "Reason 2",

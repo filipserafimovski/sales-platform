@@ -2,8 +2,8 @@
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Company.Commands;
-using SalesPlatform.Application.Company.Queries;
+using SalesPlatform.Application.Companies.Commands;
+using SalesPlatform.Application.Companies.Queries;
 
 namespace SalesPlatform.API.Controllers;
 

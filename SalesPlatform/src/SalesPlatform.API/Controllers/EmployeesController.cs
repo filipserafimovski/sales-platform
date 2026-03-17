@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Employee.Commands;
-using SalesPlatform.Application.Employee.Queries;
+using SalesPlatform.Application.Employees.Commands;
+using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Application.Jobs;
 
 namespace SalesPlatform.API.Controllers;

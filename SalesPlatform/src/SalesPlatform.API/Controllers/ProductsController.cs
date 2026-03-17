@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Product.Commands;
-using SalesPlatform.Application.Product.Queries;
+using SalesPlatform.Application.Products.Commands;
+using SalesPlatform.Application.Products.Queries;
 
 namespace SalesPlatform.API.Controllers;
 

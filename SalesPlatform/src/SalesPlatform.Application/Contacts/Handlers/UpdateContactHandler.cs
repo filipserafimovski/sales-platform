@@ -1,0 +1,42 @@
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Contacts.Commands;
+using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Repositories;
+
+namespace SalesPlatform.Application.Contacts.Handlers
+{
+    public class UpdateContactHandler(
+        ILogger<UpdateContactHandler> logger,
+        ICurrentUser currentUser,
+        IContactRepository repo
+    ) : ICommandHandler<UpdateContactCommand>
+    {
+        public async Task Handle(UpdateContactCommand command)
+        {
+            ContactGuards.EnsureCanUpdate(currentUser);
+
+            var affectedRows = await repo.Update(
+                new Domain.Entities.Contact
+                {
+                    Id = command.Id,
+                    Name = command.Name,
+                    Email = command.Email,
+                    Phone = command.Phone,
+                    LastContactedOn = command.LastContactedOn,
+                }
+            );
+
+            if (affectedRows <= 0)
+            {
+                throw new NotFoundException($"Contact with Id = {command.Id} not found");
+            }
+
+            logger.LogInformation(
+                "Contact {ContactId} updated by employee {EmployeeId}",
+                command.Id,
+                currentUser.EmployeeId
+            );
+        }
+    }
+}

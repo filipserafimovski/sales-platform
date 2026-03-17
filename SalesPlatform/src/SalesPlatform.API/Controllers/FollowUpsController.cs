@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.FollowUp.Commands;
-using SalesPlatform.Application.FollowUp.Queries;
+using SalesPlatform.Application.FollowUps.Commands;
+using SalesPlatform.Application.FollowUps.Queries;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Api.Controllers

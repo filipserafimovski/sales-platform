@@ -1,0 +1,44 @@
+﻿using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.FollowUps.Commands;
+using SalesPlatform.Domain.Repositories;
+
+namespace SalesPlatform.Application.FollowUps.Handlers
+{
+    public class UpdateFollowUpHandler(
+        ILogger<UpdateFollowUpHandler> logger,
+        ICurrentUser currentUser,
+        IFollowUpRepository repo
+    ) : ICommandHandler<UpdateFollowUpCommand>
+    {
+        public async Task Handle(UpdateFollowUpCommand command)
+        {
+            var followUp =
+                await repo.GetById(command.Id)
+                ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
+
+            FollowUpGuards.EnsureCanUpdate(currentUser, followUp);
+
+            if (followUp.CompletedAt.HasValue)
+            {
+                throw new InvalidOperationException(
+                    $"Cannot modify a completed follow-up, Id = {command.Id}."
+                );
+            }
+
+            followUp.DueAt = command.DueAt;
+            followUp.Notes = string.IsNullOrWhiteSpace(followUp.Notes)
+                ? command.Notes
+                : followUp.Notes + "\n" + command.Notes;
+
+            await repo.Update(followUp);
+
+            logger.LogInformation(
+                "FollowUp {FollowUpId} updated by employee {EmployeeId}",
+                command.Id,
+                currentUser.EmployeeId
+            );
+        }
+    }
+}
