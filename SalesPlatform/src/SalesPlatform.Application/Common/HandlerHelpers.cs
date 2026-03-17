@@ -15,7 +15,13 @@ namespace SalesPlatform.Application.Common
             var company = await companyRepo.GetByNameAndIndustry(name, industry);
             if (company != null)
             {
-                return company;
+                return new Company()
+                {
+                    Id = company.Id,
+                    CreatedAt = company.CreatedAt,
+                    Industry = company.Industry,
+                    Name = company.Name,
+                };
             }
 
             var newCompany = new Company

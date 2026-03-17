@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.Companies.Handlers
 {
@@ -16,6 +17,16 @@ namespace SalesPlatform.Application.Companies.Handlers
         {
             CompanyGuards.EnsureCanUpdate(currentUser);
 
+            CompanyValidator.Validate(command.Name);
+
+            var existing = await repo.GetByNameAndIndustry(command.Name, command.Industry);
+            if (existing != null && existing.Id != command.Id)
+            {
+                throw new InvalidOperationException(
+                    $"Company '{command.Name}' already exists in industry '{command.Industry}'"
+                );
+            }
+
             var affectedRows = await repo.Update(
                 new Domain.Entities.Company()
                 {
@@ -24,7 +35,6 @@ namespace SalesPlatform.Application.Companies.Handlers
                     Industry = command.Industry,
                 }
             );
-
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Company with Id = {command.Id} not found");

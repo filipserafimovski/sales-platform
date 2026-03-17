@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.Handlers;
@@ -267,7 +268,7 @@ namespace SalesPlatform.Application.Tests.Leads
 
             _companyRepo
                 .Setup(x => x.GetByNameAndIndustry("NewCo", CompanyIndustry.Finance))
-                .ReturnsAsync((Company?)null);
+                .ReturnsAsync((CompanyDto?)null);
 
             _companyRepo
                 .Setup(x => x.Create(It.IsAny<Company>()))
@@ -316,7 +317,7 @@ namespace SalesPlatform.Application.Tests.Leads
 
             _companyRepo
                 .Setup(x => x.GetByNameAndIndustry("BlockedCo", CompanyIndustry.Tech))
-                .ReturnsAsync((Company?)null);
+                .ReturnsAsync((CompanyDto?)null);
 
             _companyRepo.Setup(x => x.Create(It.IsAny<Company>())).ReturnsAsync(50L);
 

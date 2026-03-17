@@ -15,6 +15,14 @@ namespace SalesPlatform.Application.Companies.Handlers
     {
         public async Task<long> Handle(CreateCompanyCommand command)
         {
+            var existing = await repo.GetByNameAndIndustry(command.Name, command.Industry);
+            if (existing != null)
+            {
+                throw new InvalidOperationException(
+                    $"Company '{command.Name}' already exists in industry '{command.Industry}'"
+                );
+            }
+
             CompanyValidator.Validate(command.Name);
 
             var company = new Company

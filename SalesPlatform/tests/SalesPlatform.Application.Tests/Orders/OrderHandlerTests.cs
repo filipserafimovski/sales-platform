@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders.Commands;
 using SalesPlatform.Application.Orders.Handlers;
@@ -155,7 +156,9 @@ namespace SalesPlatform.Application.Tests.Orders
             };
 
             _orderRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
-            _companyRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Company() { Id = 1 });
+            _companyRepo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(new CompanyDto(1, "Co1", CompanyIndustry.Retail, DateTime.Now));
 
             var result = await _getByCompanyIdHandler.Handle(new GetOrdersByCompanyIdQuery(1));
 

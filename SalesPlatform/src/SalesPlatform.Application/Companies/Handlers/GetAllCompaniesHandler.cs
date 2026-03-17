@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Companies.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Companies.Handlers
 {
@@ -10,11 +10,11 @@ namespace SalesPlatform.Application.Companies.Handlers
         ILogger<GetAllCompaniesHandler> logger,
         ICurrentUser currentUser,
         ICompanyRepository repo
-    ) : IQueryHandler<GetAllCompaniesQuery, IReadOnlyList<Company>>
+    ) : IQueryHandler<GetAllCompaniesQuery, IReadOnlyList<CompanyDto>>
     {
-        public Task<IReadOnlyList<Company>> Handle(GetAllCompaniesQuery _)
+        public Task<IReadOnlyList<CompanyDto>> Handle(GetAllCompaniesQuery _)
         {
-            logger.LogInformation(
+            logger.LogDebug(
                 "List of all companies fetched by employee {EmployeeId}",
                 currentUser.EmployeeId
             );

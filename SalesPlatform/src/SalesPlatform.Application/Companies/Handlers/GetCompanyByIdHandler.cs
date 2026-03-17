@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Companies.Queries;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
@@ -11,9 +12,9 @@ namespace SalesPlatform.Application.Companies.Handlers
         ILogger<GetCompanyByIdHandler> logger,
         ICurrentUser currentUser,
         ICompanyRepository repo
-    ) : IQueryHandler<GetCompanyByIdQuery, Company>
+    ) : IQueryHandler<GetCompanyByIdQuery, CompanyDto>
     {
-        public async Task<Company> Handle(GetCompanyByIdQuery query)
+        public async Task<CompanyDto> Handle(GetCompanyByIdQuery query)
         {
             var company = await repo.GetById(query.Id);
             if (company == null)
