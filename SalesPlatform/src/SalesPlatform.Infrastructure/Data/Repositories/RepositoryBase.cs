@@ -1,5 +1,5 @@
 using System.Data.Common;
-using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 

@@ -2,7 +2,7 @@
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
-using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {

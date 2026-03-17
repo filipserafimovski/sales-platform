@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Orders.Queries;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Orders.Handlers
 {

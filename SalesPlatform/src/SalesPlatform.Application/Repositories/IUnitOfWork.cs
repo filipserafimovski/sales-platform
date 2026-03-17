@@ -1,6 +1,6 @@
 using System.Data.Common;
 
-namespace SalesPlatform.Domain.Repositories
+namespace SalesPlatform.Application.Repositories
 {
     public interface IUnitOfWork : IAsyncDisposable
     {

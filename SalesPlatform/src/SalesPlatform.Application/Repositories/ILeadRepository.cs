@@ -1,7 +1,7 @@
 ﻿using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
-namespace SalesPlatform.Domain.Repositories
+namespace SalesPlatform.Application.Repositories
 {
     public interface ILeadRepository
     {

@@ -5,9 +5,9 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.Handlers;
 using SalesPlatform.Application.Leads.Queries;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Tests.Leads
 {

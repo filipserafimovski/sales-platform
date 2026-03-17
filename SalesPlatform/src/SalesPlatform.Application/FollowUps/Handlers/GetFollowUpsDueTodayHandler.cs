@@ -2,8 +2,8 @@ using System.Globalization;
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.FollowUps.Queries;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {

@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
-using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
 {

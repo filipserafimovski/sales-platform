@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Products.Commands;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.Products.Handlers

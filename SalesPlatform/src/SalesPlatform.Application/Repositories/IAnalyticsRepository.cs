@@ -1,6 +1,6 @@
 using SalesPlatform.Domain.Analytics;
 
-namespace SalesPlatform.Domain.Repositories;
+namespace SalesPlatform.Application.Repositories;
 
 public interface IAnalyticsRepository
 {

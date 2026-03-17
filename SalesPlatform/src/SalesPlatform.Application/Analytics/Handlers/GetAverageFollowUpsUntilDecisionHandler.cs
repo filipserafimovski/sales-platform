@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 

@@ -5,9 +5,9 @@ using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.Handlers;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Tests.Employees
 {

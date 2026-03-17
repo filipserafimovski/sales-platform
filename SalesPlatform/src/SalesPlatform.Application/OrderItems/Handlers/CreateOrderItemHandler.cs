@@ -4,9 +4,9 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.Orders;
 using SalesPlatform.Application.Orders.Helpers;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Discounts;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.OrderItems.Handlers

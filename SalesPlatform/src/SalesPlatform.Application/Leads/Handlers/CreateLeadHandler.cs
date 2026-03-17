@@ -3,8 +3,8 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.NoCallList;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {

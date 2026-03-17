@@ -1,6 +1,6 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Common
 {

@@ -5,9 +5,9 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders.Commands;
 using SalesPlatform.Application.Orders.Handlers;
 using SalesPlatform.Application.Orders.Queries;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Tests.Orders
 {

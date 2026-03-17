@@ -2,8 +2,8 @@
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Contacts.Commands;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.Contacts.Handlers

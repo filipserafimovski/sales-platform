@@ -2,7 +2,7 @@
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contacts.Commands;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Contacts.Handlers
 {
