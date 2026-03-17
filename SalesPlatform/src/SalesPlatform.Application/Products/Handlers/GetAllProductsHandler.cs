@@ -1,14 +1,14 @@
 ﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Products.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Products.Handlers
 {
     public class GetAllProductsHandler(IProductRepository repo)
-        : IQueryHandler<GetAllProductsQuery, IReadOnlyList<Product>>
+        : IQueryHandler<GetAllProductsQuery, IReadOnlyList<ProductDto>>
     {
-        public Task<IReadOnlyList<Product>> Handle(GetAllProductsQuery _)
+        public Task<IReadOnlyList<ProductDto>> Handle(GetAllProductsQuery _)
         {
             return repo.GetAll();
         }

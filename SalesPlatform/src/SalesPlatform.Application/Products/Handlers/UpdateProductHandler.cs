@@ -4,6 +4,7 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Products.Commands;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.Products.Handlers
 {
@@ -16,6 +17,8 @@ namespace SalesPlatform.Application.Products.Handlers
         public async Task Handle(UpdateProductCommand command)
         {
             ProductGuards.EnsureCanUpdate(currentUser);
+
+            ProductValidator.Validate(command.Name, command.Price);
 
             var affectedRows = await repo.Update(
                 new Product

@@ -13,7 +13,7 @@ namespace SalesPlatform.Application.Products.Handlers
         IProductRepository repo
     ) : ICommandHandler<CreateProductCommand, long>
     {
-        public Task<long> Handle(CreateProductCommand command)
+        public async Task<long> Handle(CreateProductCommand command)
         {
             ProductGuards.EnsureCanCreate(currentUser);
 
@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Products.Handlers
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var productId = repo.Create(product);
+            var productId = await repo.Create(product);
 
             logger.LogInformation(
                 "Employee {EmployeeId} created Product {ProductId}",

@@ -2,6 +2,7 @@
 using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Products.Commands;
+using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Products.Handlers;
 using SalesPlatform.Application.Products.Queries;
 using SalesPlatform.Application.Repositories;
@@ -117,7 +118,7 @@ namespace SalesPlatform.Application.Tests.Products
         [Test]
         public async Task GetProductById_ReturnsProduct()
         {
-            var product = new Product { Id = 1, Name = "Phone" };
+            var product = new ProductDto(1, "Phone", "Value for money", 50m);
             _repo.Setup(x => x.GetById(1)).ReturnsAsync(product);
 
             var result = await _getByIdHandler.Handle(new GetProductByIdQuery(1));
@@ -135,8 +136,8 @@ namespace SalesPlatform.Application.Tests.Products
             _repo
                 .Setup(x => x.GetAll())
                 .ReturnsAsync([
-                    new Product { Id = 1, Name = "A" },
-                    new Product { Id = 2, Name = "B" },
+                    new ProductDto(1, "A", "Desc1", 20m),
+                    new ProductDto(2, "B", "Desc2", 30m),
                 ]);
 
             var result = await _getAllHandler.Handle(new GetAllProductsQuery());

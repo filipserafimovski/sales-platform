@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Data.Common;
+using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 
@@ -27,7 +28,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(result);
         }
 
-        public async Task<Product?> GetById(long id)
+        public async Task<ProductDto?> GetById(long id)
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
@@ -48,7 +49,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructProduct(reader);
         }
 
-        public async Task<IReadOnlyList<Product>> GetAll()
+        public async Task<IReadOnlyList<ProductDto>> GetAll()
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
@@ -56,7 +57,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE IsDeleted = 0;
                 """;
 
-            var list = new List<Product>();
+            var list = new List<ProductDto>();
             await using var cmd = CreateCommand(sql);
             await using var reader = await cmd.ExecuteReaderAsync();
 
@@ -103,18 +104,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        private static Product ConstructProduct(DbDataReader reader)
+        private static ProductDto ConstructProduct(DbDataReader reader)
         {
-            return new Product
-            {
-                Id = reader.GetInt64("Id"),
-                Name = reader.GetString("Name"),
-                Description = reader.IsDBNull("Description")
-                    ? null
-                    : reader.GetString("Description"),
-                Price = reader.GetDecimal("Price"),
-                CreatedAt = reader.GetDateTime("CreatedAt"),
-            };
+            return new ProductDto(
+                reader.GetInt64("Id"),
+                reader.GetString("Name"),
+                reader.GetNullableString("Description"),
+                reader.GetDecimal("Price")
+            );
         }
     }
 }
