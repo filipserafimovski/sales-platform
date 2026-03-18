@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.NoCallList.DTOs;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Repositories
 {
@@ -21,5 +22,7 @@ namespace SalesPlatform.Application.Repositories
         Task<int> UpdateExpiresAt(long contactId, DateTime expiresAt);
 
         Task<int> RemoveExpiringToday();
+
+        Task<IReadOnlyList<NoCallListEntryDto>> GetAll();
     }
 }

@@ -188,5 +188,51 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             Assert.That(ex2!.Message, Does.Contain("Duplicate"));
         }
+
+        [Test]
+        public async Task GetAll_Works()
+        {
+            var contactEntryId = await _nclRepo.AddContactEntry(
+                contactId: _contactId,
+                reason: "Legal threat",
+                createdBy: _employeeId
+            );
+
+            var companyEntryId = await _nclRepo.AddCompanyEntry(
+                companyId: _companyId,
+                reason: "Hostile behavior",
+                createdBy: _employeeId
+            );
+
+            var noCallList = await _nclRepo.GetAll();
+
+            var contactEntry = noCallList.First(n => n.ContactId != null);
+            var companyEntry = noCallList.First(n => n.ContactId == null);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(noCallList, Has.Count.EqualTo(2));
+
+                Assert.That(contactEntry.Id, Is.EqualTo(contactEntryId));
+                Assert.That(contactEntry.ContactId, Is.EqualTo(_contactId));
+                Assert.That(contactEntry.CompanyId, Is.Null);
+                Assert.That(contactEntry.ContactName, Is.EqualTo("TestContact"));
+                Assert.That(contactEntry.ContactEmail, Is.EqualTo("test@email.com"));
+                Assert.That(contactEntry.CompanyName, Is.EqualTo("TestCompany"));
+                Assert.That(contactEntry.Reason, Is.EqualTo("Legal threat"));
+                Assert.That(contactEntry.CreatedBy, Is.EqualTo(_employeeId));
+                Assert.That(contactEntry.ExpiresAt, Is.Not.Null);
+
+                Assert.That(companyEntry.Id, Is.EqualTo(companyEntryId));
+                Assert.That(companyEntry.ContactId, Is.Null);
+                Assert.That(companyEntry.CompanyId, Is.EqualTo(_companyId));
+                Assert.That(companyEntry.ContactName, Is.Null);
+                Assert.That(companyEntry.ContactEmail, Is.Null);
+                Assert.That(companyEntry.CompanyName, Is.EqualTo("TestCompany"));
+                Assert.That(companyEntry.Reason, Is.EqualTo("Hostile behavior"));
+                Assert.That(companyEntry.CreatedBy, Is.EqualTo(_employeeId));
+                Assert.That(companyEntry.ExpiresAt, Is.Null);
+            });
+        }
     }
 }
