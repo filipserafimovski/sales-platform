@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.FollowUps.DTOs;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Repositories
 {
@@ -6,11 +7,11 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(FollowUp followUp);
 
-        Task<FollowUp?> GetById(long id);
+        Task<FollowUpDto?> GetById(long id);
 
-        Task<IReadOnlyList<FollowUp>> GetByLeadId(long leadId);
+        Task<IReadOnlyList<FollowUpDto>> GetByLeadId(long leadId);
 
-        Task<IReadOnlyList<FollowUp>> GetPendingByAssignedTo(long employeeId);
+        Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(long employeeId);
 
         Task Update(FollowUp followUp);
 
@@ -18,6 +19,6 @@ namespace SalesPlatform.Application.Repositories
 
         Task<int> Delete(long id);
 
-        Task<IReadOnlyList<FollowUpComposite>> GetDueToday(long employeeId);
+        Task<IReadOnlyList<FollowUpDto>> GetDueToday(long employeeId);
     }
 }

@@ -1,6 +1,6 @@
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Domain.Entities;
+using SalesPlatform.Application.FollowUps.DTOs;
 
 namespace SalesPlatform.Application.FollowUps.Queries;
 
-public class GetFollowUpsDueTodayQuery() : IQuery<IReadOnlyList<FollowUpComposite>>;
+public class GetFollowUpsDueTodayQuery() : IQuery<IReadOnlyList<FollowUpDto>>;

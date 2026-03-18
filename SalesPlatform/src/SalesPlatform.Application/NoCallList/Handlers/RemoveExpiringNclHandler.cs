@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.NoCallList.Commands;
@@ -15,7 +14,7 @@ public class RemoveExpiringNclHandler(
     {
         logger.LogInformation(
             "Removing No-Call-List entries expiring today - {Date}",
-            DateTime.UtcNow.Date.ToString(CultureInfo.InvariantCulture)
+            DateTime.UtcNow.Date
         );
 
         return repo.RemoveExpiringToday();

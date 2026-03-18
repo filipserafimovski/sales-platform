@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
+using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Handlers;
 using SalesPlatform.Application.FollowUps.Queries;
 using SalesPlatform.Application.Leads.DTOs;
@@ -124,7 +125,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public void UpdateFollowUp_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((FollowUpDto?)null);
             var command = new UpdateFollowUpCommand(1, DateTime.UtcNow.AddDays(1));
 
             Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
@@ -133,7 +134,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public void DeleteFollowUp_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((FollowUpDto?)null);
             var command = new DeleteFollowUpCommand(1);
 
             Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
@@ -145,7 +146,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _repo
                 .Setup(x => x.GetById(1))
                 .ReturnsAsync(
-                    new FollowUp
+                    new FollowUpDto
                     {
                         Id = 1,
                         LeadId = 10,
@@ -165,7 +166,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task GetFollowUpsByLeadId_ReturnsList()
         {
-            var list = new List<FollowUp>
+            var list = new List<FollowUpDto>
             {
                 new()
                 {
@@ -200,7 +201,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task GetPendingFollowUpsByEmployee_ReturnsList()
         {
-            var list = new List<FollowUp>
+            var list = new List<FollowUpDto>
             {
                 new()
                 {
@@ -235,7 +236,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task NotReadyFollowUp_Qualified_RequiresNewFollowUp()
         {
-            var followUp = new FollowUp
+            var followUp = new FollowUpDto
             {
                 Id = 1,
                 LeadId = 10,
@@ -289,7 +290,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task BoughtFollowUp_UpdatesLeadToWon_NoNewFollowUp()
         {
-            var followUp = new FollowUp
+            var followUp = new FollowUpDto
             {
                 Id = 2,
                 LeadId = 11,
@@ -319,7 +320,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task DeclinedFollowUp_UpdatesLeadToLost_NoNewFollowUp()
         {
-            var followUp = new FollowUp
+            var followUp = new FollowUpDto
             {
                 Id = 3,
                 LeadId = 12,
@@ -349,7 +350,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public void MarkCompleted_FollowUpNotFound_Throws()
         {
-            _repo.Setup(x => x.GetById(99)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(99)).ReturnsAsync((FollowUpDto?)null);
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 99,
@@ -364,7 +365,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task PostponeFollowUp_UpdatesDueAtAndNotes()
         {
-            var followUp = new FollowUp
+            var followUp = new FollowUpDto
             {
                 Id = 1,
                 AssignedTo = 42,
@@ -396,7 +397,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public void PostponeFollowUp_NotAssigned_ThrowsForbidden()
         {
-            var followUp = new FollowUp
+            var followUp = new FollowUpDto
             {
                 Id = 1,
                 AssignedTo = 99,
@@ -419,7 +420,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public void FollowUpNotFound_Throws()
         {
-            _repo.Setup(x => x.GetById(99)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(99)).ReturnsAsync((FollowUpDto?)null);
 
             var command = new UpdateFollowUpCommand(
                 Id: 99,
@@ -435,7 +436,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            var followUp = new FollowUp
+            var followUp = new FollowUpDto
             {
                 Id = 1,
                 AssignedTo = 99,
@@ -460,11 +461,11 @@ namespace SalesPlatform.Application.Tests.FollowUps
         {
             var now = DateTime.UtcNow;
 
-            var followUps = new List<FollowUpComposite>
+            var followUps = new List<FollowUpDto>
             {
                 new()
                 {
-                    FollowUpId = 1,
+                    Id = 1,
                     LeadId = 10,
                     ContactId = 100,
                     ContactName = "Alice",
@@ -476,7 +477,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 },
                 new()
                 {
-                    FollowUpId = 2,
+                    Id = 2,
                     LeadId = 11,
                     ContactId = 101,
                     ContactName = "Bob",

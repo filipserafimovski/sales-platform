@@ -27,6 +27,13 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                     await followUpRepo.GetById(command.Id)
                     ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
 
+                if (followUp.CompletedAt.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        $"Follow-up {command.Id} already completed"
+                    );
+                }
+
                 var lead =
                     await leadRepo.GetById(followUp.LeadId)
                     ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");

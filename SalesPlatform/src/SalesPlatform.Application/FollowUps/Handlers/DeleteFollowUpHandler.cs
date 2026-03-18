@@ -14,7 +14,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     {
         public async Task Handle(DeleteFollowUpCommand command)
         {
-            FollowUpGuards.EnsureCanCreate(currentUser);
+            FollowUpGuards.EnsureCanDelete(currentUser);
 
             var affectedRows = await repo.Delete(command.Id);
             if (affectedRows <= 0)

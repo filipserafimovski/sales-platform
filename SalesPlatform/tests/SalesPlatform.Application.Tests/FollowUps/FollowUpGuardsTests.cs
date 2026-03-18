@@ -1,6 +1,6 @@
 ﻿using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps;
-using SalesPlatform.Domain.Entities;
+using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.FollowUps;
@@ -186,6 +186,6 @@ public class FollowUpGuardsTests
         );
     }
 
-    private static FollowUp FollowUpAssignedTo(long employeeId) =>
+    private static FollowUpDto FollowUpAssignedTo(long employeeId) =>
         new() { AssignedTo = employeeId };
 }

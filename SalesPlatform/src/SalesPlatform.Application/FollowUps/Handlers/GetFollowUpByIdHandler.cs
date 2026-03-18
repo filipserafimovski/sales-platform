@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -11,9 +11,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ILogger<GetFollowUpByIdHandler> logger,
         ICurrentUser currentUser,
         IFollowUpRepository repo
-    ) : IQueryHandler<GetFollowUpByIdQuery, FollowUp>
+    ) : IQueryHandler<GetFollowUpByIdQuery, FollowUpDto>
     {
-        public async Task<FollowUp> Handle(GetFollowUpByIdQuery query)
+        public async Task<FollowUpDto> Handle(GetFollowUpByIdQuery query)
         {
             var followUp =
                 await repo.GetById(query.Id)

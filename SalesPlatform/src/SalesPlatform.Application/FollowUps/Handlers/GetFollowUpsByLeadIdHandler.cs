@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -12,9 +12,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ICurrentUser currentUser,
         IFollowUpRepository followUpRepo,
         ILeadRepository leadRepo
-    ) : IQueryHandler<GetFollowUpsByLeadIdQuery, IReadOnlyList<FollowUp>>
+    ) : IQueryHandler<GetFollowUpsByLeadIdQuery, IReadOnlyList<FollowUpDto>>
     {
-        public async Task<IReadOnlyList<FollowUp>> Handle(GetFollowUpsByLeadIdQuery query)
+        public async Task<IReadOnlyList<FollowUpDto>> Handle(GetFollowUpsByLeadIdQuery query)
         {
             var lead =
                 await leadRepo.GetById(query.LeadId)

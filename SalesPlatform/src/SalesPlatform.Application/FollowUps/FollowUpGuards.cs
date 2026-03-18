@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -13,7 +14,7 @@ public static class FollowUpGuards
         AuthorizationGuard.RequireRole(user, EmployeeRole.SalesRep, EmployeeRole.Admin);
     }
 
-    public static void EnsureCanView(ICurrentUser user, FollowUp followUp)
+    public static void EnsureCanView(ICurrentUser user, FollowUpDto followUp)
     {
         if (user.Role is (EmployeeRole.Admin or EmployeeRole.SalesManager))
         {
@@ -28,7 +29,7 @@ public static class FollowUpGuards
         throw new ForbiddenException("You do not have access to this follow-up.");
     }
 
-    public static void EnsureCanUpdate(ICurrentUser user, FollowUp followUp)
+    public static void EnsureCanUpdate(ICurrentUser user, FollowUpDto followUp)
     {
         if (user.Role is (EmployeeRole.Admin or EmployeeRole.SalesManager))
         {
@@ -64,7 +65,7 @@ public static class FollowUpGuards
         EnsureCanViewPendingFor(user, employeeId);
     }
 
-    public static void EnsureCanComplete(ICurrentUser user, FollowUp followUp)
+    public static void EnsureCanComplete(ICurrentUser user, FollowUpDto followUp)
     {
         if (user.Role is EmployeeRole.Admin)
         {

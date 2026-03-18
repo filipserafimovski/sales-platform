@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -27,12 +28,16 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 );
             }
 
-            followUp.DueAt = command.DueAt;
-            followUp.Notes = string.IsNullOrWhiteSpace(followUp.Notes)
-                ? command.Notes
-                : followUp.Notes + "\n" + command.Notes;
+            var updatedFollowUp = new FollowUp() { Id = followUp.Id, DueAt = command.DueAt };
 
-            await repo.Update(followUp);
+            if (!string.IsNullOrWhiteSpace(command.Notes))
+            {
+                updatedFollowUp.Notes = string.IsNullOrWhiteSpace(followUp.Notes)
+                    ? command.Notes
+                    : $"{followUp.Notes}\n{command.Notes}";
+            }
+
+            await repo.Update(updatedFollowUp);
 
             logger.LogInformation(
                 "FollowUp {FollowUpId} updated by employee {EmployeeId}",
