@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.Queries;
@@ -7,13 +8,12 @@ using SalesPlatform.Application.Jobs;
 
 namespace SalesPlatform.API.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Admin")]
 [ApiController]
 [Route("api/[controller]")]
 public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler scheduler)
     : ControllerBase
 {
-    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateEmployeeCommand command)
     {
@@ -28,7 +28,6 @@ public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler
         return Ok(employee);
     }
 
-    [Authorize(Roles = "Admin, SalesManager")]
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
@@ -44,20 +43,20 @@ public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler
     }
 
     [HttpPatch("{id:long}/assign-manager")]
-    public async Task<IActionResult> AssignManager(long id, long managerId)
+    public async Task<IActionResult> AssignManager(long id, [FromBody] AssignManagerRequest request)
     {
-        await dispatcher.Send(new AssignManagerCommand(id, managerId));
+        await dispatcher.Send(new AssignManagerCommand(id, request.ManagerId));
         return NoContent();
     }
 
     [HttpPatch("{id:long}/assign-product")]
-    public async Task<IActionResult> AssignProduct(long id, long productId)
+    public async Task<IActionResult> AssignProduct(long id, [FromBody] AssignProductRequest request)
     {
-        await dispatcher.Send(new AssignProductCommand(id, productId));
+        await dispatcher.Send(new AssignProductCommand(id, request.ProductId));
         return NoContent();
     }
 
-    [HttpPost("print-employee/{employeeId:long}")]
+    [HttpPost("{employeeId:long}/print")]
     public IActionResult PrintEmployee(long employeeId)
     {
         scheduler.Enqueue<PrintEmployeeInfoJob>(job => job.ExecuteAsync(employeeId));

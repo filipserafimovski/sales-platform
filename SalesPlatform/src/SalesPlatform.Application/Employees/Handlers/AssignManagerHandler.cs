@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Employees.Handlers
 {
@@ -15,6 +16,20 @@ namespace SalesPlatform.Application.Employees.Handlers
         public async Task Handle(AssignManagerCommand command)
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
+
+            var manager = await repo.GetById(command.ManagerId);
+
+            if (manager == null)
+            {
+                throw new NotFoundException($"Employee with Id = {command.ManagerId} not found");
+            }
+
+            if (manager.Role != EmployeeRole.SalesManager)
+            {
+                throw new InvalidOperationException(
+                    $"Employee {command.ManagerId} is not a manager"
+                );
+            }
 
             var affectedRows = await repo.AssignManager(command.EmployeeId, command.ManagerId);
             if (affectedRows <= 0)

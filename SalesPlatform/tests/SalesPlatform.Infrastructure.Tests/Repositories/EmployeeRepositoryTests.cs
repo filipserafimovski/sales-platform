@@ -121,9 +121,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 return;
             }
 
-            employee.Name = "Robert";
-            employee.Email = "robert@test.com";
-            await _repo.Update(employee);
+            await _repo.Update(
+                new Employee()
+                {
+                    Id = employee.Id,
+                    Name = "Robert",
+                    Email = "robert@test.com",
+                }
+            );
 
             var fetched = await _repo.GetById(id);
             Assert.Multiple(() =>
@@ -215,7 +220,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var fetched = await _repo.GetById(id);
 
             Assert.That(fetched, Is.Not.Null);
-            Assert.That(fetched.CurrentProductId, Is.EqualTo(productId));
+            Assert.That(fetched.CurrentProductName, Is.EqualTo("TestProduct"));
         }
 
         [Test]

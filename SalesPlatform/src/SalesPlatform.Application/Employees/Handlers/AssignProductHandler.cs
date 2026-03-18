@@ -9,23 +9,33 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class AssignProductHandler(
         ILogger<AssignProductHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository repo
+        IEmployeeRepository employeeRepo,
+        IProductRepository productRepo
     ) : ICommandHandler<AssignProductCommand>
     {
         public async Task Handle(AssignProductCommand command)
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
-            var affectedRows = await repo.AssignProduct(command.SalesRepId, command.ProductId);
+            var product = await productRepo.GetById(command.ProductId);
+            if (product == null)
+            {
+                throw new NotFoundException($"Product with Id = {command.ProductId} not found");
+            }
+
+            var affectedRows = await employeeRepo.AssignProduct(
+                command.EmployeeId,
+                command.ProductId
+            );
             if (affectedRows <= 0)
             {
-                throw new NotFoundException($"Employee with Id = {command.SalesRepId} not found");
+                throw new NotFoundException($"Employee with Id = {command.EmployeeId} not found");
             }
 
             logger.LogInformation(
                 "Assigned product {ProductId} to employee {EmployeeId}",
                 command.ProductId,
-                command.SalesRepId
+                command.EmployeeId
             );
         }
     }

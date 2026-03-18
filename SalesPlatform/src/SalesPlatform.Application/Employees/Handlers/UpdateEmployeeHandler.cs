@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.Employees.Handlers
 {
@@ -16,9 +17,12 @@ namespace SalesPlatform.Application.Employees.Handlers
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
+            EmployeeValidator.Validate(command.Name, command.Email);
+
             var affectedRows = await repo.Update(
                 new Domain.Entities.Employee
                 {
+                    Id = command.Id,
                     Name = command.Name,
                     Email = command.Email,
                     Role = command.Role,

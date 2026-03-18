@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Contacts.DTOs;
+using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.DTOs;
@@ -183,7 +184,7 @@ namespace SalesPlatform.Application.Tests.Leads
             };
 
             _leadRepo.Setup(x => x.GetBySalesRepId(2)).ReturnsAsync(list);
-            _employeeRepo.Setup(x => x.GetById(2)).ReturnsAsync(new Employee() { Id = 2 });
+            _employeeRepo.Setup(x => x.GetById(2)).ReturnsAsync(new EmployeeDto() { Id = 2 });
 
             var result = await _getBySalesRepIdHandler.Handle(new GetLeadsBySalesRepIdQuery(2));
 

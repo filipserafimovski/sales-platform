@@ -1,8 +1,8 @@
 ﻿using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Employees;
+using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.Employees
@@ -11,14 +11,14 @@ namespace SalesPlatform.Application.Tests.Employees
     public class EmployeeGuardsTests
     {
         private Mock<ICurrentUser> _user = null!;
-        private Employee _employee = null!;
+        private EmployeeDto _employee = null!;
 
         [SetUp]
         public void SetUp()
         {
             _user = new Mock<ICurrentUser>();
 
-            _employee = new Employee { Id = 10, ManagerId = 5 };
+            _employee = new EmployeeDto() { Id = 10, ManagerId = 5 };
         }
 
         [Test]

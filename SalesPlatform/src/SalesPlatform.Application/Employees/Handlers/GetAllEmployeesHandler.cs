@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Employees.Handlers
@@ -11,9 +11,9 @@ namespace SalesPlatform.Application.Employees.Handlers
         ILogger<GetAllEmployeesHandler> logger,
         ICurrentUser currentUser,
         IEmployeeRepository repo
-    ) : IQueryHandler<GetAllEmployeesQuery, IReadOnlyList<Employee>>
+    ) : IQueryHandler<GetAllEmployeesQuery, IReadOnlyList<EmployeeDto>>
     {
-        public async Task<IReadOnlyList<Employee>> Handle(GetAllEmployeesQuery query)
+        public async Task<IReadOnlyList<EmployeeDto>> Handle(GetAllEmployeesQuery query)
         {
             EmployeeGuards.EnsureCanAccessList(currentUser);
 

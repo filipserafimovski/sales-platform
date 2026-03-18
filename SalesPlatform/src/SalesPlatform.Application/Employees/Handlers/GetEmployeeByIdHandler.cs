@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Employees.Handlers
 {
@@ -11,9 +11,9 @@ namespace SalesPlatform.Application.Employees.Handlers
         ILogger<GetEmployeeByIdHandler> logger,
         ICurrentUser currentUser,
         IEmployeeRepository repo
-    ) : IQueryHandler<GetEmployeeByIdQuery, Employee>
+    ) : IQueryHandler<GetEmployeeByIdQuery, EmployeeDto>
     {
-        public async Task<Employee> Handle(GetEmployeeByIdQuery query)
+        public async Task<EmployeeDto> Handle(GetEmployeeByIdQuery query)
         {
             var employee =
                 await repo.GetById(query.Id)

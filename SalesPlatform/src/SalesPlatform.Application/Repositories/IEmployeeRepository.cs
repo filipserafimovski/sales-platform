@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Employees.DTOs;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Repositories
 {
@@ -6,17 +7,17 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Employee employee);
 
-        Task<Employee?> GetById(long id);
+        Task<EmployeeDto?> GetById(long id);
 
         Task<Employee?> GetByEmail(string email);
 
-        Task<IReadOnlyList<Employee>> GetAll();
+        Task<IReadOnlyList<EmployeeDto>> GetAll();
 
         Task<int> Update(Employee employee);
 
         Task<int> Deactivate(long id);
 
-        Task<IReadOnlyList<Employee>> GetByManagerId(long managerId);
+        Task<IReadOnlyList<EmployeeDto>> GetByManagerId(long managerId);
 
         Task<bool> IsManagedBy(long salesRepId, long managerId);
 
