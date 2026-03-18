@@ -30,7 +30,6 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
     public async Task<IActionResult> GetByCompanyId(long companyId)
     {
         var contacts = await dispatcher.Send(new GetContactsByCompanyIdQuery(companyId));
-
         return Ok(contacts);
     }
 

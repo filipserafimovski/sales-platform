@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Contacts.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.Contacts.Handlers
 {
@@ -14,6 +15,8 @@ namespace SalesPlatform.Application.Contacts.Handlers
     {
         public async Task Handle(UpdateContactCommand command)
         {
+            ContactValidator.Validate(command.Name, command.Email);
+
             ContactGuards.EnsureCanUpdate(currentUser);
 
             var affectedRows = await repo.Update(
@@ -26,7 +29,6 @@ namespace SalesPlatform.Application.Contacts.Handlers
                     LastContactedOn = command.LastContactedOn,
                 }
             );
-
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Contact with Id = {command.Id} not found");

@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Contacts.Commands;
+using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Contacts.Handlers;
 using SalesPlatform.Application.Contacts.Queries;
 using SalesPlatform.Application.Exceptions;
@@ -94,14 +95,7 @@ namespace SalesPlatform.Application.Tests.Contacts
         {
             _contactRepo
                 .Setup(x => x.GetById(1))
-                .ReturnsAsync(
-                    new Contact
-                    {
-                        Id = 1,
-                        Name = "Alice",
-                        CompanyId = 1,
-                    }
-                );
+                .ReturnsAsync(new ContactDto(1, "Alice", "", null, 1, "Co1", DateTime.UtcNow));
 
             var result = await _getByIdHandler.Handle(new GetContactByIdQuery(1));
 
@@ -115,20 +109,10 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public async Task GetContactsByCompanyId_ReturnsList()
         {
-            var list = new List<Contact>
+            var list = new List<ContactDto>
             {
-                new()
-                {
-                    Id = 1,
-                    CompanyId = 1,
-                    Name = "A",
-                },
-                new()
-                {
-                    Id = 2,
-                    CompanyId = 1,
-                    Name = "B",
-                },
+                new(1, "A", "", null, 1, "", null),
+                new(2, "B", "", null, 1, "", null),
             };
             _contactRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
             _companyRepo
@@ -147,7 +131,7 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public void UpdateContact_ThrowsIfNotFound()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Contact?)null);
+            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((ContactDto?)null);
 
             var command = new UpdateContactCommand(1, "NewName", "email@test.com", "223305", null);
 
@@ -157,7 +141,7 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public void DeleteContact_ThrowsIfNotFound()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Contact?)null);
+            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((ContactDto?)null);
 
             var command = new DeleteContactCommand(1);
 

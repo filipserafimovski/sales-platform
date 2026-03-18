@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Contacts.Queries;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Contacts.Handlers
 {
@@ -11,9 +11,9 @@ namespace SalesPlatform.Application.Contacts.Handlers
         ILogger<GetContactByIdHandler> logger,
         ICurrentUser currentUser,
         IContactRepository repo
-    ) : IQueryHandler<GetContactByIdQuery, Contact>
+    ) : IQueryHandler<GetContactByIdQuery, ContactDto>
     {
-        public async Task<Contact> Handle(GetContactByIdQuery query)
+        public async Task<ContactDto> Handle(GetContactByIdQuery query)
         {
             ContactGuards.EnsureCanReadDirectly(currentUser);
 

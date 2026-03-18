@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Data.Common;
+using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 
@@ -32,21 +33,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(id);
         }
 
-        public async Task<Contact?> GetById(long id)
+        public async Task<ContactDto?> GetById(long id)
         {
             var sql = """
                 SELECT
-                    Id,
-                    CompanyId,
-                    Name,
-                    Email,
-                    Phone,
-                    CreatedBy,
-                    LastContactedOn,
-                    CreatedAt
-                FROM sales_Contacts
-                WHERE Id = @id
-                    AND IsDeleted = 0;
+                    con.Id,
+                    con.CompanyId,
+                    con.Name,
+                    con.Email,
+                    con.Phone,
+                    con.LastContactedOn,
+                    com.Name AS CompanyName
+                FROM sales_Contacts con
+                INNER JOIN operations_Companies com
+                    ON con.CompanyId = com.Id
+                WHERE con.Id = @id
+                    AND con.IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -57,27 +59,29 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await reader.ReadAsync() ? ConstructContact(reader) : null;
         }
 
-        public async Task<IReadOnlyList<Contact>> GetByCompanyId(long companyId)
+        public async Task<IReadOnlyList<ContactDto>> GetByCompanyId(long companyId)
         {
             var sql = """
                 SELECT
-                    Id,
-                    CompanyId,
-                    Name,
-                    Email,
-                    Phone,
-                    CreatedBy,
-                    LastContactedOn,
-                    CreatedAt
-                FROM sales_Contacts
-                WHERE CompanyId = @companyId
-                    AND IsDeleted = 0;
+                    con.Id,
+                    con.CompanyId,
+                    con.Name,
+                    con.Email,
+                    con.Phone,
+                    con.LastContactedOn,
+                    com.Name AS CompanyName
+                FROM sales_Contacts con
+                INNER JOIN operations_Companies com
+                    ON con.CompanyId = com.Id
+                WHERE con.CompanyId = @companyId
+                    AND con.IsDeleted = 0
+                ORDER BY con.Name;
                 """;
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
 
-            var list = new List<Contact>();
+            var list = new List<ContactDto>();
 
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
@@ -126,21 +130,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task<Contact?> GetByEmail(string email)
+        public async Task<ContactDto?> GetByEmail(string email)
         {
             var sql = """
                 SELECT
-                    Id,
-                    CompanyId,
-                    Name,
-                    Email,
-                    Phone,
-                    CreatedBy,
-                    LastContactedOn,
-                    CreatedAt
-                FROM sales_Contacts
-                WHERE Email = @email
-                    AND IsDeleted = 0;
+                    con.Id,
+                    con.CompanyId,
+                    con.Name,
+                    con.Email,
+                    con.Phone,
+                    con.LastContactedOn,
+                    com.Name AS CompanyName
+                FROM sales_Contacts con
+                INNER JOIN operations_Companies com
+                    ON con.CompanyId = com.Id
+                WHERE con.Email = @email
+                    AND con.IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -167,21 +172,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        private static Contact ConstructContact(DbDataReader reader)
+        private static ContactDto ConstructContact(DbDataReader reader)
         {
-            return new Contact
-            {
-                Id = reader.GetInt64("Id"),
-                CompanyId = reader.GetInt64("CompanyId"),
-                Name = reader.GetString("Name"),
-                Email = reader.GetString("Email"),
-                Phone = reader.IsDBNull("Phone") ? null : reader.GetString("Phone"),
-                CreatedBy = reader.GetInt64("CreatedBy"),
-                LastContactedOn = reader.IsDBNull("LastContactedOn")
-                    ? null
-                    : reader.GetDateTime("LastContactedOn"),
-                CreatedAt = reader.GetDateTime("CreatedAt"),
-            };
+            return new ContactDto(
+                reader.GetInt64("Id"),
+                reader.GetString("Name"),
+                reader.GetString("Email"),
+                reader.GetNullableString("Phone"),
+                reader.GetInt64("CompanyId"),
+                reader.GetString("CompanyName"),
+                reader.GetNullableDateTime("LastContactedOn")
+            );
         }
     }
 }

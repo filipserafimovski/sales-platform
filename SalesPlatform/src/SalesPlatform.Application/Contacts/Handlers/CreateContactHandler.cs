@@ -17,6 +17,12 @@ namespace SalesPlatform.Application.Contacts.Handlers
     {
         public async Task<long> Handle(CreateContactCommand command)
         {
+            var existing = await contactRepo.GetByEmail(command.Email);
+            if (existing != null)
+            {
+                throw new InvalidOperationException($"Contact {command.Email} already exists");
+            }
+
             var company = await HandlerHelpers.GetOrCreateCompany(
                 companyRepo,
                 command.CompanyName,
@@ -32,6 +38,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 Email = command.Email,
                 Phone = command.Phone,
                 CreatedAt = DateTime.UtcNow,
+                CreatedBy = currentUser.EmployeeId,
             };
 
             try
@@ -49,7 +56,6 @@ namespace SalesPlatform.Application.Contacts.Handlers
             catch (Exception ex)
             {
                 logger.LogError(ex, "CreateContact failed for email {ContactEmail}", command.Email);
-
                 throw;
             }
         }

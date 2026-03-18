@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Contacts.Queries;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Contacts.Handlers
 {
@@ -12,9 +12,9 @@ namespace SalesPlatform.Application.Contacts.Handlers
         ICurrentUser currentUser,
         IContactRepository contactRepo,
         ICompanyRepository companyRepo
-    ) : IQueryHandler<GetContactsByCompanyIdQuery, IReadOnlyList<Contact>>
+    ) : IQueryHandler<GetContactsByCompanyIdQuery, IReadOnlyList<ContactDto>>
     {
-        public async Task<IReadOnlyList<Contact>> Handle(GetContactsByCompanyIdQuery query)
+        public async Task<IReadOnlyList<ContactDto>> Handle(GetContactsByCompanyIdQuery query)
         {
             var company = await companyRepo.GetById(query.CompanyId);
             if (company == null)

@@ -78,16 +78,23 @@ namespace SalesPlatform.Application.Leads.Handlers
 
         private async Task<Contact> GetOrCreateContact(CreateLeadCommand createLeadCommand)
         {
-            var contact = await contactRepo.GetByEmail(createLeadCommand.Email);
-            if (contact != null)
+            var contactDto = await contactRepo.GetByEmail(createLeadCommand.Email);
+            if (contactDto != null)
             {
                 logger.LogInformation(
                     "Reusing existing contact {ContactId} for email {ContactEmail}",
-                    contact.Id,
+                    contactDto.Id,
                     createLeadCommand.Email
                 );
 
-                return contact;
+                return new Contact()
+                {
+                    Id = contactDto.Id,
+                    Name = contactDto.Name,
+                    Email = contactDto.Email,
+                    Phone = contactDto.Phone,
+                    CompanyId = contactDto.CompanyId,
+                };
             }
 
             var company = await HandlerHelpers.GetOrCreateCompany(

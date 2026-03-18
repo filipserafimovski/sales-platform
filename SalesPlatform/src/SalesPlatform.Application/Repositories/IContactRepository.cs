@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Contacts.DTOs;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Repositories
 {
@@ -6,15 +7,15 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Contact contact);
 
-        Task<Contact?> GetById(long id);
+        Task<ContactDto?> GetById(long id);
 
-        Task<IReadOnlyList<Contact>> GetByCompanyId(long companyId);
+        Task<IReadOnlyList<ContactDto>> GetByCompanyId(long companyId);
 
         Task<int> Update(Contact contact);
 
         Task<int> Delete(long id);
 
-        Task<Contact?> GetByEmail(string email);
+        Task<ContactDto?> GetByEmail(string email);
 
         Task<int> UpdateLastContactedOn(long id, DateTime lastContactedOn);
     }
