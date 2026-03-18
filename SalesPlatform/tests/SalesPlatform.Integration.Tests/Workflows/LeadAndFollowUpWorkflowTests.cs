@@ -298,9 +298,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _leadsRepo
             );
 
-            var orderId = await createOrderHandler.Handle(
-                new CreateOrderCommand(leadId, _employeeId)
-            );
+            var orderId = await createOrderHandler.Handle(new CreateOrderCommand(leadId));
             var order = await _ordersRepo.GetById(orderId);
 
             Assert.That(order, Is.Not.Null);
@@ -321,7 +319,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await createOrderHandler.Handle(new CreateOrderCommand(leadId, _employeeId))
+                await createOrderHandler.Handle(new CreateOrderCommand(leadId))
             );
 
             // Verify no order was created
@@ -594,10 +592,10 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _leadsRepo
             );
 
-            await handler.Handle(new CreateOrderCommand(leadId, _employeeId));
+            await handler.Handle(new CreateOrderCommand(leadId));
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await handler.Handle(new CreateOrderCommand(leadId, _employeeId))
+                await handler.Handle(new CreateOrderCommand(leadId))
             );
         }
 

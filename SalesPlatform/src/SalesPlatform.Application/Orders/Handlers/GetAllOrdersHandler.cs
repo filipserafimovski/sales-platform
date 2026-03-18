@@ -1,8 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Orders.DTOs;
+using SalesPlatform.Application.Orders.Helpers;
 using SalesPlatform.Application.Orders.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Orders.Handlers
@@ -12,16 +13,16 @@ namespace SalesPlatform.Application.Orders.Handlers
         ICurrentUser currentUser,
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
-    ) : IQueryHandler<GetAllOrdersQuery, IReadOnlyList<Order>>
+    ) : IQueryHandler<GetAllOrdersQuery, IReadOnlyList<OrderDto>>
     {
-        public async Task<IReadOnlyList<Order>> Handle(GetAllOrdersQuery _)
+        public async Task<IReadOnlyList<OrderDto>> Handle(GetAllOrdersQuery _)
         {
-            logger.LogInformation(
+            logger.LogDebug(
                 "Employee {EmployeeId} is attempting to fetch all orders",
                 currentUser.EmployeeId
             );
 
-            return currentUser.Role switch
+            var orders = currentUser.Role switch
             {
                 // Admin has access to all
                 EmployeeRole.Admin => await orderRepo.GetAll(),
@@ -37,6 +38,8 @@ namespace SalesPlatform.Application.Orders.Handlers
                 // Default
                 _ => throw new NotImplementedException(),
             };
+
+            return orders.Select(o => o.ToDto()).ToList();
         }
     }
 }

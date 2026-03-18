@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.Orders.Commands
 {
-    public record CreateOrderCommand(long LeadId, long SalesRepId) : ICommand<long>;
+    public record CreateOrderCommand(long LeadId) : ICommand<long>;
 }

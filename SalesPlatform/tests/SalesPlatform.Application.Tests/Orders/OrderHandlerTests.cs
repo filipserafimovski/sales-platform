@@ -85,7 +85,7 @@ namespace SalesPlatform.Application.Tests.Orders
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
 
-            var command = new CreateOrderCommand(LeadId: 10, SalesRepId: 2);
+            var command = new CreateOrderCommand(LeadId: 10);
 
             var result = await _createHandler.Handle(command);
 

@@ -140,48 +140,4 @@ public class OrderItemRepositoryTests
             Assert.That(items[0].Quantity, Is.EqualTo(2));
         });
     }
-
-    [Test]
-    public async Task OnDeleteCascade_DeletesOrderItems_WhenOrderIsDeleted()
-    {
-        await _orderItemsRepo.Create(
-            new OrderItem
-            {
-                OrderId = _orderId,
-                ProductId = _productId,
-                Quantity = 2,
-                UnitPrice = 50m,
-                DiscountPercent = 0,
-                CreatedAt = DateTime.UtcNow,
-            }
-        );
-
-        await _orderItemsRepo.Create(
-            new OrderItem
-            {
-                OrderId = _orderId,
-                ProductId = _productId,
-                Quantity = 4,
-                UnitPrice = 100m,
-                DiscountPercent = 20,
-                CreatedAt = DateTime.UtcNow,
-            }
-        );
-
-        var items = await _orderItemsRepo.GetByOrderId(_orderId);
-
-        Assert.That(items, Has.Count.EqualTo(2));
-
-        await _ordersRepo.Delete(_orderId);
-
-        // Fetch again
-        var order = await _ordersRepo.GetById(_orderId);
-        items = await _orderItemsRepo.GetByOrderId(_orderId);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(order, Is.Null);
-            Assert.That(items, Has.Count.EqualTo(0));
-        });
-    }
 }

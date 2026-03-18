@@ -1,9 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Orders.DTOs;
+using SalesPlatform.Application.Orders.Helpers;
 using SalesPlatform.Application.Orders.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Orders.Handlers
 {
@@ -12,9 +13,9 @@ namespace SalesPlatform.Application.Orders.Handlers
         ICurrentUser currentUser,
         IOrderRepository orderRepo,
         ICompanyRepository companyRepo
-    ) : IQueryHandler<GetOrdersByCompanyIdQuery, IReadOnlyList<Order>>
+    ) : IQueryHandler<GetOrdersByCompanyIdQuery, IReadOnlyList<OrderDto>>
     {
-        public async Task<IReadOnlyList<Order>> Handle(GetOrdersByCompanyIdQuery query)
+        public async Task<IReadOnlyList<OrderDto>> Handle(GetOrdersByCompanyIdQuery query)
         {
             var company = await companyRepo.GetById(query.CompanyId);
             if (company == null)
@@ -30,7 +31,9 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            return await orderRepo.GetByCompanyId(query.CompanyId);
+            var orders = await orderRepo.GetByCompanyId(query.CompanyId);
+
+            return orders.Select(o => o.ToDto()).ToList();
         }
     }
 }

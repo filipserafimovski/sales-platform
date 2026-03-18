@@ -38,7 +38,7 @@ namespace SalesPlatform.Application.Orders.Handlers
             var order = new Order
             {
                 LeadId = command.LeadId,
-                SalesRepId = command.SalesRepId,
+                SalesRepId = lead.SalesRepId,
                 TotalAmount = 0,
                 CreatedAt = DateTime.UtcNow,
             };

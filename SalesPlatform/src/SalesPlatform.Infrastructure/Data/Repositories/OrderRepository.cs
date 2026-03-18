@@ -32,7 +32,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
-                FROM operations_Orders;
+                FROM operations_Orders
+                WHERE IsDeleted = 0;
                 """;
 
             var orders = new List<Order>();
@@ -53,7 +54,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
                 FROM operations_Orders
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -80,7 +82,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 FROM operations_Orders o
                 INNER JOIN sales_Leads l on l.Id = o.LeadId
                 INNER JOIN sales_Contacts c on c.Id = l.ContactId
-                WHERE c.CompanyId = @companyId;
+                WHERE c.CompanyId = @companyId
+                    AND o.IsDeleted = 0;
                 """;
 
             var list = new List<Order>();
@@ -100,9 +103,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<int> Delete(long id)
         {
             var sql = $"""
-                DELETE 
-                FROM operations_Orders 
-                WHERE Id = @id;
+                UPDATE operations_Orders 
+                SET IsDeleted = 1
+                WHERE Id = @id
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -122,6 +126,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
                 FROM operations_Orders
                 WHERE SalesRepId IN (salesRepIds)
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -144,7 +149,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sql = $"""
                 UPDATE operations_Orders
                 SET TotalAmount = @totalAmount
-                WHERE Id = @orderId;
+                WHERE Id = @orderId
+                    AND IsDeleted = 0;
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -161,6 +167,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     SELECT 1
                     FROM operations_Orders
                     WHERE LeadId = @leadId
+                        AND IsDeleted = 0
                 );
                 """;
 

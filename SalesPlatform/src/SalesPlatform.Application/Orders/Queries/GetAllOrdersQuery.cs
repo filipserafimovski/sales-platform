@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Orders.DTOs;
 
 namespace SalesPlatform.Application.Orders.Queries
 {
-    public record GetAllOrdersQuery() : IQuery<IReadOnlyList<Domain.Entities.Order>>;
+    public record GetAllOrdersQuery() : IQuery<IReadOnlyList<OrderDto>>;
 }
