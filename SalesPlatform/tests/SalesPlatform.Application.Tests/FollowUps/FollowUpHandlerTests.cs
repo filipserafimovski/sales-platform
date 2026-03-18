@@ -5,6 +5,7 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.FollowUps.Handlers;
 using SalesPlatform.Application.FollowUps.Queries;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -90,7 +91,11 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task CreateFollowUp_ReturnsId()
         {
-            _leadRepo.Setup(x => x.GetById(10)).ReturnsAsync(new Lead { Id = 10 });
+            _leadRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(
+                    new LeadDto(10, 0, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 0)
+                );
             var command = new CreateFollowUpCommand(
                 LeadId: 10,
                 AssignedTo: 5,
@@ -176,7 +181,11 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 },
             };
 
-            _leadRepo.Setup(x => x.GetById(10)).ReturnsAsync(new Lead() { Id = 10 });
+            _leadRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(
+                    new LeadDto(10, 0, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 0)
+                );
             _repo.Setup(x => x.GetByLeadId(10)).ReturnsAsync(list);
 
             var result = await _getByLeadIdHandler.Handle(new GetFollowUpsByLeadIdQuery(10));
@@ -238,7 +247,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 .Returns(Task.CompletedTask);
             _leadRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new Lead() { Id = 10, Status = LeadStatus.Contacted });
+                .ReturnsAsync(
+                    new LeadDto(10, 0, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 0)
+                );
 
             var commandMissingInfo = new MarkFollowUpCompletedCommand(
                 Id: 1,
@@ -288,7 +299,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _leadRepo.Setup(x => x.UpdateStatus(11, LeadStatus.Won)).Returns(Task.CompletedTask);
             _leadRepo
                 .Setup(x => x.GetById(11))
-                .ReturnsAsync(new Lead() { Id = 11, Status = LeadStatus.Qualified });
+                .ReturnsAsync(
+                    new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 0)
+                );
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 2,
@@ -316,7 +329,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _leadRepo.Setup(x => x.UpdateStatus(12, LeadStatus.Lost)).Returns(Task.CompletedTask);
             _leadRepo
                 .Setup(x => x.GetById(12))
-                .ReturnsAsync(new Lead() { Id = 12, Status = LeadStatus.Qualified });
+                .ReturnsAsync(
+                    new LeadDto(12, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 0)
+                );
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 3,

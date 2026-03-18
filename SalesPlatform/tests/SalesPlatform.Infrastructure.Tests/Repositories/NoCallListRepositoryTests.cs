@@ -1,4 +1,5 @@
 ﻿using MySqlConnector;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
@@ -162,7 +163,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 createdBy: _employeeId
             );
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            Assert.ThrowsAsync<ContactAlreadyHandledException>(async () =>
                 await _nclRepo.AddContactEntry(
                     contactId: _contactId,
                     reason: "Reason 2",

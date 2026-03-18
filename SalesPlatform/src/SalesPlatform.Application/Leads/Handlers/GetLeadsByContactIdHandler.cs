@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Leads.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {
@@ -12,9 +12,9 @@ namespace SalesPlatform.Application.Leads.Handlers
         ICurrentUser currentUser,
         ILeadRepository leadRepo,
         IContactRepository contactRepo
-    ) : IQueryHandler<GetLeadsByContactIdQuery, IReadOnlyList<Lead>>
+    ) : IQueryHandler<GetLeadsByContactIdQuery, IReadOnlyList<LeadDto>>
     {
-        public async Task<IReadOnlyList<Lead>> Handle(GetLeadsByContactIdQuery query)
+        public async Task<IReadOnlyList<LeadDto>> Handle(GetLeadsByContactIdQuery query)
         {
             LeadGuards.EnsureCanViewByContact(currentUser);
 

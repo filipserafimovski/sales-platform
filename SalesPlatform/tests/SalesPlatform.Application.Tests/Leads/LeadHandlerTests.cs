@@ -5,6 +5,7 @@ using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Leads.Handlers;
 using SalesPlatform.Application.Leads.Queries;
 using SalesPlatform.Application.Repositories;
@@ -119,13 +120,7 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public async Task UpdateLeadStatus_CallsRepo()
         {
-            var lead = new Lead
-            {
-                Id = 1,
-                ContactId = 5,
-                SalesRepId = 2,
-                Status = LeadStatus.Contacted,
-            };
+            var lead = new LeadDto(1, 5, "", "", "", LeadStatus.Contacted, DateTime.Now, 2);
             _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
             var command = new UpdateLeadStatusCommand(1, LeadStatus.Qualified);
@@ -137,7 +132,7 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public void DeleteLead_ThrowsIfNotFound()
         {
-            _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync((Lead?)null);
+            _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync((LeadDto?)null);
             var command = new DeleteLeadCommand(1);
 
             Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
@@ -146,13 +141,7 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public async Task GetLeadById_ReturnsLead()
         {
-            var lead = new Lead
-            {
-                Id = 1,
-                ContactId = 5,
-                SalesRepId = 2,
-                Status = LeadStatus.Contacted,
-            };
+            var lead = new LeadDto(1, 5, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 2);
             _leadRepo.Setup(x => x.GetById(1)).ReturnsAsync(lead);
 
             var result = await _getByIdHandler.Handle(new GetLeadByIdQuery(1));
@@ -164,22 +153,10 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public async Task GetLeadsByContactId_ReturnsList()
         {
-            var list = new List<Lead>
+            var list = new List<LeadDto>
             {
-                new()
-                {
-                    Id = 1,
-                    ContactId = 5,
-                    SalesRepId = 2,
-                    Status = LeadStatus.Contacted,
-                },
-                new()
-                {
-                    Id = 2,
-                    ContactId = 5,
-                    SalesRepId = 3,
-                    Status = LeadStatus.Contacted,
-                },
+                new(1, 5, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 2),
+                new(2, 5, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 3),
             };
 
             _leadRepo.Setup(x => x.GetByContactId(5)).ReturnsAsync(list);
@@ -199,22 +176,10 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public async Task GetLeadsBySalesRepId_ReturnsList()
         {
-            var list = new List<Lead>
+            var list = new List<LeadDto>
             {
-                new()
-                {
-                    Id = 1,
-                    ContactId = 5,
-                    SalesRepId = 2,
-                    Status = LeadStatus.Contacted,
-                },
-                new()
-                {
-                    Id = 2,
-                    ContactId = 6,
-                    SalesRepId = 2,
-                    Status = LeadStatus.Contacted,
-                },
+                new(1, 5, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 2),
+                new(2, 6, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 2),
             };
 
             _leadRepo.Setup(x => x.GetBySalesRepId(2)).ReturnsAsync(list);
@@ -360,14 +325,7 @@ namespace SalesPlatform.Application.Tests.Leads
         {
             _leadRepo
                 .Setup(x => x.GetById(5))
-                .ReturnsAsync(
-                    new Lead
-                    {
-                        Id = 5,
-                        SalesRepId = 2,
-                        Status = from,
-                    }
-                );
+                .ReturnsAsync(new LeadDto(5, 0, "", "", "", from, DateTime.UtcNow, 2));
 
             await _updateHandler.Handle(new UpdateLeadStatusCommand(5, to));
 
@@ -380,12 +338,7 @@ namespace SalesPlatform.Application.Tests.Leads
             _leadRepo
                 .Setup(x => x.GetById(5))
                 .ReturnsAsync(
-                    new Lead
-                    {
-                        Id = 5,
-                        SalesRepId = 2,
-                        Status = LeadStatus.Contacted,
-                    }
+                    new LeadDto(5, 0, "", "", "", LeadStatus.Contacted, DateTime.UtcNow, 2)
                 );
 
             var ex = Assert.ThrowsAsync<InvalidOperationException>(async () =>

@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using System.Data.Common;
 using MySqlConnector;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 
@@ -50,9 +51,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                throw new InvalidOperationException(
-                    "Contact is already being handled by another sales representative."
-                );
+                throw new ContactAlreadyHandledException("Contact is already being handled");
             }
         }
 

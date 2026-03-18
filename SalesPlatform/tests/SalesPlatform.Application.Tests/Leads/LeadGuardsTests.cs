@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -43,7 +44,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        var lead = new Lead { SalesRepId = 999 };
+        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 999);
 
         Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
@@ -54,7 +55,7 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        var lead = new Lead { SalesRepId = 999 };
+        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 999);
 
         Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
@@ -66,7 +67,7 @@ public class LeadGuardsTests
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
         user.SetupGet(x => x.EmployeeId).Returns(5);
 
-        var lead = new Lead { SalesRepId = 5 };
+        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 5);
 
         Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
@@ -78,7 +79,7 @@ public class LeadGuardsTests
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
         user.SetupGet(x => x.EmployeeId).Returns(5);
 
-        var lead = new Lead { SalesRepId = 6 };
+        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 6);
 
         Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }

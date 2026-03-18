@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Leads.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {
@@ -11,9 +11,9 @@ namespace SalesPlatform.Application.Leads.Handlers
         ILogger<GetLeadByIdHandler> logger,
         ICurrentUser currentUser,
         ILeadRepository repo
-    ) : IQueryHandler<GetLeadByIdQuery, Lead>
+    ) : IQueryHandler<GetLeadByIdQuery, LeadDto>
     {
-        public async Task<Lead> Handle(GetLeadByIdQuery query)
+        public async Task<LeadDto> Handle(GetLeadByIdQuery query)
         {
             var lead =
                 await repo.GetById(query.Id)

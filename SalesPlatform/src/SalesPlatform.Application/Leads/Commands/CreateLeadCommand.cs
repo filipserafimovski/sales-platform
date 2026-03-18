@@ -8,6 +8,7 @@ namespace SalesPlatform.Application.Leads.Commands
         string Email,
         string? Phone,
         string CompanyName,
-        CompanyIndustry CompanyIndustry
+        CompanyIndustry CompanyIndustry,
+        LeadStatus Status = LeadStatus.Contacted
     ) : ICommand<long>;
 }

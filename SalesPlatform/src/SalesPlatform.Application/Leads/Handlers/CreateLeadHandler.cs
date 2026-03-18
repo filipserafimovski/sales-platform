@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Common;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.NoCallList;
 using SalesPlatform.Application.Repositories;
@@ -39,6 +40,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                     ContactId = contact.Id,
                     SalesRepId = currentUser.EmployeeId,
                     CreatedAt = DateTime.UtcNow,
+                    Status = command.Status,
                 };
 
                 try
@@ -49,10 +51,9 @@ namespace SalesPlatform.Application.Leads.Handlers
                         createdBy: currentUser.EmployeeId
                     );
                 }
-                catch (Exception ex)
-                    when (ex.Message.StartsWith("Contact is already being handled"))
+                catch (ContactAlreadyHandledException ex)
                 {
-                    throw;
+                    throw new InvalidOperationException(ex.Message);
                 }
 
                 var leadId = await leadRepo.Create(lead);
@@ -86,6 +87,8 @@ namespace SalesPlatform.Application.Leads.Handlers
                     contactDto.Id,
                     createLeadCommand.Email
                 );
+
+                await contactRepo.UpdateLastContactedOn(contactDto.Id, DateTime.UtcNow);
 
                 return new Contact()
                 {

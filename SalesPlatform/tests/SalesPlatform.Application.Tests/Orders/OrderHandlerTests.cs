@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Orders.Commands;
 using SalesPlatform.Application.Orders.Handlers;
 using SalesPlatform.Application.Orders.Queries;
@@ -80,7 +81,7 @@ namespace SalesPlatform.Application.Tests.Orders
         {
             _leadRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new Lead() { SalesRepId = 2, Status = LeadStatus.Won });
+                .ReturnsAsync(new LeadDto(10, 1, "", "", "", LeadStatus.Won, DateTime.UtcNow, 2));
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
 

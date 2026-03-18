@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.Queries;
@@ -27,9 +28,12 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpPut("{id:long}/status")]
-    public async Task<IActionResult> UpdateStatus([FromRoute] long id, LeadStatus status)
+    public async Task<IActionResult> UpdateStatus(
+        [FromRoute] long id,
+        [FromBody] UpdateLeadStatusRequest request
+    )
     {
-        await dispatcher.Send(new UpdateLeadStatusCommand(id, status));
+        await dispatcher.Send(new UpdateLeadStatusCommand(id, request.Status));
         return Ok();
     }
 
@@ -44,7 +48,6 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
     public async Task<IActionResult> GetByContact(long contactId)
     {
         var leads = await dispatcher.Send(new GetLeadsByContactIdQuery(contactId));
-
         return Ok(leads);
     }
 

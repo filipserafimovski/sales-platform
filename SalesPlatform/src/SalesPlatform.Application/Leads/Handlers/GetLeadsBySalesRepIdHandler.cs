@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Leads.Queries;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {
@@ -12,9 +12,9 @@ namespace SalesPlatform.Application.Leads.Handlers
         ICurrentUser currentUser,
         ILeadRepository leadRepo,
         IEmployeeRepository employeeRepo
-    ) : IQueryHandler<GetLeadsBySalesRepIdQuery, IReadOnlyList<Lead>>
+    ) : IQueryHandler<GetLeadsBySalesRepIdQuery, IReadOnlyList<LeadDto>>
     {
-        public async Task<IReadOnlyList<Lead>> Handle(GetLeadsBySalesRepIdQuery query)
+        public async Task<IReadOnlyList<LeadDto>> Handle(GetLeadsBySalesRepIdQuery query)
         {
             var salesRep = await employeeRepo.GetById(query.SalesRepId);
             if (salesRep == null)

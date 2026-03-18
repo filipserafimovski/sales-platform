@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Leads.DTOs;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Repositories
@@ -7,11 +8,11 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Lead lead);
 
-        Task<Lead?> GetById(long id);
+        Task<LeadDto?> GetById(long id);
 
-        Task<IReadOnlyList<Lead>> GetByContactId(long contactId);
+        Task<IReadOnlyList<LeadDto>> GetByContactId(long contactId);
 
-        Task<IReadOnlyList<Lead>> GetBySalesRepId(long salesRepId);
+        Task<IReadOnlyList<LeadDto>> GetBySalesRepId(long salesRepId);
 
         Task UpdateStatus(long id, LeadStatus status);
 
