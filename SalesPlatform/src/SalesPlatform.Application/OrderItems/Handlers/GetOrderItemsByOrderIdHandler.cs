@@ -1,10 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.OrderItems.DTOs;
 using SalesPlatform.Application.OrderItems.Queries;
 using SalesPlatform.Application.Orders;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.OrderItems.Handlers
 {
@@ -14,9 +14,9 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         IOrderItemRepository orderItemRepo,
         IOrderRepository orderRepo,
         IEmployeeRepository employeeRepo
-    ) : IQueryHandler<GetOrderItemsByOrderIdQuery, IReadOnlyList<OrderItem>>
+    ) : IQueryHandler<GetOrderItemsByOrderIdQuery, IReadOnlyList<OrderItemDto>>
     {
-        public async Task<IReadOnlyList<OrderItem>> Handle(GetOrderItemsByOrderIdQuery query)
+        public async Task<IReadOnlyList<OrderItemDto>> Handle(GetOrderItemsByOrderIdQuery query)
         {
             var order =
                 await orderRepo.GetById(query.OrderId)

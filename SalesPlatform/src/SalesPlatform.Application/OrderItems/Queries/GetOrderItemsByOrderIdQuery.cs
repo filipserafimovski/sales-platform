@@ -1,7 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.OrderItems.DTOs;
 
 namespace SalesPlatform.Application.OrderItems.Queries
 {
-    public record GetOrderItemsByOrderIdQuery(long OrderId)
-        : IQuery<IReadOnlyList<Domain.Entities.OrderItem>>;
+    public record GetOrderItemsByOrderIdQuery(long OrderId) : IQuery<IReadOnlyList<OrderItemDto>>;
 }

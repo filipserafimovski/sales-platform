@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.OrderItems.DTOs;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Repositories
 {
@@ -6,11 +7,11 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(OrderItem item);
 
-        Task<IReadOnlyList<OrderItem>> GetByOrderId(long orderId);
+        Task<IReadOnlyList<OrderItemDto>> GetByOrderId(long orderId);
 
         Task DeleteByOrderId(long orderId);
 
-        Task<OrderItem?> GetById(long id);
+        Task<OrderItemDto?> GetById(long id);
 
         Task<int> Delete(long id);
     }

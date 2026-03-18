@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
+using SalesPlatform.Application.OrderItems.DTOs;
 using SalesPlatform.Application.OrderItems.Handlers;
 using SalesPlatform.Application.OrderItems.Queries;
 using SalesPlatform.Application.Products.DTOs;
@@ -129,20 +130,20 @@ namespace SalesPlatform.Application.Tests.OrderItems
             var order = new Order { Id = 10, SalesRepId = 2 };
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
-            var items = new List<OrderItem>
+            var items = new List<OrderItemDto>
             {
                 new()
                 {
                     Id = 1,
                     OrderId = 10,
-                    ProductId = 1,
+                    ProductName = "Product 1",
                     Quantity = 2,
                 },
                 new()
                 {
                     Id = 2,
                     OrderId = 10,
-                    ProductId = 2,
+                    ProductName = "Product 2",
                     Quantity = 1,
                 },
             };
@@ -251,7 +252,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
             _orderItemRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
+                .ReturnsAsync(new OrderItemDto() { Id = 10, OrderId = 10 });
 
             await _deleteHandler.Handle(new DeleteOrderItemCommand(10));
 
@@ -273,7 +274,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
             _orderItemRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
+                .ReturnsAsync(new OrderItemDto() { Id = 10, OrderId = 10 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
                 _deleteHandler.Handle(new DeleteOrderItemCommand(10))

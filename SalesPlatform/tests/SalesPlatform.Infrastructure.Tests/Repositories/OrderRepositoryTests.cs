@@ -236,5 +236,24 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list.Any(o => o.Id == id1), Is.True);
             });
         }
+
+        [Test]
+        public async Task UpdateTotalAmount_IgnoresDeletedOrder()
+        {
+            var order = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            var id = await _ordersRepo.Create(order);
+
+            await _ordersRepo.Delete(id);
+
+            var rows = await _ordersRepo.UpdateTotalAmount(id, 999m);
+
+            Assert.That(rows, Is.EqualTo(0));
+        }
     }
 }

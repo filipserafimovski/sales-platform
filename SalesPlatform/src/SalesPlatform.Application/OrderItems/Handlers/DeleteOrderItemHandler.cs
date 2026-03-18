@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.Orders;
+using SalesPlatform.Application.Orders.Helpers;
 using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.OrderItems.Handlers;
@@ -34,7 +35,11 @@ public class DeleteOrderItemHandler(
         try
         {
             await orderItemRepo.Delete(command.Id);
-            await orderRepo.UpdateTotalAmount(order.Id, 0);
+
+            await orderRepo.UpdateTotalAmount(
+                order.Id,
+                OrderTotalCalculator.ComputeTotal(await orderItemRepo.GetByOrderId(order.Id))
+            );
 
             logger.LogInformation(
                 "Employee {EmployeeId} deleted orderItem {OrderItemId} on order {OrderId}",
@@ -48,6 +53,7 @@ public class DeleteOrderItemHandler(
             logger.LogError(ex, "DeleteOrderItem {OrderItemId} unsuccessful", command.Id);
 
             await unitOfWork.RollbackAsync();
+
             throw;
         }
     }

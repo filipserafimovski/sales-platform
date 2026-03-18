@@ -1,5 +1,5 @@
-﻿using SalesPlatform.Application.Orders.Helpers;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.OrderItems.DTOs;
+using SalesPlatform.Application.Orders.Helpers;
 
 namespace SalesPlatform.Application.Tests.Orders
 {
@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.Tests.Orders
         [Test]
         public void ComputeTotal_CalculatesCorrectly()
         {
-            var items = new List<OrderItem>
+            var items = new List<OrderItemDto>
             {
                 new()
                 {

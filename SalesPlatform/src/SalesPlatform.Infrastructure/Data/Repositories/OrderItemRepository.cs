@@ -1,5 +1,7 @@
 ﻿using System.Data;
 using System.Data.Common;
+using SalesPlatform.Application.OrderItems.DTOs;
+using SalesPlatform.Application.Orders.Helpers;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 
@@ -30,15 +32,24 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(await cmd.ExecuteScalarAsync());
         }
 
-        public async Task<IReadOnlyList<OrderItem>> GetByOrderId(long orderId)
+        public async Task<IReadOnlyList<OrderItemDto>> GetByOrderId(long orderId)
         {
             var sql = $"""
-                SELECT Id, OrderId, ProductId, Quantity, UnitPrice, DiscountPercent, CreatedAt
-                FROM operations_OrderItems
-                WHERE OrderId = @orderId;
+                SELECT 
+                    oi.Id,
+                    oi.OrderId,
+                    p.Name AS ProductName, 
+                    oi.Quantity, 
+                    oi.UnitPrice, 
+                    oi.DiscountPercent
+                FROM operations_OrderItems oi
+                JOIN operations_Products p
+                    ON p.Id = oi.ProductId
+                WHERE OrderId = @orderId
+                ORDER BY oi.CreatedAt ASC;
                 """;
 
-            var list = new List<OrderItem>();
+            var list = new List<OrderItemDto>();
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@orderId", orderId);
@@ -64,12 +75,20 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task<OrderItem?> GetById(long id)
+        public async Task<OrderItemDto?> GetById(long id)
         {
             var sql = $"""
-                 SELECT *
-                 FROM operations_OrderItems
-                 WHERE Id = @id;
+                SELECT 
+                    oi.Id,
+                    oi.OrderId,
+                    p.Name AS ProductName, 
+                    oi.Quantity, 
+                    oi.UnitPrice, 
+                    oi.DiscountPercent
+                FROM operations_OrderItems oi
+                JOIN operations_Products p
+                    ON p.Id = oi.ProductId
+                WHERE Id = @id
                 """;
 
             await using var cmd = CreateCommand(sql);
@@ -98,17 +117,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        private static OrderItem ConstructOrderItem(DbDataReader reader)
+        private static OrderItemDto ConstructOrderItem(DbDataReader reader)
         {
-            return new OrderItem
+            var quantity = reader.GetInt32("Quantity");
+            var unitPrice = reader.GetDecimal("UnitPrice");
+            var discountPercent = reader.GetInt32("DiscountPercent");
+
+            return new OrderItemDto
             {
                 Id = reader.GetInt64("Id"),
                 OrderId = reader.GetInt64("OrderId"),
-                ProductId = reader.GetInt64("ProductId"),
-                Quantity = reader.GetInt32("Quantity"),
-                UnitPrice = reader.GetDecimal("UnitPrice"),
-                DiscountPercent = reader.GetInt32("DiscountPercent"),
-                CreatedAt = reader.GetDateTime("CreatedAt"),
+                ProductName = reader.GetString("ProductName"),
+                Quantity = quantity,
+                UnitPrice = unitPrice,
+                DiscountPercent = discountPercent,
+                LineTotal = OrderTotalCalculator.ComputeLineTotal(
+                    quantity,
+                    unitPrice,
+                    discountPercent
+                ),
             };
         }
     }

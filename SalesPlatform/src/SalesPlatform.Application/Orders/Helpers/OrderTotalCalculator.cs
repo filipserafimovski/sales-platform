@@ -1,15 +1,43 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.OrderItems.DTOs;
 
 namespace SalesPlatform.Application.Orders.Helpers
 {
     public static class OrderTotalCalculator
     {
-        // ToDo: Add Update/Delete OrderItem(id), and remember to add this at the end
-        public static decimal ComputeTotal(IEnumerable<OrderItem> items)
+        public static decimal ComputeTotal(IEnumerable<OrderItemDto> items)
         {
+            if (items is null)
+            {
+                throw new ArgumentNullException(nameof(items));
+            }
+
             return items.Sum(item =>
-                item.UnitPrice * item.Quantity * (100 - item.DiscountPercent) / 100
+                ComputeLineTotal(item.Quantity, item.UnitPrice, item.DiscountPercent)
             );
+        }
+
+        public static decimal ComputeLineTotal(int quantity, decimal unitPrice, int discountPercent)
+        {
+            if (unitPrice < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(unitPrice));
+            }
+
+            if (discountPercent is < 0 or > 100)
+            {
+                throw new ArgumentOutOfRangeException(nameof(discountPercent));
+            }
+
+            if (quantity <= 0)
+            {
+                return 0m;
+            }
+
+            var gross = quantity * unitPrice;
+            var discountAmount = gross * discountPercent / 100m;
+            var net = gross - discountAmount;
+
+            return Math.Round(net, 2, MidpointRounding.AwayFromZero);
         }
     }
 }
