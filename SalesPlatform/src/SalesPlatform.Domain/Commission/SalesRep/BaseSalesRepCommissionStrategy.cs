@@ -1,4 +1,6 @@
-﻿namespace SalesPlatform.Domain.Commission.SalesRep
+﻿using SalesPlatform.Domain.Constants;
+
+namespace SalesPlatform.Domain.Commission.SalesRep
 {
     public sealed class BaseSalesRepCommissionStrategy : ISalesRepCommissionStrategy
     {
