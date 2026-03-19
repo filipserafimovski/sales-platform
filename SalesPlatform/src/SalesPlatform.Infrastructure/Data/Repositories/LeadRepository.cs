@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -141,6 +142,36 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync();
+        }
+
+        public async Task<int> ClearInactiveLeads()
+        {
+            var sql = """
+                    UPDATE sales_Leads l
+                    LEFT JOIN (
+                        SELECT 
+                            LeadId,
+                            MAX(CompletedAt) AS LastActivityDate
+                        FROM sales_FollowUps
+                        WHERE CompletedAt IS NOT NULL
+                        GROUP BY LeadId
+                    ) f ON f.LeadId = l.Id
+                    SET l.Status = @lost
+                    WHERE l.Status NOT IN (@lost, @won)
+                      AND (
+                            f.LastActivityDate IS NULL 
+                            OR f.LastActivityDate < @cutoffDate
+                          );
+                """;
+
+            var cutoff = DateTime.UtcNow.AddDays(-LeadConstants.LeadInactivityThreshold);
+
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@lost", (int)LeadStatus.Lost);
+            cmd.AddParameter("@won", (int)LeadStatus.Won);
+            cmd.AddParameter("@cutoffDate", cutoff);
 
             return await cmd.ExecuteNonQueryAsync();
         }

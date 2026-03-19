@@ -19,5 +19,7 @@ namespace SalesPlatform.Application.Repositories
         Task UpdateStatus(long id, LeadStatus status);
 
         Task<int> Delete(long id);
+
+        Task<int> ClearInactiveLeads();
     }
 }

@@ -13,7 +13,6 @@ using SalesPlatform.Infrastructure.Data.Repositories;
 
 namespace SalesPlatform.Integration.Tests.Workflows
 {
-    // ToDo: Add this as part of Gitlab CI pipeline in the future
     [TestFixture]
     [NonParallelizable]
     public class LeadAndFollowUpWorkflowTests : Helpers.BaseIntegrationTest
@@ -637,6 +636,107 @@ namespace SalesPlatform.Integration.Tests.Workflows
                     )
                 )
             );
+        }
+
+        [Test]
+        public async Task ClearInactiveLeads_UpdatesOnlyInactiveLeads()
+        {
+            var now = DateTime.UtcNow;
+
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Co",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = now,
+                }
+            );
+
+            var contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "Test Contact",
+                    Email = "test@test.com",
+                    Phone = "123",
+                    CompanyId = companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = now,
+                }
+            );
+
+            // 1. Old inactive lead (should become Lost)
+            var oldLeadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = now.AddDays(-30),
+                }
+            );
+
+            var followUp1Id = await _followUpsRepo.Create(
+                new FollowUp { LeadId = oldLeadId, AssignedTo = _employeeId }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp1Id, now.AddDays(-10)); // older than cutoff (7 days)
+
+            // 2. Active lead(should stay unchanged)
+            var activeLeadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = now.AddDays(-5),
+                }
+            );
+
+            var followUp2Id = await _followUpsRepo.Create(
+                new FollowUp { LeadId = activeLeadId, AssignedTo = _employeeId }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp2Id, now.AddDays(-1)); // recent
+
+            // 3. No followUps (should become Lost)
+            var noActivityLeadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Qualified,
+                    CreatedAt = now.AddDays(-20),
+                }
+            );
+
+            var handler = new ClearInactiveLeadsHandler(
+                NullLogger<ClearInactiveLeadsHandler>.Instance,
+                _leadsRepo
+            );
+            await handler.Handle(new ClearInactiveLeadsCommand());
+
+            var oldLead = await _leadsRepo.GetById(oldLeadId);
+            var activeLead = await _leadsRepo.GetById(activeLeadId);
+            var noActivityLead = await _leadsRepo.GetById(noActivityLeadId);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    oldLead!.Status,
+                    Is.EqualTo(LeadStatus.Lost),
+                    "Old inactive lead should be Lost"
+                );
+                Assert.That(
+                    activeLead!.Status,
+                    Is.Not.EqualTo(LeadStatus.Lost),
+                    "Active lead should NOT be Lost"
+                );
+                Assert.That(
+                    noActivityLead!.Status,
+                    Is.EqualTo(LeadStatus.Lost),
+                    "No-activity lead should be Lost"
+                );
+            });
         }
 
         private CreateLeadHandler CreateLeadHandler()
