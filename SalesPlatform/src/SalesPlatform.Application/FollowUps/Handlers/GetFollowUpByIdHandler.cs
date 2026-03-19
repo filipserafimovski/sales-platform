@@ -17,7 +17,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         {
             var followUp =
                 await repo.GetById(query.Id)
-                ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found.");
+                ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found");
 
             FollowUpGuards.EnsureCanView(currentUser, followUp);
 
@@ -27,7 +27,8 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 currentUser.EmployeeId
             );
 
-            return followUp;
+            return await repo.GetDtoById(query.Id)
+                ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found");
         }
     }
 }

@@ -7,7 +7,9 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(FollowUp followUp);
 
-        Task<FollowUpDto?> GetById(long id);
+        Task<FollowUp?> GetById(long id);
+
+        Task<FollowUpDto?> GetDtoById(long id);
 
         Task<IReadOnlyList<FollowUpDto>> GetByLeadId(long leadId);
 

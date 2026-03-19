@@ -14,7 +14,7 @@ public static class FollowUpGuards
         AuthorizationGuard.RequireRole(user, EmployeeRole.SalesRep, EmployeeRole.Admin);
     }
 
-    public static void EnsureCanView(ICurrentUser user, FollowUpDto followUp)
+    public static void EnsureCanView(ICurrentUser user, FollowUp followUp)
     {
         if (user.Role is (EmployeeRole.Admin or EmployeeRole.SalesManager))
         {
@@ -29,7 +29,7 @@ public static class FollowUpGuards
         throw new ForbiddenException("You do not have access to this follow-up.");
     }
 
-    public static void EnsureCanUpdate(ICurrentUser user, FollowUpDto followUp)
+    public static void EnsureCanUpdate(ICurrentUser user, FollowUp followUp)
     {
         if (user.Role is (EmployeeRole.Admin or EmployeeRole.SalesManager))
         {
@@ -65,7 +65,7 @@ public static class FollowUpGuards
         EnsureCanViewPendingFor(user, employeeId);
     }
 
-    public static void EnsureCanComplete(ICurrentUser user, FollowUpDto followUp)
+    public static void EnsureCanComplete(ICurrentUser user, FollowUp followUp)
     {
         if (user.Role is EmployeeRole.Admin)
         {

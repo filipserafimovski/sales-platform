@@ -31,7 +31,27 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(result);
         }
 
-        public async Task<FollowUpDto?> GetById(long id)
+        public async Task<FollowUpDto?> GetDtoById(long id)
+        {
+            var sb = new StringBuilder();
+
+            AppendFollowUpSelect(sb, true);
+            sb.AppendLine("WHERE f.Id = @id");
+            sb.AppendLine("AND f.IsDeleted = 0;");
+
+            await using var cmd = CreateCommand(sb.ToString());
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+
+            return ConstructFollowUpDto(reader);
+        }
+
+        public async Task<FollowUp?> GetById(long id)
         {
             var sb = new StringBuilder();
 
@@ -55,7 +75,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sb = new StringBuilder();
 
-            AppendFollowUpSelect(sb);
+            AppendFollowUpSelect(sb, true);
             sb.AppendLine("WHERE f.LeadId = @leadId");
             sb.AppendLine(" AND f.IsDeleted = 0;");
             sb.AppendLine("ORDER BY f.DueAt ASC;");
@@ -67,7 +87,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(ConstructFollowUp(reader));
+                list.Add(ConstructFollowUpDto(reader));
             }
 
             return list;
@@ -77,7 +97,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sb = new StringBuilder();
 
-            AppendFollowUpSelect(sb);
+            AppendFollowUpSelect(sb, true);
             sb.AppendLine("WHERE f.AssignedTo = @assignedTo");
             sb.AppendLine(" AND f.CompletedAt IS NULL");
             sb.AppendLine(" AND f.IsDeleted = 0");
@@ -90,7 +110,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(ConstructFollowUp(reader));
+                list.Add(ConstructFollowUpDto(reader));
             }
 
             return list;
@@ -148,7 +168,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<IReadOnlyList<FollowUpDto>> GetDueToday(long employeeId)
         {
             var sb = new StringBuilder();
-            AppendFollowUpSelect(sb);
+            AppendFollowUpSelect(sb, true);
             sb.AppendLine("WHERE f.AssignedTo = @employeeId");
             sb.AppendLine(" AND f.CompletedAt IS NULL");
             sb.AppendLine(" AND f.DueAt >= UTC_DATE()");
@@ -163,44 +183,73 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(ConstructFollowUp(reader));
+                list.Add(ConstructFollowUpDto(reader));
             }
 
             return list;
         }
 
-        private static void AppendFollowUpSelect(StringBuilder sb)
+        private static void AppendFollowUpSelect(StringBuilder sb, bool asDto = false)
         {
             sb.AppendLine(
-                $"""
+                """
                 SELECT 
-                    f.Id AS FollowUpId,
+                    f.Id,
                     f.LeadId,
-                    con.Id AS ContactId,
-                    con.Name AS ContactName,
-                    con.Email,
-                    con.Phone,
-                    com.Name AS CompanyName,
+                    f.AssignedTo,
                     f.DueAt,
                     f.Notes,
                     f.CompletedAt,
-                    f.CreatedAt,
-                    f.AssignedTo
-                FROM sales_FollowUps f
-                INNER JOIN sales_Leads l ON f.LeadId = l.Id
-                INNER JOIN sales_Contacts con ON l.ContactId = con.Id
-                INNER JOIN operations_Companies com ON con.CompanyId = com.Id
+                    f.CreatedAt
                 """
             );
+
+            if (asDto)
+            {
+                sb.AppendLine(
+                    """
+                    , con.Id AS ContactId,
+                      con.Name AS ContactName,
+                      con.Email,
+                      con.Phone,
+                      com.Name AS CompanyName
+                    """
+                );
+            }
+
+            sb.AppendLine("FROM sales_FollowUps f");
+
+            if (asDto)
+            {
+                sb.AppendLine(
+                    """
+                    INNER JOIN sales_Leads l ON f.LeadId = l.Id
+                    INNER JOIN sales_Contacts con ON l.ContactId = con.Id
+                    INNER JOIN operations_Companies com ON con.CompanyId = com.Id
+                    """
+                );
+            }
         }
 
-        private static FollowUpDto ConstructFollowUp(DbDataReader reader)
+        private static FollowUp ConstructFollowUp(DbDataReader reader)
+        {
+            return new FollowUp
+            {
+                Id = reader.GetInt64("Id"),
+                LeadId = reader.GetInt64("LeadId"),
+                AssignedTo = reader.GetInt64("AssignedTo"),
+                DueAt = reader.GetDateTime("DueAt"),
+                Notes = reader.GetNullableString("Notes"),
+                CompletedAt = reader.GetNullableDateTime("CompletedAt"),
+                CreatedAt = reader.GetDateTime("CreatedAt"),
+            };
+        }
+
+        private static FollowUpDto ConstructFollowUpDto(DbDataReader reader)
         {
             return new FollowUpDto
             {
-                Id = reader.GetInt64("FollowUpId"),
-                LeadId = reader.GetInt64("LeadId"),
-                ContactId = reader.GetInt64("ContactId"),
+                Id = reader.GetInt64("Id"),
                 ContactName = reader.GetString("ContactName"),
                 Email = reader.GetString("Email"),
                 Phone = reader.GetNullableString("Phone"),
@@ -209,7 +258,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Notes = reader.GetNullableString("Notes"),
                 CompletedAt = reader.GetNullableDateTime("CompletedAt"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
-                AssignedTo = reader.GetInt64("AssignedTo"),
             };
         }
     }

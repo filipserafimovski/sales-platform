@@ -270,7 +270,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list, Has.Count.EqualTo(2));
                 Assert.That(list.Any(f => f.Id == id1));
                 Assert.That(list.Any(f => f.Id == id2));
-                Assert.That(list.All(f => f.LeadId == _leadId));
+                Assert.That(list.All(f => f.ContactName == "Contact Person"));
             });
         }
 
@@ -309,7 +309,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list, Has.Count.EqualTo(1), "Only one follow-up should be due today");
                 var todayFollowUp = list[0];
                 Assert.That(todayFollowUp.Id, Is.EqualTo(dueTodayFollowUpId));
-                Assert.That(todayFollowUp.LeadId, Is.EqualTo(_leadId));
+                Assert.That(todayFollowUp.ContactName, Is.EqualTo("Contact Person"));
                 Assert.That(todayFollowUp.ContactName, Is.Not.Empty);
                 Assert.That(todayFollowUp.CompanyName, Is.Not.Empty);
                 Assert.That(

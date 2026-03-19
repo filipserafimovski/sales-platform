@@ -28,16 +28,16 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 );
             }
 
-            var updatedFollowUp = new FollowUp() { Id = followUp.Id, DueAt = command.DueAt };
+            followUp.DueAt = command.DueAt;
 
             if (!string.IsNullOrWhiteSpace(command.Notes))
             {
-                updatedFollowUp.Notes = string.IsNullOrWhiteSpace(followUp.Notes)
+                followUp.Notes = string.IsNullOrWhiteSpace(followUp.Notes)
                     ? command.Notes
                     : $"{followUp.Notes}\n{command.Notes}";
             }
 
-            await repo.Update(updatedFollowUp);
+            await repo.Update(followUp);
 
             logger.LogInformation(
                 "FollowUp {FollowUpId} updated by employee {EmployeeId}",
