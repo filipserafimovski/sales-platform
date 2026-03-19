@@ -2,7 +2,7 @@
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders;
-using SalesPlatform.Domain.Entities;
+using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.Orders
@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Tests.Orders
     [TestFixture]
     public class OrderGuardsTests
     {
-        private static Order Order(long salesRepId) => new() { SalesRepId = salesRepId };
+        private static OrderDto Order(long salesRepId) => new() { SalesRepId = salesRepId };
 
         private static ICurrentUser User(EmployeeRole role, long id = 1)
         {

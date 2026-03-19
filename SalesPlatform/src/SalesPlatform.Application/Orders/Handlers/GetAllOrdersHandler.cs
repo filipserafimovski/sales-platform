@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Orders.DTOs;
-using SalesPlatform.Application.Orders.Helpers;
 using SalesPlatform.Application.Orders.Queries;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Enums;
@@ -22,7 +21,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            var orders = currentUser.Role switch
+            return currentUser.Role switch
             {
                 // Admin has access to all
                 EmployeeRole.Admin => await orderRepo.GetAll(),
@@ -38,8 +37,6 @@ namespace SalesPlatform.Application.Orders.Handlers
                 // Default
                 _ => throw new NotImplementedException(),
             };
-
-            return orders.Select(o => o.ToDto()).ToList();
         }
     }
 }

@@ -2,7 +2,6 @@
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders.DTOs;
-using SalesPlatform.Application.Orders.Helpers;
 using SalesPlatform.Application.Orders.Queries;
 using SalesPlatform.Application.Repositories;
 
@@ -31,9 +30,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            var orders = await orderRepo.GetByCompanyId(query.CompanyId);
-
-            return orders.Select(o => o.ToDto()).ToList();
+            return await orderRepo.GetByCompanyId(query.CompanyId);
         }
     }
 }

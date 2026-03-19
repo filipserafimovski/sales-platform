@@ -1,5 +1,7 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Text;
+using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 
@@ -28,17 +30,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(await cmd.ExecuteScalarAsync());
         }
 
-        public async Task<IReadOnlyList<Order>> GetAll()
+        public async Task<IReadOnlyList<OrderDto>> GetAll()
         {
-            var sql = $"""
-                SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
-                FROM operations_Orders
-                WHERE IsDeleted = 0;
-                """;
+            var sql = new StringBuilder();
+            AppendOrderSelect(sql);
+            sql.AppendLine("WHERE o.IsDeleted = 0;");
 
-            var orders = new List<Order>();
+            var orders = new List<OrderDto>();
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             await using var reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
@@ -49,16 +49,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return orders;
         }
 
-        public async Task<Order?> GetById(long id)
+        public async Task<OrderDto?> GetById(long id)
         {
-            var sql = $"""
-                SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
-                FROM operations_Orders
-                WHERE Id = @id
-                    AND IsDeleted = 0;
-                """;
+            var sql = new StringBuilder();
+            AppendOrderSelect(sql);
+            sql.AppendLine("WHERE o.Id = @id");
+            sql.AppendLine("    AND o.IsDeleted = 0;");
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -70,25 +68,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructOrder(reader);
         }
 
-        public async Task<IReadOnlyList<Order>> GetByCompanyId(long companyId)
+        public async Task<IReadOnlyList<OrderDto>> GetByCompanyId(long companyId)
         {
-            var sql = $"""
-                SELECT 
-                    o.Id, 
-                    o.LeadId, 
-                    o.SalesRepId, 
-                    o.TotalAmount, 
-                    o.CreatedAt
-                FROM operations_Orders o
-                INNER JOIN sales_Leads l on l.Id = o.LeadId
-                INNER JOIN sales_Contacts c on c.Id = l.ContactId
-                WHERE c.CompanyId = @companyId
-                    AND o.IsDeleted = 0;
-                """;
+            var sql = new StringBuilder();
+            AppendOrderSelect(sql);
+            sql.AppendLine("WHERE c.CompanyId = @companyId");
+            sql.AppendLine("    AND o.IsDeleted = 0;");
 
-            var list = new List<Order>();
+            var list = new List<OrderDto>();
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@companyId", companyId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -115,25 +104,23 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task<IReadOnlyList<Order>> GetBySalesReps(IReadOnlyList<long> salesRepIds)
+        public async Task<IReadOnlyList<OrderDto>> GetBySalesReps(IReadOnlyList<long> salesRepIds)
         {
             if (salesRepIds.Count == 0)
             {
                 return [];
             }
 
-            var sql = $"""
-                SELECT Id, LeadId, SalesRepId, TotalAmount, CreatedAt
-                FROM operations_Orders
-                WHERE SalesRepId IN (salesRepIds)
-                    AND IsDeleted = 0;
-                """;
+            var sql = new StringBuilder();
+            AppendOrderSelect(sql);
+            sql.AppendLine("WHERE o.SalesRepId IN (salesRepIds)");
+            sql.AppendLine("    AND o.IsDeleted = 0;");
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             cmd.AddInParameters("salesRepId", salesRepIds, out var inClause);
             cmd.CommandText = cmd.CommandText.Replace("salesRepIds", inClause);
 
-            var results = new List<Order>();
+            var results = new List<OrderDto>();
 
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
@@ -183,16 +170,38 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return false;
         }
 
-        private static Order ConstructOrder(DbDataReader reader)
+        private static OrderDto ConstructOrder(DbDataReader reader)
         {
-            return new Order
+            return new OrderDto
             {
                 Id = reader.GetInt64("Id"),
-                LeadId = reader.GetInt64("LeadId"),
+                LeadName = reader.GetString("LeadName"),
+                LeadEmail = reader.GetString("LeadEmail"),
                 SalesRepId = reader.GetInt64("SalesRepId"),
+                SalesRepName = reader.GetString("SalesRepName"),
                 TotalAmount = reader.GetDecimal("TotalAmount"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
             };
+        }
+
+        private static void AppendOrderSelect(StringBuilder sb)
+        {
+            sb.AppendLine(
+                """
+                SELECT
+                    o.Id,
+                    c.Name AS LeadName,
+                    c.Email AS LeadEmail,
+                    e.Name AS SalesRepName,
+                    o.TotalAmount,
+                    o.CreatedAt,
+                    o.SalesRepId
+                FROM operations_Orders o
+                JOIN sales_Leads l ON o.LeadId = l.Id
+                JOIN sales_Contacts c ON l.ContactId = c.Id
+                JOIN operations_Employees e ON o.SalesRepId = e.Id
+                """
+            );
         }
     }
 }

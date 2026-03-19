@@ -302,7 +302,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var order = await _ordersRepo.GetById(orderId);
 
             Assert.That(order, Is.Not.Null);
-            Assert.That(order!.LeadId, Is.EqualTo(leadId));
+            Assert.That(order!.LeadName, Is.EqualTo("Contact Test"));
         }
 
         [Test]

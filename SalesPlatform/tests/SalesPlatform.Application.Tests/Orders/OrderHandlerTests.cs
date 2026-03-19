@@ -5,6 +5,7 @@ using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Orders.Commands;
+using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Application.Orders.Handlers;
 using SalesPlatform.Application.Orders.Queries;
 using SalesPlatform.Application.Repositories;
@@ -108,7 +109,7 @@ namespace SalesPlatform.Application.Tests.Orders
         [Test]
         public void DeleteOrder_ThrowsIfNotFound()
         {
-            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync((Order?)null);
+            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync((OrderDto?)null);
             var command = new DeleteOrderCommand(1);
 
             Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
@@ -117,10 +118,9 @@ namespace SalesPlatform.Application.Tests.Orders
         [Test]
         public async Task GetOrderById_ReturnsOrder()
         {
-            var order = new Order
+            var order = new OrderDto
             {
                 Id = 1,
-                LeadId = 10,
                 SalesRepId = 2,
                 TotalAmount = 1000m,
             };
@@ -138,19 +138,17 @@ namespace SalesPlatform.Application.Tests.Orders
         [Test]
         public async Task GetOrdersByCompanyId_ReturnsList()
         {
-            var list = new List<Order>
+            var list = new List<OrderDto>
             {
                 new()
                 {
                     Id = 1,
-                    LeadId = 10,
                     SalesRepId = 2,
                     TotalAmount = 1000m,
                 },
                 new()
                 {
                     Id = 2,
-                    LeadId = 11,
                     SalesRepId = 3,
                     TotalAmount = 1500m,
                 },
@@ -172,19 +170,17 @@ namespace SalesPlatform.Application.Tests.Orders
         [Test]
         public async Task GetAllOrders_ReturnsList()
         {
-            var list = new List<Order>
+            var list = new List<OrderDto>
             {
                 new()
                 {
                     Id = 1,
-                    LeadId = 10,
                     SalesRepId = 2,
                     TotalAmount = 1000m,
                 },
                 new()
                 {
                     Id = 2,
-                    LeadId = 20,
                     SalesRepId = 3,
                     TotalAmount = 2000m,
                 },

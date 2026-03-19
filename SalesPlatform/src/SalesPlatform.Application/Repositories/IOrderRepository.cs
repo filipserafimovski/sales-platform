@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Orders.DTOs;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Repositories
 {
@@ -6,15 +7,15 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Order order);
 
-        Task<IReadOnlyList<Order>> GetAll();
+        Task<IReadOnlyList<OrderDto>> GetAll();
 
-        Task<Order?> GetById(long id);
+        Task<OrderDto?> GetById(long id);
 
-        Task<IReadOnlyList<Order>> GetByCompanyId(long companyId);
+        Task<IReadOnlyList<OrderDto>> GetByCompanyId(long companyId);
 
         Task<int> Delete(long id);
 
-        Task<IReadOnlyList<Order>> GetBySalesReps(IReadOnlyList<long> salesRepIds);
+        Task<IReadOnlyList<OrderDto>> GetBySalesReps(IReadOnlyList<long> salesRepIds);
 
         Task<int> UpdateTotalAmount(long orderId, decimal totalAmount);
 

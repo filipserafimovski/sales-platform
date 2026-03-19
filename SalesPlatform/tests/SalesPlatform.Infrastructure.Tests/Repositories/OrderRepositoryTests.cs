@@ -109,7 +109,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             Assert.Multiple(() =>
             {
                 Assert.That(fetched, Is.Not.Null);
-                Assert.That(fetched!.LeadId, Is.EqualTo(_leadId));
+                Assert.That(fetched!.LeadName, Is.EqualTo("Alice"));
                 Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(1500m));
             });
@@ -159,7 +159,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             Assert.Multiple(() =>
             {
                 Assert.That(fetched, Is.Not.Null);
-                Assert.That(fetched!.LeadId, Is.EqualTo(_leadId));
+                Assert.That(fetched!.LeadName, Is.EqualTo("Alice"));
                 Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(0));
             });
