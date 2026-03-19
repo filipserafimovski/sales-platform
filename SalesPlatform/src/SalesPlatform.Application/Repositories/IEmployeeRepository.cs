@@ -28,5 +28,7 @@ namespace SalesPlatform.Application.Repositories
         Task<int> AssignManager(long salesRepId, long managerId);
 
         Task<int> AssignProduct(long salesRepId, long productId);
+
+        Task<int> ReassignManager(long fromManagerId, long toManagerId);
     }
 }

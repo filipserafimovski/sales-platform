@@ -2,6 +2,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Common;
+using SalesPlatform.Application.Employees.Commands;
+using SalesPlatform.Application.Employees.Handlers;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.Handlers;
 using SalesPlatform.Domain.Entities;
@@ -384,6 +386,130 @@ namespace SalesPlatform.Integration.Tests
                 Assert.That(rep1.Revenue, Is.EqualTo(100));
                 Assert.That(rep2.Revenue, Is.EqualTo(500));
             });
+        }
+
+        [Test]
+        public async Task ReassignEmployees_ReassignsAllEmployees_FromOneManagerToAnother()
+        {
+            var manager1Id = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager 1",
+                    Email = "m1@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var manager2Id = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager 2",
+                    Email = "m2@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var rep1 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 1",
+                    Email = "r1@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    ManagerId = manager1Id,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var rep2 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 2",
+                    Email = "r2@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    ManagerId = manager1Id,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var handler = new ReassignEmployeesHandler(
+                NullLogger<ReassignEmployeesHandler>.Instance,
+                _employeesRepo
+            );
+            await handler.Handle(new ReassignEmployeesCommand(manager1Id, manager2Id));
+
+            var reps = await _employeesRepo.GetByManagerId(manager2Id);
+            Assert.That(reps.Select(r => r.Id), Is.EquivalentTo([rep1, rep2]));
+        }
+
+        [Test]
+        public async Task ReassignEmployees_FromNonManager_Throws()
+        {
+            var nonManagerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep",
+                    Email = "salesrep@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var managerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager",
+                    Email = "m@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var handler = new ReassignEmployeesHandler(
+                NullLogger<ReassignEmployeesHandler>.Instance,
+                _employeesRepo
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(() =>
+                handler.Handle(new ReassignEmployeesCommand(nonManagerId, managerId))
+            );
+        }
+
+        [Test]
+        public async Task ReassignEmployees_ToNonManager_Throws()
+        {
+            var managerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager",
+                    Email = "m@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var nonManagerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep",
+                    Email = "salesrep@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var handler = new ReassignEmployeesHandler(
+                NullLogger<ReassignEmployeesHandler>.Instance,
+                _employeesRepo
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(() =>
+                handler.Handle(new ReassignEmployeesCommand(managerId, nonManagerId))
+            );
         }
     }
 }

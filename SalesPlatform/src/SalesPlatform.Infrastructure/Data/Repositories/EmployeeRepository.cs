@@ -263,6 +263,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<int> ReassignManager(long fromManagerId, long toManagerId)
+        {
+            var sql = """
+                    UPDATE operations_Employees
+                    SET ManagerId = @toManagerId
+                    WHERE ManagerId = @fromManagerId
+                      AND IsActive = 1;
+                """;
+
+            await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@fromManagerId", fromManagerId);
+            cmd.AddParameter("@toManagerId", toManagerId);
+
+            return await cmd.ExecuteNonQueryAsync();
+        }
+
         private static Employee ConstructEmployee(DbDataReader reader, bool withPassword = false)
         {
             return new Employee
