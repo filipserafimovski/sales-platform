@@ -1,0 +1,34 @@
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Repositories;
+
+namespace SalesPlatform.Application.Jobs;
+
+public class GenerateMonthlySummaryJob(
+    ILogger<GenerateMonthlySummaryJob> logger,
+    IDispatcher dispatcher,
+    IAnalyticsRepository repo
+) : IPlainBackgroundJob
+{
+    public async Task ExecuteAsync()
+    {
+        var now = DateTime.UtcNow;
+        var lastMonth = now.AddMonths(-1);
+
+        logger.LogInformation(
+            "Generating monthly summary for {Year}-{Month}",
+            lastMonth.Year,
+            lastMonth.Month
+        );
+
+        var summary = await dispatcher.Send(
+            new GetMonthlySummaryQuery(lastMonth.Year, lastMonth.Month)
+        );
+
+        var payload = JsonSerializer.Serialize(summary);
+
+        await repo.InsertMonthlySummary(lastMonth.Year, lastMonth.Month, payload);
+    }
+}

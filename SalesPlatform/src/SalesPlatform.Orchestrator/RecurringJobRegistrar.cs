@@ -18,5 +18,11 @@ public static class RecurringJobRegistrar
             job => job.ExecuteAsync(),
             Cron.Daily
         );
+
+        jobs.AddOrUpdate<GenerateMonthlySummaryJob>(
+            "generate-monthly-summary",
+            job => job.ExecuteAsync(),
+            Cron.Monthly(1, 2) // At 02:00 on the 1st of every month
+        );
     }
 }

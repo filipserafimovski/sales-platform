@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Application.Jobs;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Entities;
 
@@ -11,8 +10,7 @@ namespace SalesPlatform.Api.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class AnalyticsController(IDispatcher dispatcher, IBackgroundJobScheduler scheduler)
-        : ControllerBase
+    public class AnalyticsController(IDispatcher dispatcher) : ControllerBase
     {
         [HttpGet("highest-grossing-products")]
         public async Task<
@@ -147,11 +145,17 @@ namespace SalesPlatform.Api.Controllers
             return Ok(result);
         }
 
-        [HttpPost("daily-summary")]
-        public IActionResult TriggerDailySummary()
+        [HttpGet("summary/last-month")]
+        public async Task<ActionResult<MonthlySummary>> GetLastMonthSummary()
         {
-            scheduler.Enqueue<DailySummaryJob>();
-            return Ok(new { Message = "Daily summary job scheduled" });
+            var now = DateTime.UtcNow;
+            var lastMonth = now.AddMonths(-1);
+
+            var result = await dispatcher.Send(
+                new GetStoredMonthlySummaryQuery(lastMonth.Year, lastMonth.Month)
+            );
+
+            return Ok(result);
         }
     }
 }

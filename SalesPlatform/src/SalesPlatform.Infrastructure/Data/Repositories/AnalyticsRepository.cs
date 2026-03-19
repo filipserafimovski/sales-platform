@@ -338,4 +338,42 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         var result = await cmd.ExecuteScalarAsync();
         return result == DBNull.Value ? null : Convert.ToDecimal(result);
     }
+
+    public async Task InsertMonthlySummary(int year, int month, string payload)
+    {
+        var sql = """
+            INSERT INTO analytics_MonthlySummaries (Year, Month, GeneratedAt, Payload)
+            VALUES (@year, @month, @generatedAt, @payload)
+            ON DUPLICATE KEY UPDATE Payload = @payload;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@year", year);
+        cmd.AddParameter("@month", month);
+        cmd.AddParameter("@generatedAt", DateTime.UtcNow);
+        cmd.AddParameter("@payload", payload);
+
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task<string?> GetMonthlySummaryPayload(int year, int month)
+    {
+        var sql = """
+            SELECT Payload
+            FROM analytics_MonthlySummaries
+            WHERE Year = @year AND Month = @month;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@year", year);
+        cmd.AddParameter("@month", month);
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        if (await reader.ReadAsync())
+        {
+            return reader.GetString("Payload");
+        }
+
+        return null;
+    }
 }

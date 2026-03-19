@@ -42,4 +42,8 @@ public interface IAnalyticsRepository
     );
 
     Task<decimal?> GetAverageFollowUpsUntilDecision();
+
+    Task InsertMonthlySummary(int year, int month, string payload);
+
+    Task<string?> GetMonthlySummaryPayload(int year, int month);
 }

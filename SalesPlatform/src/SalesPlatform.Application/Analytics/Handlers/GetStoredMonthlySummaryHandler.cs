@@ -1,0 +1,39 @@
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Analytics;
+
+namespace SalesPlatform.Application.Analytics.Handlers;
+
+public class GetStoredMonthlySummaryHandler(
+    ILogger<GetStoredMonthlySummaryHandler> logger,
+    ICurrentUser currentUser,
+    IAnalyticsRepository repo
+) : IQueryHandler<GetStoredMonthlySummaryQuery, MonthlySummary>
+{
+    public async Task<MonthlySummary> Handle(GetStoredMonthlySummaryQuery query)
+    {
+        AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
+
+        var json = await repo.GetMonthlySummaryPayload(query.Year, query.Month);
+
+        if (json == null)
+        {
+            throw new NotFoundException(
+                $"Monthly summary for {query.Year}-{query.Month} not generated yet."
+            );
+        }
+
+        logger.LogInformation(
+            "Employee {EmployeeId} fetched stored monthly summary for {Year}-{Month}",
+            currentUser.EmployeeId,
+            query.Year,
+            query.Month
+        );
+
+        return JsonSerializer.Deserialize<MonthlySummary>(json)!;
+    }
+}

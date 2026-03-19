@@ -292,5 +292,21 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             Assert.That(list, Has.Count.EqualTo(1));
             Assert.That(list[0].Revenue, Is.EqualTo(50m));
         }
+
+        [Test]
+        public async Task InsertMonthlySummary_UpsertsCorrectly()
+        {
+            var year = 2025;
+            var month = 1;
+            var payload = """
+                {"test": "value"}
+                """;
+
+            await _analyticsRepo.InsertMonthlySummary(year, month, payload);
+
+            var result = await _analyticsRepo.GetMonthlySummaryPayload(year, month);
+
+            Assert.That(result, Is.EqualTo(payload));
+        }
     }
 }
