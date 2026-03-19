@@ -1,7 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Leads.DTOs;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Leads;
@@ -13,7 +13,7 @@ public static class LeadGuards
         AuthorizationGuard.RequireRole(user, EmployeeRole.SalesRep, EmployeeRole.Admin);
     }
 
-    public static void EnsureCanViewLead(ICurrentUser user, LeadDto lead)
+    public static void EnsureCanViewLead(ICurrentUser user, Lead lead)
     {
         if (user.Role is EmployeeRole.Admin or EmployeeRole.SalesManager)
         {
@@ -28,7 +28,7 @@ public static class LeadGuards
         throw new ForbiddenException("You do not own this lead.");
     }
 
-    public static void EnsureCanUpdateLeadStatus(ICurrentUser user, LeadDto lead)
+    public static void EnsureCanUpdateLeadStatus(ICurrentUser user, Lead lead)
     {
         // Same logic applies, avoiding duplication
         EnsureCanViewLead(user, lead);

@@ -4,11 +4,10 @@ namespace SalesPlatform.Application.Leads.DTOs;
 
 public record LeadDto(
     long Id,
-    long ContactId,
     string ContactName,
     string ContactEmail,
     string CompanyName,
-    LeadStatus Status,
+    string Status,
     DateTime CreatedAt,
-    long SalesRepId
+    string SalesRepName
 );

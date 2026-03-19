@@ -127,7 +127,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             Assert.Multiple(() =>
             {
                 Assert.That(leads, Has.Count.EqualTo(1));
-                Assert.That(leads[0].ContactId, Is.EqualTo(_contactId));
+                Assert.That(leads[0].ContactEmail, Is.EqualTo("contact@test.com"));
             });
         }
 
@@ -149,7 +149,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             Assert.Multiple(() =>
             {
                 Assert.That(leads, Has.Count.EqualTo(1));
-                Assert.That(leads[0].SalesRepId, Is.EqualTo(_employeeId));
+                Assert.That(leads[0].SalesRepName, Is.EqualTo("SalesRep Test"));
             });
         }
 

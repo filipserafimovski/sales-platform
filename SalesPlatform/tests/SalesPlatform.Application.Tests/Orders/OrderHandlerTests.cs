@@ -82,7 +82,15 @@ namespace SalesPlatform.Application.Tests.Orders
         {
             _leadRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new LeadDto(10, 1, "", "", "", LeadStatus.Won, DateTime.UtcNow, 2));
+                .ReturnsAsync(
+                    new Lead
+                    {
+                        Id = 10,
+                        SalesRepId = 2,
+                        Status = LeadStatus.Won,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
 

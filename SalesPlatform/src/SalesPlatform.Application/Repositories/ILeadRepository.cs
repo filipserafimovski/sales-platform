@@ -8,7 +8,9 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Lead lead);
 
-        Task<LeadDto?> GetById(long id);
+        Task<Lead?> GetById(long id);
+
+        Task<LeadDto?> GetDtoById(long id);
 
         Task<IReadOnlyList<LeadDto>> GetByContactId(long contactId);
 

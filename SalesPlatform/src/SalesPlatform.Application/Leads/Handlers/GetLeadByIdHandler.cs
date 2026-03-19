@@ -27,7 +27,8 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return lead;
+            return await repo.GetDtoById(query.Id)
+                ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
         }
     }
 }

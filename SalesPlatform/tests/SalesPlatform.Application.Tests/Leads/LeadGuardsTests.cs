@@ -44,7 +44,13 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 999);
+        var lead = new Lead()
+        {
+            Id = 10,
+            Status = LeadStatus.Contacted,
+            CreatedAt = DateTime.UtcNow,
+            SalesRepId = 999,
+        };
 
         Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
@@ -55,7 +61,13 @@ public class LeadGuardsTests
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 999);
+        var lead = new Lead()
+        {
+            Id = 11,
+            Status = LeadStatus.Qualified,
+            CreatedAt = DateTime.UtcNow,
+            SalesRepId = 999,
+        };
 
         Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
@@ -67,7 +79,13 @@ public class LeadGuardsTests
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
         user.SetupGet(x => x.EmployeeId).Returns(5);
 
-        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 5);
+        var lead = new Lead()
+        {
+            Id = 11,
+            Status = LeadStatus.Qualified,
+            CreatedAt = DateTime.UtcNow,
+            SalesRepId = 5,
+        };
 
         Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
@@ -79,7 +97,13 @@ public class LeadGuardsTests
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
         user.SetupGet(x => x.EmployeeId).Returns(5);
 
-        var lead = new LeadDto(11, 0, "", "", "", LeadStatus.Qualified, DateTime.UtcNow, 6);
+        var lead = new Lead()
+        {
+            Id = 11,
+            Status = LeadStatus.Qualified,
+            CreatedAt = DateTime.UtcNow,
+            SalesRepId = 6,
+        };
 
         Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
     }
