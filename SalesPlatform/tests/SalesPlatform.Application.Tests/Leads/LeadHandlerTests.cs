@@ -1,9 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Contacts.DTOs;
-using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.DTOs;
@@ -43,7 +41,7 @@ namespace SalesPlatform.Application.Tests.Leads
             _contactRepo = new Mock<IContactRepository>();
             _contactRepo
                 .Setup(x => x.GetByEmail("a@test.com"))
-                .ReturnsAsync(new ContactDto(5, "", "", null, 1, "", null));
+                .ReturnsAsync(new Contact() { Id = 5, CompanyId = 1 });
 
             _companyRepo = new Mock<ICompanyRepository>();
 
@@ -94,9 +92,7 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public async Task CreateLead_ReturnsId()
         {
-            _contactRepo
-                .Setup(x => x.GetById(5))
-                .ReturnsAsync(new ContactDto(5, "", "", null, 1, "", DateTime.UtcNow));
+            _contactRepo.Setup(x => x.GetById(5)).ReturnsAsync(new Contact() { Id = 5 });
 
             _currentUser.Setup(x => x.EmployeeId).Returns(100L);
 
@@ -161,9 +157,7 @@ namespace SalesPlatform.Application.Tests.Leads
             };
 
             _leadRepo.Setup(x => x.GetByContactId(5)).ReturnsAsync(list);
-            _contactRepo
-                .Setup(x => x.GetById(5))
-                .ReturnsAsync(new ContactDto(5, "", "", null, 1, "", DateTime.UtcNow));
+            _contactRepo.Setup(x => x.GetById(5)).ReturnsAsync(new Contact() { Id = 5 });
 
             var result = await _getByContactIdHandler.Handle(new GetLeadsByContactIdQuery(5));
 
@@ -198,15 +192,15 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public async Task CreateLead_WithExistingContact_Succeeds()
         {
-            var existingContact = new ContactDto(
-                5,
-                "Alice",
-                "alice@test.com",
-                null,
-                10,
-                "",
-                DateTime.UtcNow
-            );
+            var existingContact = new Contact
+            {
+                Id = 5,
+                CompanyId = 10,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = 1,
+                Name = "Alice",
+                Email = "alice@test.com",
+            };
 
             _contactRepo.Setup(x => x.GetByEmail("alice@test.com")).ReturnsAsync(existingContact);
 
@@ -235,7 +229,7 @@ namespace SalesPlatform.Application.Tests.Leads
         [Test]
         public async Task CreateLead_WithNewContactAndCompany_CreatesBoth()
         {
-            _contactRepo.Setup(x => x.GetByEmail("new@test.com")).ReturnsAsync((ContactDto?)null);
+            _contactRepo.Setup(x => x.GetByEmail("new@test.com")).ReturnsAsync((Contact?)null);
 
             _companyRepo
                 .Setup(x => x.GetByNameAndIndustry("NewCo", CompanyIndustry.Finance))
@@ -284,9 +278,7 @@ namespace SalesPlatform.Application.Tests.Leads
                 CompanyIndustry.Tech
             );
 
-            _contactRepo
-                .Setup(x => x.GetByEmail("blocked@test.com"))
-                .ReturnsAsync((ContactDto?)null);
+            _contactRepo.Setup(x => x.GetByEmail("blocked@test.com")).ReturnsAsync((Contact?)null);
 
             _companyRepo
                 .Setup(x => x.GetByNameAndIndustry("BlockedCo", CompanyIndustry.Tech))
@@ -299,10 +291,12 @@ namespace SalesPlatform.Application.Tests.Leads
                 .Callback<Contact>(c => c.Id = 101)
                 .ReturnsAsync(101L);
 
+            _contactRepo.Setup(x => x.GetById(101)).ReturnsAsync(new Contact() { Id = 101 });
+
             _contactRepo
-                .Setup(x => x.GetById(101))
+                .Setup(x => x.GetDtoById(101))
                 .ReturnsAsync(
-                    new ContactDto(101, "Alice", "blocked@test.com", null, 50, "", DateTime.UtcNow)
+                    new ContactDto(101, "Alice", "blocked@test.com", null, "", DateTime.UtcNow)
                 );
 
             _nclRepo.Setup(x => x.IsContactBlocked(101)).ReturnsAsync(true);

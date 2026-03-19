@@ -92,9 +92,11 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public async Task GetContactById_ReturnsContact()
         {
+            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Contact() { Id = 1 });
+
             _contactRepo
-                .Setup(x => x.GetById(1))
-                .ReturnsAsync(new ContactDto(1, "Alice", "", null, 1, "Co1", DateTime.UtcNow));
+                .Setup(x => x.GetDtoById(1))
+                .ReturnsAsync(new ContactDto(1, "Alice", "", null, "Co1", DateTime.UtcNow));
 
             var result = await _getByIdHandler.Handle(new GetContactByIdQuery(1));
 
@@ -110,8 +112,8 @@ namespace SalesPlatform.Application.Tests.Contacts
         {
             var list = new List<ContactDto>
             {
-                new(1, "A", "", null, 1, "", null),
-                new(2, "B", "", null, 1, "", null),
+                new(1, "A", "", null, "", null),
+                new(2, "B", "", null, "", null),
             };
             _contactRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
             _companyRepo
@@ -138,7 +140,7 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public void UpdateContact_ThrowsIfNotFound()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((ContactDto?)null);
+            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Contact?)null);
 
             var command = new UpdateContactCommand(1, "NewName", "email@test.com", "223305", null);
 
@@ -148,7 +150,7 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public void DeleteContact_ThrowsIfNotFound()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((ContactDto?)null);
+            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Contact?)null);
 
             var command = new DeleteContactCommand(1);
 

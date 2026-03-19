@@ -29,7 +29,8 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 currentUser.EmployeeId
             );
 
-            return contact;
+            return await repo.GetDtoById(query.Id)
+                ?? throw new NotFoundException($"Contact with Id = {query.Id} not found");
         }
     }
 }

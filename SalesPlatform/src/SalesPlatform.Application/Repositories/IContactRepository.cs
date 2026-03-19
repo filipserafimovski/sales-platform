@@ -7,7 +7,9 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Contact contact);
 
-        Task<ContactDto?> GetById(long id);
+        Task<Contact?> GetById(long id);
+
+        Task<ContactDto?> GetDtoById(long id);
 
         Task<IReadOnlyList<ContactDto>> GetByCompanyId(long companyId);
 
@@ -15,7 +17,7 @@ namespace SalesPlatform.Application.Repositories
 
         Task<int> Delete(long id);
 
-        Task<ContactDto?> GetByEmail(string email);
+        Task<Contact?> GetByEmail(string email);
 
         Task<int> UpdateLastContactedOn(long id, DateTime lastContactedOn);
     }

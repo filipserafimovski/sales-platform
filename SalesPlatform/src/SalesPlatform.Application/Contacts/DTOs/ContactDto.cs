@@ -5,7 +5,6 @@ public sealed record ContactDto(
     string Name,
     string Email,
     string? Phone,
-    long CompanyId,
     string CompanyName,
     DateTime? LastContactedOn
 );
