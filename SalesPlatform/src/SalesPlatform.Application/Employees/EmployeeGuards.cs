@@ -1,7 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
-using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Employees
@@ -13,7 +13,7 @@ namespace SalesPlatform.Application.Employees
             AuthorizationGuard.RequireAdmin(user);
         }
 
-        public static void EnsureCanRead(ICurrentUser user, EmployeeDto employee)
+        public static void EnsureCanRead(ICurrentUser user, Employee employee)
         {
             if (employee.Id == user.EmployeeId)
             {

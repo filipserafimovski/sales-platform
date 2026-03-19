@@ -103,7 +103,7 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public void UpdateEmployee_ThrowsIfNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((EmployeeDto?)null);
+            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
 
             var command = new UpdateEmployeeCommand(
                 1,
@@ -118,7 +118,7 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public void DeleteEmployee_ThrowsIfNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((EmployeeDto?)null);
+            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
 
             var command = new DeactivateEmployeeCommand(1);
 
@@ -128,8 +128,10 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public async Task GetEmployeeById_ReturnsEmployee()
         {
+            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Employee() { Id = 1 });
+
             _employeeRepo
-                .Setup(x => x.GetById(1))
+                .Setup(x => x.GetDtoById(1))
                 .ReturnsAsync(
                     new EmployeeDto
                     {
@@ -180,8 +182,8 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public async Task AssignManager_CallsRepository()
         {
-            var employee = new EmployeeDto() { Id = 1, Role = EmployeeRole.SalesRep };
-            var manager = new EmployeeDto() { Id = 10, Role = EmployeeRole.SalesManager };
+            var employee = new Employee() { Id = 1, Role = EmployeeRole.SalesRep };
+            var manager = new Employee() { Id = 10, Role = EmployeeRole.SalesManager };
 
             _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync(employee);
             _employeeRepo.Setup(x => x.GetById(10)).ReturnsAsync(manager);
@@ -197,7 +199,7 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public void AssignManager_ThrowsIfEmployeeNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((EmployeeDto?)null);
+            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
 
             var command = new AssignManagerCommand(1, 10);
 
@@ -207,7 +209,7 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public async Task AssignProduct_CallsRepository()
         {
-            var employee = new EmployeeDto() { Id = 1, Role = EmployeeRole.SalesRep };
+            var employee = new Employee() { Id = 1, Role = EmployeeRole.SalesRep };
 
             _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync(employee);
             _employeeRepo.Setup(x => x.AssignProduct(1, 20)).ReturnsAsync(1);
@@ -226,7 +228,7 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public void AssignProduct_ThrowsIfEmployeeNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((EmployeeDto?)null);
+            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
 
             _productRepo
                 .Setup(x => x.GetById(20))

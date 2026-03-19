@@ -220,7 +220,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var fetched = await _repo.GetById(id);
 
             Assert.That(fetched, Is.Not.Null);
-            Assert.That(fetched.CurrentProductName, Is.EqualTo("TestProduct"));
+            Assert.That(fetched.CurrentProductId, Is.EqualTo(productId));
         }
 
         [Test]

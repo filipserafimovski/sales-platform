@@ -7,7 +7,9 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Employee employee);
 
-        Task<EmployeeDto?> GetById(long id);
+        Task<Employee?> GetById(long id);
+
+        Task<EmployeeDto?> GetDtoById(long id);
 
         Task<Employee?> GetByEmail(string email);
 

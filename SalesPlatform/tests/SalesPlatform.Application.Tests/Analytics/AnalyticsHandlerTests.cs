@@ -3,12 +3,12 @@ using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Commission.SalesManager;
 using SalesPlatform.Domain.Commission.SalesRep;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.Analytics
@@ -224,7 +224,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 .Setup(x => x.GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 2))
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(2, 5000m) });
 
-            _employeeRepo.Setup(x => x.GetById(2)).ReturnsAsync(new EmployeeDto() { Id = 2 });
+            _employeeRepo.Setup(x => x.GetById(2)).ReturnsAsync(new Employee() { Id = 2 });
 
             var handler = new GetCommissionPreviewHandler(
                 new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
@@ -259,7 +259,7 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _employeeRepo
                 .Setup(x => x.GetById(10))
-                .ReturnsAsync(new EmployeeDto() { Id = 10, Role = EmployeeRole.SalesManager });
+                .ReturnsAsync(new Employee() { Id = 10, Role = EmployeeRole.SalesManager });
 
             var handler = new GetCommissionPreviewHandler(
                 new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
@@ -287,7 +287,7 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _employeeRepo
                 .Setup(x => x.GetById(5))
-                .ReturnsAsync(new EmployeeDto() { Id = 5, Role = EmployeeRole.Admin });
+                .ReturnsAsync(new Employee() { Id = 5, Role = EmployeeRole.Admin });
 
             var handler = new GetCommissionPreviewHandler(
                 new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
@@ -349,7 +349,7 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _employeeRepo
                 .Setup(x => x.GetById(15))
-                .ReturnsAsync(new EmployeeDto() { Id = 15, Role = EmployeeRole.SalesRep });
+                .ReturnsAsync(new Employee() { Id = 15, Role = EmployeeRole.SalesRep });
 
             _analyticsRepo
                 .Setup(x => x.GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 15))

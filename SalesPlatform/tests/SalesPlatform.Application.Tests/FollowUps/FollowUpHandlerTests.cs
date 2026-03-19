@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.FollowUps.DTOs;
@@ -221,7 +220,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
             };
 
             _repo.Setup(x => x.GetPendingByAssignedTo(42)).ReturnsAsync(list);
-            _employeeRepo.Setup(x => x.GetById(42)).ReturnsAsync(new EmployeeDto() { Id = 42 });
+            _employeeRepo.Setup(x => x.GetById(42)).ReturnsAsync(new Employee() { Id = 42 });
 
             var result = await _getPendingHandler.Handle(
                 new GetPendingFollowUpsByEmployeeQuery(42)

@@ -27,7 +27,8 @@ namespace SalesPlatform.Application.Employees.Handlers
                 currentUser.EmployeeId
             );
 
-            return employee;
+            return await repo.GetDtoById(query.Id)
+                ?? throw new NotFoundException($"Employee with Id = {query.Id} not found");
         }
     }
 }

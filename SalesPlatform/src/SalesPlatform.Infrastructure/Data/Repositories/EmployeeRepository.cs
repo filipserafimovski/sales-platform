@@ -49,7 +49,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(result);
         }
 
-        public async Task<EmployeeDto?> GetById(long id)
+        public async Task<Employee?> GetById(long id)
+        {
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, includePassword: false, asDto: false);
+            sql.AppendLine("WHERE e.Id = @id");
+            sql.AppendLine("    AND e.IsActive = 1;");
+
+            await using var cmd = CreateCommand(sql.ToString());
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+
+            return ConstructEmployee(reader);
+        }
+
+        public async Task<EmployeeDto?> GetDtoById(long id)
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
@@ -268,7 +287,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Email = reader.GetString("Email"),
                 Role = (EmployeeRole)reader.GetInt16("Role"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
-                ManagerId = reader.GetNullableInt64("ManagerId"),
                 ManagerName = reader.GetNullableString("ManagerName") ?? string.Empty,
                 CurrentProductName = reader.GetNullableString("CurrentProductName") ?? string.Empty,
             };
@@ -287,8 +305,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     e.Name,
                     e.Role,
                     e.Email,
-                    e.CreatedAt,
-                    e.ManagerId
+                    e.CreatedAt
                 """
             );
 
@@ -303,7 +320,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     , p.Name AS CurrentProductName,
                       m.Name AS ManagerName
                     """
-                    : ", e.CurrentProductId"
+                    : """
+                    , e.CurrentProductId,
+                      e.ManagerId
+                    """
             );
 
             sb.AppendLine("FROM operations_Employees e");
