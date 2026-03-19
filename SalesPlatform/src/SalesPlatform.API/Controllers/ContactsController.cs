@@ -2,8 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Contact.Commands;
-using SalesPlatform.Application.Contact.Queries;
+using SalesPlatform.Application.Contacts.Commands;
+using SalesPlatform.Application.Contacts.Queries;
 
 namespace SalesPlatform.API.Controllers;
 
@@ -30,7 +30,6 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
     public async Task<IActionResult> GetByCompanyId(long companyId)
     {
         var contacts = await dispatcher.Send(new GetContactsByCompanyIdQuery(companyId));
-
         return Ok(contacts);
     }
 

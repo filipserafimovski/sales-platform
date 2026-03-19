@@ -2,11 +2,11 @@ using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Commission.SalesManager;
 using SalesPlatform.Domain.Commission.SalesRep;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 

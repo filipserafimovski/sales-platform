@@ -1,12 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.FollowUp.Commands;
-using SalesPlatform.Application.FollowUp.Handlers;
-using SalesPlatform.Application.Lead.Commands;
-using SalesPlatform.Application.Lead.Handlers;
-using SalesPlatform.Application.Order.Commands;
-using SalesPlatform.Application.Order.Handlers;
+using SalesPlatform.Application.FollowUps.Commands;
+using SalesPlatform.Application.FollowUps.Handlers;
+using SalesPlatform.Application.Leads.Commands;
+using SalesPlatform.Application.Leads.Handlers;
+using SalesPlatform.Application.Orders.Commands;
+using SalesPlatform.Application.Orders.Handlers;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data.Repositories;
@@ -298,13 +298,11 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _leadsRepo
             );
 
-            var orderId = await createOrderHandler.Handle(
-                new CreateOrderCommand(leadId, _employeeId)
-            );
-            var order = await _ordersRepo.GetById(orderId);
+            var orderId = await createOrderHandler.Handle(new CreateOrderCommand(leadId));
+            var order = await _ordersRepo.GetDtoById(orderId);
 
             Assert.That(order, Is.Not.Null);
-            Assert.That(order!.LeadId, Is.EqualTo(leadId));
+            Assert.That(order!.LeadName, Is.EqualTo("Contact Test"));
         }
 
         [Test]
@@ -321,7 +319,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await createOrderHandler.Handle(new CreateOrderCommand(leadId, _employeeId))
+                await createOrderHandler.Handle(new CreateOrderCommand(leadId))
             );
 
             // Verify no order was created
@@ -594,10 +592,10 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _leadsRepo
             );
 
-            await handler.Handle(new CreateOrderCommand(leadId, _employeeId));
+            await handler.Handle(new CreateOrderCommand(leadId));
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await handler.Handle(new CreateOrderCommand(leadId, _employeeId))
+                await handler.Handle(new CreateOrderCommand(leadId))
             );
         }
 

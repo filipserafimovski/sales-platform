@@ -1,8 +1,9 @@
 ﻿using System.Data;
 using System.Data.Common;
+using SalesPlatform.Application.Companies.DTOs;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -129,7 +130,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
 
     private static Company ConstructCompany(DbDataReader reader)
     {
-        return new Company()
+        return new Company
         {
             Id = reader.GetInt64("Id"),
             Name = reader.GetString("Name"),

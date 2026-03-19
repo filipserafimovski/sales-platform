@@ -105,9 +105,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 return;
             }
 
-            company.Name = "Company Y";
-            company.Industry = CompanyIndustry.Retail;
-            await _repo.Update(company);
+            var updatedCompany = new Company()
+            {
+                Id = id,
+                Name = "Company Y",
+                Industry = CompanyIndustry.Retail,
+            };
+            await _repo.Update(updatedCompany);
 
             company = await _repo.GetById(id);
 

@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Orders.Helpers;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
@@ -136,15 +137,48 @@ public class OrderItemRepositoryTests
         Assert.Multiple(() =>
         {
             Assert.That(items, Has.Count.EqualTo(1));
-            Assert.That(items[0].ProductId, Is.EqualTo(_productId));
+            Assert.That(items[0].ProductName, Is.EqualTo("Test Product"));
             Assert.That(items[0].Quantity, Is.EqualTo(2));
         });
     }
 
     [Test]
-    public async Task OnDeleteCascade_DeletesOrderItems_WhenOrderIsDeleted()
+    public async Task CreateOrderItems_UpdatesComputedTotalCorrectly()
     {
-        await _orderItemsRepo.Create(
+        var item1 = new OrderItem
+        {
+            OrderId = _orderId,
+            ProductId = _productId,
+            Quantity = 2,
+            UnitPrice = 50m,
+            DiscountPercent = 0,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        var item2 = new OrderItem
+        {
+            OrderId = _orderId,
+            ProductId = _productId,
+            Quantity = 1,
+            UnitPrice = 100m,
+            DiscountPercent = 10,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        await _orderItemsRepo.Create(item1);
+        await _orderItemsRepo.Create(item2);
+
+        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+
+        var total = OrderTotalCalculator.ComputeTotal(items);
+
+        Assert.That(total, Is.EqualTo(190m));
+    }
+
+    [Test]
+    public async Task DeleteOrderItem_RecomputesTotalCorrectly()
+    {
+        var id1 = await _orderItemsRepo.Create(
             new OrderItem
             {
                 OrderId = _orderId,
@@ -161,27 +195,76 @@ public class OrderItemRepositoryTests
             {
                 OrderId = _orderId,
                 ProductId = _productId,
-                Quantity = 4,
+                Quantity = 1,
                 UnitPrice = 100m,
-                DiscountPercent = 20,
+                DiscountPercent = 0,
                 CreatedAt = DateTime.UtcNow,
             }
         );
 
+        await _orderItemsRepo.Delete(id1);
+
         var items = await _orderItemsRepo.GetByOrderId(_orderId);
 
-        Assert.That(items, Has.Count.EqualTo(2));
+        var total = OrderTotalCalculator.ComputeTotal(items);
 
-        await _ordersRepo.Delete(_orderId);
+        Assert.That(total, Is.EqualTo(100m));
+    }
 
-        // Fetch again
-        var order = await _ordersRepo.GetById(_orderId);
-        items = await _orderItemsRepo.GetByOrderId(_orderId);
+    [Test]
+    public async Task DeleteByOrderId_RemovesAllItems()
+    {
+        await _orderItemsRepo.Create(
+            new OrderItem
+            {
+                OrderId = _orderId,
+                ProductId = _productId,
+                Quantity = 1,
+                UnitPrice = 50m,
+                DiscountPercent = 0,
+                CreatedAt = DateTime.UtcNow,
+            }
+        );
+
+        await _orderItemsRepo.DeleteByOrderId(_orderId);
+
+        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+
+        Assert.That(items, Is.Empty);
+    }
+
+    [Test]
+    public async Task GetByOrderId_ReturnsItemsOrderedByCreatedAt()
+    {
+        var first = new OrderItem
+        {
+            OrderId = _orderId,
+            ProductId = _productId,
+            Quantity = 1,
+            UnitPrice = 10m,
+            DiscountPercent = 0,
+            CreatedAt = DateTime.UtcNow.AddMinutes(-10),
+        };
+
+        var second = new OrderItem
+        {
+            OrderId = _orderId,
+            ProductId = _productId,
+            Quantity = 1,
+            UnitPrice = 20m,
+            DiscountPercent = 0,
+            CreatedAt = DateTime.UtcNow,
+        };
+
+        await _orderItemsRepo.Create(second);
+        await _orderItemsRepo.Create(first);
+
+        var items = await _orderItemsRepo.GetByOrderId(_orderId);
 
         Assert.Multiple(() =>
         {
-            Assert.That(order, Is.Null);
-            Assert.That(items, Has.Count.EqualTo(0));
+            Assert.That(items[0].UnitPrice, Is.EqualTo(10m));
+            Assert.That(items[1].UnitPrice, Is.EqualTo(20m));
         });
     }
 }

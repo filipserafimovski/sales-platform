@@ -96,7 +96,6 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(fetched!.Name, Is.EqualTo(contact.Name));
                 Assert.That(fetched.Email, Is.EqualTo(contact.Email));
                 Assert.That(fetched.Phone, Is.Null);
-                Assert.That(fetched.CreatedBy, Is.EqualTo(_employeeId));
             });
         }
 
@@ -154,22 +153,25 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var fetched = await _contactRepo.GetById(id);
             Assert.That(fetched, Is.Not.Null);
 
-            fetched.Name = "David Updated";
-            fetched.Email = "david@test.com";
-            fetched.Phone = "98765";
-            fetched.LastContactedOn = DateTime.UtcNow;
+            var updatedContact = new Contact()
+            {
+                Id = fetched.Id,
+                Name = "David Updated",
+                Email = "david@test.com",
+                Phone = "98765",
+                LastContactedOn = DateTime.UtcNow,
+            };
+            await _contactRepo.Update(updatedContact);
 
-            await _contactRepo.Update(fetched);
-
-            var updated = await _contactRepo.GetById(id);
+            var updatedFetched = await _contactRepo.GetById(id);
 
             Assert.Multiple(() =>
             {
-                Assert.That(updated, Is.Not.Null);
-                Assert.That(updated!.Name, Is.EqualTo("David Updated"));
-                Assert.That(updated.Email, Is.EqualTo("david@test.com"));
-                Assert.That(updated.Phone, Is.EqualTo("98765"));
-                Assert.That(updated.LastContactedOn, Is.Not.Null);
+                Assert.That(updatedFetched, Is.Not.Null);
+                Assert.That(updatedFetched!.Name, Is.EqualTo("David Updated"));
+                Assert.That(updatedFetched.Email, Is.EqualTo("david@test.com"));
+                Assert.That(updatedFetched.Phone, Is.EqualTo("98765"));
+                Assert.That(updatedFetched.LastContactedOn, Is.Not.Null);
             });
         }
 

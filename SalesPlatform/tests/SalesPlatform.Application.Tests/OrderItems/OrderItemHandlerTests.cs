@@ -1,0 +1,320 @@
+﻿using Microsoft.Extensions.Logging;
+using Moq;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.OrderItems.Commands;
+using SalesPlatform.Application.OrderItems.DTOs;
+using SalesPlatform.Application.OrderItems.Handlers;
+using SalesPlatform.Application.OrderItems.Queries;
+using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
+
+namespace SalesPlatform.Application.Tests.OrderItems
+{
+    [TestFixture]
+    public class OrderItemHandlersTests
+    {
+        private Mock<ICurrentUser> _currentUser = null!;
+        private Mock<IOrderItemRepository> _orderItemRepo = null!;
+        private Mock<IOrderRepository> _orderRepo = null!;
+        private Mock<IEmployeeRepository> _employeeRepo = null!;
+        private Mock<IProductRepository> _productRepo = null!;
+
+        private CreateOrderItemHandler _createHandler = null!;
+        private GetOrderItemsByOrderIdHandler _getByOrderIdHandler = null!;
+        private DeleteOrderItemsByOrderIdHandler _deleteByOrderIdHandler = null!;
+        private DeleteOrderItemHandler _deleteHandler = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _currentUser = new Mock<ICurrentUser>();
+            _orderItemRepo = new Mock<IOrderItemRepository>();
+            _orderRepo = new Mock<IOrderRepository>();
+            _employeeRepo = new Mock<IEmployeeRepository>();
+            _productRepo = new Mock<IProductRepository>();
+
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(1);
+
+            _orderItemRepo.Setup(x => x.Create(It.IsAny<OrderItem>())).ReturnsAsync(555L);
+
+            _orderItemRepo.Setup(x => x.GetByOrderId(10)).ReturnsAsync([]);
+
+            _createHandler = new CreateOrderItemHandler(
+                new Mock<ILogger<CreateOrderItemHandler>>().Object,
+                _currentUser.Object,
+                MockHelpers.MockUnitOfWork(),
+                _orderItemRepo.Object,
+                _orderRepo.Object,
+                _employeeRepo.Object,
+                _productRepo.Object
+            );
+
+            _getByOrderIdHandler = new GetOrderItemsByOrderIdHandler(
+                new Mock<ILogger<GetOrderItemsByOrderIdHandler>>().Object,
+                _currentUser.Object,
+                _orderItemRepo.Object,
+                _orderRepo.Object,
+                _employeeRepo.Object
+            );
+
+            _deleteByOrderIdHandler = new DeleteOrderItemsByOrderIdHandler(
+                new Mock<ILogger<DeleteOrderItemsByOrderIdHandler>>().Object,
+                _currentUser.Object,
+                MockHelpers.MockUnitOfWork(),
+                _orderItemRepo.Object,
+                _orderRepo.Object,
+                _employeeRepo.Object
+            );
+
+            _deleteHandler = new DeleteOrderItemHandler(
+                new Mock<ILogger<DeleteOrderItemHandler>>().Object,
+                _currentUser.Object,
+                MockHelpers.MockUnitOfWork(),
+                _orderItemRepo.Object,
+                _orderRepo.Object,
+                _employeeRepo.Object
+            );
+        }
+
+        [Test]
+        public async Task CreateOrderItem_ReturnsId_WhenAuthorized()
+        {
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .ReturnsAsync(false);
+
+            _productRepo
+                .Setup(x => x.GetById(20))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
+
+            var command = new CreateOrderItemCommand(
+                OrderId: 10,
+                ProductId: 20,
+                Quantity: 3,
+                DiscountPercent: 10
+            );
+
+            var result = await _createHandler.Handle(command);
+
+            Assert.That(result, Is.EqualTo(555L));
+        }
+
+        [Test]
+        public void CreateOrderItem_Throws_When_User_Cannot_View_Order()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
+
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .ReturnsAsync(false);
+
+            _productRepo
+                .Setup(x => x.GetById(20))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
+
+            var command = new CreateOrderItemCommand(10, 20, 1, 0);
+
+            Assert.ThrowsAsync<ForbiddenException>(() => _createHandler.Handle(command));
+        }
+
+        [Test]
+        public async Task GetOrderItemsByOrderId_ReturnsItems_WhenAuthorized()
+        {
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            var items = new List<OrderItemDto>
+            {
+                new()
+                {
+                    Id = 1,
+                    ProductName = "Product 1",
+                    Quantity = 2,
+                },
+                new()
+                {
+                    Id = 2,
+                    ProductName = "Product 2",
+                    Quantity = 1,
+                },
+            };
+
+            _orderItemRepo.Setup(x => x.GetByOrderId(10)).ReturnsAsync(items);
+
+            var result = await _getByOrderIdHandler.Handle(new GetOrderItemsByOrderIdQuery(10));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Has.Count.EqualTo(2));
+            });
+        }
+
+        [Test]
+        public void GetOrderItemsByOrderId_Throws_When_Unauthorized()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
+
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .ReturnsAsync(false);
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _getByOrderIdHandler.Handle(new GetOrderItemsByOrderIdQuery(10))
+            );
+        }
+
+        [Test]
+        public async Task DeleteOrderItemsByOrderId_Deletes_WhenAuthorized()
+        {
+            var order = new Order { Id = 10, SalesRepId = 2 };
+
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            await _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10));
+
+            _orderItemRepo.Verify(x => x.DeleteByOrderId(10), Times.Once);
+        }
+
+        [Test]
+        public void DeleteOrderItemsByOrderId_Throws_When_Unauthorized()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
+
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .ReturnsAsync(false);
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10))
+            );
+        }
+
+        [Test]
+        public void CreateOrderItem_InvalidQuantity_Throws()
+        {
+            var command = new CreateOrderItemCommand(
+                OrderId: 1,
+                ProductId: 1,
+                Quantity: 0,
+                DiscountPercent: 0
+            );
+
+            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Order() { Id = 1 });
+            _productRepo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 1,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
+
+            Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
+
+            _orderItemRepo.Verify(x => x.Create(It.IsAny<OrderItem>()), Times.Never);
+        }
+
+        [Test]
+        public void CreateOrderItem_InvalidDiscountForQuantity_Throws()
+        {
+            var command = new CreateOrderItemCommand(
+                OrderId: 1,
+                ProductId: 1,
+                Quantity: 1,
+                DiscountPercent: 5
+            );
+
+            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Order() { Id = 1 });
+            _productRepo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 1,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
+
+            Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
+
+            _orderItemRepo.Verify(x => x.Create(It.IsAny<OrderItem>()), Times.Never);
+        }
+
+        [Test]
+        public async Task DeleteOrderItem_Deletes_WhenAuthorized()
+        {
+            var order = new Order { Id = 10, SalesRepId = 2 };
+
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _orderItemRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
+
+            await _deleteHandler.Handle(new DeleteOrderItemCommand(10));
+
+            _orderItemRepo.Verify(x => x.Delete(10), Times.Once);
+        }
+
+        [Test]
+        public void DeleteOrderItem_Throws_When_Unauthorized()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
+
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .ReturnsAsync(false);
+
+            _orderItemRepo
+                .Setup(x => x.GetById(10))
+                .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteHandler.Handle(new DeleteOrderItemCommand(10))
+            );
+        }
+    }
+}

@@ -176,15 +176,19 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             var followUp = await _followUpRepo.GetById(id);
-            followUp!.DueAt = followUp.DueAt.AddDays(2);
-            followUp.Notes = "Postponed";
 
-            await _followUpRepo.Update(followUp);
+            var updatedFollowUp = new FollowUp()
+            {
+                Id = id,
+                DueAt = followUp!.DueAt.AddDays(2),
+                Notes = "Postponed",
+            };
+            await _followUpRepo.Update(updatedFollowUp);
 
             var updated = await _followUpRepo.GetById(id);
             Assert.Multiple(() =>
             {
-                Assert.That(updated!.DueAt, Is.EqualTo(followUp.DueAt));
+                Assert.That(updated!.DueAt, Is.EqualTo(followUp.DueAt.AddDays(2)));
                 Assert.That(updated.Notes, Is.EqualTo("Postponed"));
             });
         }
@@ -266,7 +270,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list, Has.Count.EqualTo(2));
                 Assert.That(list.Any(f => f.Id == id1));
                 Assert.That(list.Any(f => f.Id == id2));
-                Assert.That(list.All(f => f.LeadId == _leadId));
+                Assert.That(list.All(f => f.ContactName == "Contact Person"));
             });
         }
 
@@ -304,8 +308,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Assert.That(list, Has.Count.EqualTo(1), "Only one follow-up should be due today");
                 var todayFollowUp = list[0];
-                Assert.That(todayFollowUp.FollowUpId, Is.EqualTo(dueTodayFollowUpId));
-                Assert.That(todayFollowUp.LeadId, Is.EqualTo(_leadId));
+                Assert.That(todayFollowUp.Id, Is.EqualTo(dueTodayFollowUpId));
+                Assert.That(todayFollowUp.ContactName, Is.EqualTo("Contact Person"));
                 Assert.That(todayFollowUp.ContactName, Is.Not.Empty);
                 Assert.That(todayFollowUp.CompanyName, Is.Not.Empty);
                 Assert.That(

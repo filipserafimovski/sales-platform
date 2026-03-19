@@ -1,12 +1,12 @@
-﻿using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
-using Entities = SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Common
 {
     public static class HandlerHelpers
     {
-        public static async Task<Entities.Company> GetOrCreateCompany(
+        public static async Task<Company> GetOrCreateCompany(
             ICompanyRepository companyRepo,
             string name,
             CompanyIndustry industry
@@ -15,10 +15,16 @@ namespace SalesPlatform.Application.Common
             var company = await companyRepo.GetByNameAndIndustry(name, industry);
             if (company != null)
             {
-                return company;
+                return new Company()
+                {
+                    Id = company.Id,
+                    CreatedAt = company.CreatedAt,
+                    Industry = company.Industry,
+                    Name = company.Name,
+                };
             }
 
-            var newCompany = new Entities.Company
+            var newCompany = new Company
             {
                 Name = name,
                 Industry = industry,

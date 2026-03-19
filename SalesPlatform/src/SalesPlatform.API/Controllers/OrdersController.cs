@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Order.Commands;
-using SalesPlatform.Application.Order.Queries;
-using SalesPlatform.Domain.Entities;
+using SalesPlatform.Application.Orders.Commands;
+using SalesPlatform.Application.Orders.DTOs;
+using SalesPlatform.Application.Orders.Queries;
 
 namespace SalesPlatform.Api.Controllers
 {
@@ -20,21 +20,21 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<Order>>> GetAll()
+        public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetAll()
         {
             var result = await dispatcher.Send(new GetAllOrdersQuery());
             return Ok(result);
         }
 
         [HttpGet("{id:long}")]
-        public async Task<ActionResult<Order>> GetById(long id)
+        public async Task<ActionResult<OrderDto>> GetById(long id)
         {
             var order = await dispatcher.Send(new GetOrderByIdQuery(id));
             return Ok(order);
         }
 
         [HttpGet("company/{companyId:long}")]
-        public async Task<ActionResult<IReadOnlyList<Order>>> GetByCompany(long companyId)
+        public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetByCompany(long companyId)
         {
             var result = await dispatcher.Send(new GetOrdersByCompanyIdQuery(companyId));
             return Ok(result);

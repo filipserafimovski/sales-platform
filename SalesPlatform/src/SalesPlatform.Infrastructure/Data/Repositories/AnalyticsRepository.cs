@@ -1,7 +1,7 @@
 using System.Data;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 

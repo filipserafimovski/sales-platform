@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.FollowUp.Commands;
-using SalesPlatform.Application.FollowUp.Queries;
-using SalesPlatform.Domain.Entities;
+using SalesPlatform.Application.FollowUps.Commands;
+using SalesPlatform.Application.FollowUps.DTOs;
+using SalesPlatform.Application.FollowUps.Queries;
 
 namespace SalesPlatform.Api.Controllers
 {
@@ -21,14 +21,14 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("{id:long}")]
-        public async Task<ActionResult<FollowUp>> GetById(long id)
+        public async Task<ActionResult<FollowUpDto>> GetById(long id)
         {
             var followUp = await dispatcher.Send(new GetFollowUpByIdQuery(id));
             return Ok(followUp);
         }
 
         [HttpGet("lead/{leadId:long}")]
-        public async Task<ActionResult<IReadOnlyList<FollowUp>>> GetByLead(long leadId)
+        public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetByLead(long leadId)
         {
             var list = await dispatcher.Send(new GetFollowUpsByLeadIdQuery(leadId));
 
@@ -36,7 +36,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("pending/{employeeId:long}")]
-        public async Task<ActionResult<IReadOnlyList<FollowUp>>> GetPendingByEmployee(
+        public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetPendingByEmployee(
             long employeeId
         )
         {
@@ -79,7 +79,7 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("today")]
-        public async Task<ActionResult<IReadOnlyList<FollowUpComposite>>> GetFollowUpsDueToday()
+        public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetFollowUpsDueToday()
         {
             var result = await dispatcher.Send(new GetFollowUpsDueTodayQuery());
             return Ok(result);

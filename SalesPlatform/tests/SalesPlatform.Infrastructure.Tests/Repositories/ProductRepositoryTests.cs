@@ -114,10 +114,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 return;
             }
 
-            product.Name = "New";
-            product.Description = "NewDesc";
-            product.Price = 75;
-            await _repo.Update(product);
+            var updatedProduct = new Product()
+            {
+                Id = product.Id,
+                Name = "New",
+                Description = "NewDesc",
+                Price = 75,
+            };
+            await _repo.Update(updatedProduct);
 
             var fetched = await _repo.GetById(id);
             Assert.Multiple(() =>

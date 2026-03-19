@@ -1,8 +1,10 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Text;
+using SalesPlatform.Application.Employees.DTOs;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -13,8 +15,24 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<long> Create(Employee employee)
         {
             var sql = $"""
-                INSERT INTO operations_Employees (Name, Email, PasswordHash, CreatedAt, Role)
-                VALUES (@name, @email, @passwordHash, @createdAt, @role);
+                INSERT INTO operations_Employees (
+                    Name, 
+                    Email, 
+                    PasswordHash, 
+                    CreatedAt, 
+                    Role, 
+                    ManagerId, 
+                    CurrentProductId
+                )
+                VALUES (
+                    @name, 
+                    @email, 
+                    @passwordHash, 
+                    @createdAt, 
+                    @role,
+                    @managerId,
+                    @currentProductId
+                );
                 SELECT LAST_INSERT_ID();
                 """;
 
@@ -24,6 +42,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@passwordHash", employee.PasswordHash);
             cmd.AddParameter("@createdAt", employee.CreatedAt);
             cmd.AddParameter("@role", employee.Role);
+            cmd.AddParameter("@managerId", employee.ManagerId);
+            cmd.AddParameter("@currentProductId", employee.CurrentProductId);
 
             var result = await cmd.ExecuteScalarAsync();
             return Convert.ToInt64(result);
@@ -31,14 +51,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Employee?> GetById(long id)
         {
-            var sql = $"""
-                SELECT Id, Name, Role, Email, CreatedAt, CurrentProductId, ManagerId
-                FROM operations_Employees
-                WHERE Id = @id
-                    AND IsActive = 1;
-                """;
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, includePassword: false, asDto: false);
+            sql.AppendLine("WHERE e.Id = @id");
+            sql.AppendLine("    AND e.IsActive = 1;");
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -50,19 +68,36 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader);
         }
 
+        public async Task<EmployeeDto?> GetDtoById(long id)
+        {
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, false, true);
+            sql.AppendLine("WHERE e.Id = @id");
+            sql.AppendLine("    AND e.IsActive = 1;");
+
+            await using var cmd = CreateCommand(sql.ToString());
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+
+            return ConstructEmployeeDto(reader);
+        }
+
         // ========== IMPORTANT ==========
         // Exclusively use for issuing JWTs
         // Will contain the PasswordHash
         public async Task<Employee?> GetByEmail(string email)
         {
-            var sql = $"""
-                SELECT Id, Name, Role, Email, PasswordHash, CreatedAt, ManagerId, CurrentProductId
-                FROM operations_Employees
-                WHERE Email = @email
-                 AND IsActive = 1;
-                """;
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, true);
+            sql.AppendLine("WHERE e.Email = @email");
+            sql.AppendLine("    AND e.IsActive = 1;");
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@email", email);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -74,22 +109,20 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader, true);
         }
 
-        public async Task<IReadOnlyList<Employee>> GetAll()
+        public async Task<IReadOnlyList<EmployeeDto>> GetAll()
         {
-            var sql = $"""
-                SELECT Id, Name, Role, Email, CreatedAt, CurrentProductId, ManagerId
-                FROM operations_Employees
-                WHERE IsActive = 1;
-                """;
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, false, true);
+            sql.AppendLine("WHERE e.IsActive = 1;");
 
-            var list = new List<Employee>();
+            var list = new List<EmployeeDto>();
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             await using var reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
             {
-                list.Add(ConstructEmployee(reader));
+                list.Add(ConstructEmployeeDto(reader));
             }
 
             return list;
@@ -128,25 +161,23 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task<IReadOnlyList<Employee>> GetByManagerId(long managerId)
+        public async Task<IReadOnlyList<EmployeeDto>> GetByManagerId(long managerId)
         {
-            var sql = $"""
-                SELECT Id, Name, Role, Email, CreatedAt
-                FROM operations_Employees
-                WHERE ManagerId = @managerId
-                    AND IsActive = 1;
-                """;
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, false, true);
+            sql.AppendLine("WHERE e.ManagerId = @managerId");
+            sql.AppendLine("    AND e.IsActive = 1;");
 
-            var list = new List<Employee>();
+            var list = new List<EmployeeDto>();
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@managerId", managerId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
 
             while (await reader.ReadAsync())
             {
-                list.Add(ConstructEmployee(reader));
+                list.Add(ConstructEmployeeDto(reader));
             }
 
             return list;
@@ -245,6 +276,67 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 CurrentProductId = reader.GetNullableInt64("CurrentProductId"),
                 ManagerId = reader.GetNullableInt64("ManagerId"),
             };
+        }
+
+        private static EmployeeDto ConstructEmployeeDto(DbDataReader reader)
+        {
+            return new EmployeeDto
+            {
+                Id = reader.GetInt64("Id"),
+                Name = reader.GetString("Name"),
+                Email = reader.GetString("Email"),
+                Role = (EmployeeRole)reader.GetInt16("Role"),
+                CreatedAt = reader.GetDateTime("CreatedAt"),
+                ManagerName = reader.GetNullableString("ManagerName") ?? string.Empty,
+                CurrentProductName = reader.GetNullableString("CurrentProductName") ?? string.Empty,
+            };
+        }
+
+        private static void AppendEmployeeSelect(
+            StringBuilder sb,
+            bool includePassword = false,
+            bool asDto = false
+        )
+        {
+            sb.AppendLine(
+                """
+                SELECT 
+                    e.Id,
+                    e.Name,
+                    e.Role,
+                    e.Email,
+                    e.CreatedAt
+                """
+            );
+
+            if (includePassword)
+            {
+                sb.AppendLine(", e.PasswordHash");
+            }
+
+            sb.AppendLine(
+                asDto
+                    ? """
+                    , p.Name AS CurrentProductName,
+                      m.Name AS ManagerName
+                    """
+                    : """
+                    , e.CurrentProductId,
+                      e.ManagerId
+                    """
+            );
+
+            sb.AppendLine("FROM operations_Employees e");
+
+            if (asDto)
+            {
+                sb.AppendLine(
+                    """
+                    LEFT JOIN operations_Products p ON e.CurrentProductId = p.Id
+                    LEFT JOIN operations_Employees m ON e.ManagerId = m.Id
+                    """
+                );
+            }
         }
     }
 }

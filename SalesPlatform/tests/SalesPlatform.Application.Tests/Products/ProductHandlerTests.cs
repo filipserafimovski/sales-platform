@@ -1,0 +1,165 @@
+﻿using Microsoft.Extensions.Logging;
+using Moq;
+using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Products.Commands;
+using SalesPlatform.Application.Products.Handlers;
+using SalesPlatform.Application.Products.Queries;
+using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
+
+namespace SalesPlatform.Application.Tests.Products
+{
+    [TestFixture]
+    public class ProductHandlersTests
+    {
+        private Mock<ICurrentUser> _currentUser = null!;
+        private Mock<IProductRepository> _repo = null!;
+        private CreateProductHandler _createHandler = null!;
+        private UpdateProductHandler _updateHandler = null!;
+        private DeleteProductHandler _deleteHandler = null!;
+        private GetProductByIdHandler _getByIdHandler = null!;
+        private GetAllProductsHandler _getAllHandler = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _repo = new Mock<IProductRepository>();
+            _repo.Setup(x => x.Create(It.IsAny<Product>())).ReturnsAsync(999L);
+
+            _currentUser = new Mock<ICurrentUser>();
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
+
+            _createHandler = new CreateProductHandler(
+                new Mock<ILogger<CreateProductHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _updateHandler = new UpdateProductHandler(
+                new Mock<ILogger<UpdateProductHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _deleteHandler = new DeleteProductHandler(
+                new Mock<ILogger<DeleteProductHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getByIdHandler = new GetProductByIdHandler(_repo.Object);
+            _getAllHandler = new GetAllProductsHandler(_repo.Object);
+        }
+
+        [Test]
+        public async Task CreateProduct_ReturnsId()
+        {
+            var command = new CreateProductCommand(
+                Name: "Laptop",
+                Description: "High-end device",
+                Price: 2500m
+            );
+
+            var id = await _createHandler.Handle(command);
+
+            _repo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Product>(p =>
+                            p.Name == "Laptop"
+                            && p.Description == "High-end device"
+                            && p.Price == 2500m
+                            && p.CreatedAt != default
+                        )
+                    ),
+                Times.Once
+            );
+
+            Assert.That(id, Is.EqualTo(999L));
+        }
+
+        [Test]
+        public async Task UpdateProduct_CallsRepository()
+        {
+            var command = new UpdateProductCommand(
+                Id: 1,
+                Name: "Updated",
+                Description: null,
+                Price: 1999m
+            );
+
+            _repo.Setup(x => x.Update(It.IsAny<Product>())).ReturnsAsync(1);
+
+            await _updateHandler.Handle(command);
+
+            _repo.Verify(
+                x =>
+                    x.Update(
+                        It.Is<Product>(p =>
+                            p.Id == 1
+                            && p.Name == "Updated"
+                            && p.Description == null
+                            && p.Price == 1999m
+                        )
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public async Task DeleteProduct_CallsRepository()
+        {
+            _repo.Setup(x => x.Delete(5)).ReturnsAsync(1);
+
+            await _deleteHandler.Handle(new DeleteProductCommand(5));
+
+            _repo.Verify(x => x.Delete(5), Times.Once);
+        }
+
+        [Test]
+        public async Task GetProductById_ReturnsProduct()
+        {
+            var product = new Product
+            {
+                Id = 1,
+                Name = "Phone",
+                Description = "Value for money",
+                Price = 50m,
+            };
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync(product);
+
+            var result = await _getByIdHandler.Handle(new GetProductByIdQuery(1));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result, Is.Not.Null);
+                Assert.That(result.Name, Is.EqualTo("Phone"));
+            });
+        }
+
+        [Test]
+        public async Task GetAllProducts_ReturnsAll()
+        {
+            _repo
+                .Setup(x => x.GetAll())
+                .ReturnsAsync([
+                    new Product
+                    {
+                        Id = 1,
+                        Name = "A",
+                        Description = "Desc1",
+                        Price = 20m,
+                    },
+                    new Product
+                    {
+                        Id = 2,
+                        Name = "B",
+                        Description = "Desc2",
+                        Price = 30m,
+                    },
+                ]);
+
+            var result = await _getAllHandler.Handle(new GetAllProductsQuery());
+
+            Assert.That(result, Has.Count.EqualTo(2));
+        }
+    }
+}

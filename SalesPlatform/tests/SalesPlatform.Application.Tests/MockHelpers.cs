@@ -1,8 +1,8 @@
 ﻿using System.Data.Common;
 using Moq;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Tests
 {

@@ -1,7 +1,10 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Text;
+using SalesPlatform.Application.OrderItems.DTOs;
+using SalesPlatform.Application.Orders.Helpers;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -30,23 +33,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(await cmd.ExecuteScalarAsync());
         }
 
-        public async Task<IReadOnlyList<OrderItem>> GetByOrderId(long orderId)
+        public async Task<IReadOnlyList<OrderItemDto>> GetByOrderId(long orderId)
         {
-            var sql = $"""
-                SELECT Id, OrderId, ProductId, Quantity, UnitPrice, DiscountPercent, CreatedAt
-                FROM operations_OrderItems
-                WHERE OrderId = @orderId;
-                """;
+            var sb = new StringBuilder();
+            AppendOrderItemSelect(sb, asDto: true);
+            sb.AppendLine("WHERE oi.OrderId = @orderId");
+            sb.AppendLine("ORDER BY oi.CreatedAt ASC;");
 
-            var list = new List<OrderItem>();
+            var list = new List<OrderItemDto>();
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@orderId", orderId);
 
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(ConstructOrderItem(reader));
+                list.Add(ConstructOrderItemDto(reader));
             }
 
             return list;
@@ -66,13 +68,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<OrderItem?> GetById(long id)
         {
-            var sql = $"""
-                 SELECT *
-                 FROM operations_OrderItems
-                 WHERE Id = @id;
-                """;
+            var sb = new StringBuilder();
+            AppendOrderItemSelect(sb);
+            sb.AppendLine("WHERE oi.Id = @id");
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -82,6 +82,24 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return ConstructOrderItem(reader);
+        }
+
+        public async Task<OrderItemDto?> GetDtoById(long id)
+        {
+            var sb = new StringBuilder();
+            AppendOrderItemSelect(sb, asDto: true);
+            sb.AppendLine("WHERE oi.Id = @id");
+
+            await using var cmd = CreateCommand(sb.ToString());
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+
+            return ConstructOrderItemDto(reader);
         }
 
         public async Task<int> Delete(long id)
@@ -98,6 +116,41 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
+        private static void AppendOrderItemSelect(StringBuilder sb, bool asDto = false)
+        {
+            sb.AppendLine(
+                """
+                SELECT
+                    oi.Id,
+                    oi.Quantity,
+                    oi.UnitPrice,
+                    oi.DiscountPercent,
+                    oi.CreatedAt
+                """
+            );
+
+            sb.AppendLine(
+                !asDto
+                    ? """
+                    , oi.OrderId,
+                      oi.ProductId
+                    """
+                    : ", p.Name AS ProductName"
+            );
+
+            sb.AppendLine("FROM operations_OrderItems oi");
+
+            if (asDto)
+            {
+                sb.AppendLine(
+                    """
+                    JOIN operations_Products p
+                        ON p.Id = oi.ProductId
+                    """
+                );
+            }
+        }
+
         private static OrderItem ConstructOrderItem(DbDataReader reader)
         {
             return new OrderItem
@@ -109,6 +162,27 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 UnitPrice = reader.GetDecimal("UnitPrice"),
                 DiscountPercent = reader.GetInt32("DiscountPercent"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
+            };
+        }
+
+        private static OrderItemDto ConstructOrderItemDto(DbDataReader reader)
+        {
+            var quantity = reader.GetInt32("Quantity");
+            var unitPrice = reader.GetDecimal("UnitPrice");
+            var discountPercent = reader.GetInt32("DiscountPercent");
+
+            return new OrderItemDto
+            {
+                Id = reader.GetInt64("Id"),
+                ProductName = reader.GetString("ProductName"),
+                Quantity = quantity,
+                UnitPrice = unitPrice,
+                DiscountPercent = discountPercent,
+                LineTotal = OrderTotalCalculator.ComputeLineTotal(
+                    quantity,
+                    unitPrice,
+                    discountPercent
+                ),
             };
         }
     }

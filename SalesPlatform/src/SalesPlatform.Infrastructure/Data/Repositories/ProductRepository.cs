@@ -1,7 +1,7 @@
 ﻿using System.Data;
 using System.Data.Common;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -109,9 +109,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             {
                 Id = reader.GetInt64("Id"),
                 Name = reader.GetString("Name"),
-                Description = reader.IsDBNull("Description")
-                    ? null
-                    : reader.GetString("Description"),
+                Description = reader.GetNullableString("Description"),
                 Price = reader.GetDecimal("Price"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
             };

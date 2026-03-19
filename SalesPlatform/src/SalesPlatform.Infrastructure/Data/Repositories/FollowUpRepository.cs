@@ -1,7 +1,9 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Text;
+using SalesPlatform.Application.FollowUps.DTOs;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -29,16 +31,35 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(result);
         }
 
+        public async Task<FollowUpDto?> GetDtoById(long id)
+        {
+            var sb = new StringBuilder();
+
+            AppendFollowUpSelect(sb, true);
+            sb.AppendLine("WHERE f.Id = @id");
+            sb.AppendLine("AND f.IsDeleted = 0;");
+
+            await using var cmd = CreateCommand(sb.ToString());
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
+            {
+                return null;
+            }
+
+            return ConstructFollowUpDto(reader);
+        }
+
         public async Task<FollowUp?> GetById(long id)
         {
-            var sql = $"""
-                SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
-                FROM sales_FollowUps
-                WHERE Id = @id
-                    AND IsDeleted = 0;
-                """;
+            var sb = new StringBuilder();
 
-            await using var cmd = CreateCommand(sql);
+            AppendFollowUpSelect(sb);
+            sb.AppendLine("WHERE f.Id = @id");
+            sb.AppendLine("AND f.IsDeleted = 0;");
+
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
@@ -50,50 +71,49 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructFollowUp(reader);
         }
 
-        public async Task<IReadOnlyList<FollowUp>> GetByLeadId(long leadId)
+        public async Task<IReadOnlyList<FollowUpDto>> GetByLeadId(long leadId)
         {
-            var sql = $"""
-                SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
-                FROM sales_FollowUps
-                WHERE LeadId = @leadId
-                    AND IsDeleted = 0;
-                """;
+            var sb = new StringBuilder();
 
-            await using var cmd = CreateCommand(sql);
+            AppendFollowUpSelect(sb, true);
+            sb.AppendLine("WHERE f.LeadId = @leadId");
+            sb.AppendLine(" AND f.IsDeleted = 0;");
+            sb.AppendLine("ORDER BY f.DueAt ASC;");
+
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@leadId", leadId);
 
-            var followUps = new List<FollowUp>();
-
+            var list = new List<FollowUpDto>();
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                followUps.Add(ConstructFollowUp(reader));
+                list.Add(ConstructFollowUpDto(reader));
             }
 
-            return followUps;
+            return list;
         }
 
-        public async Task<IReadOnlyList<FollowUp>> GetPendingByAssignedTo(long employeeId)
+        public async Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(long employeeId)
         {
-            var sql = $"""
-                SELECT Id, LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt
-                FROM sales_FollowUps
-                WHERE AssignedTo = @assignedTo AND CompletedAt IS NULL
-                    AND IsDeleted = 0;
-                """;
+            var sb = new StringBuilder();
 
-            await using var cmd = CreateCommand(sql);
+            AppendFollowUpSelect(sb, true);
+            sb.AppendLine("WHERE f.AssignedTo = @assignedTo");
+            sb.AppendLine(" AND f.CompletedAt IS NULL");
+            sb.AppendLine(" AND f.IsDeleted = 0");
+            sb.AppendLine("ORDER BY f.DueAt ASC;");
+
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@assignedTo", employeeId);
 
-            var followUps = new List<FollowUp>();
-
+            var list = new List<FollowUpDto>();
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                followUps.Add(ConstructFollowUp(reader));
+                list.Add(ConstructFollowUpDto(reader));
             }
 
-            return followUps;
+            return list;
         }
 
         public async Task Update(FollowUp followUp)
@@ -145,55 +165,70 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task<IReadOnlyList<FollowUpComposite>> GetDueToday(long employeeId)
+        public async Task<IReadOnlyList<FollowUpDto>> GetDueToday(long employeeId)
         {
-            var sql = $"""
-                SELECT 
-                 f.Id AS FollowUpId,
-                 f.LeadId,
-                 c.Id AS ContactId,
-                 c.Name AS ContactName,
-                 c.Email,
-                 c.Phone,
-                 co.Name AS CompanyName,
-                 f.DueAt,
-                 f.Notes
-                FROM sales_FollowUps f
-                INNER JOIN sales_Leads l ON f.LeadId = l.Id
-                INNER JOIN sales_Contacts c ON l.ContactId = c.Id
-                INNER JOIN operations_Companies co ON c.CompanyId = co.Id
-                WHERE f.AssignedTo = @employeeId 
-                 AND f.CompletedAt IS NULL
-                 AND DATE(f.DueAt) = DATE(UTC_TIMESTAMP())
-                 AND f.IsDeleted = 0 
-                ORDER BY f.DueAt ASC;
-                """;
+            var sb = new StringBuilder();
+            AppendFollowUpSelect(sb, true);
+            sb.AppendLine("WHERE f.AssignedTo = @employeeId");
+            sb.AppendLine(" AND f.CompletedAt IS NULL");
+            sb.AppendLine(" AND f.DueAt >= UTC_DATE()");
+            sb.AppendLine(" AND f.DueAt < UTC_DATE() + INTERVAL 1 DAY");
+            sb.AppendLine(" AND f.IsDeleted = 0");
+            sb.AppendLine("ORDER BY f.DueAt ASC;");
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@employeeId", employeeId);
 
-            var list = new List<FollowUpComposite>();
-
+            var list = new List<FollowUpDto>();
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(
-                    new FollowUpComposite
-                    {
-                        FollowUpId = reader.GetInt64("FollowUpId"),
-                        LeadId = reader.GetInt64("LeadId"),
-                        ContactId = reader.GetInt64("ContactId"),
-                        ContactName = reader.GetString("ContactName"),
-                        Email = reader.GetString("Email"),
-                        Phone = reader.GetNullableString("Phone"),
-                        CompanyName = reader.GetString("CompanyName"),
-                        DueAt = reader.GetDateTime("DueAt"),
-                        Notes = reader.GetNullableString("Notes"),
-                    }
-                );
+                list.Add(ConstructFollowUpDto(reader));
             }
 
             return list;
+        }
+
+        private static void AppendFollowUpSelect(StringBuilder sb, bool asDto = false)
+        {
+            sb.AppendLine(
+                """
+                SELECT 
+                    f.Id,
+                    f.LeadId,
+                    f.AssignedTo,
+                    f.DueAt,
+                    f.Notes,
+                    f.CompletedAt,
+                    f.CreatedAt
+                """
+            );
+
+            if (asDto)
+            {
+                sb.AppendLine(
+                    """
+                    , con.Id AS ContactId,
+                      con.Name AS ContactName,
+                      con.Email,
+                      con.Phone,
+                      com.Name AS CompanyName
+                    """
+                );
+            }
+
+            sb.AppendLine("FROM sales_FollowUps f");
+
+            if (asDto)
+            {
+                sb.AppendLine(
+                    """
+                    INNER JOIN sales_Leads l ON f.LeadId = l.Id
+                    INNER JOIN sales_Contacts con ON l.ContactId = con.Id
+                    INNER JOIN operations_Companies com ON con.CompanyId = com.Id
+                    """
+                );
+            }
         }
 
         private static FollowUp ConstructFollowUp(DbDataReader reader)
@@ -204,10 +239,24 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 LeadId = reader.GetInt64("LeadId"),
                 AssignedTo = reader.GetInt64("AssignedTo"),
                 DueAt = reader.GetDateTime("DueAt"),
-                Notes = reader.IsDBNull("Notes") ? null : reader.GetString("Notes"),
-                CompletedAt = reader.IsDBNull("CompletedAt")
-                    ? null
-                    : reader.GetDateTime("CompletedAt"),
+                Notes = reader.GetNullableString("Notes"),
+                CompletedAt = reader.GetNullableDateTime("CompletedAt"),
+                CreatedAt = reader.GetDateTime("CreatedAt"),
+            };
+        }
+
+        private static FollowUpDto ConstructFollowUpDto(DbDataReader reader)
+        {
+            return new FollowUpDto
+            {
+                Id = reader.GetInt64("Id"),
+                ContactName = reader.GetString("ContactName"),
+                Email = reader.GetString("Email"),
+                Phone = reader.GetNullableString("Phone"),
+                CompanyName = reader.GetString("CompanyName"),
+                DueAt = reader.GetDateTime("DueAt"),
+                Notes = reader.GetNullableString("Notes"),
+                CompletedAt = reader.GetNullableDateTime("CompletedAt"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }

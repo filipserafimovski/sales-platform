@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Auth.Commands;
-using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Auth.Handlers;
 

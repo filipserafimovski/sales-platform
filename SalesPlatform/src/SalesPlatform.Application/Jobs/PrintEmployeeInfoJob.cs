@@ -1,5 +1,5 @@
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Employee.Queries;
+using SalesPlatform.Application.Employees.Queries;
 
 namespace SalesPlatform.Application.Jobs;
 

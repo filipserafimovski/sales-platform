@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Domain.Repositories;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 using SalesPlatform.Infrastructure.Identity;

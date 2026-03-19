@@ -1,8 +1,10 @@
 ﻿using System.Data;
 using System.Data.Common;
 using MySqlConnector;
+using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.NoCallList.DTOs;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -50,9 +52,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                throw new InvalidOperationException(
-                    "Contact is already being handled by another sales representative."
-                );
+                throw new ContactAlreadyHandledException("Contact is already being handled");
             }
         }
 
@@ -189,6 +189,40 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
+        public async Task<IReadOnlyList<NoCallListEntryDto>> GetAll()
+        {
+            var sql = $"""
+                SELECT 
+                 ncl.Id,
+                 ncl.ContactId,
+                 ncl.CompanyId,
+                 ncl.Reason,
+                 ncl.CreatedAt,
+                 ncl.CreatedBy,
+                 ncl.ExpiresAt,
+                 con.Name AS ContactName,
+                 con.Email AS ContactEmail,
+                 com.Name AS CompanyName
+                FROM sales_NoCallList ncl
+                LEFT JOIN sales_Contacts con 
+                    ON ncl.ContactId = con.Id
+                LEFT JOIN operations_Companies com 
+                    ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
+                ORDER BY ncl.CreatedAt DESC;
+                """;
+
+            await using var cmd = CreateCommand(sql);
+            await using var reader = await cmd.ExecuteReaderAsync();
+
+            var results = new List<NoCallListEntryDto>();
+            while (await reader.ReadAsync())
+            {
+                results.Add(ConstructNoCallListEntryDto(reader));
+            }
+
+            return results;
+        }
+
         private static NoCallListEntry ConstructNoCallListEntry(DbDataReader reader)
         {
             return new NoCallListEntry
@@ -199,6 +233,23 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Reason = reader.GetString("Reason"),
                 CreatedBy = reader.GetInt64("CreatedBy"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
+                ExpiresAt = reader.GetNullableDateTime("ExpiresAt"),
+            };
+        }
+
+        private static NoCallListEntryDto ConstructNoCallListEntryDto(DbDataReader reader)
+        {
+            return new NoCallListEntryDto
+            {
+                Id = reader.GetInt64("Id"),
+                ContactId = reader.GetNullableInt64("ContactId"),
+                ContactName = reader.GetNullableString("ContactName"),
+                ContactEmail = reader.GetNullableString("ContactEmail"),
+                CompanyId = reader.GetNullableInt64("CompanyId"),
+                CompanyName = reader.GetNullableString("CompanyName"),
+                Reason = reader.GetString("Reason"),
+                CreatedAt = reader.GetDateTime("CreatedAt"),
+                CreatedBy = reader.GetInt64("CreatedBy"),
                 ExpiresAt = reader.GetNullableDateTime("ExpiresAt"),
             };
         }

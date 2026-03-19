@@ -104,13 +104,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             };
 
             var id = await _ordersRepo.Create(order);
-            var fetched = await _ordersRepo.GetById(id);
+            var fetched = await _ordersRepo.GetDtoById(id);
 
             Assert.Multiple(() =>
             {
                 Assert.That(fetched, Is.Not.Null);
-                Assert.That(fetched!.LeadId, Is.EqualTo(_leadId));
-                Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
+                Assert.That(fetched!.LeadName, Is.EqualTo("Alice"));
+                Assert.That(fetched.SalesRepName, Is.EqualTo("John Doe"));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(1500m));
             });
         }
@@ -154,13 +154,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             };
 
             var id = await _ordersRepo.Create(order);
-            var fetched = await _ordersRepo.GetById(id);
+            var fetched = await _ordersRepo.GetDtoById(id);
 
             Assert.Multiple(() =>
             {
                 Assert.That(fetched, Is.Not.Null);
-                Assert.That(fetched!.LeadId, Is.EqualTo(_leadId));
-                Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
+                Assert.That(fetched!.LeadName, Is.EqualTo("Alice"));
+                Assert.That(fetched.SalesRepName, Is.EqualTo("John Doe"));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(0));
             });
 
@@ -169,6 +169,91 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             Assert.That(updated, Is.Not.Null);
             Assert.That(updated.TotalAmount, Is.EqualTo(1500));
+        }
+
+        [Test]
+        public async Task Delete_SetsIsDeleted_AndExcludesFromQueries()
+        {
+            var order = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow,
+            };
+            var id = await _ordersRepo.Create(order);
+
+            var deletedRows = await _ordersRepo.Delete(id);
+            Assert.That(deletedRows, Is.EqualTo(1));
+
+            var fetched = await _ordersRepo.GetById(id);
+            Assert.That(fetched, Is.Null);
+
+            var all = await _ordersRepo.GetAll();
+            Assert.That(all.Any(o => o.Id == id), Is.False);
+        }
+
+        [Test]
+        public async Task ExistsForLead_IgnoresDeletedOrders()
+        {
+            var order = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow,
+            };
+            var id = await _ordersRepo.Create(order);
+
+            Assert.That(await _ordersRepo.ExistsForLead(_leadId), Is.True);
+
+            await _ordersRepo.Delete(id);
+            Assert.That(await _ordersRepo.ExistsForLead(_leadId), Is.False);
+        }
+
+        [Test]
+        public async Task GetBySalesReps_ExcludesDeletedOrders()
+        {
+            var order1 = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow,
+            };
+            var id1 = await _ordersRepo.Create(order1);
+
+            var order2 = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow,
+            };
+            var id2 = await _ordersRepo.Create(order2);
+            await _ordersRepo.Delete(id2);
+
+            var list = await _ordersRepo.GetBySalesReps([_salesRepId]);
+            Assert.Multiple(() =>
+            {
+                Assert.That(list.Any(o => o.Id == id2), Is.False);
+                Assert.That(list.Any(o => o.Id == id1), Is.True);
+            });
+        }
+
+        [Test]
+        public async Task UpdateTotalAmount_IgnoresDeletedOrder()
+        {
+            var order = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            var id = await _ordersRepo.Create(order);
+
+            await _ordersRepo.Delete(id);
+
+            var rows = await _ordersRepo.UpdateTotalAmount(id, 999m);
+
+            Assert.That(rows, Is.EqualTo(0));
         }
     }
 }

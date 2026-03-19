@@ -1,7 +1,9 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Text;
+using SalesPlatform.Application.Contacts.DTOs;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -34,55 +36,74 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Contact?> GetById(long id)
         {
-            var sql = """
-                SELECT
-                    Id,
-                    CompanyId,
-                    Name,
-                    Email,
-                    Phone,
-                    CreatedBy,
-                    LastContactedOn,
-                    CreatedAt
-                FROM sales_Contacts
-                WHERE Id = @id
-                    AND IsDeleted = 0;
-                """;
+            var sb = new StringBuilder();
+            AppendContactSelect(sb);
 
-            await using var cmd = CreateCommand(sql);
+            sb.AppendLine(
+                """
+                WHERE con.Id = @id
+                    AND con.IsDeleted = 0;
+                """
+            );
+
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return ConstructContact(reader);
+            }
 
-            return await reader.ReadAsync() ? ConstructContact(reader) : null;
+            return null;
         }
 
-        public async Task<IReadOnlyList<Contact>> GetByCompanyId(long companyId)
+        public async Task<ContactDto?> GetDtoById(long id)
         {
-            var sql = """
-                SELECT
-                    Id,
-                    CompanyId,
-                    Name,
-                    Email,
-                    Phone,
-                    CreatedBy,
-                    LastContactedOn,
-                    CreatedAt
-                FROM sales_Contacts
-                WHERE CompanyId = @companyId
-                    AND IsDeleted = 0;
-                """;
+            var sb = new StringBuilder();
+            AppendContactSelect(sb, asDto: true);
 
-            await using var cmd = CreateCommand(sql);
+            sb.AppendLine(
+                """
+                WHERE con.Id = @id
+                    AND con.IsDeleted = 0;
+                """
+            );
+
+            await using var cmd = CreateCommand(sb.ToString());
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return ConstructContactDto(reader);
+            }
+
+            return null;
+        }
+
+        public async Task<IReadOnlyList<ContactDto>> GetByCompanyId(long companyId)
+        {
+            var sb = new StringBuilder();
+            AppendContactSelect(sb, asDto: true);
+
+            sb.AppendLine(
+                """
+                WHERE con.CompanyId = @companyId
+                    AND con.IsDeleted = 0
+                ORDER BY con.Name;
+                """
+            );
+
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@companyId", companyId);
 
-            var list = new List<Contact>();
+            var list = new List<ContactDto>();
 
             await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(ConstructContact(reader));
+                list.Add(ConstructContactDto(reader));
             }
 
             return list;
@@ -128,27 +149,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<Contact?> GetByEmail(string email)
         {
-            var sql = """
-                SELECT
-                    Id,
-                    CompanyId,
-                    Name,
-                    Email,
-                    Phone,
-                    CreatedBy,
-                    LastContactedOn,
-                    CreatedAt
-                FROM sales_Contacts
-                WHERE Email = @email
-                    AND IsDeleted = 0;
-                """;
+            var sb = new StringBuilder();
+            AppendContactSelect(sb);
 
-            await using var cmd = CreateCommand(sql);
+            sb.AppendLine(
+                """
+                WHERE con.Email = @email
+                    AND con.IsDeleted = 0;
+                """
+            );
+
+            await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@email", email);
 
             await using var reader = await cmd.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return ConstructContact(reader);
+            }
 
-            return await reader.ReadAsync() ? ConstructContact(reader) : null;
+            return null;
         }
 
         public async Task<int> UpdateLastContactedOn(long id, DateTime lastContactedOn)
@@ -167,21 +187,61 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
+        private static void AppendContactSelect(StringBuilder sb, bool asDto = false)
+        {
+            sb.AppendLine(
+                """
+                SELECT
+                    con.Id,
+                    con.CompanyId,
+                    con.Name,
+                    con.Email,
+                    con.Phone,
+                    con.LastContactedOn
+                """
+            );
+
+            if (asDto)
+            {
+                sb.AppendLine(", com.Name AS CompanyName");
+            }
+
+            sb.AppendLine("FROM sales_Contacts con");
+
+            if (asDto)
+            {
+                sb.AppendLine(
+                    """
+                    INNER JOIN operations_Companies com
+                        ON con.CompanyId = com.Id
+                    """
+                );
+            }
+        }
+
         private static Contact ConstructContact(DbDataReader reader)
         {
-            return new Contact
+            return new Contact()
             {
                 Id = reader.GetInt64("Id"),
                 CompanyId = reader.GetInt64("CompanyId"),
                 Name = reader.GetString("Name"),
                 Email = reader.GetString("Email"),
-                Phone = reader.IsDBNull("Phone") ? null : reader.GetString("Phone"),
-                CreatedBy = reader.GetInt64("CreatedBy"),
-                LastContactedOn = reader.IsDBNull("LastContactedOn")
-                    ? null
-                    : reader.GetDateTime("LastContactedOn"),
-                CreatedAt = reader.GetDateTime("CreatedAt"),
+                Phone = reader.GetNullableString("Phone"),
+                LastContactedOn = reader.GetNullableDateTime("LastContactedOn"),
             };
+        }
+
+        private static ContactDto ConstructContactDto(DbDataReader reader)
+        {
+            return new ContactDto(
+                reader.GetInt64("Id"),
+                reader.GetString("Name"),
+                reader.GetString("Email"),
+                reader.GetNullableString("Phone"),
+                reader.GetString("CompanyName"),
+                reader.GetNullableDateTime("LastContactedOn")
+            );
         }
     }
 }

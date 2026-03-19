@@ -5,8 +5,8 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
 using SalesPlatform.Application.NoCallList.Queries;
+using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Enums;
-using SalesPlatform.Domain.Repositories;
 
 namespace SalesPlatform.Application.Tests.NoCallList
 {
