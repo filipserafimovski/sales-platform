@@ -81,7 +81,7 @@ namespace SalesPlatform.Api.Controllers
         [HttpGet("today")]
         public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetFollowUpsDueToday()
         {
-            var result = await dispatcher.Send(new GetFollowUpsDueTodayQuery());
+            var result = await dispatcher.Send(new GetFollowUpsDueTodayQuery(DateTime.UtcNow));
             return Ok(result);
         }
     }

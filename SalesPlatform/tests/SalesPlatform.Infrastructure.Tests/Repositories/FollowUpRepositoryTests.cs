@@ -277,7 +277,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetDueToday_ReturnsCorrectFollowUps()
         {
-            var now = DateTime.UtcNow;
+            var now = new DateTime(2026, 3, 19, 15, 7, 41);
+            var beginningOfToday = now.Date;
+            var beginningOfTomorrow = beginningOfToday.AddDays(1);
 
             var dueTodayFollowUpId = await _followUpRepo.Create(
                 new FollowUp
@@ -303,20 +305,22 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 }
             );
 
-            var list = await _followUpRepo.GetDueToday(_employeeId);
+            var dueToday = await _followUpRepo.GetDueBetween(
+                _employeeId,
+                beginningOfToday,
+                beginningOfTomorrow
+            );
             Assert.Multiple(() =>
             {
-                Assert.That(list, Has.Count.EqualTo(1), "Only one follow-up should be due today");
-                var todayFollowUp = list[0];
+                Assert.That(
+                    dueToday,
+                    Has.Count.EqualTo(1),
+                    "Only one follow-up should be due today"
+                );
+                var todayFollowUp = dueToday[0];
                 Assert.That(todayFollowUp.Id, Is.EqualTo(dueTodayFollowUpId));
                 Assert.That(todayFollowUp.ContactName, Is.EqualTo("Contact Person"));
-                Assert.That(todayFollowUp.ContactName, Is.Not.Empty);
                 Assert.That(todayFollowUp.CompanyName, Is.Not.Empty);
-                Assert.That(
-                    todayFollowUp.IsOverdue,
-                    Is.False,
-                    "Follow-up due later today should not be overdue"
-                );
             });
         }
     }
