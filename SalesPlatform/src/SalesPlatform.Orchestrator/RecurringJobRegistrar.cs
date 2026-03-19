@@ -7,14 +7,28 @@ public static class RecurringJobRegistrar
 {
     public static void Register(IRecurringJobManager jobs)
     {
-        // Example daily job
         jobs.AddOrUpdate<ClearExpiredNoCallListJob>(
             "clear-expired-no-call-list",
             job => job.ExecuteAsync(),
             Cron.Daily
         );
 
-        // Add more recurring jobs here
-        // e.g., jobs.AddOrUpdate<AnotherJob>("job-id", job => job.ExecuteAsync(), Cron.Weekly);
+        jobs.AddOrUpdate<ClearInactiveLeadsJob>(
+            "clear-inactive-leads",
+            job => job.ExecuteAsync(),
+            Cron.Daily
+        );
+
+        jobs.AddOrUpdate<GenerateMonthlySummaryJob>(
+            "generate-monthly-summary",
+            job => job.ExecuteAsync(),
+            Cron.Monthly(1, 2) // At 02:00 on the 1st of every month
+        );
+
+        jobs.AddOrUpdate<UpdateLeaderboardJob>(
+            "update-quarterly-leaderboard",
+            job => job.ExecuteAsync(),
+            Cron.Daily
+        );
     }
 }

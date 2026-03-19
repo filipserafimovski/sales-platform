@@ -1,4 +1,6 @@
-﻿namespace SalesPlatform.Domain.Commission.SalesManager
+﻿using SalesPlatform.Domain.Constants;
+
+namespace SalesPlatform.Domain.Commission.SalesManager
 {
     public sealed class Tier2SalesManagerCommissionStrategy : ISalesManagerCommissionStrategy
     {

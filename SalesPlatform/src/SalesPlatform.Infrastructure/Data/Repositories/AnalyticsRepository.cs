@@ -338,4 +338,167 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         var result = await cmd.ExecuteScalarAsync();
         return result == DBNull.Value ? null : Convert.ToDecimal(result);
     }
+
+    public async Task InsertMonthlySummary(int year, int month, string payload)
+    {
+        var sql = """
+            INSERT INTO analytics_MonthlySummaries (Year, Month, GeneratedAt, Payload)
+            VALUES (@year, @month, @generatedAt, @payload)
+            ON DUPLICATE KEY UPDATE Payload = @payload;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@year", year);
+        cmd.AddParameter("@month", month);
+        cmd.AddParameter("@generatedAt", DateTime.UtcNow);
+        cmd.AddParameter("@payload", payload);
+
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task<string?> GetMonthlySummaryPayload(int year, int month)
+    {
+        var sql = """
+            SELECT Payload
+            FROM analytics_MonthlySummaries
+            WHERE Year = @year AND Month = @month;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@year", year);
+        cmd.AddParameter("@month", month);
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        if (await reader.ReadAsync())
+        {
+            return reader.GetString("Payload");
+        }
+
+        return null;
+    }
+
+    public async Task<IReadOnlyList<ActivityRow>> GetActivityReport(
+        long employeeId,
+        DateTime startDate,
+        DateTime endDate
+    )
+    {
+        var sql = """
+            SELECT 
+                l.CreatedAt AS ActivityDateTime,
+                'Pitch' AS ActivityType,
+                ct.Name AS LeadName,
+                ct.Email AS LeadEmail
+            FROM sales_Leads l
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            WHERE l.SalesRepId = @employeeId
+              AND l.CreatedAt >= @startDate
+              AND l.CreatedAt < @endDate
+
+            UNION ALL
+
+            SELECT 
+                o.CreatedAt AS ActivityDateTime,
+                'Close' AS ActivityType,
+                ct.Name AS LeadName,
+                ct.Email AS LeadEmail
+            FROM operations_Orders o
+            JOIN sales_Leads l ON l.Id = o.LeadId
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            WHERE l.SalesRepId = @employeeId
+              AND o.CreatedAt >= @startDate
+              AND o.CreatedAt < @endDate
+
+            UNION ALL
+
+            SELECT 
+                f.CompletedAt AS ActivityDateTime,
+                'FollowUp' AS ActivityType,
+                ct.Name AS LeadName,
+                ct.Email AS LeadEmail
+            FROM sales_FollowUps f
+            JOIN sales_Leads l ON l.Id = f.LeadId
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            WHERE l.SalesRepId = @employeeId
+              AND f.CompletedAt IS NOT NULL
+              AND f.CompletedAt >= @startDate
+              AND f.CompletedAt < @endDate
+
+            ORDER BY ActivityDateTime;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@employeeId", employeeId);
+        cmd.AddParameter("@startDate", startDate);
+        cmd.AddParameter("@endDate", endDate);
+
+        var list = new List<ActivityRow>();
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(
+                new ActivityRow(
+                    reader.GetDateTime("ActivityDateTime"),
+                    reader.GetString("ActivityType"),
+                    reader.GetString("LeadName"),
+                    reader.GetString("LeadEmail")
+                )
+            );
+        }
+
+        return list;
+    }
+
+    public async Task UpsertQuarterlyLeaderboard(DateTime start, DateTime end)
+    {
+        var sql = """
+            INSERT INTO analytics_Leaderboard (
+              PeriodStart, 
+              PeriodEnd, 
+              EmployeeId, 
+              Revenue
+            )
+            SELECT
+                @start,
+                @end,
+                o.SalesRepId,
+                SUM(o.TotalAmount)
+            FROM operations_Orders o
+            WHERE o.CreatedAt >= @start AND o.CreatedAt < @end
+            GROUP BY o.SalesRepId
+            ON DUPLICATE KEY UPDATE
+                Revenue = VALUES(Revenue);
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@start", start);
+        cmd.AddParameter("@end", end);
+
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(DateTime start)
+    {
+        var sql = """
+              SELECT EmployeeId, Revenue
+              FROM analytics_Leaderboard
+              WHERE PeriodStart = @start;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@start", start);
+
+        var list = new List<LeaderboardRow>();
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(
+                new LeaderboardRow(reader.GetInt64("EmployeeId"), reader.GetDecimal("Revenue"))
+            );
+        }
+
+        return list;
+    }
 }

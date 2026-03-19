@@ -147,11 +147,31 @@ namespace SalesPlatform.Api.Controllers
             return Ok(result);
         }
 
-        [HttpPost("daily-summary")]
-        public IActionResult TriggerDailySummary()
+        [HttpGet("summary/last-month")]
+        public async Task<ActionResult<MonthlySummary>> GetLastMonthSummary()
         {
-            scheduler.Enqueue<DailySummaryJob>();
-            return Ok(new { Message = "Daily summary job scheduled" });
+            var now = DateTime.UtcNow;
+            var lastMonth = now.AddMonths(-1);
+
+            var result = await dispatcher.Send(
+                new GetStoredMonthlySummaryQuery(lastMonth.Year, lastMonth.Month)
+            );
+
+            return Ok(result);
+        }
+
+        [HttpPost("activity-report/{employeeId:long}")]
+        public IActionResult GenerateActivityReport(
+            long employeeId,
+            [FromQuery] DateTime startDate,
+            [FromQuery] DateTime endDate
+        )
+        {
+            scheduler.Enqueue<GenerateActivityReportJob>(job =>
+                job.ExecuteAsync(employeeId, startDate, endDate)
+            );
+
+            return Ok("Activity report generation started.");
         }
     }
 }

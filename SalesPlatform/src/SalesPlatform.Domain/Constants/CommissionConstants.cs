@@ -1,4 +1,4 @@
-﻿namespace SalesPlatform.Domain.Commission
+﻿namespace SalesPlatform.Domain.Constants
 {
     internal static class CommissionConstants
     {

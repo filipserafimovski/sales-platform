@@ -1,0 +1,515 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using SalesPlatform.Application.Analytics.Commands;
+using SalesPlatform.Application.Analytics.Handlers;
+using SalesPlatform.Application.Common;
+using SalesPlatform.Application.Employees.Commands;
+using SalesPlatform.Application.Employees.Handlers;
+using SalesPlatform.Application.Leads.Commands;
+using SalesPlatform.Application.Leads.Handlers;
+using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
+using SalesPlatform.Infrastructure.Data.Repositories;
+
+namespace SalesPlatform.Integration.Tests
+{
+    [TestFixture]
+    [NonParallelizable]
+    public class BackgroundJobsIntegrationTests : Helpers.BaseIntegrationTest
+    {
+        private long _employeeId;
+
+        private EmployeeRepository _employeesRepo = null!;
+        private CompanyRepository _companiesRepo = null!;
+        private ContactRepository _contactsRepo = null!;
+        private LeadRepository _leadsRepo = null!;
+        private FollowUpRepository _followUpsRepo = null!;
+        private OrderRepository _ordersRepo = null!;
+        private AnalyticsRepository _analyticsRepository = null!;
+
+        [SetUp]
+        public async Task SeedData()
+        {
+            _employeesRepo = new EmployeeRepository(UnitOfWork);
+            _companiesRepo = new CompanyRepository(UnitOfWork);
+            _contactsRepo = new ContactRepository(UnitOfWork);
+            _leadsRepo = new LeadRepository(UnitOfWork);
+            _followUpsRepo = new FollowUpRepository(UnitOfWork);
+            _ordersRepo = new OrderRepository(UnitOfWork);
+            _analyticsRepository = new AnalyticsRepository(UnitOfWork);
+
+            _employeeId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "SalesRep Test",
+                    Role = EmployeeRole.SalesRep,
+                    Email = "rep@test.com",
+                    PasswordHash = string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+        }
+
+        [Test]
+        public async Task ClearInactiveLeads_UpdatesOnlyInactiveLeads()
+        {
+            var now = DateTime.UtcNow;
+
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Co",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = now,
+                }
+            );
+
+            var contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "Test Contact",
+                    Email = "test@test.com",
+                    Phone = "123",
+                    CompanyId = companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = now,
+                }
+            );
+
+            // 1. Old inactive lead (should become Lost)
+            var oldLeadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = now.AddDays(-30),
+                }
+            );
+
+            var followUp1Id = await _followUpsRepo.Create(
+                new FollowUp { LeadId = oldLeadId, AssignedTo = _employeeId }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp1Id, now.AddDays(-10)); // older than cutoff (7 days)
+
+            // 2. Active lead(should stay unchanged)
+            var activeLeadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = now.AddDays(-5),
+                }
+            );
+
+            var followUp2Id = await _followUpsRepo.Create(
+                new FollowUp { LeadId = activeLeadId, AssignedTo = _employeeId }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp2Id, now.AddDays(-1)); // recent
+
+            // 3. No followUps (should become Lost)
+            var noActivityLeadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Qualified,
+                    CreatedAt = now.AddDays(-20),
+                }
+            );
+
+            var handler = new ClearInactiveLeadsHandler(
+                NullLogger<ClearInactiveLeadsHandler>.Instance,
+                _leadsRepo
+            );
+            await handler.Handle(new ClearInactiveLeadsCommand());
+
+            var oldLead = await _leadsRepo.GetById(oldLeadId);
+            var activeLead = await _leadsRepo.GetById(activeLeadId);
+            var noActivityLead = await _leadsRepo.GetById(noActivityLeadId);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    oldLead!.Status,
+                    Is.EqualTo(LeadStatus.Lost),
+                    "Old inactive lead should be Lost"
+                );
+                Assert.That(
+                    activeLead!.Status,
+                    Is.Not.EqualTo(LeadStatus.Lost),
+                    "Active lead should NOT be Lost"
+                );
+                Assert.That(
+                    noActivityLead!.Status,
+                    Is.EqualTo(LeadStatus.Lost),
+                    "No-activity lead should be Lost"
+                );
+            });
+        }
+
+        [Test]
+        public async Task GenerateActivityReportQuery_ReturnsCorrectActivities()
+        {
+            var now = DateTime.UtcNow;
+
+            // Pitch
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = now.AddDays(-10),
+                }
+            );
+            var contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Doe",
+                    Email = "john@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = now.AddDays(-10),
+                }
+            );
+            var leadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = now.AddDays(-9),
+                }
+            );
+
+            // FollowUps
+            var followUp1 = await _followUpsRepo.Create(
+                new FollowUp { LeadId = leadId, AssignedTo = _employeeId }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp1, now.AddDays(-7));
+
+            var followUp2 = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    CompletedAt = now.AddDays(-5),
+                }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp2, now.AddDays(-5));
+
+            // Close
+            await _ordersRepo.Create(
+                new Order
+                {
+                    LeadId = leadId,
+                    SalesRepId = _employeeId,
+                    TotalAmount = 1000,
+                    CreatedAt = now.AddDays(-3),
+                }
+            );
+
+            var activities = await _analyticsRepository.GetActivityReport(
+                _employeeId,
+                now.AddDays(-15),
+                now
+            );
+
+            Assert.That(activities, Is.Not.Null);
+            Assert.That(activities, Has.Count.EqualTo(4));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activities.Any(a => a.ActivityType == "Pitch"), Is.True);
+
+                Assert.That(activities.Count(a => a.ActivityType == "FollowUp"), Is.EqualTo(2));
+
+                Assert.That(activities.Any(a => a.ActivityType == "Close"), Is.True);
+
+                Assert.That(activities.All(a => a.LeadName == "John Doe"), Is.True);
+                Assert.That(activities.All(a => a.LeadEmail == "john@test.com"), Is.True);
+
+                Assert.That(activities.Select(r => r.DateTime), Is.Ordered);
+            });
+        }
+
+        [Test]
+        public async Task UpdateLeaderboard_PopulatesQuarterlyLeaderboardCorrectly()
+        {
+            var (start, _) = DateHelpers.GetCurrentQuarter();
+
+            // Employees
+            var employee1 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 1",
+                    Email = "rep1@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var employee2 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 2",
+                    Email = "rep2@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            // Leads
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = start.AddDays(10),
+                }
+            );
+
+            var contact1 = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Doe",
+                    Email = "john.doe@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = employee1,
+                    CreatedAt = start.AddDays(10),
+                }
+            );
+            var lead1 = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contact1,
+                    SalesRepId = employee1,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = start.AddDays(10),
+                }
+            );
+
+            var contact2 = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Wick",
+                    Email = "john.wick@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = employee2,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+            var lead2 = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contact2,
+                    SalesRepId = employee2,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+
+            var contact3 = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Blaze",
+                    Email = "john.blaze@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = employee2,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+            var lead3 = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contact3,
+                    SalesRepId = employee2,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+
+            // Orders for employee 1
+            await _ordersRepo.Create(
+                new Order
+                {
+                    SalesRepId = employee1,
+                    LeadId = lead1,
+                    TotalAmount = 100,
+                    CreatedAt = start.AddDays(35),
+                }
+            );
+
+            // Orders for employee 2
+            await _ordersRepo.Create(
+                new Order
+                {
+                    SalesRepId = employee2,
+                    LeadId = lead2,
+                    TotalAmount = 300,
+                    CreatedAt = start.AddDays(30),
+                }
+            );
+            await _ordersRepo.Create(
+                new Order
+                {
+                    SalesRepId = employee2,
+                    LeadId = lead3,
+                    TotalAmount = 200,
+                    CreatedAt = start.AddDays(30),
+                }
+            );
+
+            var handler = new UpdateLeaderboardHandler(
+                NullLogger<UpdateLeaderboardHandler>.Instance,
+                _analyticsRepository
+            );
+            await handler.Handle(new UpdateLeaderboardCommand());
+
+            var results = await _analyticsRepository.GetLeaderboardRows(start);
+            var rep1 = results.Single(r => r.EmployeeId == employee1);
+            var rep2 = results.Single(r => r.EmployeeId == employee2);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(results, Has.Count.EqualTo(2));
+                Assert.That(rep1.Revenue, Is.EqualTo(100));
+                Assert.That(rep2.Revenue, Is.EqualTo(500));
+            });
+        }
+
+        [Test]
+        public async Task ReassignEmployees_ReassignsAllEmployees_FromOneManagerToAnother()
+        {
+            var manager1Id = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager 1",
+                    Email = "m1@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var manager2Id = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager 2",
+                    Email = "m2@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var rep1 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 1",
+                    Email = "r1@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    ManagerId = manager1Id,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var rep2 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 2",
+                    Email = "r2@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    ManagerId = manager1Id,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var handler = new ReassignEmployeesHandler(
+                NullLogger<ReassignEmployeesHandler>.Instance,
+                _employeesRepo
+            );
+            await handler.Handle(new ReassignEmployeesCommand(manager1Id, manager2Id));
+
+            var reps = await _employeesRepo.GetByManagerId(manager2Id);
+            Assert.That(reps.Select(r => r.Id), Is.EquivalentTo([rep1, rep2]));
+        }
+
+        [Test]
+        public async Task ReassignEmployees_FromNonManager_Throws()
+        {
+            var nonManagerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep",
+                    Email = "salesrep@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var managerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager",
+                    Email = "m@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var handler = new ReassignEmployeesHandler(
+                NullLogger<ReassignEmployeesHandler>.Instance,
+                _employeesRepo
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(() =>
+                handler.Handle(new ReassignEmployeesCommand(nonManagerId, managerId))
+            );
+        }
+
+        [Test]
+        public async Task ReassignEmployees_ToNonManager_Throws()
+        {
+            var managerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Manager",
+                    Email = "m@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+            var nonManagerId = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep",
+                    Email = "salesrep@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var handler = new ReassignEmployeesHandler(
+                NullLogger<ReassignEmployeesHandler>.Instance,
+                _employeesRepo
+            );
+
+            Assert.ThrowsAsync<InvalidOperationException>(() =>
+                handler.Handle(new ReassignEmployeesCommand(managerId, nonManagerId))
+            );
+        }
+    }
+}

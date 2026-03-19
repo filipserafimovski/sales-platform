@@ -62,4 +62,24 @@ public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler
         scheduler.Enqueue<PrintEmployeeInfoJob>(job => job.ExecuteAsync(employeeId));
         return Ok($"PrintEmployeeInfoJob for employee {employeeId} enqueued!");
     }
+
+    [HttpPost("reassign")]
+    public IActionResult ReassignEmployees([FromBody] ReassignEmployeesRequest request)
+    {
+        if (request.FromManagerId == request.ToManagerId)
+        {
+            return BadRequest("Source and target manager must be different.");
+        }
+
+        scheduler.Enqueue<ReassignEmployeesJob>(job =>
+            job.ExecuteAsync(request.FromManagerId, request.ToManagerId)
+        );
+
+        return Ok(
+            new
+            {
+                Message = $"Reassignment job scheduled from {request.FromManagerId} to {request.ToManagerId}",
+            }
+        );
+    }
 }
