@@ -24,5 +24,11 @@ public static class RecurringJobRegistrar
             job => job.ExecuteAsync(),
             Cron.Monthly(1, 2) // At 02:00 on the 1st of every month
         );
+
+        jobs.AddOrUpdate<UpdateLeaderboardJob>(
+            "update-quarterly-leaderboard",
+            job => job.ExecuteAsync(),
+            Cron.Daily
+        );
     }
 }

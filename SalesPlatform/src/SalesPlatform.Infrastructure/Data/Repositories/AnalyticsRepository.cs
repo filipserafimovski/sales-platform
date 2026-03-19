@@ -449,4 +449,56 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         return list;
     }
+
+    public async Task UpsertQuarterlyLeaderboard(DateTime start, DateTime end)
+    {
+        var sql = """
+            INSERT INTO analytics_Leaderboard (
+              PeriodStart, 
+              PeriodEnd, 
+              EmployeeId, 
+              Revenue
+            )
+            SELECT
+                @start,
+                @end,
+                o.SalesRepId,
+                SUM(o.TotalAmount)
+            FROM operations_Orders o
+            WHERE o.CreatedAt >= @start AND o.CreatedAt < @end
+            GROUP BY o.SalesRepId
+            ON DUPLICATE KEY UPDATE
+                Revenue = VALUES(Revenue);
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@start", start);
+        cmd.AddParameter("@end", end);
+
+        await cmd.ExecuteNonQueryAsync();
+    }
+
+    public async Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(DateTime start)
+    {
+        var sql = """
+              SELECT EmployeeId, Revenue
+              FROM analytics_Leaderboard
+              WHERE PeriodStart = @start;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@start", start);
+
+        var list = new List<LeaderboardRow>();
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(
+                new LeaderboardRow(reader.GetInt64("EmployeeId"), reader.GetDecimal("Revenue"))
+            );
+        }
+
+        return list;
+    }
 }

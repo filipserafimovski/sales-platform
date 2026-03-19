@@ -52,4 +52,8 @@ public interface IAnalyticsRepository
         DateTime startDate,
         DateTime endDate
     );
+
+    Task UpsertQuarterlyLeaderboard(DateTime start, DateTime end);
+
+    Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(DateTime start);
 }

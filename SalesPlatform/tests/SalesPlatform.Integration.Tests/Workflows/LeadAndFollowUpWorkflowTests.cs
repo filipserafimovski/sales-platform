@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Analytics.Commands;
+using SalesPlatform.Application.Analytics.Handlers;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.FollowUps.Handlers;
@@ -826,6 +829,156 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Assert.That(activities.All(a => a.LeadEmail == "john@test.com"), Is.True);
 
                 Assert.That(activities.Select(r => r.DateTime), Is.Ordered);
+            });
+        }
+
+        [Test]
+        public async Task UpdateLeaderboard_PopulatesQuarterlyLeaderboardCorrectly()
+        {
+            var (start, _) = DateHelpers.GetCurrentQuarter();
+
+            // Employees
+            var employee1 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 1",
+                    Email = "rep1@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            var employee2 = await _employeesRepo.Create(
+                new Employee
+                {
+                    Name = "Rep 2",
+                    Email = "rep2@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    CreatedAt = DateTime.UtcNow,
+                }
+            );
+
+            // Leads
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = start.AddDays(10),
+                }
+            );
+
+            var contact1 = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Doe",
+                    Email = "john.doe@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = employee1,
+                    CreatedAt = start.AddDays(10),
+                }
+            );
+            var lead1 = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contact1,
+                    SalesRepId = employee1,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = start.AddDays(10),
+                }
+            );
+
+            var contact2 = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Wick",
+                    Email = "john.wick@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = employee2,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+            var lead2 = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contact2,
+                    SalesRepId = employee2,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+
+            var contact3 = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Blaze",
+                    Email = "john.blaze@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = employee2,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+            var lead3 = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contact3,
+                    SalesRepId = employee2,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = start.AddDays(11),
+                }
+            );
+
+            // Orders for employee 1
+            await _ordersRepo.Create(
+                new Order
+                {
+                    SalesRepId = employee1,
+                    LeadId = lead1,
+                    TotalAmount = 100,
+                    CreatedAt = start.AddDays(35),
+                }
+            );
+
+            // Orders for employee 2
+            await _ordersRepo.Create(
+                new Order
+                {
+                    SalesRepId = employee2,
+                    LeadId = lead2,
+                    TotalAmount = 300,
+                    CreatedAt = start.AddDays(30),
+                }
+            );
+            await _ordersRepo.Create(
+                new Order
+                {
+                    SalesRepId = employee2,
+                    LeadId = lead3,
+                    TotalAmount = 200,
+                    CreatedAt = start.AddDays(30),
+                }
+            );
+
+            var handler = new UpdateLeaderboardHandler(
+                NullLogger<UpdateLeaderboardHandler>.Instance,
+                _analyticsRepository
+            );
+            await handler.Handle(new UpdateLeaderboardCommand());
+
+            var results = await _analyticsRepository.GetLeaderboardRows(start);
+            var rep1 = results.Single(r => r.EmployeeId == employee1);
+            var rep2 = results.Single(r => r.EmployeeId == employee2);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(results, Has.Count.EqualTo(2));
+                Assert.That(rep1.Revenue, Is.EqualTo(100));
+                Assert.That(rep2.Revenue, Is.EqualTo(500));
             });
         }
 
