@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Contacts.Commands;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Contacts.Handlers;
@@ -117,7 +116,15 @@ namespace SalesPlatform.Application.Tests.Contacts
             _contactRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
             _companyRepo
                 .Setup(x => x.GetById(1))
-                .ReturnsAsync(new CompanyDto(1, "Co1", CompanyIndustry.Other, DateTime.Now));
+                .ReturnsAsync(
+                    new Company()
+                    {
+                        Id = 1,
+                        Name = "Co1",
+                        Industry = CompanyIndustry.Tech,
+                        CreatedAt = DateTime.Now,
+                    }
+                );
 
             var result = await _getByCompanyIdHandler.Handle(new GetContactsByCompanyIdQuery(1));
 

@@ -11,7 +11,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     : RepositoryBase(unitOfWork),
         ICompanyRepository
 {
-    public async Task<IReadOnlyList<CompanyDto>> GetAll()
+    public async Task<IReadOnlyList<Company>> GetAll()
     {
         var sql = """
             SELECT Id, Name, Industry, CreatedAt
@@ -19,7 +19,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             WHERE IsDeleted = 0;
             """;
 
-        var companies = new List<CompanyDto>();
+        var companies = new List<Company>();
 
         await using var cmd = CreateCommand(sql);
 
@@ -32,7 +32,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return companies;
     }
 
-    public async Task<CompanyDto?> GetById(long id)
+    public async Task<Company?> GetById(long id)
     {
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
@@ -53,7 +53,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return ConstructCompany(reader);
     }
 
-    public async Task<CompanyDto?> GetByNameAndIndustry(string name, CompanyIndustry industry)
+    public async Task<Company?> GetByNameAndIndustry(string name, CompanyIndustry industry)
     {
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
@@ -128,13 +128,14 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return await cmd.ExecuteNonQueryAsync();
     }
 
-    private static CompanyDto ConstructCompany(DbDataReader reader)
+    private static Company ConstructCompany(DbDataReader reader)
     {
-        return new CompanyDto(
-            reader.GetInt64("Id"),
-            reader.GetString("Name"),
-            (CompanyIndustry)reader.GetInt16("Industry"),
-            reader.GetDateTime("CreatedAt")
-        );
+        return new Company
+        {
+            Id = reader.GetInt64("Id"),
+            Name = reader.GetString("Name"),
+            Industry = (CompanyIndustry)reader.GetInt16("Industry"),
+            CreatedAt = reader.GetDateTime("CreatedAt"),
+        };
     }
 }

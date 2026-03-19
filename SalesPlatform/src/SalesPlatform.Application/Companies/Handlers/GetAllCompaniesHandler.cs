@@ -12,14 +12,16 @@ namespace SalesPlatform.Application.Companies.Handlers
         ICompanyRepository repo
     ) : IQueryHandler<GetAllCompaniesQuery, IReadOnlyList<CompanyDto>>
     {
-        public Task<IReadOnlyList<CompanyDto>> Handle(GetAllCompaniesQuery _)
+        public async Task<IReadOnlyList<CompanyDto>> Handle(GetAllCompaniesQuery _)
         {
             logger.LogDebug(
                 "List of all companies fetched by employee {EmployeeId}",
                 currentUser.EmployeeId
             );
 
-            return repo.GetAll();
+            var companies = await repo.GetAll();
+
+            return companies.Select(c => c.ToDto()).ToList();
         }
     }
 }

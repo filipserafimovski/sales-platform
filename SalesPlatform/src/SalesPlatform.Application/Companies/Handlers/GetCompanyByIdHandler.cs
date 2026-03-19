@@ -4,7 +4,6 @@ using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Companies.Queries;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Repositories;
-using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Companies.Handlers
 {
@@ -28,7 +27,7 @@ namespace SalesPlatform.Application.Companies.Handlers
                 currentUser.EmployeeId
             );
 
-            return company;
+            return company.ToDto();
         }
     }
 }

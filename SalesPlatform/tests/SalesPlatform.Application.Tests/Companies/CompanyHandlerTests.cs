@@ -2,7 +2,6 @@
 using Moq;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Companies.Commands;
-using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Companies.Handlers;
 using SalesPlatform.Application.Companies.Queries;
 using SalesPlatform.Application.Exceptions;
@@ -80,10 +79,22 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public async Task GetAllCompanies_ReturnsList()
         {
-            var list = new List<CompanyDto>
+            var list = new List<Company>
             {
-                new(1, "Co1", CompanyIndustry.Tech, DateTime.Now),
-                new(2, "Co2", CompanyIndustry.Finance, DateTime.Now),
+                new Company()
+                {
+                    Id = 1,
+                    Name = "Co1",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.Now,
+                },
+                new Company()
+                {
+                    Id = 2,
+                    Name = "Co2",
+                    Industry = CompanyIndustry.Finance,
+                    CreatedAt = DateTime.Now,
+                },
             };
             _repo.Setup(x => x.GetAll()).ReturnsAsync(list);
 
@@ -101,7 +112,15 @@ namespace SalesPlatform.Application.Tests.Companies
         {
             _repo
                 .Setup(x => x.GetById(1))
-                .ReturnsAsync(new CompanyDto(1, "Co1", CompanyIndustry.Tech, DateTime.Now));
+                .ReturnsAsync(
+                    new Company()
+                    {
+                        Id = 1,
+                        Name = "Co1",
+                        Industry = CompanyIndustry.Tech,
+                        CreatedAt = DateTime.Now,
+                    }
+                );
 
             var result = await _getByIdHandler.Handle(new GetCompanyByIdQuery(1));
 
@@ -115,7 +134,7 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public void UpdateCompany_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((CompanyDto?)null);
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Company?)null);
 
             var command = new UpdateCompanyCommand(1, "NewName", CompanyIndustry.Other);
 
@@ -125,7 +144,7 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public void DeleteCompany_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((CompanyDto?)null);
+            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Company?)null);
 
             var command = new DeleteCompanyCommand(1);
 

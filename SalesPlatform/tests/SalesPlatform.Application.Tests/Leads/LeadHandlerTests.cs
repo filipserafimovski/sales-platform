@@ -239,7 +239,7 @@ namespace SalesPlatform.Application.Tests.Leads
 
             _companyRepo
                 .Setup(x => x.GetByNameAndIndustry("NewCo", CompanyIndustry.Finance))
-                .ReturnsAsync((CompanyDto?)null);
+                .ReturnsAsync((Company?)null);
 
             _companyRepo
                 .Setup(x => x.Create(It.IsAny<Company>()))
@@ -290,7 +290,7 @@ namespace SalesPlatform.Application.Tests.Leads
 
             _companyRepo
                 .Setup(x => x.GetByNameAndIndustry("BlockedCo", CompanyIndustry.Tech))
-                .ReturnsAsync((CompanyDto?)null);
+                .ReturnsAsync((Company?)null);
 
             _companyRepo.Setup(x => x.Create(It.IsAny<Company>())).ReturnsAsync(50L);
 

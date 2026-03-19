@@ -157,7 +157,15 @@ namespace SalesPlatform.Application.Tests.Orders
             _orderRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
             _companyRepo
                 .Setup(x => x.GetById(1))
-                .ReturnsAsync(new CompanyDto(1, "Co1", CompanyIndustry.Retail, DateTime.Now));
+                .ReturnsAsync(
+                    new Company()
+                    {
+                        Id = 1,
+                        Name = "Co1",
+                        Industry = CompanyIndustry.Retail,
+                        CreatedAt = DateTime.Now,
+                    }
+                );
 
             var result = await _getByCompanyIdHandler.Handle(new GetOrdersByCompanyIdQuery(1));
 
