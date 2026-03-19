@@ -299,7 +299,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             var orderId = await createOrderHandler.Handle(new CreateOrderCommand(leadId));
-            var order = await _ordersRepo.GetById(orderId);
+            var order = await _ordersRepo.GetDtoById(orderId);
 
             Assert.That(order, Is.Not.Null);
             Assert.That(order!.LeadName, Is.EqualTo("Contact Test"));

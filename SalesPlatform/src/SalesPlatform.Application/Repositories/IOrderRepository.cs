@@ -9,7 +9,9 @@ namespace SalesPlatform.Application.Repositories
 
         Task<IReadOnlyList<OrderDto>> GetAll();
 
-        Task<OrderDto?> GetById(long id);
+        Task<Order?> GetById(long id);
+
+        Task<OrderDto?> GetDtoById(long id);
 
         Task<IReadOnlyList<OrderDto>> GetByCompanyId(long companyId);
 

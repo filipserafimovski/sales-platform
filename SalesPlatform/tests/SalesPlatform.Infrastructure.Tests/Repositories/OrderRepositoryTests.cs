@@ -104,13 +104,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             };
 
             var id = await _ordersRepo.Create(order);
-            var fetched = await _ordersRepo.GetById(id);
+            var fetched = await _ordersRepo.GetDtoById(id);
 
             Assert.Multiple(() =>
             {
                 Assert.That(fetched, Is.Not.Null);
                 Assert.That(fetched!.LeadName, Is.EqualTo("Alice"));
-                Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
+                Assert.That(fetched.SalesRepName, Is.EqualTo("John Doe"));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(1500m));
             });
         }
@@ -154,13 +154,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             };
 
             var id = await _ordersRepo.Create(order);
-            var fetched = await _ordersRepo.GetById(id);
+            var fetched = await _ordersRepo.GetDtoById(id);
 
             Assert.Multiple(() =>
             {
                 Assert.That(fetched, Is.Not.Null);
                 Assert.That(fetched!.LeadName, Is.EqualTo("Alice"));
-                Assert.That(fetched.SalesRepId, Is.EqualTo(_salesRepId));
+                Assert.That(fetched.SalesRepName, Is.EqualTo("John Doe"));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(0));
             });
 

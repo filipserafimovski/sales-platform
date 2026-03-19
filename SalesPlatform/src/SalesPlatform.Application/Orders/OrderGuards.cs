@@ -1,7 +1,6 @@
 ﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -27,7 +26,7 @@ namespace SalesPlatform.Application.Orders
         // Delegate tells us whether the order's SalesRep is actually managed by this SalesManager
         public static async Task EnsureCanView(
             ICurrentUser user,
-            OrderDto order,
+            Order order,
             Func<long, long, Task<bool>>? isManagedByManager = null
         )
         {

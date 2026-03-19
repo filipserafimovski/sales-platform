@@ -83,7 +83,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
         [Test]
         public async Task CreateOrderItem_ReturnsId_WhenAuthorized()
         {
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
             _employeeRepo
@@ -120,7 +120,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
             _employeeRepo
@@ -147,7 +147,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
         [Test]
         public async Task GetOrderItemsByOrderId_ReturnsItems_WhenAuthorized()
         {
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
             var items = new List<OrderItemDto>
@@ -185,7 +185,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
             _employeeRepo
@@ -200,7 +200,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
         [Test]
         public async Task DeleteOrderItemsByOrderId_Deletes_WhenAuthorized()
         {
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
 
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
@@ -215,7 +215,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
             _employeeRepo
@@ -237,7 +237,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 DiscountPercent: 0
             );
 
-            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new OrderDto() { Id = 1 });
+            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Order() { Id = 1 });
             _productRepo
                 .Setup(x => x.GetById(1))
                 .ReturnsAsync(
@@ -265,7 +265,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 DiscountPercent: 5
             );
 
-            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new OrderDto() { Id = 1 });
+            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Order() { Id = 1 });
             _productRepo
                 .Setup(x => x.GetById(1))
                 .ReturnsAsync(
@@ -286,7 +286,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
         [Test]
         public async Task DeleteOrderItem_Deletes_WhenAuthorized()
         {
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
 
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
@@ -305,7 +305,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
-            var order = new OrderDto { Id = 10, SalesRepId = 2 };
+            var order = new Order { Id = 10, SalesRepId = 2 };
             _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
 
             _employeeRepo

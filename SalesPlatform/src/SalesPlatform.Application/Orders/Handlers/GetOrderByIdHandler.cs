@@ -28,7 +28,8 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            return order;
+            return await orderRepo.GetDtoById(query.Id)
+                ?? throw new NotFoundException($"Order with Id = {query.Id} not found");
         }
     }
 }
