@@ -46,4 +46,10 @@ public interface IAnalyticsRepository
     Task InsertMonthlySummary(int year, int month, string payload);
 
     Task<string?> GetMonthlySummaryPayload(int year, int month);
+
+    Task<IReadOnlyList<ActivityRow>> GetActivityReport(
+        long employeeId,
+        DateTime startDate,
+        DateTime endDate
+    );
 }

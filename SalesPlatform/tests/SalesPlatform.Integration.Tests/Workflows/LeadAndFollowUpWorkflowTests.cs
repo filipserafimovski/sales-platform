@@ -26,6 +26,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         private FollowUpRepository _followUpsRepo = null!;
         private OrderRepository _ordersRepo = null!;
         private NoCallListRepository _nclRepo = null!;
+        private AnalyticsRepository _analyticsRepository = null!;
 
         [SetUp]
         public async Task SeedData()
@@ -37,6 +38,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             _followUpsRepo = new FollowUpRepository(UnitOfWork);
             _ordersRepo = new OrderRepository(UnitOfWork);
             _nclRepo = new NoCallListRepository(UnitOfWork);
+            _analyticsRepository = new AnalyticsRepository(UnitOfWork);
 
             _employeeId = await _employeesRepo.Create(
                 new Employee
@@ -736,6 +738,94 @@ namespace SalesPlatform.Integration.Tests.Workflows
                     Is.EqualTo(LeadStatus.Lost),
                     "No-activity lead should be Lost"
                 );
+            });
+        }
+
+        [Test]
+        public async Task GenerateActivityReportQuery_ReturnsCorrectActivities()
+        {
+            var now = DateTime.UtcNow;
+
+            // Pitch
+            var companyId = await _companiesRepo.Create(
+                new Company
+                {
+                    Name = "Test Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = now.AddDays(-10),
+                }
+            );
+            var contactId = await _contactsRepo.Create(
+                new Contact
+                {
+                    Name = "John Doe",
+                    Email = "john@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = now.AddDays(-10),
+                }
+            );
+            var leadId = await _leadsRepo.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = now.AddDays(-9),
+                }
+            );
+
+            // FollowUps
+            var followUp1 = await _followUpsRepo.Create(
+                new FollowUp { LeadId = leadId, AssignedTo = _employeeId }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp1, now.AddDays(-7));
+
+            var followUp2 = await _followUpsRepo.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    CompletedAt = now.AddDays(-5),
+                }
+            );
+
+            await _followUpsRepo.MarkCompleted(followUp2, now.AddDays(-5));
+
+            // Close
+            await _ordersRepo.Create(
+                new Order
+                {
+                    LeadId = leadId,
+                    SalesRepId = _employeeId,
+                    TotalAmount = 1000,
+                    CreatedAt = now.AddDays(-3),
+                }
+            );
+
+            var activities = await _analyticsRepository.GetActivityReport(
+                _employeeId,
+                now.AddDays(-15),
+                now
+            );
+
+            Assert.That(activities, Is.Not.Null);
+            Assert.That(activities, Has.Count.EqualTo(4));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activities.Any(a => a.ActivityType == "Pitch"), Is.True);
+
+                Assert.That(activities.Count(a => a.ActivityType == "FollowUp"), Is.EqualTo(2));
+
+                Assert.That(activities.Any(a => a.ActivityType == "Close"), Is.True);
+
+                Assert.That(activities.All(a => a.LeadName == "John Doe"), Is.True);
+                Assert.That(activities.All(a => a.LeadEmail == "john@test.com"), Is.True);
+
+                Assert.That(activities.Select(r => r.DateTime), Is.Ordered);
             });
         }
 

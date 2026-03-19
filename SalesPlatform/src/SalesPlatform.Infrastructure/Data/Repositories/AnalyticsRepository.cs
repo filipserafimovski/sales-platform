@@ -376,4 +376,77 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         return null;
     }
+
+    public async Task<IReadOnlyList<ActivityRow>> GetActivityReport(
+        long employeeId,
+        DateTime startDate,
+        DateTime endDate
+    )
+    {
+        var sql = """
+            SELECT 
+                l.CreatedAt AS ActivityDateTime,
+                'Pitch' AS ActivityType,
+                ct.Name AS LeadName,
+                ct.Email AS LeadEmail
+            FROM sales_Leads l
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            WHERE l.SalesRepId = @employeeId
+              AND l.CreatedAt >= @startDate
+              AND l.CreatedAt < @endDate
+
+            UNION ALL
+
+            SELECT 
+                o.CreatedAt AS ActivityDateTime,
+                'Close' AS ActivityType,
+                ct.Name AS LeadName,
+                ct.Email AS LeadEmail
+            FROM operations_Orders o
+            JOIN sales_Leads l ON l.Id = o.LeadId
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            WHERE l.SalesRepId = @employeeId
+              AND o.CreatedAt >= @startDate
+              AND o.CreatedAt < @endDate
+
+            UNION ALL
+
+            SELECT 
+                f.CompletedAt AS ActivityDateTime,
+                'FollowUp' AS ActivityType,
+                ct.Name AS LeadName,
+                ct.Email AS LeadEmail
+            FROM sales_FollowUps f
+            JOIN sales_Leads l ON l.Id = f.LeadId
+            JOIN sales_Contacts ct ON ct.Id = l.ContactId
+            WHERE l.SalesRepId = @employeeId
+              AND f.CompletedAt IS NOT NULL
+              AND f.CompletedAt >= @startDate
+              AND f.CompletedAt < @endDate
+
+            ORDER BY ActivityDateTime;
+            """;
+
+        await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@employeeId", employeeId);
+        cmd.AddParameter("@startDate", startDate);
+        cmd.AddParameter("@endDate", endDate);
+
+        var list = new List<ActivityRow>();
+
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            list.Add(
+                new ActivityRow(
+                    reader.GetDateTime("ActivityDateTime"),
+                    reader.GetString("ActivityType"),
+                    reader.GetString("LeadName"),
+                    reader.GetString("LeadEmail")
+                )
+            );
+        }
+
+        return list;
+    }
 }

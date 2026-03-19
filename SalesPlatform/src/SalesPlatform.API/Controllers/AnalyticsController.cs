@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Jobs;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Entities;
 
@@ -10,7 +11,8 @@ namespace SalesPlatform.Api.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class AnalyticsController(IDispatcher dispatcher) : ControllerBase
+    public class AnalyticsController(IDispatcher dispatcher, IBackgroundJobScheduler scheduler)
+        : ControllerBase
     {
         [HttpGet("highest-grossing-products")]
         public async Task<
@@ -156,6 +158,20 @@ namespace SalesPlatform.Api.Controllers
             );
 
             return Ok(result);
+        }
+
+        [HttpPost("activity-report/{employeeId:long}")]
+        public IActionResult GenerateActivityReport(
+            long employeeId,
+            [FromQuery] DateTime startDate,
+            [FromQuery] DateTime endDate
+        )
+        {
+            scheduler.Enqueue<GenerateActivityReportJob>(job =>
+                job.ExecuteAsync(employeeId, startDate, endDate)
+            );
+
+            return Ok("Activity report generation started.");
         }
     }
 }
