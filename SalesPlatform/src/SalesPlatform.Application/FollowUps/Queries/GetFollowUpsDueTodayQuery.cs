@@ -3,4 +3,4 @@ using SalesPlatform.Application.FollowUps.DTOs;
 
 namespace SalesPlatform.Application.FollowUps.Queries;
 
-public class GetFollowUpsDueTodayQuery() : IQuery<IReadOnlyList<FollowUpDto>>;
+public record GetFollowUpsDueTodayQuery(DateTime Timestamp) : IQuery<IReadOnlyList<FollowUpDto>>;

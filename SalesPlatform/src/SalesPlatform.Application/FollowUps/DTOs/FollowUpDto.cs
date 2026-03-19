@@ -8,7 +8,7 @@ public class FollowUpDto
     public string? Phone { get; init; }
     public string CompanyName { get; init; } = "";
     public DateTime DueAt { get; init; }
-    public bool IsOverdue => DueAt < DateTime.UtcNow;
+    public bool IsOverdue { get; set; }
     public string? Notes { get; init; }
     public DateTime? CompletedAt { get; init; }
     public DateTime CreatedAt { get; init; }

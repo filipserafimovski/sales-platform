@@ -14,13 +14,28 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     {
         public async Task<IReadOnlyList<FollowUpDto>> Handle(GetFollowUpsDueTodayQuery query)
         {
+            var timestamp = query.Timestamp;
+            var beginningOfToday = timestamp.Date;
+            var beginningOfTomorrow = beginningOfToday.AddDays(1);
+
             logger.LogInformation(
                 "{EmployeeId} fetched all his follow ups due {Date}",
                 currentUser.EmployeeId,
-                DateTime.UtcNow
+                beginningOfToday
             );
 
-            return await followUpRepo.GetDueToday(currentUser.EmployeeId);
+            var followUps = await followUpRepo.GetDueBetween(
+                currentUser.EmployeeId,
+                beginningOfToday,
+                beginningOfTomorrow
+            );
+
+            foreach (var followUp in followUps)
+            {
+                followUp.IsOverdue = followUp.DueAt < timestamp;
+            }
+
+            return followUps;
         }
     }
 }

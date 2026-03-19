@@ -165,19 +165,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task<IReadOnlyList<FollowUpDto>> GetDueToday(long employeeId)
+        public async Task<IReadOnlyList<FollowUpDto>> GetDueBetween(
+            long employeeId,
+            DateTime from,
+            DateTime to
+        )
         {
             var sb = new StringBuilder();
             AppendFollowUpSelect(sb, true);
             sb.AppendLine("WHERE f.AssignedTo = @employeeId");
             sb.AppendLine(" AND f.CompletedAt IS NULL");
-            sb.AppendLine(" AND f.DueAt >= UTC_DATE()");
-            sb.AppendLine(" AND f.DueAt < UTC_DATE() + INTERVAL 1 DAY");
+            sb.AppendLine(" AND f.DueAt >= @from");
+            sb.AppendLine(" AND f.DueAt < @to");
             sb.AppendLine(" AND f.IsDeleted = 0");
             sb.AppendLine("ORDER BY f.DueAt ASC;");
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@employeeId", employeeId);
+            cmd.AddParameter("@from", from);
+            cmd.AddParameter("@to", to);
 
             var list = new List<FollowUpDto>();
             await using var reader = await cmd.ExecuteReaderAsync();

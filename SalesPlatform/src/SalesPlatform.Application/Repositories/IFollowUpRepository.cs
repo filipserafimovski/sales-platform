@@ -21,6 +21,6 @@ namespace SalesPlatform.Application.Repositories
 
         Task<int> Delete(long id);
 
-        Task<IReadOnlyList<FollowUpDto>> GetDueToday(long employeeId);
+        Task<IReadOnlyList<FollowUpDto>> GetDueBetween(long employeeId, DateTime from, DateTime to);
     }
 }

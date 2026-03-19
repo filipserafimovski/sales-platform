@@ -454,7 +454,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public async Task GetFollowUpsDueToday_ReturnsTodayFollowUps()
         {
-            var now = DateTime.UtcNow;
+            var timestamp = new DateTime(2026, 3, 19, 14, 59, 33);
 
             var followUps = new List<FollowUpDto>
             {
@@ -465,7 +465,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                     Email = "alice@test.com",
                     Phone = "123456",
                     CompanyName = "Acme Inc",
-                    DueAt = now.AddHours(2),
+                    DueAt = timestamp.AddHours(2), // not overdue
                     Notes = "Call at 10am",
                 },
                 new()
@@ -475,12 +475,16 @@ namespace SalesPlatform.Application.Tests.FollowUps
                     Email = "bob@test.com",
                     Phone = null,
                     CompanyName = "Beta LLC",
-                    DueAt = now.AddHours(-2),
+                    DueAt = timestamp.AddHours(-2), // overdue
                     Notes = "Follow up in afternoon",
                 },
             };
 
-            _repo.Setup(x => x.GetDueToday(It.IsAny<long>())).ReturnsAsync(followUps);
+            _repo
+                .Setup(x =>
+                    x.GetDueBetween(It.IsAny<long>(), It.IsAny<DateTime>(), It.IsAny<DateTime>())
+                )
+                .ReturnsAsync(followUps);
 
             var handler = new GetFollowUpsDueTodayHandler(
                 new Mock<ILogger<GetFollowUpsDueTodayHandler>>().Object,
@@ -488,7 +492,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 _repo.Object
             );
 
-            var result = await handler.Handle(new GetFollowUpsDueTodayQuery());
+            var result = await handler.Handle(new GetFollowUpsDueTodayQuery(timestamp));
 
             Assert.Multiple(() =>
             {
