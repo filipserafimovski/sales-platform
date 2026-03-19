@@ -11,7 +11,9 @@ namespace SalesPlatform.Application.Repositories
 
         Task DeleteByOrderId(long orderId);
 
-        Task<OrderItemDto?> GetById(long id);
+        Task<OrderItem?> GetById(long id);
+
+        Task<OrderItemDto?> GetDtoById(long id);
 
         Task<int> Delete(long id);
     }
