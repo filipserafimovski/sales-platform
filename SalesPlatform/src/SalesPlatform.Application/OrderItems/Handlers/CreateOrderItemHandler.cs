@@ -4,7 +4,6 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.Orders;
 using SalesPlatform.Application.Orders.Helpers;
-using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Discounts;
 using SalesPlatform.Domain.Entities;
@@ -84,7 +83,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             }
         }
 
-        private static void Validate(CreateOrderItemCommand command, ProductDto product)
+        private static void Validate(CreateOrderItemCommand command, Product product)
         {
             OrderItemValidator.Validate(
                 quantity: command.Quantity,

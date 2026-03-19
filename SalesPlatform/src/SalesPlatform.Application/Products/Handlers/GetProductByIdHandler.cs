@@ -11,9 +11,11 @@ namespace SalesPlatform.Application.Products.Handlers
     {
         public async Task<ProductDto> Handle(GetProductByIdQuery query)
         {
-            var product = await repo.GetById(query.Id);
-            return product
+            var product =
+                await repo.GetById(query.Id)
                 ?? throw new NotFoundException($"Product with Id = {query.Id} not found");
+
+            return product.ToDto();
         }
     }
 }

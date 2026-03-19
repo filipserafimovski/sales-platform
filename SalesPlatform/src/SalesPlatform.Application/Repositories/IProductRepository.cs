@@ -1,5 +1,4 @@
-﻿using SalesPlatform.Application.Products.DTOs;
-using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Repositories
 {
@@ -7,9 +6,9 @@ namespace SalesPlatform.Application.Repositories
     {
         Task<long> Create(Product product);
 
-        Task<ProductDto?> GetById(long id);
+        Task<Product?> GetById(long id);
 
-        Task<IReadOnlyList<ProductDto>> GetAll();
+        Task<IReadOnlyList<Product>> GetAll();
 
         Task<int> Update(Product product);
 

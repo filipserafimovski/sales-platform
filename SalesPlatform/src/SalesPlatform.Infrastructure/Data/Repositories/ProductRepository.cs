@@ -1,6 +1,5 @@
 ﻿using System.Data;
 using System.Data.Common;
-using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 
@@ -28,7 +27,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(result);
         }
 
-        public async Task<ProductDto?> GetById(long id)
+        public async Task<Product?> GetById(long id)
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
@@ -49,7 +48,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructProduct(reader);
         }
 
-        public async Task<IReadOnlyList<ProductDto>> GetAll()
+        public async Task<IReadOnlyList<Product>> GetAll()
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
@@ -57,7 +56,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE IsDeleted = 0;
                 """;
 
-            var list = new List<ProductDto>();
+            var list = new List<Product>();
             await using var cmd = CreateCommand(sql);
             await using var reader = await cmd.ExecuteReaderAsync();
 
@@ -104,14 +103,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync();
         }
 
-        private static ProductDto ConstructProduct(DbDataReader reader)
+        private static Product ConstructProduct(DbDataReader reader)
         {
-            return new ProductDto(
-                reader.GetInt64("Id"),
-                reader.GetString("Name"),
-                reader.GetNullableString("Description"),
-                reader.GetDecimal("Price")
-            );
+            return new Product
+            {
+                Id = reader.GetInt64("Id"),
+                Name = reader.GetString("Name"),
+                Description = reader.GetNullableString("Description"),
+                Price = reader.GetDecimal("Price"),
+                CreatedAt = reader.GetDateTime("CreatedAt"),
+            };
         }
     }
 }

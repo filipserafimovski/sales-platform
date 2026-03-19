@@ -7,7 +7,6 @@ using SalesPlatform.Application.OrderItems.DTOs;
 using SalesPlatform.Application.OrderItems.Handlers;
 using SalesPlatform.Application.OrderItems.Queries;
 using SalesPlatform.Application.Orders.DTOs;
-using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -91,7 +90,17 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
 
-            _productRepo.Setup(x => x.GetById(20)).ReturnsAsync(new ProductDto(20, "", "", 20m));
+            _productRepo
+                .Setup(x => x.GetById(20))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
 
             var command = new CreateOrderItemCommand(
                 OrderId: 10,
@@ -118,7 +127,17 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
 
-            _productRepo.Setup(x => x.GetById(20)).ReturnsAsync(new ProductDto(20, "", "", 20m));
+            _productRepo
+                .Setup(x => x.GetById(20))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
 
             var command = new CreateOrderItemCommand(10, 20, 1, 0);
 
@@ -219,7 +238,17 @@ namespace SalesPlatform.Application.Tests.OrderItems
             );
 
             _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new OrderDto() { Id = 1 });
-            _productRepo.Setup(x => x.GetById(1)).ReturnsAsync(new ProductDto(1, "", "", 20m));
+            _productRepo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 1,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
 
             Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
 
@@ -237,7 +266,17 @@ namespace SalesPlatform.Application.Tests.OrderItems
             );
 
             _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new OrderDto() { Id = 1 });
-            _productRepo.Setup(x => x.GetById(1)).ReturnsAsync(new ProductDto(1, "", "", 20m));
+            _productRepo
+                .Setup(x => x.GetById(1))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 1,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
 
             Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
 

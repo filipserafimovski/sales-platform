@@ -6,7 +6,6 @@ using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Employees.Handlers;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -216,7 +215,15 @@ namespace SalesPlatform.Application.Tests.Employees
 
             _productRepo
                 .Setup(x => x.GetById(20))
-                .ReturnsAsync(new ProductDto(20, "Product Test", "", 50m));
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "Product Test",
+                        Description = "",
+                        Price = 50m,
+                    }
+                );
 
             var command = new AssignProductCommand(1, 20);
 
@@ -232,7 +239,15 @@ namespace SalesPlatform.Application.Tests.Employees
 
             _productRepo
                 .Setup(x => x.GetById(20))
-                .ReturnsAsync(new ProductDto(20, "Product Test", "", 50m));
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "Product Test",
+                        Description = "",
+                        Price = 50m,
+                    }
+                );
 
             var command = new AssignProductCommand(1, 20);
 
