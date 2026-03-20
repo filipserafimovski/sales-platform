@@ -1,7 +1,6 @@
 ﻿using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -16,47 +15,40 @@ public static class FollowUpGuards
 
     public static void EnsureCanView(ICurrentUser user, FollowUp followUp)
     {
-        if (user.Role is (EmployeeRole.Admin or EmployeeRole.SalesManager))
+        switch (user.Role)
         {
-            return;
+            case (EmployeeRole.Admin or EmployeeRole.SalesManager):
+            case EmployeeRole.SalesRep when followUp.AssignedTo == user.EmployeeId:
+                return;
+            default:
+                throw new ForbiddenException("You do not have access to this follow-up.");
         }
-
-        if (user.Role is EmployeeRole.SalesRep && followUp.AssignedTo == user.EmployeeId)
-        {
-            return;
-        }
-
-        throw new ForbiddenException("You do not have access to this follow-up.");
     }
 
     public static void EnsureCanUpdate(ICurrentUser user, FollowUp followUp)
     {
-        if (user.Role is (EmployeeRole.Admin or EmployeeRole.SalesManager))
+        switch (user.Role)
         {
-            return;
+            case (EmployeeRole.Admin or EmployeeRole.SalesManager):
+            case EmployeeRole.SalesRep when followUp.AssignedTo == user.EmployeeId:
+                return;
+            default:
+                throw new ForbiddenException("You do not have access to this follow-up.");
         }
-
-        if (user.Role is EmployeeRole.SalesRep && followUp.AssignedTo == user.EmployeeId)
-        {
-            return;
-        }
-
-        throw new ForbiddenException("You do not have access to this follow-up.");
     }
 
     public static void EnsureCanViewPendingFor(ICurrentUser user, long employeeId)
     {
-        if (user.Role is (EmployeeRole.Admin or EmployeeRole.SalesManager))
+        switch (user.Role)
         {
-            return;
+            case (EmployeeRole.Admin or EmployeeRole.SalesManager):
+            case EmployeeRole.SalesRep when user.EmployeeId == employeeId:
+                return;
+            default:
+                throw new ForbiddenException(
+                    "You cannot view pending follow-ups for this employee."
+                );
         }
-
-        if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == employeeId)
-        {
-            return;
-        }
-
-        throw new ForbiddenException("You cannot view pending follow-ups for this employee.");
     }
 
     public static void EnsureCanViewFollowUpHistoryFor(ICurrentUser user, long employeeId)
@@ -67,17 +59,15 @@ public static class FollowUpGuards
 
     public static void EnsureCanComplete(ICurrentUser user, FollowUp followUp)
     {
-        if (user.Role is EmployeeRole.Admin)
+        switch (user.Role)
         {
-            return;
+            case EmployeeRole.Admin:
+            case EmployeeRole.SalesRep when followUp.AssignedTo == user.EmployeeId:
+                return;
+            case EmployeeRole.SalesManager:
+            default:
+                throw new ForbiddenException("You cannot complete this follow-up.");
         }
-
-        if (user.Role is EmployeeRole.SalesRep && followUp.AssignedTo == user.EmployeeId)
-        {
-            return;
-        }
-
-        throw new ForbiddenException("You cannot complete this follow-up.");
     }
 
     public static void EnsureCanDelete(ICurrentUser user)

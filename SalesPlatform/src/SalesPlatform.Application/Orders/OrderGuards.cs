@@ -31,32 +31,25 @@ namespace SalesPlatform.Application.Orders
             CancellationToken cancellationToken = default
         )
         {
-            if (user.Role is EmployeeRole.Admin)
+            switch (user.Role)
             {
-                return;
-            }
-
-            if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == order.SalesRepId)
-            {
-                return;
-            }
-
-            if (user.Role is EmployeeRole.SalesManager)
-            {
-                if (isManagedByManager == null)
-                {
+                case EmployeeRole.Admin:
+                case EmployeeRole.SalesRep when user.EmployeeId == order.SalesRepId:
+                    return;
+                case EmployeeRole.SalesManager when isManagedByManager == null:
                     throw new InvalidOperationException(
                         "Manager verification delegate must be provided"
                     );
-                }
-
-                if (await isManagedByManager(order.SalesRepId, user.EmployeeId, cancellationToken))
-                {
+                case EmployeeRole.SalesManager
+                    when await isManagedByManager(
+                        order.SalesRepId,
+                        user.EmployeeId,
+                        cancellationToken
+                    ):
                     return;
-                }
+                default:
+                    throw new ForbiddenException("You do not have access to this order.");
             }
-
-            throw new ForbiddenException("You do not have access to this order.");
         }
 
         public static void EnsureCanViewByCompany(ICurrentUser user)

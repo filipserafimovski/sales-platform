@@ -15,17 +15,14 @@ public static class LeadGuards
 
     public static void EnsureCanViewLead(ICurrentUser user, Lead lead)
     {
-        if (user.Role is EmployeeRole.Admin or EmployeeRole.SalesManager)
+        switch (user.Role)
         {
-            return;
+            case EmployeeRole.Admin or EmployeeRole.SalesManager:
+            case EmployeeRole.SalesRep when user.EmployeeId == lead.SalesRepId:
+                return;
+            default:
+                throw new ForbiddenException("You do not own this lead.");
         }
-
-        if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == lead.SalesRepId)
-        {
-            return;
-        }
-
-        throw new ForbiddenException("You do not own this lead.");
     }
 
     public static void EnsureCanUpdateLeadStatus(ICurrentUser user, Lead lead)
@@ -41,17 +38,14 @@ public static class LeadGuards
 
     public static void EnsureCanViewBySalesRep(ICurrentUser user, long salesRepId)
     {
-        if (user.Role is EmployeeRole.Admin or EmployeeRole.SalesManager)
+        switch (user.Role)
         {
-            return;
+            case EmployeeRole.Admin or EmployeeRole.SalesManager:
+            case EmployeeRole.SalesRep when user.EmployeeId == salesRepId:
+                return;
+            default:
+                throw new ForbiddenException("You cannot view leads for this sales rep.");
         }
-
-        if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == salesRepId)
-        {
-            return;
-        }
-
-        throw new ForbiddenException("You cannot view leads for this sales rep.");
     }
 
     public static void EnsureCanDelete(ICurrentUser user)

@@ -23,7 +23,12 @@ namespace SalesPlatform.Application.Orders.Handlers
                 await orderRepo.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {query.Id} not found");
 
-            await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
+            await OrderGuards.EnsureCanView(
+                currentUser,
+                order,
+                employeeRepo.IsManagedBy,
+                cancellationToken
+            );
 
             logger.LogInformation(
                 "Order {OrderId} fetched by employee {EmployeeId}",
