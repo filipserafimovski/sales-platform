@@ -13,10 +13,13 @@ namespace SalesPlatform.Application.Leads.Handlers
         ILeadRepository repo
     ) : ICommandHandler<UpdateLeadStatusCommand>
     {
-        public async Task Handle(UpdateLeadStatusCommand command)
+        public async Task Handle(
+            UpdateLeadStatusCommand command,
+            CancellationToken cancellationToken
+        )
         {
             var lead =
-                await repo.GetById(command.Id)
+                await repo.GetById(command.Id, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {command.Id} not found");
 
             LeadGuards.EnsureCanUpdateLeadStatus(currentUser, lead);
@@ -35,7 +38,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            await repo.UpdateStatus(command.Id, command.Status);
+            await repo.UpdateStatus(command.Id, command.Status, cancellationToken);
         }
     }
 }

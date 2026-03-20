@@ -37,7 +37,8 @@ public static class AnalyticsGuards
     public static async Task EnsureCanAccessEmployeeAnalytics(
         ICurrentUser user,
         long employeeId,
-        Func<long, long, Task<bool>> isManagedByDelegate
+        Func<long, long, CancellationToken, Task<bool>> isManagedByDelegate,
+        CancellationToken cancellationToken
     )
     {
         if (user.EmployeeId == employeeId)
@@ -51,7 +52,7 @@ public static class AnalyticsGuards
                 return;
 
             case EmployeeRole.SalesManager:
-                if (await isManagedByDelegate(employeeId, user.EmployeeId))
+                if (await isManagedByDelegate(employeeId, user.EmployeeId, cancellationToken))
                 {
                     return;
                 }

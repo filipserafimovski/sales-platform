@@ -15,12 +15,15 @@ public class CreateFollowUpHandler(
     ILeadRepository leadRepo
 ) : ICommandHandler<CreateFollowUpCommand, long>
 {
-    public async Task<long> Handle(CreateFollowUpCommand command)
+    public async Task<long> Handle(
+        CreateFollowUpCommand command,
+        CancellationToken cancellationToken
+    )
     {
         FollowUpGuards.EnsureCanCreate(currentUser);
 
         var lead =
-            await leadRepo.GetById(command.LeadId)
+            await leadRepo.GetById(command.LeadId, cancellationToken)
             ?? throw new NotFoundException($"Lead with Id = {command.LeadId} not found");
 
         if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
@@ -44,6 +47,6 @@ public class CreateFollowUpHandler(
             lead.Id,
             command.AssignedTo
         );
-        return await repo.Create(followUp);
+        return await repo.Create(followUp, cancellationToken);
     }
 }

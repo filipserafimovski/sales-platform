@@ -75,7 +75,9 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public async Task CreateEmployee_ReturnsId()
         {
-            _employeeRepo.Setup(x => x.Create(It.IsAny<Employee>())).ReturnsAsync(101L);
+            _employeeRepo
+                .Setup(x => x.Create(It.IsAny<Employee>(), CancellationToken.None))
+                .ReturnsAsync(101L);
 
             var command = new CreateEmployeeCommand(
                 "Alice",
@@ -83,7 +85,7 @@ namespace SalesPlatform.Application.Tests.Employees
                 "Alice123!",
                 EmployeeRole.SalesRep
             );
-            var result = await _createHandler.Handle(command);
+            var result = await _createHandler.Handle(command, CancellationToken.None);
 
             _employeeRepo.Verify(
                 x =>
@@ -92,7 +94,8 @@ namespace SalesPlatform.Application.Tests.Employees
                             e.Name == "Alice"
                             && e.Email == "alice@test.com"
                             && e.Role == EmployeeRole.SalesRep
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -102,7 +105,9 @@ namespace SalesPlatform.Application.Tests.Employees
         [Test]
         public void UpdateEmployee_ThrowsIfNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
+            _employeeRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Employee?)null);
 
             var command = new UpdateEmployeeCommand(
                 1,
@@ -111,26 +116,34 @@ namespace SalesPlatform.Application.Tests.Employees
                 EmployeeRole.SalesRep
             );
 
-            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _updateHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public void DeleteEmployee_ThrowsIfNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
+            _employeeRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Employee?)null);
 
             var command = new DeactivateEmployeeCommand(1);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _deactivateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _deactivateHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public async Task GetEmployeeById_ReturnsEmployee()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Employee() { Id = 1 });
+            _employeeRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 1 });
 
             _employeeRepo
-                .Setup(x => x.GetDtoById(1))
+                .Setup(x => x.GetDtoById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new EmployeeDto
                     {
@@ -140,7 +153,10 @@ namespace SalesPlatform.Application.Tests.Employees
                     }
                 );
 
-            var result = await _getByIdHandler.Handle(new GetEmployeeByIdQuery(1));
+            var result = await _getByIdHandler.Handle(
+                new GetEmployeeByIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -167,9 +183,12 @@ namespace SalesPlatform.Application.Tests.Employees
                     Role = EmployeeRole.SalesManager,
                 },
             };
-            _employeeRepo.Setup(x => x.GetAll()).ReturnsAsync(list);
+            _employeeRepo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
 
-            var result = await _getAllHandler.Handle(new GetAllEmployeesQuery());
+            var result = await _getAllHandler.Handle(
+                new GetAllEmployeesQuery(),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -184,25 +203,31 @@ namespace SalesPlatform.Application.Tests.Employees
             var employee = new Employee() { Id = 1, Role = EmployeeRole.SalesRep };
             var manager = new Employee() { Id = 10, Role = EmployeeRole.SalesManager };
 
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync(employee);
-            _employeeRepo.Setup(x => x.GetById(10)).ReturnsAsync(manager);
-            _employeeRepo.Setup(x => x.AssignManager(1, 10)).ReturnsAsync(1);
+            _employeeRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(employee);
+            _employeeRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(manager);
+            _employeeRepo
+                .Setup(x => x.AssignManager(1, 10, CancellationToken.None))
+                .ReturnsAsync(1);
 
             var command = new AssignManagerCommand(1, 10);
 
-            await _assignManagerHandler.Handle(command);
+            await _assignManagerHandler.Handle(command, CancellationToken.None);
 
-            _employeeRepo.Verify(x => x.AssignManager(1, 10), Times.Once);
+            _employeeRepo.Verify(x => x.AssignManager(1, 10, CancellationToken.None), Times.Once);
         }
 
         [Test]
         public void AssignManager_ThrowsIfEmployeeNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
+            _employeeRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Employee?)null);
 
             var command = new AssignManagerCommand(1, 10);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _assignManagerHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _assignManagerHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
@@ -210,11 +235,13 @@ namespace SalesPlatform.Application.Tests.Employees
         {
             var employee = new Employee() { Id = 1, Role = EmployeeRole.SalesRep };
 
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync(employee);
-            _employeeRepo.Setup(x => x.AssignProduct(1, 20)).ReturnsAsync(1);
+            _employeeRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(employee);
+            _employeeRepo
+                .Setup(x => x.AssignProduct(1, 20, CancellationToken.None))
+                .ReturnsAsync(1);
 
             _productRepo
-                .Setup(x => x.GetById(20))
+                .Setup(x => x.GetById(20, CancellationToken.None))
                 .ReturnsAsync(
                     new Product
                     {
@@ -227,18 +254,20 @@ namespace SalesPlatform.Application.Tests.Employees
 
             var command = new AssignProductCommand(1, 20);
 
-            await _assignProductHandler.Handle(command);
+            await _assignProductHandler.Handle(command, CancellationToken.None);
 
-            _employeeRepo.Verify(x => x.AssignProduct(1, 20), Times.Once);
+            _employeeRepo.Verify(x => x.AssignProduct(1, 20, CancellationToken.None), Times.Once);
         }
 
         [Test]
         public void AssignProduct_ThrowsIfEmployeeNotFound()
         {
-            _employeeRepo.Setup(x => x.GetById(1)).ReturnsAsync((Employee?)null);
+            _employeeRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Employee?)null);
 
             _productRepo
-                .Setup(x => x.GetById(20))
+                .Setup(x => x.GetById(20, CancellationToken.None))
                 .ReturnsAsync(
                     new Product
                     {
@@ -251,7 +280,9 @@ namespace SalesPlatform.Application.Tests.Employees
 
             var command = new AssignProductCommand(1, 20);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _assignProductHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _assignProductHandler.Handle(command, CancellationToken.None)
+            );
         }
     }
 }

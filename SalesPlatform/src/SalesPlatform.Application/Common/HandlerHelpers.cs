@@ -9,10 +9,11 @@ namespace SalesPlatform.Application.Common
         public static async Task<Company> GetOrCreateCompany(
             ICompanyRepository companyRepo,
             string name,
-            CompanyIndustry industry
+            CompanyIndustry industry,
+            CancellationToken cancellationToken
         )
         {
-            var company = await companyRepo.GetByNameAndIndustry(name, industry);
+            var company = await companyRepo.GetByNameAndIndustry(name, industry, cancellationToken);
             if (company != null)
             {
                 return new Company()
@@ -31,7 +32,7 @@ namespace SalesPlatform.Application.Common
                 CreatedAt = DateTime.UtcNow,
             };
 
-            newCompany.Id = await companyRepo.Create(newCompany);
+            newCompany.Id = await companyRepo.Create(newCompany, cancellationToken);
 
             return newCompany;
         }

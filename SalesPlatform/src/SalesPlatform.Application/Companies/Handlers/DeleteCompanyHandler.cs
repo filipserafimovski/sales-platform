@@ -12,11 +12,11 @@ namespace SalesPlatform.Application.Companies.Handlers
         ICompanyRepository repo
     ) : ICommandHandler<DeleteCompanyCommand>
     {
-        public async Task Handle(DeleteCompanyCommand command)
+        public async Task Handle(DeleteCompanyCommand command, CancellationToken cancellationToken)
         {
             CompanyGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Delete(command.Id);
+            var affectedRows = await repo.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Company with Id = {command.Id} not found");

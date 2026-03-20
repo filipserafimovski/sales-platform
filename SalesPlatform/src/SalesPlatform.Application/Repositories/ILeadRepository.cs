@@ -6,20 +6,26 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface ILeadRepository
     {
-        Task<long> Create(Lead lead);
+        Task<long> Create(Lead lead, CancellationToken cancellationToken);
 
-        Task<Lead?> GetById(long id);
+        Task<Lead?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<LeadDto?> GetDtoById(long id);
+        Task<LeadDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<LeadDto>> GetByContactId(long contactId);
+        Task<IReadOnlyList<LeadDto>> GetByContactId(
+            long contactId,
+            CancellationToken cancellationToken
+        );
 
-        Task<IReadOnlyList<LeadDto>> GetBySalesRepId(long salesRepId);
+        Task<IReadOnlyList<LeadDto>> GetBySalesRepId(
+            long salesRepId,
+            CancellationToken cancellationToken
+        );
 
-        Task UpdateStatus(long id, LeadStatus status);
+        Task UpdateStatus(long id, LeadStatus status, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id);
+        Task<int> Delete(long id, CancellationToken cancellationToken);
 
-        Task<int> ClearInactiveLeads();
+        Task<int> ClearInactiveLeads(CancellationToken cancellationToken);
     }
 }

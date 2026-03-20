@@ -27,7 +27,8 @@ namespace SalesPlatform.Application.Orders
         public static async Task EnsureCanView(
             ICurrentUser user,
             Order order,
-            Func<long, long, Task<bool>>? isManagedByManager = null
+            Func<long, long, CancellationToken, Task<bool>>? isManagedByManager = null,
+            CancellationToken cancellationToken = default
         )
         {
             if (user.Role is EmployeeRole.Admin)
@@ -49,7 +50,7 @@ namespace SalesPlatform.Application.Orders
                     );
                 }
 
-                if (await isManagedByManager(order.SalesRepId, user.EmployeeId))
+                if (await isManagedByManager(order.SalesRepId, user.EmployeeId, cancellationToken))
                 {
                     return;
                 }

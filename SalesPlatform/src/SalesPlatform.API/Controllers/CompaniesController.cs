@@ -13,38 +13,47 @@ namespace SalesPlatform.API.Controllers;
 public class CompaniesController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateCompanyCommand command)
+    public async Task<IActionResult> Create(
+        [FromBody] CreateCompanyCommand command,
+        CancellationToken cancellationToken
+    )
     {
-        var id = await dispatcher.Send(command);
+        var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
     [HttpGet("{id:long}")]
-    public async Task<IActionResult> GetById(long id)
+    public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
-        var company = await dispatcher.Send(new GetCompanyByIdQuery(id));
+        var company = await dispatcher.Send(new GetCompanyByIdQuery(id), cancellationToken);
         return Ok(company);
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var companies = await dispatcher.Send(new GetAllCompaniesQuery());
+        var companies = await dispatcher.Send(new GetAllCompaniesQuery(), cancellationToken);
         return Ok(companies);
     }
 
     [HttpPut("{id:long}")]
-    public async Task<IActionResult> Update(long id, [FromBody] UpdateCompanyRequest request)
+    public async Task<IActionResult> Update(
+        long id,
+        [FromBody] UpdateCompanyRequest request,
+        CancellationToken cancellationToken
+    )
     {
-        await dispatcher.Send(new UpdateCompanyCommand(id, request.Name, request.Industry));
-
+        await dispatcher.Send(
+            new UpdateCompanyCommand(id, request.Name, request.Industry),
+            cancellationToken
+        );
         return NoContent();
     }
 
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id)
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeleteCompanyCommand(id));
+        await dispatcher.Send(new DeleteCompanyCommand(id), cancellationToken);
         return NoContent();
     }
 }

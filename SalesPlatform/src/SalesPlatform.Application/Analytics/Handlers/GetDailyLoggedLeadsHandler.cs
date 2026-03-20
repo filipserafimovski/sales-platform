@@ -13,14 +13,18 @@ public class GetDailyLoggedLeadsHandler(
     IEmployeeRepository employeeRepo
 ) : IQueryHandler<GetDailyLoggedLeadsQuery, IReadOnlyList<DailyLoggedLeads>>
 {
-    public async Task<IReadOnlyList<DailyLoggedLeads>> Handle(GetDailyLoggedLeadsQuery query)
+    public async Task<IReadOnlyList<DailyLoggedLeads>> Handle(
+        GetDailyLoggedLeadsQuery query,
+        CancellationToken cancellationToken
+    )
     {
         if (query.SalesRepId is not null)
         {
             await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                 currentUser,
                 query.SalesRepId.Value,
-                employeeRepo.IsManagedBy
+                employeeRepo.IsManagedBy,
+                cancellationToken
             );
         }
         else
@@ -33,6 +37,11 @@ public class GetDailyLoggedLeadsHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetDailyLoggedLeads(query.StartDate, query.EndDate, query.SalesRepId);
+        return await repo.GetDailyLoggedLeads(
+            query.StartDate,
+            query.EndDate,
+            cancellationToken,
+            query.SalesRepId
+        );
     }
 }

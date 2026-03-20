@@ -14,9 +14,12 @@ namespace SalesPlatform.Application.Orders.Handlers
         ICompanyRepository companyRepo
     ) : IQueryHandler<GetOrdersByCompanyIdQuery, IReadOnlyList<OrderDto>>
     {
-        public async Task<IReadOnlyList<OrderDto>> Handle(GetOrdersByCompanyIdQuery query)
+        public async Task<IReadOnlyList<OrderDto>> Handle(
+            GetOrdersByCompanyIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
-            var company = await companyRepo.GetById(query.CompanyId);
+            var company = await companyRepo.GetById(query.CompanyId, cancellationToken);
             if (company == null)
             {
                 throw new NotFoundException($"Company with Id = {query.CompanyId} not found");
@@ -30,7 +33,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            return await orderRepo.GetByCompanyId(query.CompanyId);
+            return await orderRepo.GetByCompanyId(query.CompanyId, cancellationToken);
         }
     }
 }

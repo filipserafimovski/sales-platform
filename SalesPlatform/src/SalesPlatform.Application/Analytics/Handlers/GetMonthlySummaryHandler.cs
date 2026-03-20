@@ -13,7 +13,10 @@ public class GetMonthlySummaryHandler(
     IAnalyticsRepository repo
 ) : IQueryHandler<GetMonthlySummaryQuery, MonthlySummary>
 {
-    public async Task<MonthlySummary> Handle(GetMonthlySummaryQuery query)
+    public async Task<MonthlySummary> Handle(
+        GetMonthlySummaryQuery query,
+        CancellationToken cancellationToken
+    )
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
@@ -29,13 +32,13 @@ public class GetMonthlySummaryHandler(
             query.Month
         );
 
-        var monthlyLeadsTask = repo.GetMonthlyLoggedLeads(start, end);
-        var dailyLeadsTask = repo.GetDailyLoggedLeads(start, end);
-        var revenueCompanyTask = repo.GetRevenueByCompany(start, end);
-        var revenueIndustryTask = repo.GetRevenueByIndustry(start, end);
-        var revenueManagerTask = repo.GetRevenueBySalesManager(start, end);
-        var revenueRepTask = repo.GetRevenueBySalesRep(start, end);
-        var topProductsTask = repo.GetHighestGrossingProducts(10, start, end);
+        var monthlyLeadsTask = repo.GetMonthlyLoggedLeads(start, end, cancellationToken);
+        var dailyLeadsTask = repo.GetDailyLoggedLeads(start, end, cancellationToken);
+        var revenueCompanyTask = repo.GetRevenueByCompany(start, end, cancellationToken);
+        var revenueIndustryTask = repo.GetRevenueByIndustry(start, end, cancellationToken);
+        var revenueManagerTask = repo.GetRevenueBySalesManager(start, end, cancellationToken);
+        var revenueRepTask = repo.GetRevenueBySalesRep(start, end, cancellationToken);
+        var topProductsTask = repo.GetHighestGrossingProducts(10, start, end, cancellationToken);
 
         await Task.WhenAll(
             monthlyLeadsTask,

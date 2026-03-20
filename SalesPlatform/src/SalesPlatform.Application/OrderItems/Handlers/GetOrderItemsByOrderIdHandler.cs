@@ -16,10 +16,13 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         IEmployeeRepository employeeRepo
     ) : IQueryHandler<GetOrderItemsByOrderIdQuery, IReadOnlyList<OrderItemDto>>
     {
-        public async Task<IReadOnlyList<OrderItemDto>> Handle(GetOrderItemsByOrderIdQuery query)
+        public async Task<IReadOnlyList<OrderItemDto>> Handle(
+            GetOrderItemsByOrderIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
             var order =
-                await orderRepo.GetById(query.OrderId)
+                await orderRepo.GetById(query.OrderId, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {query.OrderId} not found");
 
             await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
@@ -30,7 +33,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 query.OrderId
             );
 
-            return await orderItemRepo.GetByOrderId(query.OrderId);
+            return await orderItemRepo.GetByOrderId(query.OrderId, cancellationToken);
         }
     }
 }

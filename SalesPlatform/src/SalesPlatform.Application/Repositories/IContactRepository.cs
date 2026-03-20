@@ -5,20 +5,27 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface IContactRepository
     {
-        Task<long> Create(Contact contact);
+        Task<long> Create(Contact contact, CancellationToken cancellationToken);
 
-        Task<Contact?> GetById(long id);
+        Task<Contact?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<ContactDto?> GetDtoById(long id);
+        Task<ContactDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<ContactDto>> GetByCompanyId(long companyId);
+        Task<IReadOnlyList<ContactDto>> GetByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken
+        );
 
-        Task<int> Update(Contact contact);
+        Task<int> Update(Contact contact, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id);
+        Task<int> Delete(long id, CancellationToken cancellationToken);
 
-        Task<Contact?> GetByEmail(string email);
+        Task<Contact?> GetByEmail(string email, CancellationToken cancellationToken);
 
-        Task<int> UpdateLastContactedOn(long id, DateTime lastContactedOn);
+        Task<int> UpdateLastContactedOn(
+            long id,
+            DateTime lastContactedOn,
+            CancellationToken cancellationToken
+        );
     }
 }

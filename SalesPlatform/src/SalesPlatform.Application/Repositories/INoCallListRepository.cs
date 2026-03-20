@@ -5,24 +5,38 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface INoCallListRepository
     {
-        Task<NoCallListEntry?> GetByContactId(long contactId);
+        Task<NoCallListEntry?> GetByContactId(long contactId, CancellationToken cancellationToken);
 
-        Task<NoCallListEntry?> GetByCompanyId(long companyId);
+        Task<NoCallListEntry?> GetByCompanyId(long companyId, CancellationToken cancellationToken);
 
-        Task<long> AddContactEntry(long contactId, string reason, long createdBy);
+        Task<long> AddContactEntry(
+            long contactId,
+            string reason,
+            long createdBy,
+            CancellationToken cancellationToken
+        );
 
-        Task<long> AddCompanyEntry(long companyId, string reason, long createdBy);
+        Task<long> AddCompanyEntry(
+            long companyId,
+            string reason,
+            long createdBy,
+            CancellationToken cancellationToken
+        );
 
-        Task RemoveEntry(long entryId);
+        Task RemoveEntry(long entryId, CancellationToken cancellationToken);
 
-        Task<bool> IsContactBlocked(long contactId);
+        Task<bool> IsContactBlocked(long contactId, CancellationToken cancellationToken);
 
-        Task<bool> IsCompanyBlocked(long companyId);
+        Task<bool> IsCompanyBlocked(long companyId, CancellationToken cancellationToken);
 
-        Task<int> UpdateExpiresAt(long contactId, DateTime expiresAt);
+        Task<int> UpdateExpiresAt(
+            long contactId,
+            DateTime expiresAt,
+            CancellationToken cancellationToken
+        );
 
-        Task<int> RemoveExpiringToday();
+        Task<int> RemoveExpiringToday(CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<NoCallListEntryDto>> GetAll();
+        Task<IReadOnlyList<NoCallListEntryDto>> GetAll(CancellationToken cancellationToken);
     }
 }

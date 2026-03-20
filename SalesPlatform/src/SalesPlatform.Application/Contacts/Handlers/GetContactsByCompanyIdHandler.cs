@@ -14,9 +14,12 @@ namespace SalesPlatform.Application.Contacts.Handlers
         ICompanyRepository companyRepo
     ) : IQueryHandler<GetContactsByCompanyIdQuery, IReadOnlyList<ContactDto>>
     {
-        public async Task<IReadOnlyList<ContactDto>> Handle(GetContactsByCompanyIdQuery query)
+        public async Task<IReadOnlyList<ContactDto>> Handle(
+            GetContactsByCompanyIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
-            var company = await companyRepo.GetById(query.CompanyId);
+            var company = await companyRepo.GetById(query.CompanyId, cancellationToken);
             if (company == null)
             {
                 throw new NotFoundException($"Company with Id = {query.CompanyId} not found");
@@ -30,7 +33,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 currentUser.EmployeeId
             );
 
-            return await contactRepo.GetByCompanyId(query.CompanyId);
+            return await contactRepo.GetByCompanyId(query.CompanyId, cancellationToken);
         }
     }
 }

@@ -8,9 +8,12 @@ namespace SalesPlatform.Application.Products.Handlers
     public class GetAllProductsHandler(IProductRepository repo)
         : IQueryHandler<GetAllProductsQuery, IReadOnlyList<ProductDto>>
     {
-        public async Task<IReadOnlyList<ProductDto>> Handle(GetAllProductsQuery _)
+        public async Task<IReadOnlyList<ProductDto>> Handle(
+            GetAllProductsQuery _,
+            CancellationToken cancellationToken
+        )
         {
-            var products = await repo.GetAll();
+            var products = await repo.GetAll(cancellationToken);
             return products.Select(p => p.ToDto()).ToList();
         }
     }

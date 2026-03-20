@@ -42,7 +42,8 @@ namespace SalesPlatform.Infrastructure.Tests
                     Email = "rep@test.com",
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             _companyId = await _companiesRepo.Create(
@@ -51,7 +52,8 @@ namespace SalesPlatform.Infrastructure.Tests
                     Name = "Test Company",
                     Industry = CompanyIndustry.Tech,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
         }
 
@@ -79,7 +81,7 @@ namespace SalesPlatform.Infrastructure.Tests
         [Test]
         public async Task CreateLeadHandler_FullFlow_CommitsSuccessfully()
         {
-            await _unitOfWork.BeginTransactionAsync();
+            await _unitOfWork.BeginTransactionAsync(CancellationToken.None);
 
             var contactId = await _contactsRepo.Create(
                 new Contact
@@ -90,10 +92,16 @@ namespace SalesPlatform.Infrastructure.Tests
                     Phone = "555-1234",
                     CreatedBy = _employeeId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _nclRepo.AddContactEntry(contactId, "Lead created", _employeeId);
+            await _nclRepo.AddContactEntry(
+                contactId,
+                "Lead created",
+                _employeeId,
+                CancellationToken.None
+            );
 
             var lead = new Lead
             {
@@ -102,14 +110,14 @@ namespace SalesPlatform.Infrastructure.Tests
                 Status = LeadStatus.Contacted,
                 CreatedAt = DateTime.UtcNow,
             };
-            var leadId = await _leadsRepo.Create(lead);
+            var leadId = await _leadsRepo.Create(lead, CancellationToken.None);
 
-            await _unitOfWork.CommitAsync();
+            await _unitOfWork.CommitAsync(CancellationToken.None);
 
             // Verify all were persisted
-            var fetchedLead = await _leadsRepo.GetById(leadId);
-            var fetchedContact = await _contactsRepo.GetById(contactId);
-            var nclEntry = await _nclRepo.GetByContactId(contactId);
+            var fetchedLead = await _leadsRepo.GetById(leadId, CancellationToken.None);
+            var fetchedContact = await _contactsRepo.GetById(contactId, CancellationToken.None);
+            var nclEntry = await _nclRepo.GetByContactId(contactId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -122,7 +130,7 @@ namespace SalesPlatform.Infrastructure.Tests
         [Test]
         public async Task CreateLeadHandler_FullFlow_RollsBackOnError()
         {
-            await _unitOfWork.BeginTransactionAsync();
+            await _unitOfWork.BeginTransactionAsync(CancellationToken.None);
 
             long contactId = 0;
             long leadId = 0;
@@ -138,7 +146,8 @@ namespace SalesPlatform.Infrastructure.Tests
                         Phone = "555-5678",
                         CreatedBy = _employeeId,
                         CreatedAt = DateTime.UtcNow,
-                    }
+                    },
+                    CancellationToken.None
                 );
 
                 // Step 2: Add NoCallList entry but throw to simulate failure
@@ -150,9 +159,9 @@ namespace SalesPlatform.Infrastructure.Tests
             }
 
             // Verify nothing persisted
-            var fetchedLead = await _leadsRepo.GetById(leadId);
-            var fetchedContact = await _contactsRepo.GetById(contactId);
-            var nclEntry = await _nclRepo.GetByContactId(contactId);
+            var fetchedLead = await _leadsRepo.GetById(leadId, CancellationToken.None);
+            var fetchedContact = await _contactsRepo.GetById(contactId, CancellationToken.None);
+            var nclEntry = await _nclRepo.GetByContactId(contactId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {

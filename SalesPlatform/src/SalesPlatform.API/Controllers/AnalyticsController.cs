@@ -18,6 +18,7 @@ namespace SalesPlatform.Api.Controllers
         public async Task<
             ActionResult<IReadOnlyList<HighestGrossingProduct>>
         > GetHighestGrossingProducts(
+            CancellationToken cancellationToken,
             [FromQuery] int limit = 10,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
@@ -29,12 +30,13 @@ namespace SalesPlatform.Api.Controllers
                 endDate ?? DateTime.UtcNow
             );
 
-            var result = await dispatcher.Send(query);
+            var result = await dispatcher.Send(query, cancellationToken);
             return Ok(result);
         }
 
         [HttpGet("revenue/sales-rep")]
         public async Task<ActionResult<IReadOnlyList<RevenueBySalesRep>>> GetRevenueBySalesRep(
+            CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? salesRepId = null
@@ -46,7 +48,7 @@ namespace SalesPlatform.Api.Controllers
                 salesRepId
             );
 
-            var result = await dispatcher.Send(query);
+            var result = await dispatcher.Send(query, cancellationToken);
             return Ok(result);
         }
 
@@ -54,6 +56,7 @@ namespace SalesPlatform.Api.Controllers
         public async Task<
             ActionResult<IReadOnlyList<RevenueBySalesManager>>
         > GetRevenueBySalesManager(
+            CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? managerId = null
@@ -65,12 +68,13 @@ namespace SalesPlatform.Api.Controllers
                 managerId
             );
 
-            var result = await dispatcher.Send(query);
+            var result = await dispatcher.Send(query, cancellationToken);
             return Ok(result);
         }
 
         [HttpGet("revenue/company")]
         public async Task<ActionResult<IReadOnlyList<RevenueByCompany>>> GetRevenueByCompany(
+            CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
         )
@@ -80,12 +84,13 @@ namespace SalesPlatform.Api.Controllers
                 endDate ?? DateTime.UtcNow
             );
 
-            var result = await dispatcher.Send(query);
+            var result = await dispatcher.Send(query, cancellationToken);
             return Ok(result);
         }
 
         [HttpGet("revenue/industry")]
         public async Task<ActionResult<IReadOnlyList<RevenueByIndustry>>> GetRevenueByIndustry(
+            CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null
         )
@@ -95,12 +100,13 @@ namespace SalesPlatform.Api.Controllers
                 endDate ?? DateTime.UtcNow
             );
 
-            var result = await dispatcher.Send(query);
+            var result = await dispatcher.Send(query, cancellationToken);
             return Ok(result);
         }
 
         [HttpGet("leads/daily")]
         public async Task<ActionResult<IReadOnlyList<DailyLoggedLeads>>> GetDailyLoggedLeads(
+            CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? salesRepId = null
@@ -112,12 +118,13 @@ namespace SalesPlatform.Api.Controllers
                 salesRepId
             );
 
-            var result = await dispatcher.Send(query);
+            var result = await dispatcher.Send(query, cancellationToken);
             return Ok(result);
         }
 
         [HttpGet("leads/monthly")]
         public async Task<ActionResult<IReadOnlyList<MonthlyLoggedLeads>>> GetMonthlyLoggedLeads(
+            CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
             [FromQuery] long? salesRepId = null
@@ -129,32 +136,46 @@ namespace SalesPlatform.Api.Controllers
                 salesRepId
             );
 
-            var result = await dispatcher.Send(query);
+            var result = await dispatcher.Send(query, cancellationToken);
             return Ok(result);
         }
 
         [HttpGet("followups/average-until-decision")]
-        public async Task<ActionResult<decimal?>> GetAverageFollowUpsUntilDecision()
+        public async Task<ActionResult<decimal?>> GetAverageFollowUpsUntilDecision(
+            CancellationToken cancellationToken
+        )
         {
-            var result = await dispatcher.Send(new GetAverageFollowUpsUntilDecisionQuery());
+            var result = await dispatcher.Send(
+                new GetAverageFollowUpsUntilDecisionQuery(),
+                cancellationToken
+            );
             return Ok(result);
         }
 
         [HttpGet("commission-preview/{employeeId:long}")]
-        public async Task<ActionResult<CommissionPreview>> GetCommissionPreview(long employeeId)
+        public async Task<ActionResult<CommissionPreview>> GetCommissionPreview(
+            long employeeId,
+            CancellationToken cancellationToken
+        )
         {
-            var result = await dispatcher.Send(new GetCommissionPreviewQuery(employeeId));
+            var result = await dispatcher.Send(
+                new GetCommissionPreviewQuery(employeeId),
+                cancellationToken
+            );
             return Ok(result);
         }
 
         [HttpGet("summary/last-month")]
-        public async Task<ActionResult<MonthlySummary>> GetLastMonthSummary()
+        public async Task<ActionResult<MonthlySummary>> GetLastMonthSummary(
+            CancellationToken cancellationToken
+        )
         {
             var now = DateTime.UtcNow;
             var lastMonth = now.AddMonths(-1);
 
             var result = await dispatcher.Send(
-                new GetStoredMonthlySummaryQuery(lastMonth.Year, lastMonth.Month)
+                new GetStoredMonthlySummaryQuery(lastMonth.Year, lastMonth.Month),
+                cancellationToken
             );
 
             return Ok(result);

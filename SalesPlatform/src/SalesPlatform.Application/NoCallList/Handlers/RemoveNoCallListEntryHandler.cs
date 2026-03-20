@@ -11,7 +11,10 @@ namespace SalesPlatform.Application.NoCallList.Handlers
         ICurrentUser currentUser
     ) : ICommandHandler<RemoveNoCallListEntryCommand>
     {
-        public async Task Handle(RemoveNoCallListEntryCommand command)
+        public async Task Handle(
+            RemoveNoCallListEntryCommand command,
+            CancellationToken cancellationToken
+        )
         {
             NoCallListGuards.EnsureCanRemove(currentUser);
 
@@ -21,7 +24,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 command.EntryId
             );
 
-            await repo.RemoveEntry(command.EntryId);
+            await repo.RemoveEntry(command.EntryId, cancellationToken);
         }
     }
 }

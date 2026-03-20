@@ -13,9 +13,12 @@ namespace SalesPlatform.Application.Companies.Handlers
         ICompanyRepository repo
     ) : IQueryHandler<GetCompanyByIdQuery, CompanyDto>
     {
-        public async Task<CompanyDto> Handle(GetCompanyByIdQuery query)
+        public async Task<CompanyDto> Handle(
+            GetCompanyByIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
-            var company = await repo.GetById(query.Id);
+            var company = await repo.GetById(query.Id, cancellationToken);
             if (company == null)
             {
                 throw new NotFoundException($"Company with Id = {query.Id} not found");

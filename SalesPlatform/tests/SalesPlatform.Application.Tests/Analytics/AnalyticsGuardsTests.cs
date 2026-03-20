@@ -71,7 +71,8 @@ namespace SalesPlatform.Application.Tests.Analytics
                 await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                     User(EmployeeRole.Admin),
                     employeeId: 100,
-                    isManagedByDelegate: (_, _) => Task.FromResult(false)
+                    isManagedByDelegate: (_, _, _) => Task.FromResult(false),
+                    CancellationToken.None
                 )
             );
 
@@ -79,11 +80,16 @@ namespace SalesPlatform.Application.Tests.Analytics
         public void SalesRepAnalytics_Allows_Manager_ForManagedRep()
         {
             var manager = User(EmployeeRole.SalesManager, 42);
-            Func<long, long, Task<bool>> isManagedBy = (repId, managerId) =>
+            Func<long, long, CancellationToken, Task<bool>> isManagedBy = (repId, managerId, _) =>
                 Task.FromResult(repId == 100 && managerId == 42);
 
             Assert.DoesNotThrowAsync(async () =>
-                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(manager, 100, isManagedBy)
+                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
+                    manager,
+                    100,
+                    isManagedBy,
+                    CancellationToken.None
+                )
             );
         }
 
@@ -91,10 +97,16 @@ namespace SalesPlatform.Application.Tests.Analytics
         public void SalesRepAnalytics_Denies_Manager_ForUnmanagedRep()
         {
             var manager = User(EmployeeRole.SalesManager, 42);
-            Func<long, long, Task<bool>> isManagedBy = (_, _) => Task.FromResult(false);
+            Func<long, long, CancellationToken, Task<bool>> isManagedBy = (_, _, _) =>
+                Task.FromResult(false);
 
             Assert.ThrowsAsync<ForbiddenException>(async () =>
-                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(manager, 100, isManagedBy)
+                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
+                    manager,
+                    100,
+                    isManagedBy,
+                    CancellationToken.None
+                )
             );
         }
 
@@ -102,10 +114,16 @@ namespace SalesPlatform.Application.Tests.Analytics
         public void SalesRepAnalytics_Denies_SalesRep()
         {
             var rep = User(EmployeeRole.SalesRep, 5);
-            Func<long, long, Task<bool>> dummyDelegate = (_, _) => Task.FromResult(true);
+            Func<long, long, CancellationToken, Task<bool>> dummyDelegate = (_, _, _) =>
+                Task.FromResult(true);
 
             Assert.ThrowsAsync<ForbiddenException>(async () =>
-                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(rep, 100, dummyDelegate)
+                await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
+                    rep,
+                    100,
+                    dummyDelegate,
+                    CancellationToken.None
+                )
             );
         }
 

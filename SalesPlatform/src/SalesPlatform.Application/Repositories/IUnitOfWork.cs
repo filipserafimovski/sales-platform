@@ -7,8 +7,8 @@ namespace SalesPlatform.Application.Repositories
         DbConnection Connection { get; }
         DbTransaction? Transaction { get; }
 
-        Task BeginTransactionAsync();
-        Task CommitAsync();
+        Task BeginTransactionAsync(CancellationToken cancellationToken);
+        Task CommitAsync(CancellationToken cancellationToken);
         Task RollbackAsync();
     }
 }

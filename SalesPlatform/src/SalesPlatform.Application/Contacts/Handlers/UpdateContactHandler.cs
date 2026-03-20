@@ -13,7 +13,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
         IContactRepository repo
     ) : ICommandHandler<UpdateContactCommand>
     {
-        public async Task Handle(UpdateContactCommand command)
+        public async Task Handle(UpdateContactCommand command, CancellationToken cancellationToken)
         {
             ContactValidator.Validate(command.Name, command.Email);
 
@@ -27,7 +27,8 @@ namespace SalesPlatform.Application.Contacts.Handlers
                     Email = command.Email,
                     Phone = command.Phone,
                     LastContactedOn = command.LastContactedOn,
-                }
+                },
+                cancellationToken
             );
             if (affectedRows <= 0)
             {

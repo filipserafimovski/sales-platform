@@ -38,9 +38,11 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(1);
 
-            _orderItemRepo.Setup(x => x.Create(It.IsAny<OrderItem>())).ReturnsAsync(555L);
+            _orderItemRepo
+                .Setup(x => x.Create(It.IsAny<OrderItem>(), CancellationToken.None))
+                .ReturnsAsync(555L);
 
-            _orderItemRepo.Setup(x => x.GetByOrderId(10)).ReturnsAsync([]);
+            _orderItemRepo.Setup(x => x.GetByOrderId(10, CancellationToken.None)).ReturnsAsync([]);
 
             _createHandler = new CreateOrderItemHandler(
                 new Mock<ILogger<CreateOrderItemHandler>>().Object,
@@ -83,14 +85,16 @@ namespace SalesPlatform.Application.Tests.OrderItems
         public async Task CreateOrderItem_ReturnsId_WhenAuthorized()
         {
             var order = new Order { Id = 10, SalesRepId = 2 };
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
             _employeeRepo
-                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .Setup(x =>
+                    x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
+                )
                 .ReturnsAsync(false);
 
             _productRepo
-                .Setup(x => x.GetById(20))
+                .Setup(x => x.GetById(20, CancellationToken.None))
                 .ReturnsAsync(
                     new Product
                     {
@@ -108,7 +112,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 DiscountPercent: 10
             );
 
-            var result = await _createHandler.Handle(command);
+            var result = await _createHandler.Handle(command, CancellationToken.None);
 
             Assert.That(result, Is.EqualTo(555L));
         }
@@ -120,14 +124,16 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
             var order = new Order { Id = 10, SalesRepId = 2 };
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
             _employeeRepo
-                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .Setup(x =>
+                    x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
+                )
                 .ReturnsAsync(false);
 
             _productRepo
-                .Setup(x => x.GetById(20))
+                .Setup(x => x.GetById(20, CancellationToken.None))
                 .ReturnsAsync(
                     new Product
                     {
@@ -140,14 +146,16 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
             var command = new CreateOrderItemCommand(10, 20, 1, 0);
 
-            Assert.ThrowsAsync<ForbiddenException>(() => _createHandler.Handle(command));
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public async Task GetOrderItemsByOrderId_ReturnsItems_WhenAuthorized()
         {
             var order = new Order { Id = 10, SalesRepId = 2 };
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
             var items = new List<OrderItemDto>
             {
@@ -165,9 +173,14 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 },
             };
 
-            _orderItemRepo.Setup(x => x.GetByOrderId(10)).ReturnsAsync(items);
+            _orderItemRepo
+                .Setup(x => x.GetByOrderId(10, CancellationToken.None))
+                .ReturnsAsync(items);
 
-            var result = await _getByOrderIdHandler.Handle(new GetOrderItemsByOrderIdQuery(10));
+            var result = await _getByOrderIdHandler.Handle(
+                new GetOrderItemsByOrderIdQuery(10),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -182,14 +195,19 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
             var order = new Order { Id = 10, SalesRepId = 2 };
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
             _employeeRepo
-                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .Setup(x =>
+                    x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
+                )
                 .ReturnsAsync(false);
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _getByOrderIdHandler.Handle(new GetOrderItemsByOrderIdQuery(10))
+                _getByOrderIdHandler.Handle(
+                    new GetOrderItemsByOrderIdQuery(10),
+                    CancellationToken.None
+                )
             );
         }
 
@@ -198,11 +216,14 @@ namespace SalesPlatform.Application.Tests.OrderItems
         {
             var order = new Order { Id = 10, SalesRepId = 2 };
 
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
-            await _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10));
+            await _deleteByOrderIdHandler.Handle(
+                new DeleteOrderItemsByOrderIdCommand(10),
+                CancellationToken.None
+            );
 
-            _orderItemRepo.Verify(x => x.DeleteByOrderId(10), Times.Once);
+            _orderItemRepo.Verify(x => x.DeleteByOrderId(10, CancellationToken.None), Times.Once);
         }
 
         [Test]
@@ -212,14 +233,19 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
             var order = new Order { Id = 10, SalesRepId = 2 };
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
             _employeeRepo
-                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .Setup(x =>
+                    x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
+                )
                 .ReturnsAsync(false);
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteByOrderIdHandler.Handle(new DeleteOrderItemsByOrderIdCommand(10))
+                _deleteByOrderIdHandler.Handle(
+                    new DeleteOrderItemsByOrderIdCommand(10),
+                    CancellationToken.None
+                )
             );
         }
 
@@ -233,9 +259,11 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 DiscountPercent: 0
             );
 
-            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Order() { Id = 1 });
+            _orderRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(new Order() { Id = 1 });
             _productRepo
-                .Setup(x => x.GetById(1))
+                .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new Product
                     {
@@ -246,9 +274,14 @@ namespace SalesPlatform.Application.Tests.OrderItems
                     }
                 );
 
-            Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
+            Assert.ThrowsAsync<ArgumentException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
 
-            _orderItemRepo.Verify(x => x.Create(It.IsAny<OrderItem>()), Times.Never);
+            _orderItemRepo.Verify(
+                x => x.Create(It.IsAny<OrderItem>(), CancellationToken.None),
+                Times.Never
+            );
         }
 
         [Test]
@@ -261,9 +294,11 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 DiscountPercent: 5
             );
 
-            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Order() { Id = 1 });
+            _orderRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(new Order() { Id = 1 });
             _productRepo
-                .Setup(x => x.GetById(1))
+                .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new Product
                     {
@@ -274,9 +309,14 @@ namespace SalesPlatform.Application.Tests.OrderItems
                     }
                 );
 
-            Assert.ThrowsAsync<ArgumentException>(() => _createHandler.Handle(command));
+            Assert.ThrowsAsync<ArgumentException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
 
-            _orderItemRepo.Verify(x => x.Create(It.IsAny<OrderItem>()), Times.Never);
+            _orderItemRepo.Verify(
+                x => x.Create(It.IsAny<OrderItem>(), CancellationToken.None),
+                Times.Never
+            );
         }
 
         [Test]
@@ -284,15 +324,15 @@ namespace SalesPlatform.Application.Tests.OrderItems
         {
             var order = new Order { Id = 10, SalesRepId = 2 };
 
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
             _orderItemRepo
-                .Setup(x => x.GetById(10))
+                .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
 
-            await _deleteHandler.Handle(new DeleteOrderItemCommand(10));
+            await _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None);
 
-            _orderItemRepo.Verify(x => x.Delete(10), Times.Once);
+            _orderItemRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Once);
         }
 
         [Test]
@@ -302,18 +342,20 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
 
             var order = new Order { Id = 10, SalesRepId = 2 };
-            _orderRepo.Setup(x => x.GetById(10)).ReturnsAsync(order);
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
             _employeeRepo
-                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .Setup(x =>
+                    x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
+                )
                 .ReturnsAsync(false);
 
             _orderItemRepo
-                .Setup(x => x.GetById(10))
+                .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteHandler.Handle(new DeleteOrderItemCommand(10))
+                _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None)
             );
         }
     }

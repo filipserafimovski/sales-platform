@@ -36,7 +36,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Test Company",
                     Industry = 0,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             // Inserting an employee for FK (CreatedBy)
@@ -48,7 +49,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
                     Role = EmployeeRole.SalesRep,
-                }
+                },
+                CancellationToken.None
             );
         }
 
@@ -87,8 +89,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _contactRepo.Create(contact);
-            var fetched = await _contactRepo.GetById(id);
+            var id = await _contactRepo.Create(contact, CancellationToken.None);
+            var fetched = await _contactRepo.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -111,7 +113,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Phone = "12345",
                     CreatedBy = _employeeId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             await _contactRepo.Create(
                 new Contact
@@ -122,10 +125,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Phone = null,
                     CreatedBy = _employeeId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var list = await _contactRepo.GetByCompanyId(_companyId);
+            var list = await _contactRepo.GetByCompanyId(_companyId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -147,10 +151,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Phone = null,
                     CreatedBy = _employeeId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var fetched = await _contactRepo.GetById(id);
+            var fetched = await _contactRepo.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Not.Null);
 
             var updatedContact = new Contact()
@@ -161,9 +166,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Phone = "98765",
                 LastContactedOn = DateTime.UtcNow,
             };
-            await _contactRepo.Update(updatedContact);
+            await _contactRepo.Update(updatedContact, CancellationToken.None);
 
-            var updatedFetched = await _contactRepo.GetById(id);
+            var updatedFetched = await _contactRepo.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -187,12 +192,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Phone = null,
                     CreatedBy = _employeeId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _contactRepo.Delete(id);
+            await _contactRepo.Delete(id, CancellationToken.None);
 
-            var deleted = await _contactRepo.GetById(id);
+            var deleted = await _contactRepo.GetById(id, CancellationToken.None);
 
             Assert.That(deleted, Is.Null);
         }

@@ -13,11 +13,11 @@ namespace SalesPlatform.Application.Employees.Handlers
         IEmployeeRepository repo
     ) : ICommandHandler<AssignManagerCommand>
     {
-        public async Task Handle(AssignManagerCommand command)
+        public async Task Handle(AssignManagerCommand command, CancellationToken cancellationToken)
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
-            var manager = await repo.GetById(command.ManagerId);
+            var manager = await repo.GetById(command.ManagerId, cancellationToken);
 
             if (manager == null)
             {
@@ -31,7 +31,11 @@ namespace SalesPlatform.Application.Employees.Handlers
                 );
             }
 
-            var affectedRows = await repo.AssignManager(command.EmployeeId, command.ManagerId);
+            var affectedRows = await repo.AssignManager(
+                command.EmployeeId,
+                command.ManagerId,
+                cancellationToken
+            );
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Employee with Id = {command.EmployeeId} not found");

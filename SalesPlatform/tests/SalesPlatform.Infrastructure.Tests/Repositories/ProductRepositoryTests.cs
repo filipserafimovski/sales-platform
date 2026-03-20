@@ -50,8 +50,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _repo.Create(product);
-            var fetched = await _repo.GetById(id);
+            var id = await _repo.Create(product, CancellationToken.None);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -72,7 +72,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Description = null,
                     Price = 10,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             await _repo.Create(
                 new Product
@@ -81,10 +82,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Description = "Desc",
                     Price = 20,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var list = await _repo.GetAll();
+            var list = await _repo.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -104,10 +106,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Description = "OldDesc",
                     Price = 50,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var product = await _repo.GetById(id);
+            var product = await _repo.GetById(id, CancellationToken.None);
             if (product == null)
             {
                 Assert.Fail();
@@ -121,9 +124,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Description = "NewDesc",
                 Price = 75,
             };
-            await _repo.Update(updatedProduct);
+            await _repo.Update(updatedProduct, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
             Assert.Multiple(() =>
             {
                 Assert.That(fetched!.Name, Is.EqualTo("New"));
@@ -142,12 +145,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Description = null,
                     Price = 10,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _repo.Delete(id);
+            await _repo.Delete(id, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
         }
     }

@@ -22,19 +22,19 @@ namespace SalesPlatform.Infrastructure.Data
             return unitOfWork;
         }
 
-        public async Task BeginTransactionAsync()
+        public async Task BeginTransactionAsync(CancellationToken cancellationToken)
         {
-            Transaction = await Connection.BeginTransactionAsync();
+            Transaction = await Connection.BeginTransactionAsync(cancellationToken);
         }
 
-        public async Task CommitAsync()
+        public async Task CommitAsync(CancellationToken cancellationToken)
         {
             if (Transaction is null)
             {
                 throw new InvalidOperationException("No active transaction.");
             }
 
-            await Transaction.CommitAsync();
+            await Transaction.CommitAsync(cancellationToken);
             await Transaction.DisposeAsync();
             Transaction = null;
         }

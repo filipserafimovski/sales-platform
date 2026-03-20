@@ -19,20 +19,24 @@ namespace SalesPlatform.Application.Leads.Handlers
         INoCallListRepository nclRepo
     ) : ICommandHandler<CreateLeadCommand, long>
     {
-        public async Task<long> Handle(CreateLeadCommand command)
+        public async Task<long> Handle(
+            CreateLeadCommand command,
+            CancellationToken cancellationToken
+        )
         {
             LeadGuards.EnsureCanCreate(currentUser);
 
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var contact = await GetOrCreateContact(command);
+                var contact = await GetOrCreateContact(command, cancellationToken);
 
                 await NoCallListGuards.EnsureNotBlocked(
                     contactId: contact.Id,
                     companyId: contact.CompanyId,
                     isContactBlocked: nclRepo.IsContactBlocked,
-                    isCompanyBlocked: nclRepo.IsCompanyBlocked
+                    isCompanyBlocked: nclRepo.IsCompanyBlocked,
+                    cancellationToken
                 );
 
                 var lead = new Lead
@@ -48,7 +52,8 @@ namespace SalesPlatform.Application.Leads.Handlers
                     await nclRepo.AddContactEntry(
                         contact.Id,
                         reason: "Lead created",
-                        createdBy: currentUser.EmployeeId
+                        createdBy: currentUser.EmployeeId,
+                        cancellationToken
                     );
                 }
                 catch (ContactAlreadyHandledException ex)
@@ -56,7 +61,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                     throw new InvalidOperationException(ex.Message);
                 }
 
-                var leadId = await leadRepo.Create(lead);
+                var leadId = await leadRepo.Create(lead, cancellationToken);
                 logger.LogInformation(
                     "Lead {LeadId} created for contact {ContactId} by employee {EmployeeId}",
                     leadId,
@@ -64,7 +69,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                     currentUser.EmployeeId
                 );
 
-                await unitOfWork.CommitAsync();
+                await unitOfWork.CommitAsync(cancellationToken);
 
                 return leadId;
             }
@@ -73,13 +78,20 @@ namespace SalesPlatform.Application.Leads.Handlers
                 logger.LogError(ex, "CreateLead failed for email {Email}", command.Email);
 
                 await unitOfWork.RollbackAsync();
+
                 throw;
             }
         }
 
-        private async Task<Contact> GetOrCreateContact(CreateLeadCommand createLeadCommand)
+        private async Task<Contact> GetOrCreateContact(
+            CreateLeadCommand createLeadCommand,
+            CancellationToken cancellationToken
+        )
         {
-            var contactDto = await contactRepo.GetByEmail(createLeadCommand.Email);
+            var contactDto = await contactRepo.GetByEmail(
+                createLeadCommand.Email,
+                cancellationToken
+            );
             if (contactDto != null)
             {
                 logger.LogInformation(
@@ -88,7 +100,11 @@ namespace SalesPlatform.Application.Leads.Handlers
                     createLeadCommand.Email
                 );
 
-                await contactRepo.UpdateLastContactedOn(contactDto.Id, DateTime.UtcNow);
+                await contactRepo.UpdateLastContactedOn(
+                    contactDto.Id,
+                    DateTime.UtcNow,
+                    cancellationToken
+                );
 
                 return new Contact()
                 {
@@ -103,7 +119,8 @@ namespace SalesPlatform.Application.Leads.Handlers
             var company = await HandlerHelpers.GetOrCreateCompany(
                 companyRepo,
                 createLeadCommand.CompanyName,
-                createLeadCommand.CompanyIndustry
+                createLeadCommand.CompanyIndustry,
+                cancellationToken
             );
 
             var newContact = new Contact()
@@ -116,7 +133,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 LastContactedOn = DateTime.UtcNow,
             };
 
-            newContact.Id = await contactRepo.Create(newContact);
+            newContact.Id = await contactRepo.Create(newContact, cancellationToken);
             logger.LogInformation(
                 "Created new contact {ContactId} for email {ContactEmail}",
                 newContact.Id,

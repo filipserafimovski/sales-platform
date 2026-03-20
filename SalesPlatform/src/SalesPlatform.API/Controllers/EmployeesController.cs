@@ -15,52 +15,56 @@ public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler
     : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateEmployeeCommand command)
+    public async Task<IActionResult> Create(
+        [FromBody] CreateEmployeeCommand command,
+        CancellationToken cancellationToken
+    )
     {
-        var id = await dispatcher.Send(command);
+        var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
     [HttpGet("{id:long}")]
-    public async Task<IActionResult> GetById(long id)
+    public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
-        var employee = await dispatcher.Send(new GetEmployeeByIdQuery(id));
+        var employee = await dispatcher.Send(new GetEmployeeByIdQuery(id), cancellationToken);
         return Ok(employee);
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var employees = await dispatcher.Send(new GetAllEmployeesQuery());
+        var employees = await dispatcher.Send(new GetAllEmployeesQuery(), cancellationToken);
         return Ok(employees);
     }
 
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id)
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeactivateEmployeeCommand(id));
+        await dispatcher.Send(new DeactivateEmployeeCommand(id), cancellationToken);
         return NoContent();
     }
 
     [HttpPatch("{id:long}/assign-manager")]
-    public async Task<IActionResult> AssignManager(long id, [FromBody] AssignManagerRequest request)
+    public async Task<IActionResult> AssignManager(
+        long id,
+        [FromBody] AssignManagerRequest request,
+        CancellationToken cancellationToken
+    )
     {
-        await dispatcher.Send(new AssignManagerCommand(id, request.ManagerId));
+        await dispatcher.Send(new AssignManagerCommand(id, request.ManagerId), cancellationToken);
         return NoContent();
     }
 
     [HttpPatch("{id:long}/assign-product")]
-    public async Task<IActionResult> AssignProduct(long id, [FromBody] AssignProductRequest request)
+    public async Task<IActionResult> AssignProduct(
+        long id,
+        [FromBody] AssignProductRequest request,
+        CancellationToken cancellationToken
+    )
     {
-        await dispatcher.Send(new AssignProductCommand(id, request.ProductId));
+        await dispatcher.Send(new AssignProductCommand(id, request.ProductId), cancellationToken);
         return NoContent();
-    }
-
-    [HttpPost("{employeeId:long}/print")]
-    public IActionResult PrintEmployee(long employeeId)
-    {
-        scheduler.Enqueue<PrintEmployeeInfoJob>(job => job.ExecuteAsync(employeeId));
-        return Ok($"PrintEmployeeInfoJob for employee {employeeId} enqueued!");
     }
 
     [HttpPost("reassign")]

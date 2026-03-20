@@ -72,16 +72,19 @@ namespace SalesPlatform.Application.Tests.Contacts
                 "123"
             );
 
-            _contactRepo.Setup(x => x.Create(It.IsAny<Contact>())).ReturnsAsync(42L);
+            _contactRepo
+                .Setup(x => x.Create(It.IsAny<Contact>(), CancellationToken.None))
+                .ReturnsAsync(42L);
 
-            var result = await _createHandler.Handle(command);
+            var result = await _createHandler.Handle(command, CancellationToken.None);
 
             _contactRepo.Verify(
                 x =>
                     x.Create(
                         It.Is<Contact>(c =>
                             c.Name == "Alice" && c.Email == "alice@test.com" && c.Phone == "123"
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -92,13 +95,18 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public async Task GetContactById_ReturnsContact()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync(new Contact() { Id = 1 });
+            _contactRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(new Contact() { Id = 1 });
 
             _contactRepo
-                .Setup(x => x.GetDtoById(1))
+                .Setup(x => x.GetDtoById(1, CancellationToken.None))
                 .ReturnsAsync(new ContactDto(1, "Alice", "", null, "Co1", DateTime.UtcNow));
 
-            var result = await _getByIdHandler.Handle(new GetContactByIdQuery(1));
+            var result = await _getByIdHandler.Handle(
+                new GetContactByIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -115,9 +123,9 @@ namespace SalesPlatform.Application.Tests.Contacts
                 new(1, "A", "", null, "", null),
                 new(2, "B", "", null, "", null),
             };
-            _contactRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
+            _contactRepo.Setup(x => x.GetByCompanyId(1, CancellationToken.None)).ReturnsAsync(list);
             _companyRepo
-                .Setup(x => x.GetById(1))
+                .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new Company()
                     {
@@ -128,7 +136,10 @@ namespace SalesPlatform.Application.Tests.Contacts
                     }
                 );
 
-            var result = await _getByCompanyIdHandler.Handle(new GetContactsByCompanyIdQuery(1));
+            var result = await _getByCompanyIdHandler.Handle(
+                new GetContactsByCompanyIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -140,21 +151,29 @@ namespace SalesPlatform.Application.Tests.Contacts
         [Test]
         public void UpdateContact_ThrowsIfNotFound()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Contact?)null);
+            _contactRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
 
             var command = new UpdateContactCommand(1, "NewName", "email@test.com", "223305", null);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _updateHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public void DeleteContact_ThrowsIfNotFound()
         {
-            _contactRepo.Setup(x => x.GetById(1)).ReturnsAsync((Contact?)null);
+            _contactRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
 
             var command = new DeleteContactCommand(1);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _deleteHandler.Handle(command, CancellationToken.None)
+            );
         }
     }
 }

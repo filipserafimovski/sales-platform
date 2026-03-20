@@ -13,14 +13,18 @@ public class GetMonthlyLoggedLeadsHandler(
     IEmployeeRepository employeeRepo
 ) : IQueryHandler<GetMonthlyLoggedLeadsQuery, IReadOnlyList<MonthlyLoggedLeads>>
 {
-    public async Task<IReadOnlyList<MonthlyLoggedLeads>> Handle(GetMonthlyLoggedLeadsQuery query)
+    public async Task<IReadOnlyList<MonthlyLoggedLeads>> Handle(
+        GetMonthlyLoggedLeadsQuery query,
+        CancellationToken cancellationToken
+    )
     {
         if (query.SalesRepId is not null)
         {
             await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                 currentUser,
                 query.SalesRepId.Value,
-                employeeRepo.IsManagedBy
+                employeeRepo.IsManagedBy,
+                cancellationToken
             );
         }
         else
@@ -33,6 +37,11 @@ public class GetMonthlyLoggedLeadsHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetMonthlyLoggedLeads(query.StartDate, query.EndDate, query.SalesRepId);
+        return await repo.GetMonthlyLoggedLeads(
+            query.StartDate,
+            query.EndDate,
+            cancellationToken,
+            query.SalesRepId
+        );
     }
 }

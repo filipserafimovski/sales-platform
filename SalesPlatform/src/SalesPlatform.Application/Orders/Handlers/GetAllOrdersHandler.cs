@@ -14,7 +14,10 @@ namespace SalesPlatform.Application.Orders.Handlers
         IEmployeeRepository employeeRepo
     ) : IQueryHandler<GetAllOrdersQuery, IReadOnlyList<OrderDto>>
     {
-        public async Task<IReadOnlyList<OrderDto>> Handle(GetAllOrdersQuery _)
+        public async Task<IReadOnlyList<OrderDto>> Handle(
+            GetAllOrdersQuery _,
+            CancellationToken cancellationToken
+        )
         {
             logger.LogDebug(
                 "Employee {EmployeeId} is attempting to fetch all orders",
@@ -24,15 +27,22 @@ namespace SalesPlatform.Application.Orders.Handlers
             return currentUser.Role switch
             {
                 // Admin has access to all
-                EmployeeRole.Admin => await orderRepo.GetAll(),
+                EmployeeRole.Admin => await orderRepo.GetAll(cancellationToken),
 
                 // Manager has access to orders created by his managed reps
                 EmployeeRole.SalesManager => await orderRepo.GetBySalesReps(
-                    await employeeRepo.GetManagedSalesRepIds(currentUser.EmployeeId)
+                    await employeeRepo.GetManagedSalesRepIds(
+                        currentUser.EmployeeId,
+                        cancellationToken
+                    ),
+                    cancellationToken
                 ),
 
                 // Sales rep has access to orders he created
-                EmployeeRole.SalesRep => await orderRepo.GetBySalesReps([currentUser.EmployeeId]),
+                EmployeeRole.SalesRep => await orderRepo.GetBySalesReps(
+                    [currentUser.EmployeeId],
+                    cancellationToken
+                ),
 
                 // Default
                 _ => throw new NotImplementedException(),

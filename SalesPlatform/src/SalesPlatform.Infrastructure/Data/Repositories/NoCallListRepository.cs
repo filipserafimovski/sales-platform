@@ -12,7 +12,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             INoCallListRepository
     {
-        public async Task<long> AddCompanyEntry(long companyId, string reason, long createdBy)
+        public async Task<long> AddCompanyEntry(
+            long companyId,
+            string reason,
+            long createdBy,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 INSERT INTO sales_NoCallList (CompanyId, Reason, CreatedBy, CreatedAt)
@@ -26,11 +31,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@createdBy", createdBy);
             cmd.AddParameter("createdAt", DateTime.UtcNow);
 
-            var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt64(result);
         }
 
-        public async Task<long> AddContactEntry(long contactId, string reason, long createdBy)
+        public async Task<long> AddContactEntry(
+            long contactId,
+            string reason,
+            long createdBy,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 INSERT INTO sales_NoCallList (ContactId, Reason, CreatedBy, CreatedAt, ExpiresAt)
@@ -47,7 +57,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             try
             {
-                var result = await cmd.ExecuteScalarAsync();
+                var result = await cmd.ExecuteScalarAsync(cancellationToken);
                 return Convert.ToInt64(result);
             }
             catch (MySqlException ex) when (ex.Number == 1062)
@@ -56,7 +66,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
         }
 
-        public async Task<NoCallListEntry?> GetByCompanyId(long companyId)
+        public async Task<NoCallListEntry?> GetByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy, ExpiresAt
@@ -67,8 +80,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -76,7 +89,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructNoCallListEntry(reader);
         }
 
-        public async Task<NoCallListEntry?> GetByContactId(long contactId)
+        public async Task<NoCallListEntry?> GetByContactId(
+            long contactId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 SELECT Id, ContactId, CompanyId, Reason, CreatedAt, CreatedBy, ExpiresAt
@@ -87,8 +103,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@contactId", contactId);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -96,7 +112,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructNoCallListEntry(reader);
         }
 
-        public async Task RemoveEntry(long id)
+        public async Task RemoveEntry(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 DELETE 
@@ -107,10 +123,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            await cmd.ExecuteNonQueryAsync();
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<bool> IsContactBlocked(long contactId)
+        public async Task<bool> IsContactBlocked(
+            long contactId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 SELECT EXISTS (
@@ -123,8 +142,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@contactId", contactId);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
             {
                 return reader.GetInt32(0) == 1;
             }
@@ -132,7 +151,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return false;
         }
 
-        public async Task<bool> IsCompanyBlocked(long companyId)
+        public async Task<bool> IsCompanyBlocked(
+            long companyId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 SELECT EXISTS (
@@ -145,8 +167,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@companyId", companyId);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
             {
                 return reader.GetInt32(0) == 1;
             }
@@ -154,7 +176,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return false;
         }
 
-        public async Task<int> UpdateExpiresAt(long contactId, DateTime expiresAt)
+        public async Task<int> UpdateExpiresAt(
+            long contactId,
+            DateTime expiresAt,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                  UPDATE sales_NoCallList 
@@ -167,10 +193,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@contactId", contactId);
             cmd.AddParameter("@expiresAt", expiresAt);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> RemoveExpiringToday()
+        public async Task<int> RemoveExpiringToday(CancellationToken cancellationToken)
         {
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
@@ -186,10 +212,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@today", today);
             cmd.AddParameter("@tomorrow", tomorrow);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<IReadOnlyList<NoCallListEntryDto>> GetAll()
+        public async Task<IReadOnlyList<NoCallListEntryDto>> GetAll(
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 SELECT 
@@ -212,10 +240,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """;
 
             await using var cmd = CreateCommand(sql);
-            await using var reader = await cmd.ExecuteReaderAsync();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
             var results = new List<NoCallListEntryDto>();
-            while (await reader.ReadAsync())
+            while (await reader.ReadAsync(cancellationToken))
             {
                 results.Add(ConstructNoCallListEntryDto(reader));
             }

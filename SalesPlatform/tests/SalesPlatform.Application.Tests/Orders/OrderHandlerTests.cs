@@ -33,11 +33,15 @@ namespace SalesPlatform.Application.Tests.Orders
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
             _orderRepo = new Mock<IOrderRepository>();
-            _orderRepo.Setup(x => x.Create(It.IsAny<Order>())).ReturnsAsync(101L);
+            _orderRepo
+                .Setup(x => x.Create(It.IsAny<Order>(), CancellationToken.None))
+                .ReturnsAsync(101L);
 
             _employeeRepo = new Mock<IEmployeeRepository>();
             _employeeRepo
-                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .Setup(x =>
+                    x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
+                )
                 .ReturnsAsync(true);
 
             _companyRepo = new Mock<ICompanyRepository>();
@@ -79,7 +83,7 @@ namespace SalesPlatform.Application.Tests.Orders
         public async Task CreateOrder_ReturnsId()
         {
             _leadRepo
-                .Setup(x => x.GetById(10))
+                .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(
                     new Lead
                     {
@@ -94,7 +98,7 @@ namespace SalesPlatform.Application.Tests.Orders
 
             var command = new CreateOrderCommand(LeadId: 10);
 
-            var result = await _createHandler.Handle(command);
+            var result = await _createHandler.Handle(command, CancellationToken.None);
 
             _orderRepo.Verify(
                 x =>
@@ -104,7 +108,8 @@ namespace SalesPlatform.Application.Tests.Orders
                             && o.SalesRepId == 2
                             && o.TotalAmount == 0
                             && o.CreatedAt != default
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -115,17 +120,19 @@ namespace SalesPlatform.Application.Tests.Orders
         [Test]
         public void DeleteOrder_ThrowsIfNotFound()
         {
-            _orderRepo.Setup(x => x.GetById(1)).ReturnsAsync((Order?)null);
+            _orderRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Order?)null);
             var command = new DeleteOrderCommand(1);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _deleteHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public async Task GetOrderById_ReturnsOrder()
         {
             _orderRepo
-                .Setup(x => x.GetById(1))
+                .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new Order
                     {
@@ -135,9 +142,14 @@ namespace SalesPlatform.Application.Tests.Orders
                     }
                 );
 
-            _orderRepo.Setup(x => x.GetDtoById(1)).ReturnsAsync(new OrderDto() { Id = 1 });
+            _orderRepo
+                .Setup(x => x.GetDtoById(1, CancellationToken.None))
+                .ReturnsAsync(new OrderDto() { Id = 1 });
 
-            var result = await _getByIdHandler.Handle(new GetOrderByIdQuery(1));
+            var result = await _getByIdHandler.Handle(
+                new GetOrderByIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -155,9 +167,9 @@ namespace SalesPlatform.Application.Tests.Orders
                 new() { Id = 2, TotalAmount = 1500m },
             };
 
-            _orderRepo.Setup(x => x.GetByCompanyId(1)).ReturnsAsync(list);
+            _orderRepo.Setup(x => x.GetByCompanyId(1, CancellationToken.None)).ReturnsAsync(list);
             _companyRepo
-                .Setup(x => x.GetById(1))
+                .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new Company()
                     {
@@ -168,7 +180,10 @@ namespace SalesPlatform.Application.Tests.Orders
                     }
                 );
 
-            var result = await _getByCompanyIdHandler.Handle(new GetOrdersByCompanyIdQuery(1));
+            var result = await _getByCompanyIdHandler.Handle(
+                new GetOrdersByCompanyIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -185,9 +200,12 @@ namespace SalesPlatform.Application.Tests.Orders
                 new() { Id = 2, TotalAmount = 2000m },
             };
 
-            _orderRepo.Setup(x => x.GetAll()).ReturnsAsync(list);
+            _orderRepo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
 
-            var result = await _getAllHandler.Handle(new GetAllOrdersQuery());
+            var result = await _getAllHandler.Handle(
+                new GetAllOrdersQuery(),
+                CancellationToken.None
+            );
 
             Assert.That(result, Has.Count.EqualTo(2));
         }

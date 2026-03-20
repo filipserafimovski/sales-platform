@@ -45,7 +45,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Company A",
                     Industry = CompanyIndustry.Tech,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             await _repo.Create(
                 new Company()
@@ -53,10 +54,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Company B",
                     Industry = CompanyIndustry.Finance,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var companies = await _repo.GetAll();
+            var companies = await _repo.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -75,10 +77,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "UniqueCo",
                     Industry = CompanyIndustry.Healthcare,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var company = await _repo.GetById(id);
+            var company = await _repo.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -96,10 +99,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Company X",
                     Industry = CompanyIndustry.Healthcare,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var company = await _repo.GetById(id);
+            var company = await _repo.GetById(id, CancellationToken.None);
             if (company is null)
             {
                 return;
@@ -111,9 +115,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Name = "Company Y",
                 Industry = CompanyIndustry.Retail,
             };
-            await _repo.Update(updatedCompany);
+            await _repo.Update(updatedCompany, CancellationToken.None);
 
-            company = await _repo.GetById(id);
+            company = await _repo.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -131,7 +135,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Company X",
                     Industry = CompanyIndustry.Healthcare,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             await _repo.Create(
                 new Company()
@@ -139,12 +144,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Company Y",
                     Industry = CompanyIndustry.Healthcare,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _repo.Delete(id1);
+            await _repo.Delete(id1, CancellationToken.None);
 
-            var companies = await _repo.GetAll();
+            var companies = await _repo.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -162,16 +168,22 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Facebook",
                     Industry = CompanyIndustry.Tech,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var result = await _repo.GetByNameAndIndustry("Facebook", CompanyIndustry.Tech);
+            var result = await _repo.GetByNameAndIndustry(
+                "Facebook",
+                CompanyIndustry.Tech,
+                CancellationToken.None
+            );
 
-            await _repo.Delete(result!.Id);
+            await _repo.Delete(result!.Id, CancellationToken.None);
 
             var resultAfterDeletion = await _repo.GetByNameAndIndustry(
                 "Facebook",
-                CompanyIndustry.Tech
+                CompanyIndustry.Tech,
+                CancellationToken.None
             );
 
             Assert.Multiple(() =>

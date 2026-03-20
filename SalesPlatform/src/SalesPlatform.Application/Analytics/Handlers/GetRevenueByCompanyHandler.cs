@@ -12,7 +12,10 @@ public class GetRevenueByCompanyHandler(
     IAnalyticsRepository repo
 ) : IQueryHandler<GetRevenueByCompanyQuery, IReadOnlyList<RevenueByCompany>>
 {
-    public async Task<IReadOnlyList<RevenueByCompany>> Handle(GetRevenueByCompanyQuery query)
+    public async Task<IReadOnlyList<RevenueByCompany>> Handle(
+        GetRevenueByCompanyQuery query,
+        CancellationToken cancellationToken
+    )
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
@@ -21,6 +24,6 @@ public class GetRevenueByCompanyHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetRevenueByCompany(query.StartDate, query.EndDate);
+        return await repo.GetRevenueByCompany(query.StartDate, query.EndDate, cancellationToken);
     }
 }

@@ -5,22 +5,33 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface IFollowUpRepository
     {
-        Task<long> Create(FollowUp followUp);
+        Task<long> Create(FollowUp followUp, CancellationToken cancellationToken);
 
-        Task<FollowUp?> GetById(long id);
+        Task<FollowUp?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<FollowUpDto?> GetDtoById(long id);
+        Task<FollowUpDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<FollowUpDto>> GetByLeadId(long leadId);
+        Task<IReadOnlyList<FollowUpDto>> GetByLeadId(
+            long leadId,
+            CancellationToken cancellationToken
+        );
 
-        Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(long employeeId);
+        Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(
+            long employeeId,
+            CancellationToken cancellationToken
+        );
 
-        Task Update(FollowUp followUp);
+        Task Update(FollowUp followUp, CancellationToken cancellationToken);
 
-        Task MarkCompleted(long id, DateTime completedAt);
+        Task MarkCompleted(long id, DateTime completedAt, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id);
+        Task<int> Delete(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<FollowUpDto>> GetDueBetween(long employeeId, DateTime from, DateTime to);
+        Task<IReadOnlyList<FollowUpDto>> GetDueBetween(
+            long employeeId,
+            DateTime from,
+            DateTime to,
+            CancellationToken cancellationToken
+        );
     }
 }

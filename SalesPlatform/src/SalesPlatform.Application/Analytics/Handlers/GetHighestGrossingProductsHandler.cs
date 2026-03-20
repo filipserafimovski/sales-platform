@@ -13,7 +13,8 @@ public class GetHighestGrossingProductsHandler(
 ) : IQueryHandler<GetHighestGrossingProductsQuery, IReadOnlyList<HighestGrossingProduct>>
 {
     public async Task<IReadOnlyList<HighestGrossingProduct>> Handle(
-        GetHighestGrossingProductsQuery query
+        GetHighestGrossingProductsQuery query,
+        CancellationToken cancellationToken
     )
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
@@ -24,6 +25,11 @@ public class GetHighestGrossingProductsHandler(
             query.Limit
         );
 
-        return await repo.GetHighestGrossingProducts(query.Limit, query.StartDate, query.EndDate);
+        return await repo.GetHighestGrossingProducts(
+            query.Limit,
+            query.StartDate,
+            query.EndDate,
+            cancellationToken
+        );
     }
 }

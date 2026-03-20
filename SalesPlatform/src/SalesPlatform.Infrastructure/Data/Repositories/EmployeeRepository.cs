@@ -12,7 +12,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IEmployeeRepository
     {
-        public async Task<long> Create(Employee employee)
+        public async Task<long> Create(Employee employee, CancellationToken cancellationToken)
         {
             var sql = $"""
                 INSERT INTO operations_Employees (
@@ -45,11 +45,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@managerId", employee.ManagerId);
             cmd.AddParameter("@currentProductId", employee.CurrentProductId);
 
-            var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt64(result);
         }
 
-        public async Task<Employee?> GetById(long id)
+        public async Task<Employee?> GetById(long id, CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, includePassword: false, asDto: false);
@@ -59,8 +59,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -68,7 +68,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader);
         }
 
-        public async Task<EmployeeDto?> GetDtoById(long id)
+        public async Task<EmployeeDto?> GetDtoById(long id, CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
@@ -78,8 +78,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -90,7 +90,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         // ========== IMPORTANT ==========
         // Exclusively use for issuing JWTs
         // Will contain the PasswordHash
-        public async Task<Employee?> GetByEmail(string email)
+        public async Task<Employee?> GetByEmail(string email, CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, true);
@@ -100,8 +100,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@email", email);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -109,7 +109,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader, true);
         }
 
-        public async Task<IReadOnlyList<EmployeeDto>> GetAll()
+        public async Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
@@ -118,9 +118,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var list = new List<EmployeeDto>();
 
             await using var cmd = CreateCommand(sql.ToString());
-            await using var reader = await cmd.ExecuteReaderAsync();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
-            while (await reader.ReadAsync())
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructEmployeeDto(reader));
             }
@@ -128,7 +128,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task<int> Update(Employee employee)
+        public async Task<int> Update(Employee employee, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE operations_Employees
@@ -143,10 +143,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Deactivate(long id)
+        public async Task<int> Deactivate(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE operations_Employees 
@@ -158,10 +158,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<IReadOnlyList<EmployeeDto>> GetByManagerId(long managerId)
+        public async Task<IReadOnlyList<EmployeeDto>> GetByManagerId(
+            long managerId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
@@ -173,9 +176,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@managerId", managerId);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
-            while (await reader.ReadAsync())
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructEmployeeDto(reader));
             }
@@ -183,7 +186,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task<bool> IsManagedBy(long salesRepId, long managerId)
+        public async Task<bool> IsManagedBy(
+            long salesRepId,
+            long managerId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 SELECT EXISTS (
@@ -199,8 +206,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
             {
                 return reader.GetInt32(0) == 1;
             }
@@ -208,7 +215,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return false;
         }
 
-        public async Task<IReadOnlyList<long>> GetManagedSalesRepIds(long managerId)
+        public async Task<IReadOnlyList<long>> GetManagedSalesRepIds(
+            long managerId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 SELECT Id
@@ -222,8 +232,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@managerId", managerId);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 results.Add(reader.GetInt64("Id"));
             }
@@ -231,7 +241,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return results;
         }
 
-        public async Task<int> AssignManager(long salesRepId, long managerId)
+        public async Task<int> AssignManager(
+            long salesRepId,
+            long managerId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 UPDATE operations_Employees
@@ -244,10 +258,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> AssignProduct(long salesRepId, long productId)
+        public async Task<int> AssignProduct(
+            long salesRepId,
+            long productId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 UPDATE operations_Employees
@@ -260,10 +278,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@productId", productId);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> ReassignManager(long fromManagerId, long toManagerId)
+        public async Task<int> ReassignManager(
+            long fromManagerId,
+            long toManagerId,
+            CancellationToken cancellationToken
+        )
         {
             var sql = """
                     UPDATE operations_Employees
@@ -276,7 +298,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@fromManagerId", fromManagerId);
             cmd.AddParameter("@toManagerId", toManagerId);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         private static Employee ConstructEmployee(DbDataReader reader, bool withPassword = false)

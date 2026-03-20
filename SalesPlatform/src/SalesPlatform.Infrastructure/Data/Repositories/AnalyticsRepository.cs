@@ -12,7 +12,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
     public async Task<IReadOnlyList<HighestGrossingProduct>> GetHighestGrossingProducts(
         int limit,
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        CancellationToken cancellationToken
     )
     {
         var sql = """
@@ -37,8 +38,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<HighestGrossingProduct>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new HighestGrossingProduct(
@@ -55,6 +56,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
     public async Task<IReadOnlyList<RevenueBySalesRep>> GetRevenueBySalesRep(
         DateTime startDate,
         DateTime endDate,
+        CancellationToken cancellationToken,
         long? salesRepId = null
     )
     {
@@ -85,8 +87,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<RevenueBySalesRep>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new RevenueBySalesRep(reader.GetInt64("SalesRepId"), reader.GetDecimal("Revenue"))
@@ -99,6 +101,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
     public async Task<IReadOnlyList<RevenueBySalesManager>> GetRevenueBySalesManager(
         DateTime startDate,
         DateTime endDate,
+        CancellationToken cancellationToken,
         long? salesManagerId = null
     )
     {
@@ -130,8 +133,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<RevenueBySalesManager>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new RevenueBySalesManager(
@@ -146,7 +149,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
     public async Task<IReadOnlyList<RevenueByCompany>> GetRevenueByCompany(
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        CancellationToken cancellationToken
     )
     {
         var sql = $"""
@@ -170,8 +174,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<RevenueByCompany>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new RevenueByCompany(
@@ -187,7 +191,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
     public async Task<IReadOnlyList<RevenueByIndustry>> GetRevenueByIndustry(
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        CancellationToken cancellationToken
     )
     {
         var sql = $"""
@@ -210,8 +215,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<RevenueByIndustry>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new RevenueByIndustry(
@@ -227,6 +232,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
     public async Task<IReadOnlyList<DailyLoggedLeads>> GetDailyLoggedLeads(
         DateTime startDate,
         DateTime endDate,
+        CancellationToken cancellationToken,
         long? salesRepId = null
     )
     {
@@ -257,8 +263,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<DailyLoggedLeads>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(new DailyLoggedLeads(reader.GetDateTime("LogDate"), reader.GetInt32("Count")));
         }
@@ -269,6 +275,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
     public async Task<IReadOnlyList<MonthlyLoggedLeads>> GetMonthlyLoggedLeads(
         DateTime startDate,
         DateTime endDate,
+        CancellationToken cancellationToken,
         long? salesRepId = null
     )
     {
@@ -300,8 +307,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<MonthlyLoggedLeads>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new MonthlyLoggedLeads(
@@ -315,7 +322,9 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         return list;
     }
 
-    public async Task<decimal?> GetAverageFollowUpsUntilDecision()
+    public async Task<decimal?> GetAverageFollowUpsUntilDecision(
+        CancellationToken cancellationToken
+    )
     {
         var sql = $"""
             SELECT
@@ -335,11 +344,16 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@won", (int)LeadStatus.Won);
         cmd.AddParameter("@lost", (int)LeadStatus.Lost);
 
-        var result = await cmd.ExecuteScalarAsync();
+        var result = await cmd.ExecuteScalarAsync(cancellationToken);
         return result == DBNull.Value ? null : Convert.ToDecimal(result);
     }
 
-    public async Task InsertMonthlySummary(int year, int month, string payload)
+    public async Task InsertMonthlySummary(
+        int year,
+        int month,
+        string payload,
+        CancellationToken cancellationToken
+    )
     {
         var sql = """
             INSERT INTO analytics_MonthlySummaries (Year, Month, GeneratedAt, Payload)
@@ -353,10 +367,14 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@generatedAt", DateTime.UtcNow);
         cmd.AddParameter("@payload", payload);
 
-        await cmd.ExecuteNonQueryAsync();
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task<string?> GetMonthlySummaryPayload(int year, int month)
+    public async Task<string?> GetMonthlySummaryPayload(
+        int year,
+        int month,
+        CancellationToken cancellationToken
+    )
     {
         var sql = """
             SELECT Payload
@@ -368,8 +386,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@year", year);
         cmd.AddParameter("@month", month);
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        if (await reader.ReadAsync(cancellationToken))
         {
             return reader.GetString("Payload");
         }
@@ -380,7 +398,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
     public async Task<IReadOnlyList<ActivityRow>> GetActivityReport(
         long employeeId,
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        CancellationToken cancellationToken
     )
     {
         var sql = """
@@ -434,8 +453,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<ActivityRow>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new ActivityRow(
@@ -450,7 +469,11 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         return list;
     }
 
-    public async Task UpsertQuarterlyLeaderboard(DateTime start, DateTime end)
+    public async Task UpsertQuarterlyLeaderboard(
+        DateTime start,
+        DateTime end,
+        CancellationToken cancellationToken
+    )
     {
         var sql = """
             INSERT INTO analytics_Leaderboard (
@@ -475,10 +498,13 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@start", start);
         cmd.AddParameter("@end", end);
 
-        await cmd.ExecuteNonQueryAsync();
+        await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(DateTime start)
+    public async Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(
+        DateTime start,
+        CancellationToken cancellationToken
+    )
     {
         var sql = """
               SELECT EmployeeId, Revenue
@@ -491,8 +517,8 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<LeaderboardRow>();
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
                 new LeaderboardRow(reader.GetInt64("EmployeeId"), reader.GetDecimal("Revenue"))

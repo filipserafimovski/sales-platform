@@ -39,7 +39,8 @@ public class OrderItemRepositoryTests
         _orderItemsRepo = new OrderItemRepository(_unitOfWork);
 
         var companyId = await _companiesRepo.Create(
-            new Company { Name = "OrderItem Test Company" }
+            new Company { Name = "OrderItem Test Company" },
+            CancellationToken.None
         );
 
         var salesRepId = await _employeesRepo.Create(
@@ -50,7 +51,8 @@ public class OrderItemRepositoryTests
                 PasswordHash = string.Empty,
                 Role = EmployeeRole.SalesRep,
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
 
         var contactId = await _contactsRepo.Create(
@@ -61,7 +63,8 @@ public class OrderItemRepositoryTests
                 Email = "contact@test.com",
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = salesRepId,
-            }
+            },
+            CancellationToken.None
         );
 
         var leadId = await _leadsRepo.Create(
@@ -71,7 +74,8 @@ public class OrderItemRepositoryTests
                 SalesRepId = salesRepId,
                 Status = LeadStatus.Qualified,
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
 
         _productId = await _productsRepo.Create(
@@ -80,7 +84,8 @@ public class OrderItemRepositoryTests
                 Name = "Test Product",
                 Price = 50m,
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
 
         _orderId = await _ordersRepo.Create(
@@ -90,7 +95,8 @@ public class OrderItemRepositoryTests
                 SalesRepId = salesRepId,
                 TotalAmount = 0m, // derived later
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
     }
 
@@ -129,10 +135,11 @@ public class OrderItemRepositoryTests
                 UnitPrice = 50m,
                 DiscountPercent = 0,
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -165,10 +172,10 @@ public class OrderItemRepositoryTests
             CreatedAt = DateTime.UtcNow,
         };
 
-        await _orderItemsRepo.Create(item1);
-        await _orderItemsRepo.Create(item2);
+        await _orderItemsRepo.Create(item1, CancellationToken.None);
+        await _orderItemsRepo.Create(item2, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
 
         var total = OrderTotalCalculator.ComputeTotal(items);
 
@@ -187,7 +194,8 @@ public class OrderItemRepositoryTests
                 UnitPrice = 50m,
                 DiscountPercent = 0,
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
 
         await _orderItemsRepo.Create(
@@ -199,12 +207,13 @@ public class OrderItemRepositoryTests
                 UnitPrice = 100m,
                 DiscountPercent = 0,
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
 
-        await _orderItemsRepo.Delete(id1);
+        await _orderItemsRepo.Delete(id1, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
 
         var total = OrderTotalCalculator.ComputeTotal(items);
 
@@ -223,12 +232,13 @@ public class OrderItemRepositoryTests
                 UnitPrice = 50m,
                 DiscountPercent = 0,
                 CreatedAt = DateTime.UtcNow,
-            }
+            },
+            CancellationToken.None
         );
 
-        await _orderItemsRepo.DeleteByOrderId(_orderId);
+        await _orderItemsRepo.DeleteByOrderId(_orderId, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
 
         Assert.That(items, Is.Empty);
     }
@@ -256,10 +266,10 @@ public class OrderItemRepositoryTests
             CreatedAt = DateTime.UtcNow,
         };
 
-        await _orderItemsRepo.Create(second);
-        await _orderItemsRepo.Create(first);
+        await _orderItemsRepo.Create(second, CancellationToken.None);
+        await _orderItemsRepo.Create(first, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId);
+        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
 
         Assert.Multiple(() =>
         {

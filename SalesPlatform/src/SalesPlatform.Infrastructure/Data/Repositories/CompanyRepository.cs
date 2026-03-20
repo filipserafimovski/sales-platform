@@ -11,7 +11,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     : RepositoryBase(unitOfWork),
         ICompanyRepository
 {
-    public async Task<IReadOnlyList<Company>> GetAll()
+    public async Task<IReadOnlyList<Company>> GetAll(CancellationToken cancellationToken)
     {
         var sql = """
             SELECT Id, Name, Industry, CreatedAt
@@ -23,8 +23,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
 
         await using var cmd = CreateCommand(sql);
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
         {
             companies.Add(ConstructCompany(reader));
         }
@@ -32,7 +32,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return companies;
     }
 
-    public async Task<Company?> GetById(long id)
+    public async Task<Company?> GetById(long id, CancellationToken cancellationToken)
     {
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
@@ -44,8 +44,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@id", id);
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
         {
             return null;
         }
@@ -53,7 +53,11 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return ConstructCompany(reader);
     }
 
-    public async Task<Company?> GetByNameAndIndustry(string name, CompanyIndustry industry)
+    public async Task<Company?> GetByNameAndIndustry(
+        string name,
+        CompanyIndustry industry,
+        CancellationToken cancellationToken
+    )
     {
         var sql = $"""
             SELECT Id, Name, Industry, CreatedAt
@@ -67,8 +71,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@name", name);
         cmd.AddParameter("@industry", (int)industry);
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync())
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
         {
             return null;
         }
@@ -76,7 +80,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return ConstructCompany(reader);
     }
 
-    public async Task<long> Create(Company company)
+    public async Task<long> Create(Company company, CancellationToken cancellationToken)
     {
         var sql = $"""
             INSERT INTO operations_Companies (Name, Industry, CreatedAt)
@@ -89,12 +93,12 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@industry", (int)company.Industry);
         cmd.AddParameter("@createdAt", company.CreatedAt);
 
-        var result = await cmd.ExecuteScalarAsync();
+        var result = await cmd.ExecuteScalarAsync(cancellationToken);
 
         return Convert.ToInt64(result);
     }
 
-    public async Task<int> Update(Company company)
+    public async Task<int> Update(Company company, CancellationToken cancellationToken)
     {
         var sql = """
             UPDATE operations_Companies
@@ -110,10 +114,10 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
 
-        return await cmd.ExecuteNonQueryAsync();
+        return await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task<int> Delete(long id)
+    public async Task<int> Delete(long id, CancellationToken cancellationToken)
     {
         var sql = """
             UPDATE operations_Companies
@@ -125,7 +129,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         await using var cmd = CreateCommand(sql);
         cmd.AddParameter("@id", id);
 
-        return await cmd.ExecuteNonQueryAsync();
+        return await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static Company ConstructCompany(DbDataReader reader)

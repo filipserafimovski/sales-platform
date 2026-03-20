@@ -5,22 +5,32 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface IOrderRepository
     {
-        Task<long> Create(Order order);
+        Task<long> Create(Order order, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<OrderDto>> GetAll();
+        Task<IReadOnlyList<OrderDto>> GetAll(CancellationToken cancellationToken);
 
-        Task<Order?> GetById(long id);
+        Task<Order?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<OrderDto?> GetDtoById(long id);
+        Task<OrderDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<OrderDto>> GetByCompanyId(long companyId);
+        Task<IReadOnlyList<OrderDto>> GetByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken
+        );
 
-        Task<int> Delete(long id);
+        Task<int> Delete(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<OrderDto>> GetBySalesReps(IReadOnlyList<long> salesRepIds);
+        Task<IReadOnlyList<OrderDto>> GetBySalesReps(
+            IReadOnlyList<long> salesRepIds,
+            CancellationToken cancellationToken
+        );
 
-        Task<int> UpdateTotalAmount(long orderId, decimal totalAmount);
+        Task<int> UpdateTotalAmount(
+            long orderId,
+            decimal totalAmount,
+            CancellationToken cancellationToken
+        );
 
-        Task<bool> ExistsForLead(long leadId);
+        Task<bool> ExistsForLead(long leadId, CancellationToken cancellationToken);
     }
 }

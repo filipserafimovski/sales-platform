@@ -15,9 +15,12 @@ namespace SalesPlatform.Application.Contacts.Handlers
         ICompanyRepository companyRepo
     ) : ICommandHandler<CreateContactCommand, long>
     {
-        public async Task<long> Handle(CreateContactCommand command)
+        public async Task<long> Handle(
+            CreateContactCommand command,
+            CancellationToken cancellationToken
+        )
         {
-            var existing = await contactRepo.GetByEmail(command.Email);
+            var existing = await contactRepo.GetByEmail(command.Email, cancellationToken);
             if (existing != null)
             {
                 throw new InvalidOperationException($"Contact {command.Email} already exists");
@@ -26,7 +29,8 @@ namespace SalesPlatform.Application.Contacts.Handlers
             var company = await HandlerHelpers.GetOrCreateCompany(
                 companyRepo,
                 command.CompanyName,
-                command.CompanyIndustry
+                command.CompanyIndustry,
+                cancellationToken
             );
 
             ContactValidator.Validate(command.Name, command.Email);
@@ -43,7 +47,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
 
             try
             {
-                var contactId = await contactRepo.Create(contact);
+                var contactId = await contactRepo.Create(contact, cancellationToken);
 
                 logger.LogInformation(
                     "Contact {ContactId} created by employee {EmployeeId}",

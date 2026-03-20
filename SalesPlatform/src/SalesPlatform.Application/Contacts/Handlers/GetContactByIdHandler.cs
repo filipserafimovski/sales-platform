@@ -13,11 +13,14 @@ namespace SalesPlatform.Application.Contacts.Handlers
         IContactRepository repo
     ) : IQueryHandler<GetContactByIdQuery, ContactDto>
     {
-        public async Task<ContactDto> Handle(GetContactByIdQuery query)
+        public async Task<ContactDto> Handle(
+            GetContactByIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
             ContactGuards.EnsureCanReadDirectly(currentUser);
 
-            var contact = await repo.GetById(query.Id);
+            var contact = await repo.GetById(query.Id, cancellationToken);
             if (contact == null)
             {
                 throw new NotFoundException($"Contact with Id = {query.Id} not found");
@@ -29,7 +32,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id)
+            return await repo.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Contact with Id = {query.Id} not found");
         }
     }

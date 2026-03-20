@@ -13,13 +13,17 @@ namespace SalesPlatform.Application.Companies.Handlers
         ICompanyRepository repo
     ) : ICommandHandler<UpdateCompanyCommand>
     {
-        public async Task Handle(UpdateCompanyCommand command)
+        public async Task Handle(UpdateCompanyCommand command, CancellationToken cancellationToken)
         {
             CompanyGuards.EnsureCanUpdate(currentUser);
 
             CompanyValidator.Validate(command.Name);
 
-            var existing = await repo.GetByNameAndIndustry(command.Name, command.Industry);
+            var existing = await repo.GetByNameAndIndustry(
+                command.Name,
+                command.Industry,
+                cancellationToken
+            );
             if (existing != null && existing.Id != command.Id)
             {
                 throw new InvalidOperationException(
@@ -33,7 +37,8 @@ namespace SalesPlatform.Application.Companies.Handlers
                     Id = command.Id,
                     Name = command.Name,
                     Industry = command.Industry,
-                }
+                },
+                cancellationToken
             );
             if (affectedRows <= 0)
             {

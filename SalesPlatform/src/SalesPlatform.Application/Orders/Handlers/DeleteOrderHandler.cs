@@ -12,11 +12,11 @@ namespace SalesPlatform.Application.Orders.Handlers
         IOrderRepository repo
     ) : ICommandHandler<DeleteOrderCommand>
     {
-        public async Task Handle(DeleteOrderCommand command)
+        public async Task Handle(DeleteOrderCommand command, CancellationToken cancellationToken)
         {
             OrderGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Delete(command.Id);
+            var affectedRows = await repo.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Order with Id = {command.Id} was not found");

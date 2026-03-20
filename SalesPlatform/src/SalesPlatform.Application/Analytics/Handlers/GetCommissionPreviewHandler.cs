@@ -17,16 +17,20 @@ public class GetCommissionPreviewHandler(
     IEmployeeRepository employeeRepo
 ) : IQueryHandler<GetCommissionPreviewQuery, CommissionPreview>
 {
-    public async Task<CommissionPreview> Handle(GetCommissionPreviewQuery query)
+    public async Task<CommissionPreview> Handle(
+        GetCommissionPreviewQuery query,
+        CancellationToken cancellationToken
+    )
     {
         await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
             currentUser,
             query.EmployeeId,
-            employeeRepo.IsManagedBy
+            employeeRepo.IsManagedBy,
+            cancellationToken
         );
 
         var employee =
-            await employeeRepo.GetById(query.EmployeeId)
+            await employeeRepo.GetById(query.EmployeeId, cancellationToken)
             ?? throw new NotFoundException($"Employee with Id = {query.EmployeeId} not found.");
 
         var now = DateTime.UtcNow;
@@ -39,13 +43,18 @@ public class GetCommissionPreviewHandler(
         switch (employee.Role)
         {
             case EmployeeRole.SalesRep:
-                totalRevenue = await GetSalesRepRevenue(start, end, employee.Id);
+                totalRevenue = await GetSalesRepRevenue(start, end, employee.Id, cancellationToken);
                 commission = SalesRepCommissionStrategyFactory
                     .Get(totalRevenue)
                     .Calculate(totalRevenue);
                 break;
             case EmployeeRole.SalesManager:
-                totalRevenue = await GetSalesManagerRevenue(start, end, employee.Id);
+                totalRevenue = await GetSalesManagerRevenue(
+                    start,
+                    end,
+                    employee.Id,
+                    cancellationToken
+                );
                 commission = SalesManagerCommissionStrategyFactory
                     .Get(totalRevenue)
                     .Calculate(totalRevenue);
@@ -65,19 +74,35 @@ public class GetCommissionPreviewHandler(
         return new CommissionPreview(totalRevenue, commission);
     }
 
-    private async Task<decimal> GetSalesRepRevenue(DateTime start, DateTime end, long employeeId)
+    private async Task<decimal> GetSalesRepRevenue(
+        DateTime start,
+        DateTime end,
+        long employeeId,
+        CancellationToken cancellationToken
+    )
     {
-        var result = await analyticsRepo.GetRevenueBySalesRep(start, end, employeeId);
+        var result = await analyticsRepo.GetRevenueBySalesRep(
+            start,
+            end,
+            cancellationToken,
+            employeeId
+        );
         return result.FirstOrDefault()?.Revenue ?? 0m;
     }
 
     private async Task<decimal> GetSalesManagerRevenue(
         DateTime start,
         DateTime end,
-        long employeeId
+        long employeeId,
+        CancellationToken cancellationToken
     )
     {
-        var result = await analyticsRepo.GetRevenueBySalesManager(start, end, employeeId);
+        var result = await analyticsRepo.GetRevenueBySalesManager(
+            start,
+            end,
+            cancellationToken,
+            employeeId
+        );
         return result.FirstOrDefault()?.Revenue ?? 0m;
     }
 }

@@ -13,7 +13,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             ILeadRepository
     {
-        public async Task<long> Create(Lead lead)
+        public async Task<long> Create(Lead lead, CancellationToken cancellationToken)
         {
             var sql = $"""
                 INSERT INTO sales_Leads (ContactId, SalesRepId, Status, CreatedAt)
@@ -27,11 +27,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@status", (int)lead.Status);
             cmd.AddParameter("@createdAt", lead.CreatedAt);
 
-            var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt64(result);
         }
 
-        public async Task<LeadDto?> GetDtoById(long id)
+        public async Task<LeadDto?> GetDtoById(long id, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();
 
@@ -42,8 +42,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -51,7 +51,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructLeadDto(reader);
         }
 
-        public async Task<Lead?> GetById(long id)
+        public async Task<Lead?> GetById(long id, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();
 
@@ -62,8 +62,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -71,7 +71,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructLeadEntity(reader);
         }
 
-        public async Task<IReadOnlyList<LeadDto>> GetByContactId(long contactId)
+        public async Task<IReadOnlyList<LeadDto>> GetByContactId(
+            long contactId,
+            CancellationToken cancellationToken
+        )
         {
             var sb = new StringBuilder();
 
@@ -84,8 +87,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var list = new List<LeadDto>();
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructLeadDto(reader));
             }
@@ -93,7 +96,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task<IReadOnlyList<LeadDto>> GetBySalesRepId(long salesRepId)
+        public async Task<IReadOnlyList<LeadDto>> GetBySalesRepId(
+            long salesRepId,
+            CancellationToken cancellationToken
+        )
         {
             var sb = new StringBuilder();
 
@@ -106,8 +112,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var list = new List<LeadDto>();
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructLeadDto(reader));
             }
@@ -115,7 +121,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task UpdateStatus(long id, LeadStatus status)
+        public async Task UpdateStatus(
+            long id,
+            LeadStatus status,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 UPDATE sales_Leads
@@ -128,10 +138,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@id", id);
             cmd.AddParameter("@status", (int)status);
 
-            await cmd.ExecuteNonQueryAsync();
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Delete(long id)
+        public async Task<int> Delete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE sales_Leads 
@@ -143,10 +153,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> ClearInactiveLeads()
+        public async Task<int> ClearInactiveLeads(CancellationToken cancellationToken)
         {
             var sql = """
                     UPDATE sales_Leads l
@@ -173,7 +183,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@won", (int)LeadStatus.Won);
             cmd.AddParameter("@cutoffDate", cutoff);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         private static void AppendLeadSelect(StringBuilder sb, bool asDto = false)

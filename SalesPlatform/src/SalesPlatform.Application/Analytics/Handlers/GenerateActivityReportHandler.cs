@@ -15,12 +15,16 @@ public class GenerateActivityReportHandler(
     IEmployeeRepository employeeRepo
 ) : IQueryHandler<GenerateActivityReportQuery, string>
 {
-    public async Task<string> Handle(GenerateActivityReportQuery query)
+    public async Task<string> Handle(
+        GenerateActivityReportQuery query,
+        CancellationToken cancellationToken
+    )
     {
         await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
             currentUser,
             query.EmployeeId,
-            employeeRepo.IsManagedBy
+            employeeRepo.IsManagedBy,
+            cancellationToken
         );
 
         if (query.StartDate >= query.EndDate)
@@ -28,11 +32,16 @@ public class GenerateActivityReportHandler(
             throw new ValidationException("Invalid date range.");
         }
 
-        var rows = await repo.GetActivityReport(query.EmployeeId, query.StartDate, query.EndDate);
+        var rows = await repo.GetActivityReport(
+            query.EmployeeId,
+            query.StartDate,
+            query.EndDate,
+            cancellationToken
+        );
 
         var filePath = GetFilePath(query.EmployeeId);
 
-        await WriteCsv(filePath, rows);
+        await WriteCsv(filePath, rows, cancellationToken);
 
         logger.LogInformation(
             "Activity report generated for employee {EmployeeId} from {Start} to {End}",
@@ -58,7 +67,11 @@ public class GenerateActivityReportHandler(
         return filePath;
     }
 
-    private static async Task WriteCsv(string path, IReadOnlyList<ActivityRow> rows)
+    private static async Task WriteCsv(
+        string path,
+        IReadOnlyList<ActivityRow> rows,
+        CancellationToken cancellationToken
+    )
     {
         var sb = new StringBuilder();
 
@@ -69,6 +82,6 @@ public class GenerateActivityReportHandler(
             sb.AppendLine($"{r.DateTime:O},{r.ActivityType},{r.LeadName},{r.LeadEmail}");
         }
 
-        await File.WriteAllTextAsync(path, sb.ToString());
+        await File.WriteAllTextAsync(path, sb.ToString(), cancellationToken);
     }
 }
