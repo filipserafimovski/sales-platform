@@ -13,10 +13,13 @@ namespace SalesPlatform.Application.Employees.Handlers
         IEmployeeRepository repo
     ) : IQueryHandler<GetEmployeeByIdQuery, EmployeeDto>
     {
-        public async Task<EmployeeDto> Handle(GetEmployeeByIdQuery query)
+        public async Task<EmployeeDto> Handle(
+            GetEmployeeByIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
             var employee =
-                await repo.GetById(query.Id)
+                await repo.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Employee with Id = {query.Id} not found");
 
             EmployeeGuards.EnsureCanRead(currentUser, employee);
@@ -27,7 +30,7 @@ namespace SalesPlatform.Application.Employees.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id)
+            return await repo.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Employee with Id = {query.Id} not found");
         }
     }

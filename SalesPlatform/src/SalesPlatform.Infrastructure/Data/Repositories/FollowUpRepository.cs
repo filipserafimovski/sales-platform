@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IFollowUpRepository
     {
-        public async Task<long> Create(FollowUp followUp)
+        public async Task<long> Create(FollowUp followUp, CancellationToken cancellationToken)
         {
             var sql = $"""
                 INSERT INTO sales_FollowUps 
@@ -27,11 +27,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@notes", followUp.Notes);
             cmd.AddParameter("@createdAt", followUp.CreatedAt);
 
-            var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt64(result);
         }
 
-        public async Task<FollowUpDto?> GetDtoById(long id)
+        public async Task<FollowUpDto?> GetDtoById(long id, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();
 
@@ -42,8 +42,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -51,7 +51,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructFollowUpDto(reader);
         }
 
-        public async Task<FollowUp?> GetById(long id)
+        public async Task<FollowUp?> GetById(long id, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();
 
@@ -62,8 +62,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -71,7 +71,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructFollowUp(reader);
         }
 
-        public async Task<IReadOnlyList<FollowUpDto>> GetByLeadId(long leadId)
+        public async Task<IReadOnlyList<FollowUpDto>> GetByLeadId(
+            long leadId,
+            CancellationToken cancellationToken
+        )
         {
             var sb = new StringBuilder();
 
@@ -84,8 +87,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@leadId", leadId);
 
             var list = new List<FollowUpDto>();
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructFollowUpDto(reader));
             }
@@ -93,7 +96,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(long employeeId)
+        public async Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(
+            long employeeId,
+            CancellationToken cancellationToken
+        )
         {
             var sb = new StringBuilder();
 
@@ -107,8 +113,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@assignedTo", employeeId);
 
             var list = new List<FollowUpDto>();
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructFollowUpDto(reader));
             }
@@ -116,7 +122,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task Update(FollowUp followUp)
+        public async Task Update(FollowUp followUp, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE sales_FollowUps
@@ -131,10 +137,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@notes", followUp.Notes);
             cmd.AddParameter("@id", followUp.Id);
 
-            await cmd.ExecuteNonQueryAsync();
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task MarkCompleted(long id, DateTime completedAt)
+        public async Task MarkCompleted(
+            long id,
+            DateTime completedAt,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 UPDATE sales_FollowUps
@@ -147,10 +157,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@completedAt", completedAt);
             cmd.AddParameter("@id", id);
 
-            await cmd.ExecuteNonQueryAsync();
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Delete(long id)
+        public async Task<int> Delete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE sales_FollowUps 
@@ -162,13 +172,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         public async Task<IReadOnlyList<FollowUpDto>> GetDueBetween(
             long employeeId,
             DateTime from,
-            DateTime to
+            DateTime to,
+            CancellationToken cancellationToken
         )
         {
             var sb = new StringBuilder();
@@ -186,8 +197,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@to", to);
 
             var list = new List<FollowUpDto>();
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructFollowUpDto(reader));
             }

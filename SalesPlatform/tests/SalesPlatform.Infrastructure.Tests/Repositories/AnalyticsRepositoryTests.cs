@@ -50,7 +50,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
                     Role = EmployeeRole.SalesManager,
-                }
+                },
+                CancellationToken.None
             );
             _salesRepId = await _employeeRepo.Create(
                 new Employee
@@ -61,9 +62,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
                     ManagerId = _managerId,
-                }
+                },
+                CancellationToken.None
             );
-            await _employeeRepo.AssignManager(_salesRepId, _managerId);
+            await _employeeRepo.AssignManager(_salesRepId, _managerId, CancellationToken.None);
 
             // Seed company
             var companyId = await _companyRepo.Create(
@@ -72,7 +74,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "TestCo",
                     Industry = CompanyIndustry.Finance,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             // Seed contact (reuse 1 across multiple leads for simplicity's sake)
@@ -86,7 +89,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     CreatedBy = _salesRepId,
                     LastContactedOn = DateTime.UtcNow.AddDays(-36),
                     CreatedAt = DateTime.UtcNow.AddDays(-36),
-                }
+                },
+                CancellationToken.None
             );
 
             // Seed leads
@@ -96,18 +100,20 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     ContactId = contactId,
                     SalesRepId = _salesRepId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
-            await _leadRepo.UpdateStatus(leadId1, LeadStatus.Won);
+            await _leadRepo.UpdateStatus(leadId1, LeadStatus.Won, CancellationToken.None);
             var leadId2 = await _leadRepo.Create(
                 new Lead
                 {
                     ContactId = contactId,
                     SalesRepId = _salesRepId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
-            await _leadRepo.UpdateStatus(leadId2, LeadStatus.Lost);
+            await _leadRepo.UpdateStatus(leadId2, LeadStatus.Lost, CancellationToken.None);
 
             // Seed follow-ups
             await _followUpRepo.Create(
@@ -118,7 +124,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     DueAt = DateTime.UtcNow,
                     Notes = "abc",
                     CreatedAt = DateTime.UtcNow.AddHours(-20),
-                }
+                },
+                CancellationToken.None
             );
             await _followUpRepo.Create(
                 new FollowUp()
@@ -128,7 +135,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     DueAt = DateTime.UtcNow.AddDays(-1),
                     Notes = "abc",
                     CreatedAt = DateTime.UtcNow.AddDays(-8),
-                }
+                },
+                CancellationToken.None
             );
             await _followUpRepo.Create(
                 new FollowUp()
@@ -138,7 +146,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     DueAt = DateTime.UtcNow.AddDays(-1),
                     Notes = "abc",
                     CreatedAt = DateTime.UtcNow.AddDays(-8),
-                }
+                },
+                CancellationToken.None
             );
 
             // Seed product
@@ -149,7 +158,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Description = "Test Product",
                     Price = 25m,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             // Seed order & item
@@ -160,7 +170,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     CreatedAt = DateTime.UtcNow,
                     LeadId = leadId1,
                     TotalAmount = 0,
-                }
+                },
+                CancellationToken.None
             );
             await _orderItemRepo.Create(
                 new OrderItem()
@@ -169,9 +180,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     ProductId = productId,
                     Quantity = 2,
                     UnitPrice = 25m,
-                }
+                },
+                CancellationToken.None
             );
-            await _orderRepo.UpdateTotalAmount(orderId, 50m);
+            await _orderRepo.UpdateTotalAmount(orderId, 50m, CancellationToken.None);
         }
 
         [TearDown]
@@ -200,7 +212,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAverageFollowUpsUntilDecision_ReturnsCorrectAverage()
         {
-            var avg = await _analyticsRepo.GetAverageFollowUpsUntilDecision();
+            var avg = await _analyticsRepo.GetAverageFollowUpsUntilDecision(CancellationToken.None);
 
             Assert.That(avg, Is.EqualTo(1.5m).Within(0.01m));
         }
@@ -211,6 +223,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var list = await _analyticsRepo.GetDailyLoggedLeads(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
+                CancellationToken.None,
                 _salesRepId
             );
 
@@ -223,6 +236,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var list = await _analyticsRepo.GetMonthlyLoggedLeads(
                 DateTime.UtcNow.AddMonths(-1),
                 DateTime.UtcNow.AddMonths(1),
+                CancellationToken.None,
                 _salesRepId
             );
 
@@ -236,7 +250,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var list = await _analyticsRepo.GetHighestGrossingProducts(
                 1,
                 DateTime.UtcNow.AddDays(-1),
-                DateTime.UtcNow.AddDays(1)
+                DateTime.UtcNow.AddDays(1),
+                CancellationToken.None
             );
 
             Assert.That(list, Has.Count.EqualTo(1));
@@ -248,7 +263,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             var list = await _analyticsRepo.GetRevenueByCompany(
                 DateTime.UtcNow.AddDays(-1),
-                DateTime.UtcNow.AddDays(1)
+                DateTime.UtcNow.AddDays(1),
+                CancellationToken.None
             );
 
             Assert.That(list, Has.Count.EqualTo(1));
@@ -261,6 +277,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var list = await _analyticsRepo.GetRevenueBySalesRep(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
+                CancellationToken.None,
                 _salesRepId
             );
 
@@ -274,6 +291,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var list = await _analyticsRepo.GetRevenueBySalesManager(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
+                CancellationToken.None,
                 _managerId
             );
 
@@ -286,7 +304,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             var list = await _analyticsRepo.GetRevenueByIndustry(
                 DateTime.UtcNow.AddDays(-1),
-                DateTime.UtcNow.AddDays(1)
+                DateTime.UtcNow.AddDays(1),
+                CancellationToken.None
             );
 
             Assert.That(list, Has.Count.EqualTo(1));
@@ -302,9 +321,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 {"test": "value"}
                 """;
 
-            await _analyticsRepo.InsertMonthlySummary(year, month, payload);
+            await _analyticsRepo.InsertMonthlySummary(year, month, payload, CancellationToken.None);
 
-            var result = await _analyticsRepo.GetMonthlySummaryPayload(year, month);
+            var result = await _analyticsRepo.GetMonthlySummaryPayload(
+                year,
+                month,
+                CancellationToken.None
+            );
 
             Assert.That(result, Is.EqualTo(payload));
         }

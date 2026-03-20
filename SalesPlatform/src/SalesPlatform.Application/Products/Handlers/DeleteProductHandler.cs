@@ -12,11 +12,11 @@ namespace SalesPlatform.Application.Products.Handlers
         IProductRepository repo
     ) : ICommandHandler<DeleteProductCommand>
     {
-        public async Task Handle(DeleteProductCommand command)
+        public async Task Handle(DeleteProductCommand command, CancellationToken cancellationToken)
         {
             ProductGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Delete(command.Id);
+            var affectedRows = await repo.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Product with Id = {command.Id} not found");

@@ -5,16 +5,19 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface IOrderItemRepository
     {
-        Task<long> Create(OrderItem item);
+        Task<long> Create(OrderItem item, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<OrderItemDto>> GetByOrderId(long orderId);
+        Task<IReadOnlyList<OrderItemDto>> GetByOrderId(
+            long orderId,
+            CancellationToken cancellationToken
+        );
 
-        Task DeleteByOrderId(long orderId);
+        Task DeleteByOrderId(long orderId, CancellationToken cancellationToken);
 
-        Task<OrderItem?> GetById(long id);
+        Task<OrderItem?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<OrderItemDto?> GetDtoById(long id);
+        Task<OrderItemDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id);
+        Task<int> Delete(long id, CancellationToken cancellationToken);
     }
 }

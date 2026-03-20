@@ -39,37 +39,76 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetHighestGrossingProducts(1, It.IsAny<DateTime>(), It.IsAny<DateTime>())
+                    x.GetHighestGrossingProducts(
+                        1,
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    )
                 )
                 .ReturnsAsync(new List<HighestGrossingProduct> { new(1, "ProductA", 1000m) });
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null)
+                    x.GetRevenueBySalesRep(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None,
+                        null
+                    )
                 )
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(2, 5000m) });
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetRevenueBySalesManager(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null)
+                    x.GetRevenueBySalesManager(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None,
+                        null
+                    )
                 )
                 .ReturnsAsync(new List<RevenueBySalesManager> { new(10, 15000m) });
 
             _analyticsRepo
-                .Setup(x => x.GetRevenueByCompany(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+                .Setup(x =>
+                    x.GetRevenueByCompany(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    )
+                )
                 .ReturnsAsync(new List<RevenueByCompany> { new(1, "Contoso", 10000m) });
 
             _analyticsRepo
-                .Setup(x => x.GetRevenueByIndustry(It.IsAny<DateTime>(), It.IsAny<DateTime>()))
+                .Setup(x =>
+                    x.GetRevenueByIndustry(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    )
+                )
                 .ReturnsAsync(new List<RevenueByIndustry> { new((CompanyIndustry)1, 20000m) });
 
             _analyticsRepo
-                .Setup(x => x.GetDailyLoggedLeads(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null))
+                .Setup(x =>
+                    x.GetDailyLoggedLeads(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None,
+                        null
+                    )
+                )
                 .ReturnsAsync(new List<DailyLoggedLeads> { new(DateTime.Today, 5) });
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetMonthlyLoggedLeads(It.IsAny<DateTime>(), It.IsAny<DateTime>(), null)
+                    x.GetMonthlyLoggedLeads(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None,
+                        null
+                    )
                 )
                 .ReturnsAsync(
                     new List<MonthlyLoggedLeads>
@@ -78,10 +117,14 @@ namespace SalesPlatform.Application.Tests.Analytics
                     }
                 );
 
-            _analyticsRepo.Setup(x => x.GetAverageFollowUpsUntilDecision()).ReturnsAsync(2.5m);
+            _analyticsRepo
+                .Setup(x => x.GetAverageFollowUpsUntilDecision(CancellationToken.None))
+                .ReturnsAsync(2.5m);
 
             _employeeRepo
-                .Setup(x => x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>()))
+                .Setup(x =>
+                    x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
+                )
                 .ReturnsAsync(true);
 
             _highestGrossingHandler = new GetHighestGrossingProductsHandler(
@@ -133,7 +176,12 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task HighestGrossingProducts_ReturnsList()
         {
             var result = await _highestGrossingHandler.Handle(
-                new GetHighestGrossingProductsQuery(1, DateTime.Today.AddMonths(-1), DateTime.Today)
+                new GetHighestGrossingProductsQuery(
+                    1,
+                    DateTime.Today.AddMonths(-1),
+                    DateTime.Today
+                ),
+                CancellationToken.None
             );
 
             Assert.That(result, Has.Count.EqualTo(1));
@@ -144,7 +192,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task RevenueBySalesRep_ReturnsList()
         {
             var result = await _revenueByRepHandler.Handle(
-                new GetRevenueBySalesRepQuery(DateTime.Today.AddMonths(-1), DateTime.Today)
+                new GetRevenueBySalesRepQuery(DateTime.Today.AddMonths(-1), DateTime.Today),
+                CancellationToken.None
             );
 
             Assert.That(result, Has.Count.EqualTo(1));
@@ -155,7 +204,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task RevenueBySalesManager_ReturnsList()
         {
             var result = await _revenueByManagerHandler.Handle(
-                new GetRevenueBySalesManagerQuery(DateTime.Today.AddMonths(-1), DateTime.Today)
+                new GetRevenueBySalesManagerQuery(DateTime.Today.AddMonths(-1), DateTime.Today),
+                CancellationToken.None
             );
             Assert.That(result, Has.Count.EqualTo(1));
             Assert.That(result[0].Revenue, Is.EqualTo(15000m));
@@ -165,7 +215,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task RevenueByCompany_ReturnsList()
         {
             var result = await _revenueByCompanyHandler.Handle(
-                new GetRevenueByCompanyQuery(DateTime.Today.AddMonths(-1), DateTime.Today)
+                new GetRevenueByCompanyQuery(DateTime.Today.AddMonths(-1), DateTime.Today),
+                CancellationToken.None
             );
 
             Assert.That(result, Has.Count.EqualTo(1));
@@ -176,7 +227,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task RevenueByIndustry_ReturnsList()
         {
             var result = await _revenueByIndustryHandler.Handle(
-                new GetRevenueByIndustryQuery(DateTime.Today.AddMonths(-1), DateTime.Today)
+                new GetRevenueByIndustryQuery(DateTime.Today.AddMonths(-1), DateTime.Today),
+                CancellationToken.None
             );
 
             Assert.That(result, Has.Count.EqualTo(1));
@@ -187,7 +239,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task DailyLoggedLeads_ReturnsList()
         {
             var result = await _dailyLoggedHandler.Handle(
-                new GetDailyLoggedLeadsQuery(DateTime.Today.AddDays(-7), DateTime.Today)
+                new GetDailyLoggedLeadsQuery(DateTime.Today.AddDays(-7), DateTime.Today),
+                CancellationToken.None
             );
 
             Assert.That(result, Has.Count.EqualTo(1));
@@ -198,7 +251,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task MonthlyLoggedLeads_ReturnsList()
         {
             var result = await _monthlyLoggedHandler.Handle(
-                new GetMonthlyLoggedLeadsQuery(DateTime.Today.AddMonths(-1), DateTime.Today)
+                new GetMonthlyLoggedLeadsQuery(DateTime.Today.AddMonths(-1), DateTime.Today),
+                CancellationToken.None
             );
 
             Assert.That(result, Has.Count.EqualTo(1));
@@ -209,7 +263,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         public async Task AverageFollowUpsUntilDecision_ReturnsValue()
         {
             var result = await _avgFollowUpsHandler.Handle(
-                new GetAverageFollowUpsUntilDecisionQuery()
+                new GetAverageFollowUpsUntilDecisionQuery(),
+                CancellationToken.None
             );
             Assert.That(result, Is.EqualTo(2.5m));
         }
@@ -221,10 +276,19 @@ namespace SalesPlatform.Application.Tests.Analytics
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
 
             _analyticsRepo
-                .Setup(x => x.GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 2))
+                .Setup(x =>
+                    x.GetRevenueBySalesRep(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None,
+                        2
+                    )
+                )
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(2, 5000m) });
 
-            _employeeRepo.Setup(x => x.GetById(2)).ReturnsAsync(new Employee() { Id = 2 });
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 2 });
 
             var handler = new GetCommissionPreviewHandler(
                 new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
@@ -233,7 +297,10 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _employeeRepo.Object
             );
 
-            var (totalRevenue, commission) = await handler.Handle(new GetCommissionPreviewQuery(2));
+            var (totalRevenue, commission) = await handler.Handle(
+                new GetCommissionPreviewQuery(2),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -253,12 +320,17 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetRevenueBySalesManager(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 10)
+                    x.GetRevenueBySalesManager(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None,
+                        10
+                    )
                 )
                 .ReturnsAsync(new List<RevenueBySalesManager> { new(10, 15000m) });
 
             _employeeRepo
-                .Setup(x => x.GetById(10))
+                .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(new Employee() { Id = 10, Role = EmployeeRole.SalesManager });
 
             var handler = new GetCommissionPreviewHandler(
@@ -269,7 +341,8 @@ namespace SalesPlatform.Application.Tests.Analytics
             );
 
             var (totalRevenue, commission) = await handler.Handle(
-                new GetCommissionPreviewQuery(10)
+                new GetCommissionPreviewQuery(10),
+                CancellationToken.None
             );
 
             Assert.Multiple(() =>
@@ -286,7 +359,7 @@ namespace SalesPlatform.Application.Tests.Analytics
         public void CommissionPreview_Throws_ForUnsupportedRole()
         {
             _employeeRepo
-                .Setup(x => x.GetById(5))
+                .Setup(x => x.GetById(5, CancellationToken.None))
                 .ReturnsAsync(new Employee() { Id = 5, Role = EmployeeRole.Admin });
 
             var handler = new GetCommissionPreviewHandler(
@@ -297,7 +370,7 @@ namespace SalesPlatform.Application.Tests.Analytics
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(() =>
-                handler.Handle(new GetCommissionPreviewQuery(5))
+                handler.Handle(new GetCommissionPreviewQuery(5), CancellationToken.None)
             );
         }
 
@@ -316,7 +389,7 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             // Trying to get commission for EmployeeId 5 (not self)
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                handler.Handle(new GetCommissionPreviewQuery(5))
+                handler.Handle(new GetCommissionPreviewQuery(5), CancellationToken.None)
             );
         }
 
@@ -327,7 +400,9 @@ namespace SalesPlatform.Application.Tests.Analytics
             _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
 
             // Simulate employee 20 is NOT managed by manager 10
-            _employeeRepo.Setup(x => x.IsManagedBy(20, 10)).ReturnsAsync(false);
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(20, 10, CancellationToken.None))
+                .ReturnsAsync(false);
 
             var handler = new GetCommissionPreviewHandler(
                 new Mock<ILogger<GetCommissionPreviewHandler>>().Object,
@@ -337,7 +412,7 @@ namespace SalesPlatform.Application.Tests.Analytics
             );
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                handler.Handle(new GetCommissionPreviewQuery(20))
+                handler.Handle(new GetCommissionPreviewQuery(20), CancellationToken.None)
             );
         }
 
@@ -348,11 +423,18 @@ namespace SalesPlatform.Application.Tests.Analytics
             _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
 
             _employeeRepo
-                .Setup(x => x.GetById(15))
+                .Setup(x => x.GetById(15, CancellationToken.None))
                 .ReturnsAsync(new Employee() { Id = 15, Role = EmployeeRole.SalesRep });
 
             _analyticsRepo
-                .Setup(x => x.GetRevenueBySalesRep(It.IsAny<DateTime>(), It.IsAny<DateTime>(), 15))
+                .Setup(x =>
+                    x.GetRevenueBySalesRep(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None,
+                        15
+                    )
+                )
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(15, 7000m) });
 
             var handler = new GetCommissionPreviewHandler(
@@ -363,7 +445,8 @@ namespace SalesPlatform.Application.Tests.Analytics
             );
 
             var (totalRevenue, commission) = await handler.Handle(
-                new GetCommissionPreviewQuery(15)
+                new GetCommissionPreviewQuery(15),
+                CancellationToken.None
             );
 
             Assert.Multiple(() =>

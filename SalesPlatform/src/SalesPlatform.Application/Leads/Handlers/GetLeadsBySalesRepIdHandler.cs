@@ -14,9 +14,12 @@ namespace SalesPlatform.Application.Leads.Handlers
         IEmployeeRepository employeeRepo
     ) : IQueryHandler<GetLeadsBySalesRepIdQuery, IReadOnlyList<LeadDto>>
     {
-        public async Task<IReadOnlyList<LeadDto>> Handle(GetLeadsBySalesRepIdQuery query)
+        public async Task<IReadOnlyList<LeadDto>> Handle(
+            GetLeadsBySalesRepIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
-            var salesRep = await employeeRepo.GetById(query.SalesRepId);
+            var salesRep = await employeeRepo.GetById(query.SalesRepId, cancellationToken);
             if (salesRep == null)
             {
                 throw new NotFoundException($"SalesRep with Id = {query.SalesRepId} not found");
@@ -30,7 +33,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return await leadRepo.GetBySalesRepId(query.SalesRepId);
+            return await leadRepo.GetBySalesRepId(query.SalesRepId, cancellationToken);
         }
     }
 }

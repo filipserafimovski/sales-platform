@@ -13,7 +13,10 @@ namespace SalesPlatform.Application.Employees.Handlers
         IEmployeeRepository repo
     ) : ICommandHandler<CreateEmployeeCommand, long>
     {
-        public async Task<long> Handle(CreateEmployeeCommand command)
+        public async Task<long> Handle(
+            CreateEmployeeCommand command,
+            CancellationToken cancellationToken
+        )
         {
             EmployeeGuards.EnsureCanCreate(currentUser);
 
@@ -34,7 +37,7 @@ namespace SalesPlatform.Application.Employees.Handlers
 
             try
             {
-                var employeeId = await repo.Create(employee);
+                var employeeId = await repo.Create(employee, cancellationToken);
 
                 logger.LogInformation("Employee {Email} successfully created", command.Email);
 
@@ -43,7 +46,6 @@ namespace SalesPlatform.Application.Employees.Handlers
             catch (Exception ex)
             {
                 logger.LogError(ex, "CreateEmployee failed for {EmployeeEmail}", command.Email);
-
                 throw;
             }
         }

@@ -13,10 +13,13 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         IFollowUpRepository repo
     ) : IQueryHandler<GetFollowUpByIdQuery, FollowUpDto>
     {
-        public async Task<FollowUpDto> Handle(GetFollowUpByIdQuery query)
+        public async Task<FollowUpDto> Handle(
+            GetFollowUpByIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
             var followUp =
-                await repo.GetById(query.Id)
+                await repo.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found");
 
             FollowUpGuards.EnsureCanView(currentUser, followUp);
@@ -27,7 +30,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id)
+            return await repo.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found");
         }
     }

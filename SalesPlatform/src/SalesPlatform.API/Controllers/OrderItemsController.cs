@@ -13,33 +13,42 @@ namespace SalesPlatform.Api.Controllers
     public class OrderItemsController(IDispatcher dispatcher) : ControllerBase
     {
         [HttpPost]
-        public async Task<ActionResult<long>> Create([FromBody] CreateOrderItemCommand command)
+        public async Task<ActionResult<long>> Create(
+            [FromBody] CreateOrderItemCommand command,
+            CancellationToken cancellationToken
+        )
         {
-            var id = await dispatcher.Send(command);
-
+            var id = await dispatcher.Send(command, cancellationToken);
             return CreatedAtAction(nameof(GetByOrderId), new { orderId = command.OrderId }, id);
         }
 
         [HttpGet("order/{orderId:long}")]
-        public async Task<ActionResult<IReadOnlyList<OrderItem>>> GetByOrderId(long orderId)
+        public async Task<ActionResult<IReadOnlyList<OrderItem>>> GetByOrderId(
+            long orderId,
+            CancellationToken cancellationToken
+        )
         {
-            var result = await dispatcher.Send(new GetOrderItemsByOrderIdQuery(orderId));
-
+            var result = await dispatcher.Send(
+                new GetOrderItemsByOrderIdQuery(orderId),
+                cancellationToken
+            );
             return Ok(result);
         }
 
         [HttpDelete("order/{orderId:long}")]
-        public async Task<IActionResult> DeleteByOrderId(long orderId)
+        public async Task<IActionResult> DeleteByOrderId(
+            long orderId,
+            CancellationToken cancellationToken
+        )
         {
-            await dispatcher.Send(new DeleteOrderItemsByOrderIdCommand(orderId));
-
+            await dispatcher.Send(new DeleteOrderItemsByOrderIdCommand(orderId), cancellationToken);
             return NoContent();
         }
 
         [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id)
+        public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
         {
-            await dispatcher.Send(new DeleteOrderItemCommand(id));
+            await dispatcher.Send(new DeleteOrderItemCommand(id), cancellationToken);
             return NoContent();
         }
     }

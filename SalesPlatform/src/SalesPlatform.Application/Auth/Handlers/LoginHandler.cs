@@ -11,9 +11,9 @@ public class LoginHandler(
     IJwtTokenGenerator jwtGenerator
 ) : ICommandHandler<LoginCommand, string>
 {
-    public async Task<string> Handle(LoginCommand command)
+    public async Task<string> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
-        var employee = await employeeRepository.GetByEmail(command.Email);
+        var employee = await employeeRepository.GetByEmail(command.Email, cancellationToken);
         if (employee == null)
         {
             throw new UnauthorizedAccessException("Invalid credentials.");

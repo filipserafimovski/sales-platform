@@ -13,14 +13,18 @@ public class GetRevenueBySalesRepHandler(
     IEmployeeRepository employeeRepo
 ) : IQueryHandler<GetRevenueBySalesRepQuery, IReadOnlyList<RevenueBySalesRep>>
 {
-    public async Task<IReadOnlyList<RevenueBySalesRep>> Handle(GetRevenueBySalesRepQuery query)
+    public async Task<IReadOnlyList<RevenueBySalesRep>> Handle(
+        GetRevenueBySalesRepQuery query,
+        CancellationToken cancellationToken
+    )
     {
         if (query.SalesRepId is not null)
         {
             await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                 currentUser,
                 query.SalesRepId.Value,
-                employeeRepo.IsManagedBy
+                employeeRepo.IsManagedBy,
+                cancellationToken
             );
         }
         else
@@ -33,6 +37,11 @@ public class GetRevenueBySalesRepHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetRevenueBySalesRep(query.StartDate, query.EndDate, query.SalesRepId);
+        return await repo.GetRevenueBySalesRep(
+            query.StartDate,
+            query.EndDate,
+            cancellationToken,
+            query.SalesRepId
+        );
     }
 }

@@ -12,7 +12,10 @@ namespace SalesPlatform.Application.NoCallList.Handlers
         INoCallListRepository repo
     ) : ICommandHandler<AddNoCallListEntryCommand, long>
     {
-        public async Task<long> Handle(AddNoCallListEntryCommand command)
+        public async Task<long> Handle(
+            AddNoCallListEntryCommand command,
+            CancellationToken cancellationToken
+        )
         {
             NoCallListEntryValidator.Validate(command.ContactId, command.CompanyId, command.Reason);
 
@@ -27,26 +30,30 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 return await repo.AddContactEntry(
                     command.ContactId.Value,
                     command.Reason,
-                    currentUser.EmployeeId
-                );
-            }
-
-            if (command.CompanyId.HasValue)
-            {
-                logger.LogInformation(
-                    "Employee {EmployeeId} is adding Company {CompanyId} to No-Call-List",
                     currentUser.EmployeeId,
-                    command.CompanyId
-                );
-
-                return await repo.AddCompanyEntry(
-                    command.CompanyId.Value,
-                    command.Reason,
-                    currentUser.EmployeeId
+                    cancellationToken
                 );
             }
 
-            throw new InvalidOperationException("Either ContactId or CompanyId must be provided");
+            if (!command.CompanyId.HasValue)
+            {
+                throw new InvalidOperationException(
+                    "Either ContactId or CompanyId must be provided"
+                );
+            }
+
+            logger.LogInformation(
+                "Employee {EmployeeId} is adding Company {CompanyId} to No-Call-List",
+                currentUser.EmployeeId,
+                command.CompanyId
+            );
+
+            return await repo.AddCompanyEntry(
+                command.CompanyId.Value,
+                command.Reason,
+                currentUser.EmployeeId,
+                cancellationToken
+            );
         }
     }
 }

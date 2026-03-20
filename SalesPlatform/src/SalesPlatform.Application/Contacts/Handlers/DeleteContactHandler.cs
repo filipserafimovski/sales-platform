@@ -12,11 +12,11 @@ namespace SalesPlatform.Application.Contacts.Handlers
         IContactRepository repo
     ) : ICommandHandler<DeleteContactCommand>
     {
-        public async Task Handle(DeleteContactCommand command)
+        public async Task Handle(DeleteContactCommand command, CancellationToken cancellationToken)
         {
             ContactGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Delete(command.Id);
+            var affectedRows = await repo.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Contact with Id = {command.Id} not found");

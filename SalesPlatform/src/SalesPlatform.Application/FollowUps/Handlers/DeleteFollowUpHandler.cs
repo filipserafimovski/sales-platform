@@ -12,11 +12,11 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         IFollowUpRepository repo
     ) : ICommandHandler<DeleteFollowUpCommand>
     {
-        public async Task Handle(DeleteFollowUpCommand command)
+        public async Task Handle(DeleteFollowUpCommand command, CancellationToken cancellationToken)
         {
             FollowUpGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Delete(command.Id);
+            var affectedRows = await repo.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"FollowUp with Id = {command.Id} not found");

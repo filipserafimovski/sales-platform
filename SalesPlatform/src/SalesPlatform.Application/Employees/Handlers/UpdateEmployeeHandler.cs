@@ -13,7 +13,7 @@ namespace SalesPlatform.Application.Employees.Handlers
         IEmployeeRepository repo
     ) : ICommandHandler<UpdateEmployeeCommand>
     {
-        public async Task Handle(UpdateEmployeeCommand command)
+        public async Task Handle(UpdateEmployeeCommand command, CancellationToken cancellationToken)
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
@@ -26,7 +26,8 @@ namespace SalesPlatform.Application.Employees.Handlers
                     Name = command.Name,
                     Email = command.Email,
                     Role = command.Role,
-                }
+                },
+                cancellationToken
             );
             if (affectedRows <= 0)
             {

@@ -27,35 +27,29 @@ namespace SalesPlatform.Application.Orders
         public static async Task EnsureCanView(
             ICurrentUser user,
             Order order,
-            Func<long, long, Task<bool>>? isManagedByManager = null
+            Func<long, long, CancellationToken, Task<bool>>? isManagedByManager = null,
+            CancellationToken cancellationToken = default
         )
         {
-            if (user.Role is EmployeeRole.Admin)
+            switch (user.Role)
             {
-                return;
-            }
-
-            if (user.Role is EmployeeRole.SalesRep && user.EmployeeId == order.SalesRepId)
-            {
-                return;
-            }
-
-            if (user.Role is EmployeeRole.SalesManager)
-            {
-                if (isManagedByManager == null)
-                {
+                case EmployeeRole.Admin:
+                case EmployeeRole.SalesRep when user.EmployeeId == order.SalesRepId:
+                    return;
+                case EmployeeRole.SalesManager when isManagedByManager == null:
                     throw new InvalidOperationException(
                         "Manager verification delegate must be provided"
                     );
-                }
-
-                if (await isManagedByManager(order.SalesRepId, user.EmployeeId))
-                {
+                case EmployeeRole.SalesManager
+                    when await isManagedByManager(
+                        order.SalesRepId,
+                        user.EmployeeId,
+                        cancellationToken
+                    ):
                     return;
-                }
+                default:
+                    throw new ForbiddenException("You do not have access to this order.");
             }
-
-            throw new ForbiddenException("You do not have access to this order.");
         }
 
         public static void EnsureCanViewByCompany(ICurrentUser user)

@@ -12,7 +12,10 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         IFollowUpRepository followUpRepo
     ) : IQueryHandler<GetFollowUpsDueTodayQuery, IReadOnlyList<FollowUpDto>>
     {
-        public async Task<IReadOnlyList<FollowUpDto>> Handle(GetFollowUpsDueTodayQuery query)
+        public async Task<IReadOnlyList<FollowUpDto>> Handle(
+            GetFollowUpsDueTodayQuery query,
+            CancellationToken cancellationToken
+        )
         {
             var timestamp = query.Timestamp;
             var beginningOfToday = timestamp.Date;
@@ -27,7 +30,8 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             var followUps = await followUpRepo.GetDueBetween(
                 currentUser.EmployeeId,
                 beginningOfToday,
-                beginningOfTomorrow
+                beginningOfTomorrow,
+                cancellationToken
             );
 
             foreach (var followUp in followUps)

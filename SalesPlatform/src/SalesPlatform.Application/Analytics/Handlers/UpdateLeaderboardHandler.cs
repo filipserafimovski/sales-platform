@@ -11,11 +11,11 @@ public class UpdateLeaderboardHandler(
     IAnalyticsRepository repo
 ) : ICommandHandler<UpdateLeaderboardCommand>
 {
-    public async Task Handle(UpdateLeaderboardCommand command)
+    public async Task Handle(UpdateLeaderboardCommand _, CancellationToken cancellationToken)
     {
         var (start, end) = DateHelpers.GetCurrentQuarter();
 
-        await repo.UpsertQuarterlyLeaderboard(start, end);
+        await repo.UpsertQuarterlyLeaderboard(start, end, cancellationToken);
 
         logger.LogInformation(
             "Quarterly leaderboard updated successfully for period {Start} - {End}",

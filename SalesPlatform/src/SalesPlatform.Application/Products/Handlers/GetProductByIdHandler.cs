@@ -9,10 +9,13 @@ namespace SalesPlatform.Application.Products.Handlers
     public class GetProductByIdHandler(IProductRepository repo)
         : IQueryHandler<GetProductByIdQuery, ProductDto>
     {
-        public async Task<ProductDto> Handle(GetProductByIdQuery query)
+        public async Task<ProductDto> Handle(
+            GetProductByIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
             var product =
-                await repo.GetById(query.Id)
+                await repo.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Product with Id = {query.Id} not found");
 
             return product.ToDto();

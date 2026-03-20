@@ -29,7 +29,9 @@ namespace SalesPlatform.Application.Tests.NoCallList
         public async Task AddContactToNCL_Succeeds()
         {
             _currentUser.Setup(x => x.EmployeeId).Returns(2);
-            _nclRepo.Setup(x => x.AddContactEntry(5, "Threat", 2)).ReturnsAsync(101L);
+            _nclRepo
+                .Setup(x => x.AddContactEntry(5, "Threat", 2, CancellationToken.None))
+                .ReturnsAsync(101L);
 
             var command = new AddNoCallListEntryCommand(5, null, "Threat");
             var handler = new AddNoCallListEntryHandler(
@@ -38,7 +40,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
                 _nclRepo.Object
             );
 
-            var id = await handler.Handle(command);
+            var id = await handler.Handle(command, CancellationToken.None);
 
             Assert.That(id, Is.EqualTo(101L));
         }
@@ -55,14 +57,16 @@ namespace SalesPlatform.Application.Tests.NoCallList
             );
             var command = new RemoveNoCallListEntryCommand(101);
 
-            Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(command));
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                handler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public async Task CheckContactOnNCL_Succeeds()
         {
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
-            _nclRepo.Setup(x => x.IsContactBlocked(5).Result).Returns(true);
+            _nclRepo.Setup(x => x.IsContactBlocked(5, CancellationToken.None).Result).Returns(true);
 
             var handler = new CheckContactNoCallHandler(
                 new Mock<ILogger<CheckContactNoCallHandler>>().Object,
@@ -70,7 +74,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
             );
             var command = new CheckContactNoCallQuery(5);
 
-            var result = await handler.Handle(command);
+            var result = await handler.Handle(command, CancellationToken.None);
 
             Assert.That(result, Is.True);
         }
@@ -79,7 +83,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
         public async Task CheckCompanyOnNCL_Succeeds()
         {
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
-            _nclRepo.Setup(x => x.IsCompanyBlocked(5).Result).Returns(true);
+            _nclRepo.Setup(x => x.IsCompanyBlocked(5, CancellationToken.None).Result).Returns(true);
 
             var handler = new CheckCompanyNoCallHandler(
                 new Mock<ILogger<CheckCompanyNoCallHandler>>().Object,
@@ -87,7 +91,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
             );
             var command = new CheckCompanyNoCallQuery(5);
 
-            var result = await handler.Handle(command);
+            var result = await handler.Handle(command, CancellationToken.None);
 
             Assert.That(result, Is.True);
         }

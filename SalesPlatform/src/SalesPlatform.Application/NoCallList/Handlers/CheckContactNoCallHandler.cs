@@ -10,13 +10,16 @@ public sealed class CheckContactNoCallHandler(
     INoCallListRepository repo
 ) : IQueryHandler<CheckContactNoCallQuery, bool>
 {
-    public async Task<bool> Handle(CheckContactNoCallQuery query)
+    public async Task<bool> Handle(
+        CheckContactNoCallQuery query,
+        CancellationToken cancellationToken
+    )
     {
         logger.LogInformation(
             "Checking whether Contact {ContactId} is on No-Call-List",
             query.ContactId
         );
 
-        return await repo.IsContactBlocked(query.ContactId);
+        return await repo.IsContactBlocked(query.ContactId, cancellationToken);
     }
 }

@@ -4,14 +4,14 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface IProductRepository
     {
-        Task<long> Create(Product product);
+        Task<long> Create(Product product, CancellationToken cancellationToken);
 
-        Task<Product?> GetById(long id);
+        Task<Product?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<Product>> GetAll();
+        Task<IReadOnlyList<Product>> GetAll(CancellationToken cancellationToken);
 
-        Task<int> Update(Product product);
+        Task<int> Update(Product product, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id);
+        Task<int> Delete(long id, CancellationToken cancellationToken);
     }
 }

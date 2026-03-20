@@ -14,7 +14,7 @@ namespace SalesPlatform.Application.Products.Handlers
         IProductRepository repo
     ) : ICommandHandler<UpdateProductCommand>
     {
-        public async Task Handle(UpdateProductCommand command)
+        public async Task Handle(UpdateProductCommand command, CancellationToken cancellationToken)
         {
             ProductGuards.EnsureCanUpdate(currentUser);
 
@@ -27,7 +27,8 @@ namespace SalesPlatform.Application.Products.Handlers
                     Name = command.Name,
                     Description = command.Description,
                     Price = command.Price,
-                }
+                },
+                cancellationToken
             );
             if (affectedRows <= 0)
             {

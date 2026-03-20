@@ -5,36 +5,33 @@ namespace SalesPlatform.Application.Common.CQRS;
 
 public class Dispatcher(IServiceProvider provider) : IDispatcher
 {
-    public async Task Send(ICommand command)
+    public Task Send(ICommand command, CancellationToken ct = default)
     {
         var handlerType = typeof(ICommandHandler<>).MakeGenericType(command.GetType());
-
         dynamic handler = provider.GetRequiredService(handlerType);
 
-        await handler.Handle((dynamic)command);
+        return handler.Handle((dynamic)command, ct);
     }
 
-    public async Task<TResult> Send<TResult>(ICommand<TResult> command)
+    public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken ct = default)
     {
         var handlerType = typeof(ICommandHandler<,>).MakeGenericType(
             command.GetType(),
             typeof(TResult)
         );
-
         dynamic handler = provider.GetRequiredService(handlerType);
 
-        return await handler.Handle((dynamic)command);
+        return handler.Handle((dynamic)command, ct);
     }
 
-    public async Task<TResult> Send<TResult>(IQuery<TResult> query)
+    public Task<TResult> Send<TResult>(IQuery<TResult> query, CancellationToken ct = default)
     {
         var handlerType = typeof(IQueryHandler<,>).MakeGenericType(
             query.GetType(),
             typeof(TResult)
         );
-
         dynamic handler = provider.GetRequiredService(handlerType);
 
-        return await handler.Handle((dynamic)query);
+        return handler.Handle((dynamic)query, ct);
     }
 }

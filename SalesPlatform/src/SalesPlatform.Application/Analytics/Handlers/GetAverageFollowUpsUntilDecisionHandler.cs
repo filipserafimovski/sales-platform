@@ -11,7 +11,10 @@ public sealed class GetAverageFollowUpsUntilDecisionHandler(
     IAnalyticsRepository repo
 ) : IQueryHandler<GetAverageFollowUpsUntilDecisionQuery, decimal?>
 {
-    public async Task<decimal?> Handle(GetAverageFollowUpsUntilDecisionQuery _)
+    public async Task<decimal?> Handle(
+        GetAverageFollowUpsUntilDecisionQuery _,
+        CancellationToken cancellationToken
+    )
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
@@ -20,6 +23,6 @@ public sealed class GetAverageFollowUpsUntilDecisionHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetAverageFollowUpsUntilDecision();
+        return await repo.GetAverageFollowUpsUntilDecision(cancellationToken);
     }
 }

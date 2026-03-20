@@ -45,7 +45,8 @@ namespace SalesPlatform.Integration.Tests
                     Email = "rep@test.com",
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
         }
 
@@ -60,7 +61,8 @@ namespace SalesPlatform.Integration.Tests
                     Name = "Test Co",
                     Industry = CompanyIndustry.Tech,
                     CreatedAt = now,
-                }
+                },
+                CancellationToken.None
             );
 
             var contactId = await _contactsRepo.Create(
@@ -72,7 +74,8 @@ namespace SalesPlatform.Integration.Tests
                     CompanyId = companyId,
                     CreatedBy = _employeeId,
                     CreatedAt = now,
-                }
+                },
+                CancellationToken.None
             );
 
             // 1. Old inactive lead (should become Lost)
@@ -83,14 +86,20 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Contacted,
                     CreatedAt = now.AddDays(-30),
-                }
+                },
+                CancellationToken.None
             );
 
             var followUp1Id = await _followUpsRepo.Create(
-                new FollowUp { LeadId = oldLeadId, AssignedTo = _employeeId }
+                new FollowUp { LeadId = oldLeadId, AssignedTo = _employeeId },
+                CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(followUp1Id, now.AddDays(-10)); // older than cutoff (7 days)
+            await _followUpsRepo.MarkCompleted(
+                followUp1Id,
+                now.AddDays(-10),
+                CancellationToken.None
+            ); // older than cutoff (7 days)
 
             // 2. Active lead(should stay unchanged)
             var activeLeadId = await _leadsRepo.Create(
@@ -100,14 +109,20 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Contacted,
                     CreatedAt = now.AddDays(-5),
-                }
+                },
+                CancellationToken.None
             );
 
             var followUp2Id = await _followUpsRepo.Create(
-                new FollowUp { LeadId = activeLeadId, AssignedTo = _employeeId }
+                new FollowUp { LeadId = activeLeadId, AssignedTo = _employeeId },
+                CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(followUp2Id, now.AddDays(-1)); // recent
+            await _followUpsRepo.MarkCompleted(
+                followUp2Id,
+                now.AddDays(-1),
+                CancellationToken.None
+            ); // recent
 
             // 3. No followUps (should become Lost)
             var noActivityLeadId = await _leadsRepo.Create(
@@ -117,18 +132,19 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Qualified,
                     CreatedAt = now.AddDays(-20),
-                }
+                },
+                CancellationToken.None
             );
 
             var handler = new ClearInactiveLeadsHandler(
                 NullLogger<ClearInactiveLeadsHandler>.Instance,
                 _leadsRepo
             );
-            await handler.Handle(new ClearInactiveLeadsCommand());
+            await handler.Handle(new ClearInactiveLeadsCommand(), CancellationToken.None);
 
-            var oldLead = await _leadsRepo.GetById(oldLeadId);
-            var activeLead = await _leadsRepo.GetById(activeLeadId);
-            var noActivityLead = await _leadsRepo.GetById(noActivityLeadId);
+            var oldLead = await _leadsRepo.GetById(oldLeadId, CancellationToken.None);
+            var activeLead = await _leadsRepo.GetById(activeLeadId, CancellationToken.None);
+            var noActivityLead = await _leadsRepo.GetById(noActivityLeadId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -162,7 +178,8 @@ namespace SalesPlatform.Integration.Tests
                     Name = "Test Company",
                     Industry = CompanyIndustry.Tech,
                     CreatedAt = now.AddDays(-10),
-                }
+                },
+                CancellationToken.None
             );
             var contactId = await _contactsRepo.Create(
                 new Contact
@@ -173,7 +190,8 @@ namespace SalesPlatform.Integration.Tests
                     CompanyId = companyId,
                     CreatedBy = _employeeId,
                     CreatedAt = now.AddDays(-10),
-                }
+                },
+                CancellationToken.None
             );
             var leadId = await _leadsRepo.Create(
                 new Lead
@@ -182,15 +200,17 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Contacted,
                     CreatedAt = now.AddDays(-9),
-                }
+                },
+                CancellationToken.None
             );
 
             // FollowUps
             var followUp1 = await _followUpsRepo.Create(
-                new FollowUp { LeadId = leadId, AssignedTo = _employeeId }
+                new FollowUp { LeadId = leadId, AssignedTo = _employeeId },
+                CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(followUp1, now.AddDays(-7));
+            await _followUpsRepo.MarkCompleted(followUp1, now.AddDays(-7), CancellationToken.None);
 
             var followUp2 = await _followUpsRepo.Create(
                 new FollowUp
@@ -198,10 +218,11 @@ namespace SalesPlatform.Integration.Tests
                     LeadId = leadId,
                     AssignedTo = _employeeId,
                     CompletedAt = now.AddDays(-5),
-                }
+                },
+                CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(followUp2, now.AddDays(-5));
+            await _followUpsRepo.MarkCompleted(followUp2, now.AddDays(-5), CancellationToken.None);
 
             // Close
             await _ordersRepo.Create(
@@ -211,13 +232,15 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = _employeeId,
                     TotalAmount = 1000,
                     CreatedAt = now.AddDays(-3),
-                }
+                },
+                CancellationToken.None
             );
 
             var activities = await _analyticsRepository.GetActivityReport(
                 _employeeId,
                 now.AddDays(-15),
-                now
+                now,
+                CancellationToken.None
             );
 
             Assert.That(activities, Is.Not.Null);
@@ -252,7 +275,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesRep,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             var employee2 = await _employeesRepo.Create(
@@ -263,7 +287,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesRep,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             // Leads
@@ -273,7 +298,8 @@ namespace SalesPlatform.Integration.Tests
                     Name = "Test Company",
                     Industry = CompanyIndustry.Tech,
                     CreatedAt = start.AddDays(10),
-                }
+                },
+                CancellationToken.None
             );
 
             var contact1 = await _contactsRepo.Create(
@@ -285,7 +311,8 @@ namespace SalesPlatform.Integration.Tests
                     CompanyId = companyId,
                     CreatedBy = employee1,
                     CreatedAt = start.AddDays(10),
-                }
+                },
+                CancellationToken.None
             );
             var lead1 = await _leadsRepo.Create(
                 new Lead
@@ -294,7 +321,8 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = employee1,
                     Status = LeadStatus.Contacted,
                     CreatedAt = start.AddDays(10),
-                }
+                },
+                CancellationToken.None
             );
 
             var contact2 = await _contactsRepo.Create(
@@ -306,7 +334,8 @@ namespace SalesPlatform.Integration.Tests
                     CompanyId = companyId,
                     CreatedBy = employee2,
                     CreatedAt = start.AddDays(11),
-                }
+                },
+                CancellationToken.None
             );
             var lead2 = await _leadsRepo.Create(
                 new Lead
@@ -315,7 +344,8 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = employee2,
                     Status = LeadStatus.Contacted,
                     CreatedAt = start.AddDays(11),
-                }
+                },
+                CancellationToken.None
             );
 
             var contact3 = await _contactsRepo.Create(
@@ -327,7 +357,8 @@ namespace SalesPlatform.Integration.Tests
                     CompanyId = companyId,
                     CreatedBy = employee2,
                     CreatedAt = start.AddDays(11),
-                }
+                },
+                CancellationToken.None
             );
             var lead3 = await _leadsRepo.Create(
                 new Lead
@@ -336,7 +367,8 @@ namespace SalesPlatform.Integration.Tests
                     SalesRepId = employee2,
                     Status = LeadStatus.Contacted,
                     CreatedAt = start.AddDays(11),
-                }
+                },
+                CancellationToken.None
             );
 
             // Orders for employee 1
@@ -347,7 +379,8 @@ namespace SalesPlatform.Integration.Tests
                     LeadId = lead1,
                     TotalAmount = 100,
                     CreatedAt = start.AddDays(35),
-                }
+                },
+                CancellationToken.None
             );
 
             // Orders for employee 2
@@ -358,7 +391,8 @@ namespace SalesPlatform.Integration.Tests
                     LeadId = lead2,
                     TotalAmount = 300,
                     CreatedAt = start.AddDays(30),
-                }
+                },
+                CancellationToken.None
             );
             await _ordersRepo.Create(
                 new Order
@@ -367,16 +401,20 @@ namespace SalesPlatform.Integration.Tests
                     LeadId = lead3,
                     TotalAmount = 200,
                     CreatedAt = start.AddDays(30),
-                }
+                },
+                CancellationToken.None
             );
 
             var handler = new UpdateLeaderboardHandler(
                 NullLogger<UpdateLeaderboardHandler>.Instance,
                 _analyticsRepository
             );
-            await handler.Handle(new UpdateLeaderboardCommand());
+            await handler.Handle(new UpdateLeaderboardCommand(), CancellationToken.None);
 
-            var results = await _analyticsRepository.GetLeaderboardRows(start);
+            var results = await _analyticsRepository.GetLeaderboardRows(
+                start,
+                CancellationToken.None
+            );
             var rep1 = results.Single(r => r.EmployeeId == employee1);
             var rep2 = results.Single(r => r.EmployeeId == employee2);
 
@@ -399,7 +437,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesManager,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             var manager2Id = await _employeesRepo.Create(
                 new Employee
@@ -409,7 +448,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesManager,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             var rep1 = await _employeesRepo.Create(
                 new Employee
@@ -420,7 +460,8 @@ namespace SalesPlatform.Integration.Tests
                     Role = EmployeeRole.SalesRep,
                     ManagerId = manager1Id,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             var rep2 = await _employeesRepo.Create(
                 new Employee
@@ -431,16 +472,20 @@ namespace SalesPlatform.Integration.Tests
                     Role = EmployeeRole.SalesRep,
                     ManagerId = manager1Id,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
                 _employeesRepo
             );
-            await handler.Handle(new ReassignEmployeesCommand(manager1Id, manager2Id));
+            await handler.Handle(
+                new ReassignEmployeesCommand(manager1Id, manager2Id),
+                CancellationToken.None
+            );
 
-            var reps = await _employeesRepo.GetByManagerId(manager2Id);
+            var reps = await _employeesRepo.GetByManagerId(manager2Id, CancellationToken.None);
             Assert.That(reps.Select(r => r.Id), Is.EquivalentTo([rep1, rep2]));
         }
 
@@ -455,7 +500,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesRep,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             var managerId = await _employeesRepo.Create(
                 new Employee
@@ -465,7 +511,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesManager,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             var handler = new ReassignEmployeesHandler(
@@ -474,7 +521,10 @@ namespace SalesPlatform.Integration.Tests
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(() =>
-                handler.Handle(new ReassignEmployeesCommand(nonManagerId, managerId))
+                handler.Handle(
+                    new ReassignEmployeesCommand(nonManagerId, managerId),
+                    CancellationToken.None
+                )
             );
         }
 
@@ -489,7 +539,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesManager,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             var nonManagerId = await _employeesRepo.Create(
                 new Employee
@@ -499,7 +550,8 @@ namespace SalesPlatform.Integration.Tests
                     PasswordHash = "x",
                     Role = EmployeeRole.SalesRep,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             var handler = new ReassignEmployeesHandler(
@@ -508,7 +560,10 @@ namespace SalesPlatform.Integration.Tests
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(() =>
-                handler.Handle(new ReassignEmployeesCommand(managerId, nonManagerId))
+                handler.Handle(
+                    new ReassignEmployeesCommand(managerId, nonManagerId),
+                    CancellationToken.None
+                )
             );
         }
     }

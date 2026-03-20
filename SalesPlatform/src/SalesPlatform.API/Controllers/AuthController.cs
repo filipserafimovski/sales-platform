@@ -10,9 +10,15 @@ namespace SalesPlatform.API.Controllers;
 public class AuthController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    public async Task<IActionResult> Login(
+        [FromBody] LoginRequest request,
+        CancellationToken cancellationToken
+    )
     {
-        var token = await dispatcher.Send(new LoginCommand(request.Email, request.Password));
+        var token = await dispatcher.Send(
+            new LoginCommand(request.Email, request.Password),
+            cancellationToken
+        );
         return Ok(new { token });
     }
 }

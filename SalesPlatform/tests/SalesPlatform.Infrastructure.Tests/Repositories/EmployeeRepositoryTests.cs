@@ -55,8 +55,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _repo.Create(employee);
-            var fetched = await _repo.GetById(id);
+            var id = await _repo.Create(employee, CancellationToken.None);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -77,7 +77,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Email = "emp1@test.com",
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
             await _repo.Create(
                 new Employee
@@ -87,10 +88,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Email = "emp2@test.com",
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var list = await _repo.GetAll();
+            var list = await _repo.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -111,10 +113,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Email = "bob@test.com",
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var employee = await _repo.GetById(id);
+            var employee = await _repo.GetById(id, CancellationToken.None);
             if (employee == null)
             {
                 Assert.Fail();
@@ -127,10 +130,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Id = employee.Id,
                     Name = "Robert",
                     Email = "robert@test.com",
-                }
+                },
+                CancellationToken.None
             );
 
-            var fetched = await _repo.GetById(id);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
             Assert.Multiple(() =>
             {
                 Assert.That(fetched!.Name, Is.EqualTo("Robert"));
@@ -149,12 +153,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     Email = "carol@test.com",
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _repo.Deactivate(id);
+            await _repo.Deactivate(id, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
         }
 
@@ -169,7 +174,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     Email = "carol@test.com",
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             var id = await _repo.Create(
@@ -180,12 +186,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     Email = "mike@test.com",
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _repo.AssignManager(id, managerId);
+            await _repo.AssignManager(id, managerId, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
 
             Assert.That(fetched, Is.Not.Null);
             Assert.That(fetched.ManagerId, Is.EqualTo(managerId));
@@ -202,7 +209,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     Email = "mike@test.com",
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             var productId = await _productRepo.Create(
@@ -212,12 +220,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Description = "Test desc 123",
                     Price = 100,
                     CreatedAt = DateTime.Now,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _repo.AssignProduct(id, productId);
+            await _repo.AssignProduct(id, productId, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id);
+            var fetched = await _repo.GetById(id, CancellationToken.None);
 
             Assert.That(fetched, Is.Not.Null);
             Assert.That(fetched.CurrentProductId, Is.EqualTo(productId));
@@ -234,11 +243,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
                 PasswordHash = "Continental",
             };
-            var employeeId = await _repo.Create(employee);
-            await _repo.Deactivate(employeeId);
+            var employeeId = await _repo.Create(employee, CancellationToken.None);
+            await _repo.Deactivate(employeeId, CancellationToken.None);
 
             employee.Name = "John Wick";
-            var affected = await _repo.Update(employee);
+            var affected = await _repo.Update(employee, CancellationToken.None);
 
             Assert.That(affected, Is.EqualTo(0), "Inactive employee should not be updated.");
         }

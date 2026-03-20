@@ -21,22 +21,30 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         IProductRepository productRepo
     ) : ICommandHandler<CreateOrderItemCommand, long>
     {
-        public async Task<long> Handle(CreateOrderItemCommand command)
+        public async Task<long> Handle(
+            CreateOrderItemCommand command,
+            CancellationToken cancellationToken
+        )
         {
             var order =
-                await orderRepo.GetById(command.OrderId)
+                await orderRepo.GetById(command.OrderId, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {command.OrderId} not found");
 
             var product =
-                await productRepo.GetById(command.ProductId)
+                await productRepo.GetById(command.ProductId, cancellationToken)
                 ?? throw new NotFoundException($"Product with Id = {command.ProductId} not found");
 
             Validate(command, product);
 
             // Rationale: if you can view the order, you can create orderItems on it
-            await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
+            await OrderGuards.EnsureCanView(
+                currentUser,
+                order,
+                employeeRepo.IsManagedBy,
+                cancellationToken
+            );
 
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
                 var orderItemId = await orderItemRepo.Create(
@@ -48,17 +56,19 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                         UnitPrice = product.Price,
                         DiscountPercent = command.DiscountPercent,
                         CreatedAt = DateTime.UtcNow,
-                    }
+                    },
+                    cancellationToken
                 );
 
                 await orderRepo.UpdateTotalAmount(
                     command.OrderId,
                     OrderTotalCalculator.ComputeTotal(
-                        await orderItemRepo.GetByOrderId(command.OrderId)
-                    )
+                        await orderItemRepo.GetByOrderId(command.OrderId, cancellationToken)
+                    ),
+                    cancellationToken
                 );
 
-                await unitOfWork.CommitAsync();
+                await unitOfWork.CommitAsync(cancellationToken);
 
                 logger.LogInformation(
                     "Employee {EmployeeId} added OrderItem {OrderItemId} on Order {OrderId}",

@@ -15,10 +15,11 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     ) : IQueryHandler<GetPendingFollowUpsByEmployeeQuery, IReadOnlyList<FollowUpDto>>
     {
         public async Task<IReadOnlyList<FollowUpDto>> Handle(
-            GetPendingFollowUpsByEmployeeQuery query
+            GetPendingFollowUpsByEmployeeQuery query,
+            CancellationToken cancellationToken
         )
         {
-            var employee = await employeeRepo.GetById(query.EmployeeId);
+            var employee = await employeeRepo.GetById(query.EmployeeId, cancellationToken);
             if (employee == null)
             {
                 throw new NotFoundException($"Employee with Id = {query.EmployeeId} not found");
@@ -32,7 +33,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 query.EmployeeId
             );
 
-            return await followUpRepo.GetPendingByAssignedTo(query.EmployeeId);
+            return await followUpRepo.GetPendingByAssignedTo(query.EmployeeId, cancellationToken);
         }
     }
 }

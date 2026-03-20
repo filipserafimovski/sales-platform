@@ -40,7 +40,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Email = "rep@test.com",
                     PasswordHash = string.Empty,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             _companyId = await _companiesRepo.Create(
@@ -49,7 +50,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "Test Company",
                     Industry = CompanyIndustry.Tech,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             _contactId = await _contactsRepo.Create(
@@ -61,7 +63,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     CompanyId = _companyId,
                     CreatedBy = _employeeId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
         }
 
@@ -97,8 +100,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _leadsRepo.Create(lead);
-            var fetched = await _leadsRepo.GetById(id);
+            var id = await _leadsRepo.Create(lead, CancellationToken.None);
+            var fetched = await _leadsRepo.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -119,10 +122,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Contacted,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var leads = await _leadsRepo.GetByContactId(_contactId);
+            var leads = await _leadsRepo.GetByContactId(_contactId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -141,10 +145,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Contacted,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            var leads = await _leadsRepo.GetBySalesRepId(_employeeId);
+            var leads = await _leadsRepo.GetBySalesRepId(_employeeId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -163,11 +168,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Contacted,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _leadsRepo.UpdateStatus(id, LeadStatus.Contacted);
-            var lead = await _leadsRepo.GetById(id);
+            await _leadsRepo.UpdateStatus(id, LeadStatus.Contacted, CancellationToken.None);
+            var lead = await _leadsRepo.GetById(id, CancellationToken.None);
 
             Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Contacted));
         }
@@ -182,14 +188,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     SalesRepId = _employeeId,
                     Status = LeadStatus.Contacted,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
-            await _leadsRepo.Delete(id);
+            await _leadsRepo.Delete(id, CancellationToken.None);
 
-            var fetchedLead = await _leadsRepo.GetById(id);
-            var fetchedContact = await _contactsRepo.GetById(_contactId);
-            var fetchedEmployee = await _employeesRepo.GetById(_employeeId);
+            var fetchedLead = await _leadsRepo.GetById(id, CancellationToken.None);
+            var fetchedContact = await _contactsRepo.GetById(_contactId, CancellationToken.None);
+            var fetchedEmployee = await _employeesRepo.GetById(_employeeId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {

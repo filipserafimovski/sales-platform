@@ -13,37 +13,54 @@ namespace SalesPlatform.API.Controllers;
 public class NoCallListController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> AddEntry([FromBody] AddNoCallListEntryCommand command)
+    public async Task<IActionResult> AddEntry(
+        [FromBody] AddNoCallListEntryCommand command,
+        CancellationToken cancellationToken
+    )
     {
-        await dispatcher.Send(command);
+        await dispatcher.Send(command, cancellationToken);
         return NoContent();
     }
 
     [HttpGet("check-contact/{contactId:long}")]
-    public async Task<IActionResult> IsContactBlocked(long contactId)
+    public async Task<IActionResult> IsContactBlocked(
+        long contactId,
+        CancellationToken cancellationToken
+    )
     {
-        var blocked = await dispatcher.Send(new CheckContactNoCallQuery(contactId));
+        var blocked = await dispatcher.Send(
+            new CheckContactNoCallQuery(contactId),
+            cancellationToken
+        );
         return Ok(blocked);
     }
 
     [HttpGet("check-company/{companyId:long}")]
-    public async Task<IActionResult> IsCompanyBlocked(long companyId)
+    public async Task<IActionResult> IsCompanyBlocked(
+        long companyId,
+        CancellationToken cancellationToken
+    )
     {
-        var blocked = await dispatcher.Send(new CheckCompanyNoCallQuery(companyId));
+        var blocked = await dispatcher.Send(
+            new CheckCompanyNoCallQuery(companyId),
+            cancellationToken
+        );
         return Ok(blocked);
     }
 
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id)
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new RemoveNoCallListEntryCommand(id));
+        await dispatcher.Send(new RemoveNoCallListEntryCommand(id), cancellationToken);
         return NoContent();
     }
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<NoCallListEntryDto>>> GetAll()
+    public async Task<ActionResult<IReadOnlyList<NoCallListEntryDto>>> GetAll(
+        CancellationToken cancellationToken
+    )
     {
-        var list = await dispatcher.Send(new GetNoCallListQuery());
+        var list = await dispatcher.Send(new GetNoCallListQuery(), cancellationToken);
         return Ok(list);
     }
 }

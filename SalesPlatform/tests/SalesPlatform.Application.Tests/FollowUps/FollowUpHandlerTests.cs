@@ -42,7 +42,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _currentUser.SetupGet(x => x.EmployeeId).Returns(42);
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
-            _repo.Setup(x => x.Create(It.IsAny<FollowUp>())).ReturnsAsync(123L);
+            _repo
+                .Setup(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None))
+                .ReturnsAsync(123L);
 
             _createHandler = new CreateFollowUpHandler(
                 new Mock<ILogger<CreateFollowUpHandler>>().Object,
@@ -92,7 +94,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         public async Task CreateFollowUp_ReturnsId()
         {
             _leadRepo
-                .Setup(x => x.GetById(10))
+                .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(
                     new Lead()
                     {
@@ -108,7 +110,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Notes: "Call back"
             );
 
-            var result = await _createHandler.Handle(command);
+            var result = await _createHandler.Handle(command, CancellationToken.None);
 
             _repo.Verify(
                 x =>
@@ -118,7 +120,8 @@ namespace SalesPlatform.Application.Tests.FollowUps
                             && f.AssignedTo == 5
                             && f.Notes == "Call back"
                             && f.CreatedAt != default
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -129,28 +132,39 @@ namespace SalesPlatform.Application.Tests.FollowUps
         [Test]
         public void UpdateFollowUp_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((FollowUp?)null);
             var command = new UpdateFollowUpCommand(1, DateTime.UtcNow.AddDays(1));
 
-            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _updateHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public void DeleteFollowUp_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((FollowUp?)null);
             var command = new DeleteFollowUpCommand(1);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _deleteHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public async Task GetFollowUpById_ReturnsFollowUp()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(new FollowUp { Id = 1 });
-            _repo.Setup(x => x.GetDtoById(1)).ReturnsAsync(new FollowUpDto { Id = 1 });
+            _repo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(new FollowUp { Id = 1 });
+            _repo
+                .Setup(x => x.GetDtoById(1, CancellationToken.None))
+                .ReturnsAsync(new FollowUpDto { Id = 1 });
 
-            var result = await _getByIdHandler.Handle(new GetFollowUpByIdQuery(1));
+            var result = await _getByIdHandler.Handle(
+                new GetFollowUpByIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -169,7 +183,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
             };
 
             _leadRepo
-                .Setup(x => x.GetById(10))
+                .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(
                     new Lead()
                     {
@@ -179,9 +193,12 @@ namespace SalesPlatform.Application.Tests.FollowUps
                     }
                 );
 
-            _repo.Setup(x => x.GetByLeadId(10)).ReturnsAsync(list);
+            _repo.Setup(x => x.GetByLeadId(10, CancellationToken.None)).ReturnsAsync(list);
 
-            var result = await _getByLeadIdHandler.Handle(new GetFollowUpsByLeadIdQuery(10));
+            var result = await _getByLeadIdHandler.Handle(
+                new GetFollowUpsByLeadIdQuery(10),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -198,11 +215,16 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 new() { Id = 2, CompletedAt = null },
             };
 
-            _repo.Setup(x => x.GetPendingByAssignedTo(42)).ReturnsAsync(list);
-            _employeeRepo.Setup(x => x.GetById(42)).ReturnsAsync(new Employee() { Id = 42 });
+            _repo
+                .Setup(x => x.GetPendingByAssignedTo(42, CancellationToken.None))
+                .ReturnsAsync(list);
+            _employeeRepo
+                .Setup(x => x.GetById(42, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 42 });
 
             var result = await _getPendingHandler.Handle(
-                new GetPendingFollowUpsByEmployeeQuery(42)
+                new GetPendingFollowUpsByEmployeeQuery(42),
+                CancellationToken.None
             );
 
             Assert.Multiple(() =>
@@ -222,12 +244,12 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 AssignedTo = 42,
             };
 
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(followUp);
             _leadRepo
-                .Setup(x => x.UpdateStatus(10, LeadStatus.Qualified))
+                .Setup(x => x.UpdateStatus(10, LeadStatus.Qualified, CancellationToken.None))
                 .Returns(Task.CompletedTask);
             _leadRepo
-                .Setup(x => x.GetById(10))
+                .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(
                     new Lead()
                     {
@@ -244,7 +266,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
             );
 
             var ex = Assert.ThrowsAsync<InvalidOperationException>(() =>
-                _markCompletedHandler.Handle(commandMissingInfo)
+                _markCompletedHandler.Handle(commandMissingInfo, CancellationToken.None)
             );
             Assert.That(ex!.Message, Is.EqualTo("Qualified lead requires a new follow-up"));
 
@@ -257,16 +279,23 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 NewFollowUpNotes: "Follow up in 1 week"
             );
 
-            await _markCompletedHandler.Handle(commandWithFollowUp);
+            await _markCompletedHandler.Handle(commandWithFollowUp, CancellationToken.None);
 
-            _repo.Verify(x => x.MarkCompleted(1, It.IsAny<DateTime>()), Times.Exactly(2));
-            _leadRepo.Verify(x => x.UpdateStatus(10, LeadStatus.Qualified), Times.Once);
+            _repo.Verify(
+                x => x.MarkCompleted(1, It.IsAny<DateTime>(), CancellationToken.None),
+                Times.Exactly(2)
+            );
+            _leadRepo.Verify(
+                x => x.UpdateStatus(10, LeadStatus.Qualified, CancellationToken.None),
+                Times.Once
+            );
             _repo.Verify(
                 x =>
                     x.Create(
                         It.Is<FollowUp>(f =>
                             f.LeadId == 10 && f.AssignedTo == 42 && f.Notes == "Follow up in 1 week"
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -281,10 +310,12 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 LeadId = 11,
                 AssignedTo = 42,
             };
-            _repo.Setup(x => x.GetById(2)).ReturnsAsync(followUp);
-            _leadRepo.Setup(x => x.UpdateStatus(11, LeadStatus.Won)).Returns(Task.CompletedTask);
+            _repo.Setup(x => x.GetById(2, CancellationToken.None)).ReturnsAsync(followUp);
             _leadRepo
-                .Setup(x => x.GetById(11))
+                .Setup(x => x.UpdateStatus(11, LeadStatus.Won, CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _leadRepo
+                .Setup(x => x.GetById(11, CancellationToken.None))
                 .ReturnsAsync(
                     new Lead()
                     {
@@ -300,11 +331,17 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Result: FollowUpCompletionResult.Bought
             );
 
-            await _markCompletedHandler.Handle(command);
+            await _markCompletedHandler.Handle(command, CancellationToken.None);
 
-            _repo.Verify(x => x.MarkCompleted(2, It.IsAny<DateTime>()), Times.Once);
-            _leadRepo.Verify(x => x.UpdateStatus(11, LeadStatus.Won), Times.Once);
-            _repo.Verify(x => x.Create(It.IsAny<FollowUp>()), Times.Never);
+            _repo.Verify(
+                x => x.MarkCompleted(2, It.IsAny<DateTime>(), CancellationToken.None),
+                Times.Once
+            );
+            _leadRepo.Verify(
+                x => x.UpdateStatus(11, LeadStatus.Won, CancellationToken.None),
+                Times.Once
+            );
+            _repo.Verify(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None), Times.Never);
         }
 
         [Test]
@@ -316,10 +353,12 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 LeadId = 12,
                 AssignedTo = 42,
             };
-            _repo.Setup(x => x.GetById(3)).ReturnsAsync(followUp);
-            _leadRepo.Setup(x => x.UpdateStatus(12, LeadStatus.Lost)).Returns(Task.CompletedTask);
+            _repo.Setup(x => x.GetById(3, CancellationToken.None)).ReturnsAsync(followUp);
             _leadRepo
-                .Setup(x => x.GetById(12))
+                .Setup(x => x.UpdateStatus(12, LeadStatus.Lost, CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _leadRepo
+                .Setup(x => x.GetById(12, CancellationToken.None))
                 .ReturnsAsync(
                     new Lead()
                     {
@@ -335,17 +374,23 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Result: FollowUpCompletionResult.Declined
             );
 
-            await _markCompletedHandler.Handle(command);
+            await _markCompletedHandler.Handle(command, CancellationToken.None);
 
-            _repo.Verify(x => x.MarkCompleted(3, It.IsAny<DateTime>()), Times.Once);
-            _leadRepo.Verify(x => x.UpdateStatus(12, LeadStatus.Lost), Times.Once);
-            _repo.Verify(x => x.Create(It.IsAny<FollowUp>()), Times.Never);
+            _repo.Verify(
+                x => x.MarkCompleted(3, It.IsAny<DateTime>(), CancellationToken.None),
+                Times.Once
+            );
+            _leadRepo.Verify(
+                x => x.UpdateStatus(12, LeadStatus.Lost, CancellationToken.None),
+                Times.Once
+            );
+            _repo.Verify(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None), Times.Never);
         }
 
         [Test]
         public void MarkCompleted_FollowUpNotFound_Throws()
         {
-            _repo.Setup(x => x.GetById(99)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(99, CancellationToken.None)).ReturnsAsync((FollowUp?)null);
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 99,
@@ -353,7 +398,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Result: FollowUpCompletionResult.Bought
             );
 
-            Assert.ThrowsAsync<NotFoundException>(() => _markCompletedHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _markCompletedHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         // Update tests
@@ -367,14 +414,14 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Notes = "Initial note",
                 DueAt = DateTime.UtcNow,
             };
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(followUp);
 
             var newDue = DateTime.UtcNow.AddDays(3);
             var newNotes = "Postponed due to client request";
 
             var command = new UpdateFollowUpCommand(Id: 1, DueAt: newDue, Notes: newNotes);
 
-            await _updateHandler.Handle(command);
+            await _updateHandler.Handle(command, CancellationToken.None);
 
             _repo.Verify(
                 x =>
@@ -383,7 +430,8 @@ namespace SalesPlatform.Application.Tests.FollowUps
                             f.Id == 1
                             && f.DueAt == newDue
                             && f.Notes == "Initial note" + "\n" + newNotes
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -398,7 +446,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 AssignedTo = 99,
                 Notes = "Note",
             };
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(followUp);
 
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
 
@@ -408,14 +456,16 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Notes: "Trying to postpone"
             );
 
-            var ex = Assert.ThrowsAsync<ForbiddenException>(() => _updateHandler.Handle(command));
+            var ex = Assert.ThrowsAsync<ForbiddenException>(() =>
+                _updateHandler.Handle(command, CancellationToken.None)
+            );
             Assert.That(ex!.Message, Is.EqualTo("You do not have access to this follow-up."));
         }
 
         [Test]
         public void FollowUpNotFound_Throws()
         {
-            _repo.Setup(x => x.GetById(99)).ReturnsAsync((FollowUp?)null);
+            _repo.Setup(x => x.GetById(99, CancellationToken.None)).ReturnsAsync((FollowUp?)null);
 
             var command = new UpdateFollowUpCommand(
                 Id: 99,
@@ -423,7 +473,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Notes: "Some notes"
             );
 
-            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _updateHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
@@ -438,7 +490,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Notes = "Note",
                 DueAt = DateTime.UtcNow,
             };
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(followUp);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(followUp);
 
             var command = new UpdateFollowUpCommand(
                 Id: 1,
@@ -446,9 +498,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Notes: "Updated by admin"
             );
 
-            await _updateHandler.Handle(command);
+            await _updateHandler.Handle(command, CancellationToken.None);
 
-            _repo.Verify(x => x.Update(It.IsAny<FollowUp>()), Times.Once);
+            _repo.Verify(x => x.Update(It.IsAny<FollowUp>(), CancellationToken.None), Times.Once);
         }
 
         [Test]
@@ -482,7 +534,12 @@ namespace SalesPlatform.Application.Tests.FollowUps
 
             _repo
                 .Setup(x =>
-                    x.GetDueBetween(It.IsAny<long>(), It.IsAny<DateTime>(), It.IsAny<DateTime>())
+                    x.GetDueBetween(
+                        It.IsAny<long>(),
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    )
                 )
                 .ReturnsAsync(followUps);
 
@@ -492,7 +549,10 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 _repo.Object
             );
 
-            var result = await handler.Handle(new GetFollowUpsDueTodayQuery(timestamp));
+            var result = await handler.Handle(
+                new GetFollowUpsDueTodayQuery(timestamp),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {

@@ -25,7 +25,9 @@ namespace SalesPlatform.Application.Tests.Products
         public void SetUp()
         {
             _repo = new Mock<IProductRepository>();
-            _repo.Setup(x => x.Create(It.IsAny<Product>())).ReturnsAsync(999L);
+            _repo
+                .Setup(x => x.Create(It.IsAny<Product>(), CancellationToken.None))
+                .ReturnsAsync(999L);
 
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
@@ -58,7 +60,7 @@ namespace SalesPlatform.Application.Tests.Products
                 Price: 2500m
             );
 
-            var id = await _createHandler.Handle(command);
+            var id = await _createHandler.Handle(command, CancellationToken.None);
 
             _repo.Verify(
                 x =>
@@ -68,7 +70,8 @@ namespace SalesPlatform.Application.Tests.Products
                             && p.Description == "High-end device"
                             && p.Price == 2500m
                             && p.CreatedAt != default
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -86,9 +89,9 @@ namespace SalesPlatform.Application.Tests.Products
                 Price: 1999m
             );
 
-            _repo.Setup(x => x.Update(It.IsAny<Product>())).ReturnsAsync(1);
+            _repo.Setup(x => x.Update(It.IsAny<Product>(), CancellationToken.None)).ReturnsAsync(1);
 
-            await _updateHandler.Handle(command);
+            await _updateHandler.Handle(command, CancellationToken.None);
 
             _repo.Verify(
                 x =>
@@ -98,7 +101,8 @@ namespace SalesPlatform.Application.Tests.Products
                             && p.Name == "Updated"
                             && p.Description == null
                             && p.Price == 1999m
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -107,11 +111,11 @@ namespace SalesPlatform.Application.Tests.Products
         [Test]
         public async Task DeleteProduct_CallsRepository()
         {
-            _repo.Setup(x => x.Delete(5)).ReturnsAsync(1);
+            _repo.Setup(x => x.Delete(5, CancellationToken.None)).ReturnsAsync(1);
 
-            await _deleteHandler.Handle(new DeleteProductCommand(5));
+            await _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None);
 
-            _repo.Verify(x => x.Delete(5), Times.Once);
+            _repo.Verify(x => x.Delete(5, CancellationToken.None), Times.Once);
         }
 
         [Test]
@@ -124,9 +128,12 @@ namespace SalesPlatform.Application.Tests.Products
                 Description = "Value for money",
                 Price = 50m,
             };
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync(product);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(product);
 
-            var result = await _getByIdHandler.Handle(new GetProductByIdQuery(1));
+            var result = await _getByIdHandler.Handle(
+                new GetProductByIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -139,7 +146,7 @@ namespace SalesPlatform.Application.Tests.Products
         public async Task GetAllProducts_ReturnsAll()
         {
             _repo
-                .Setup(x => x.GetAll())
+                .Setup(x => x.GetAll(CancellationToken.None))
                 .ReturnsAsync([
                     new Product
                     {
@@ -157,7 +164,10 @@ namespace SalesPlatform.Application.Tests.Products
                     },
                 ]);
 
-            var result = await _getAllHandler.Handle(new GetAllProductsQuery());
+            var result = await _getAllHandler.Handle(
+                new GetAllProductsQuery(),
+                CancellationToken.None
+            );
 
             Assert.That(result, Has.Count.EqualTo(2));
         }

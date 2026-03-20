@@ -5,15 +5,19 @@ namespace SalesPlatform.Application.Repositories;
 
 public interface ICompanyRepository
 {
-    Task<IReadOnlyList<Company>> GetAll();
+    Task<IReadOnlyList<Company>> GetAll(CancellationToken cancellationToken);
 
-    Task<Company?> GetById(long id);
+    Task<Company?> GetById(long id, CancellationToken cancellationToken);
 
-    Task<Company?> GetByNameAndIndustry(string name, CompanyIndustry industry);
+    Task<Company?> GetByNameAndIndustry(
+        string name,
+        CompanyIndustry industry,
+        CancellationToken cancellationToken
+    );
 
-    Task<long> Create(Company company);
+    Task<long> Create(Company company, CancellationToken cancellationToken);
 
-    Task<int> Update(Company company);
+    Task<int> Update(Company company, CancellationToken cancellationToken);
 
-    Task<int> Delete(long id);
+    Task<int> Delete(long id, CancellationToken cancellationToken);
 }

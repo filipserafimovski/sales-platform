@@ -9,7 +9,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IProductRepository
     {
-        public async Task<long> Create(Product product)
+        public async Task<long> Create(Product product, CancellationToken cancellationToken)
         {
             var sql = $"""
                 INSERT INTO operations_Products (Name, Description, Price, CreatedAt)
@@ -23,11 +23,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@price", product.Price);
             cmd.AddParameter("@createdAt", product.CreatedAt);
 
-            var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt64(result);
         }
 
-        public async Task<Product?> GetById(long id)
+        public async Task<Product?> GetById(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
@@ -39,8 +39,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (!await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 return null;
             }
@@ -48,7 +48,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructProduct(reader);
         }
 
-        public async Task<IReadOnlyList<Product>> GetAll()
+        public async Task<IReadOnlyList<Product>> GetAll(CancellationToken cancellationToken)
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
@@ -58,9 +58,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var list = new List<Product>();
             await using var cmd = CreateCommand(sql);
-            await using var reader = await cmd.ExecuteReaderAsync();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
-            while (await reader.ReadAsync())
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructProduct(reader));
             }
@@ -68,7 +68,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task<int> Update(Product product)
+        public async Task<int> Update(Product product, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE operations_Products
@@ -85,10 +85,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@description", product.Description);
             cmd.AddParameter("@price", product.Price);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Delete(long id)
+        public async Task<int> Delete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE operations_Products 
@@ -100,7 +100,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         private static Product ConstructProduct(DbDataReader reader)

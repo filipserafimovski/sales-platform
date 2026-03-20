@@ -24,8 +24,10 @@ namespace SalesPlatform.Application.Tests
 
             uowMock.SetupGet(u => u.Connection).Returns(fakeConnection.Object);
             uowMock.SetupGet(u => u.Transaction).Returns(fakeTransaction.Object);
-            uowMock.Setup(u => u.BeginTransactionAsync()).Returns(Task.CompletedTask);
-            uowMock.Setup(u => u.CommitAsync()).Returns(Task.CompletedTask);
+            uowMock
+                .Setup(u => u.BeginTransactionAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            uowMock.Setup(u => u.CommitAsync(CancellationToken.None)).Returns(Task.CompletedTask);
             uowMock.Setup(u => u.RollbackAsync()).Returns(Task.CompletedTask);
 
             return uowMock.Object;

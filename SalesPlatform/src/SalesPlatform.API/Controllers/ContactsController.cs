@@ -13,28 +13,41 @@ namespace SalesPlatform.API.Controllers;
 public class ContactsController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateContactCommand command)
+    public async Task<IActionResult> Create(
+        [FromBody] CreateContactCommand command,
+        CancellationToken cancellationToken
+    )
     {
-        var id = await dispatcher.Send(command);
+        var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
     [HttpGet("{id:long}")]
-    public async Task<IActionResult> GetById(long id)
+    public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
-        var contact = await dispatcher.Send(new GetContactByIdQuery(id));
+        var contact = await dispatcher.Send(new GetContactByIdQuery(id), cancellationToken);
         return Ok(contact);
     }
 
     [HttpGet("company/{companyId:long}")]
-    public async Task<IActionResult> GetByCompanyId(long companyId)
+    public async Task<IActionResult> GetByCompanyId(
+        long companyId,
+        CancellationToken cancellationToken
+    )
     {
-        var contacts = await dispatcher.Send(new GetContactsByCompanyIdQuery(companyId));
+        var contacts = await dispatcher.Send(
+            new GetContactsByCompanyIdQuery(companyId),
+            cancellationToken
+        );
         return Ok(contacts);
     }
 
     [HttpPut("{id:long}")]
-    public async Task<IActionResult> Update(long id, [FromBody] UpdateContactRequest request)
+    public async Task<IActionResult> Update(
+        long id,
+        [FromBody] UpdateContactRequest request,
+        CancellationToken cancellationToken
+    )
     {
         await dispatcher.Send(
             new UpdateContactCommand(
@@ -43,7 +56,8 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
                 request.Email,
                 request.Phone,
                 request.LastContactedOn
-            )
+            ),
+            cancellationToken
         );
 
         return NoContent();
@@ -51,9 +65,9 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id)
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeleteContactCommand(id));
+        await dispatcher.Send(new DeleteContactCommand(id), cancellationToken);
         return NoContent();
     }
 }

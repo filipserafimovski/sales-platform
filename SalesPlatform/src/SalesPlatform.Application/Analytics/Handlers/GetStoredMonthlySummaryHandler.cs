@@ -14,11 +14,14 @@ public class GetStoredMonthlySummaryHandler(
     IAnalyticsRepository repo
 ) : IQueryHandler<GetStoredMonthlySummaryQuery, MonthlySummary>
 {
-    public async Task<MonthlySummary> Handle(GetStoredMonthlySummaryQuery query)
+    public async Task<MonthlySummary> Handle(
+        GetStoredMonthlySummaryQuery query,
+        CancellationToken cancellationToken
+    )
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
-        var json = await repo.GetMonthlySummaryPayload(query.Year, query.Month);
+        var json = await repo.GetMonthlySummaryPayload(query.Year, query.Month, cancellationToken);
 
         if (json == null)
         {

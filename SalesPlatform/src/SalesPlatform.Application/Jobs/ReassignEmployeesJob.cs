@@ -7,6 +7,7 @@ public class ReassignEmployeesJob(IDispatcher dispatcher) : IBackgroundJob
 {
     public async Task ExecuteAsync(long fromManagerId, long toManagerId)
     {
-        await dispatcher.Send(new ReassignEmployeesCommand(fromManagerId, toManagerId));
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        await dispatcher.Send(new ReassignEmployeesCommand(fromManagerId, toManagerId), cts.Token);
     }
 }

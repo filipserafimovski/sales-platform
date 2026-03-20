@@ -29,6 +29,7 @@ public class GenerateMonthlySummaryJob(
 
         var payload = JsonSerializer.Serialize(summary);
 
-        await repo.InsertMonthlySummary(lastMonth.Year, lastMonth.Month, payload);
+        var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        await repo.InsertMonthlySummary(lastMonth.Year, lastMonth.Month, payload, cts.Token);
     }
 }

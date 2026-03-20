@@ -13,10 +13,13 @@ namespace SalesPlatform.Application.Leads.Handlers
         ILeadRepository repo
     ) : IQueryHandler<GetLeadByIdQuery, LeadDto>
     {
-        public async Task<LeadDto> Handle(GetLeadByIdQuery query)
+        public async Task<LeadDto> Handle(
+            GetLeadByIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
             var lead =
-                await repo.GetById(query.Id)
+                await repo.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
 
             LeadGuards.EnsureCanViewLead(currentUser, lead);
@@ -27,7 +30,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id)
+            return await repo.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
         }
     }

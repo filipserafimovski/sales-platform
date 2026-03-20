@@ -10,9 +10,9 @@ public class ClearInactiveLeadsHandler(
     ILeadRepository repo
 ) : ICommandHandler<ClearInactiveLeadsCommand>
 {
-    public async Task Handle(ClearInactiveLeadsCommand command)
+    public async Task Handle(ClearInactiveLeadsCommand _, CancellationToken cancellationToken)
     {
-        var affected = await repo.ClearInactiveLeads();
+        var affected = await repo.ClearInactiveLeads(cancellationToken);
 
         logger.LogInformation("Cleared {Count} inactive leads", affected);
     }

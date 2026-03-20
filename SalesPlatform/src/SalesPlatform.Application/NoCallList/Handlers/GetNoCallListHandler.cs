@@ -12,13 +12,16 @@ public sealed class GetNoCallListHandler(
     INoCallListRepository repo
 ) : IQueryHandler<GetNoCallListQuery, IReadOnlyList<NoCallListEntryDto>>
 {
-    public async Task<IReadOnlyList<NoCallListEntryDto>> Handle(GetNoCallListQuery query)
+    public async Task<IReadOnlyList<NoCallListEntryDto>> Handle(
+        GetNoCallListQuery _,
+        CancellationToken cancellationToken
+    )
     {
         logger.LogInformation(
             "Employee {EmployeeId} just retrieved the No-Call-List",
             currentUser.EmployeeId
         );
 
-        return await repo.GetAll();
+        return await repo.GetAll(cancellationToken);
     }
 }

@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IContactRepository
     {
-        public async Task<long> Create(Contact contact)
+        public async Task<long> Create(Contact contact, CancellationToken cancellationToken)
         {
             var sql = """
                 INSERT INTO sales_Contacts
@@ -30,11 +30,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@lastContactedOn", contact.LastContactedOn);
             cmd.AddParameter("@createdAt", contact.CreatedAt);
 
-            var id = await cmd.ExecuteScalarAsync();
+            var id = await cmd.ExecuteScalarAsync(cancellationToken);
             return Convert.ToInt64(id);
         }
 
-        public async Task<Contact?> GetById(long id)
+        public async Task<Contact?> GetById(long id, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();
             AppendContactSelect(sb);
@@ -49,8 +49,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
             {
                 return ConstructContact(reader);
             }
@@ -58,7 +58,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return null;
         }
 
-        public async Task<ContactDto?> GetDtoById(long id)
+        public async Task<ContactDto?> GetDtoById(long id, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();
             AppendContactSelect(sb, asDto: true);
@@ -73,8 +73,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@id", id);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
             {
                 return ConstructContactDto(reader);
             }
@@ -82,7 +82,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return null;
         }
 
-        public async Task<IReadOnlyList<ContactDto>> GetByCompanyId(long companyId)
+        public async Task<IReadOnlyList<ContactDto>> GetByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken
+        )
         {
             var sb = new StringBuilder();
             AppendContactSelect(sb, asDto: true);
@@ -100,8 +103,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var list = new List<ContactDto>();
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
             {
                 list.Add(ConstructContactDto(reader));
             }
@@ -109,7 +112,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task<int> Update(Contact contact)
+        public async Task<int> Update(Contact contact, CancellationToken cancellationToken)
         {
             var sql = """
                 UPDATE sales_Contacts
@@ -129,10 +132,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@phone", contact.Phone);
             cmd.AddParameter("@lastContactedOn", contact.LastContactedOn);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Delete(long id)
+        public async Task<int> Delete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE sales_Contacts 
@@ -144,10 +147,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sql);
             cmd.AddParameter("@id", id);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<Contact?> GetByEmail(string email)
+        public async Task<Contact?> GetByEmail(string email, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();
             AppendContactSelect(sb);
@@ -162,8 +165,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@email", email);
 
-            await using var reader = await cmd.ExecuteReaderAsync();
-            if (await reader.ReadAsync())
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
             {
                 return ConstructContact(reader);
             }
@@ -171,7 +174,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return null;
         }
 
-        public async Task<int> UpdateLastContactedOn(long id, DateTime lastContactedOn)
+        public async Task<int> UpdateLastContactedOn(
+            long id,
+            DateTime lastContactedOn,
+            CancellationToken cancellationToken
+        )
         {
             var sql = $"""
                 UPDATE  sales_Contacts
@@ -184,7 +191,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@lastContactedOn", lastContactedOn);
             cmd.AddParameter("@id", id);
 
-            return await cmd.ExecuteNonQueryAsync();
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         private static void AppendContactSelect(StringBuilder sb, bool asDto = false)

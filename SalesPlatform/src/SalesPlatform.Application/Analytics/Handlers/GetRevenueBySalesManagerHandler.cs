@@ -13,7 +13,8 @@ public class GetRevenueBySalesManagerHandler(
 ) : IQueryHandler<GetRevenueBySalesManagerQuery, IReadOnlyList<RevenueBySalesManager>>
 {
     public async Task<IReadOnlyList<RevenueBySalesManager>> Handle(
-        GetRevenueBySalesManagerQuery query
+        GetRevenueBySalesManagerQuery query,
+        CancellationToken cancellationToken
     )
     {
         if (query.SalesManagerId is not null)
@@ -36,6 +37,7 @@ public class GetRevenueBySalesManagerHandler(
         return await repo.GetRevenueBySalesManager(
             query.StartDate,
             query.EndDate,
+            cancellationToken,
             query.SalesManagerId
         );
     }

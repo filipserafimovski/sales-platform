@@ -59,17 +59,20 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public async Task CreateCompany_ReturnsId()
         {
-            _repo.Setup(x => x.Create(It.IsAny<Company>())).ReturnsAsync(42L);
+            _repo
+                .Setup(x => x.Create(It.IsAny<Company>(), CancellationToken.None))
+                .ReturnsAsync(42L);
 
             var command = new CreateCompanyCommand("TestCo", CompanyIndustry.Tech);
-            var result = await _createHandler.Handle(command);
+            var result = await _createHandler.Handle(command, CancellationToken.None);
 
             _repo.Verify(
                 x =>
                     x.Create(
                         It.Is<Company>(c =>
                             c.Name == "TestCo" && c.Industry == CompanyIndustry.Tech
-                        )
+                        ),
+                        CancellationToken.None
                     ),
                 Times.Once
             );
@@ -96,9 +99,12 @@ namespace SalesPlatform.Application.Tests.Companies
                     CreatedAt = DateTime.Now,
                 },
             };
-            _repo.Setup(x => x.GetAll()).ReturnsAsync(list);
+            _repo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
 
-            var result = await _getAllHandler.Handle(new GetAllCompaniesQuery());
+            var result = await _getAllHandler.Handle(
+                new GetAllCompaniesQuery(),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -111,7 +117,7 @@ namespace SalesPlatform.Application.Tests.Companies
         public async Task GetCompanyById_ReturnsCompany()
         {
             _repo
-                .Setup(x => x.GetById(1))
+                .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new Company()
                     {
@@ -122,7 +128,10 @@ namespace SalesPlatform.Application.Tests.Companies
                     }
                 );
 
-            var result = await _getByIdHandler.Handle(new GetCompanyByIdQuery(1));
+            var result = await _getByIdHandler.Handle(
+                new GetCompanyByIdQuery(1),
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -134,21 +143,25 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public void UpdateCompany_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Company?)null);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Company?)null);
 
             var command = new UpdateCompanyCommand(1, "NewName", CompanyIndustry.Other);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _updateHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _updateHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
         public void DeleteCompany_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1)).ReturnsAsync((Company?)null);
+            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Company?)null);
 
             var command = new DeleteCompanyCommand(1);
 
-            Assert.ThrowsAsync<NotFoundException>(() => _deleteHandler.Handle(command));
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _deleteHandler.Handle(command, CancellationToken.None)
+            );
         }
     }
 }

@@ -13,40 +13,48 @@ namespace SalesPlatform.API.Controllers;
 public class ProductsController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateProductCommand command)
+    public async Task<IActionResult> Create(
+        [FromBody] CreateProductCommand command,
+        CancellationToken cancellationToken
+    )
     {
-        var id = await dispatcher.Send(command);
+        var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
     [HttpGet("{id:long}")]
-    public async Task<IActionResult> GetById(long id)
+    public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
-        var product = await dispatcher.Send(new GetProductByIdQuery(id));
+        var product = await dispatcher.Send(new GetProductByIdQuery(id), cancellationToken);
         return Ok(product);
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var products = await dispatcher.Send(new GetAllProductsQuery());
+        var products = await dispatcher.Send(new GetAllProductsQuery(), cancellationToken);
         return Ok(products);
     }
 
     [HttpPut("{id:long}")]
-    public async Task<IActionResult> Update(long id, [FromBody] UpdateProductRequest request)
+    public async Task<IActionResult> Update(
+        long id,
+        [FromBody] UpdateProductRequest request,
+        CancellationToken cancellationToken
+    )
     {
         await dispatcher.Send(
-            new UpdateProductCommand(id, request.Name, request.Description, request.Price)
+            new UpdateProductCommand(id, request.Name, request.Description, request.Price),
+            cancellationToken
         );
 
         return NoContent();
     }
 
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id)
+    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeleteProductCommand(id));
+        await dispatcher.Send(new DeleteProductCommand(id), cancellationToken);
         return NoContent();
     }
 }

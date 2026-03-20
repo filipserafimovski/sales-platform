@@ -40,7 +40,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Name = "TestCompany",
                     Industry = CompanyIndustry.Retail,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             _employeeId = await _employeeRepo.Create(
@@ -51,7 +52,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     PasswordHash = string.Empty,
                     Role = EmployeeRole.Admin,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
 
             _contactId = await _contactRepo.Create(
@@ -62,7 +64,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     Email = "test@email.com",
                     CreatedBy = _employeeId,
                     CreatedAt = DateTime.UtcNow,
-                }
+                },
+                CancellationToken.None
             );
         }
 
@@ -92,9 +95,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var entryId = await _nclRepo.AddContactEntry(
                 contactId: _contactId,
                 reason: "Legal threat",
-                createdBy: _employeeId
+                createdBy: _employeeId,
+                CancellationToken.None
             );
-            var fetched = await _nclRepo.GetByContactId(_contactId);
+            var fetched = await _nclRepo.GetByContactId(_contactId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -112,9 +116,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var entryId = await _nclRepo.AddCompanyEntry(
                 companyId: _companyId,
                 reason: "Hostile behavior",
-                createdBy: _employeeId
+                createdBy: _employeeId,
+                CancellationToken.None
             );
-            var fetched = await _nclRepo.GetByCompanyId(_companyId);
+            var fetched = await _nclRepo.GetByCompanyId(_companyId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -128,9 +133,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task RemoveEntry_DeletesEntry()
         {
-            await _nclRepo.RemoveEntry(_contactId);
+            await _nclRepo.RemoveEntry(_contactId, CancellationToken.None);
 
-            var fetched = await _nclRepo.GetByContactId(_contactId);
+            var fetched = await _nclRepo.GetByContactId(_contactId, CancellationToken.None);
             Assert.That(fetched, Is.Null);
         }
 
@@ -140,11 +145,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await _nclRepo.AddContactEntry(
                 contactId: _contactId,
                 reason: "Legal",
-                createdBy: _employeeId
+                createdBy: _employeeId,
+                CancellationToken.None
             );
 
-            var contactBlocked = await _nclRepo.IsContactBlocked(_contactId);
-            var companyBlocked = await _nclRepo.IsCompanyBlocked(999);
+            var contactBlocked = await _nclRepo.IsContactBlocked(
+                _contactId,
+                CancellationToken.None
+            );
+            var companyBlocked = await _nclRepo.IsCompanyBlocked(999, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -160,14 +169,16 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await _nclRepo.AddContactEntry(
                 contactId: _contactId,
                 reason: "Reason 1",
-                createdBy: _employeeId
+                createdBy: _employeeId,
+                CancellationToken.None
             );
 
             Assert.ThrowsAsync<ContactAlreadyHandledException>(async () =>
                 await _nclRepo.AddContactEntry(
                     contactId: _contactId,
                     reason: "Reason 2",
-                    createdBy: _employeeId
+                    createdBy: _employeeId,
+                    CancellationToken.None
                 )
             );
 
@@ -175,14 +186,16 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             await _nclRepo.AddCompanyEntry(
                 companyId: _companyId,
                 reason: "Reason A",
-                createdBy: _employeeId
+                createdBy: _employeeId,
+                CancellationToken.None
             );
 
             var ex2 = Assert.ThrowsAsync<MySqlException>(async () =>
                 await _nclRepo.AddCompanyEntry(
                     companyId: _companyId,
                     reason: "Reason B",
-                    createdBy: _employeeId
+                    createdBy: _employeeId,
+                    CancellationToken.None
                 )
             );
 
@@ -195,16 +208,18 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var contactEntryId = await _nclRepo.AddContactEntry(
                 contactId: _contactId,
                 reason: "Legal threat",
-                createdBy: _employeeId
+                createdBy: _employeeId,
+                CancellationToken.None
             );
 
             var companyEntryId = await _nclRepo.AddCompanyEntry(
                 companyId: _companyId,
                 reason: "Hostile behavior",
-                createdBy: _employeeId
+                createdBy: _employeeId,
+                CancellationToken.None
             );
 
-            var noCallList = await _nclRepo.GetAll();
+            var noCallList = await _nclRepo.GetAll(CancellationToken.None);
 
             var contactEntry = noCallList.First(n => n.ContactId != null);
             var companyEntry = noCallList.First(n => n.ContactId == null);

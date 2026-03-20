@@ -20,17 +20,15 @@ namespace SalesPlatform.Application.Employees
                 return;
             }
 
-            if (user.Role is EmployeeRole.Admin)
+            switch (user.Role)
             {
-                return;
+                case EmployeeRole.Admin:
+                case EmployeeRole.SalesManager when employee.ManagerId == user.EmployeeId:
+                    return;
+                case EmployeeRole.SalesRep:
+                default:
+                    throw new ForbiddenException("You do not have access to this employee.");
             }
-
-            if (user.Role is EmployeeRole.SalesManager && employee.ManagerId == user.EmployeeId)
-            {
-                return;
-            }
-
-            throw new ForbiddenException("You do not have access to this employee.");
         }
 
         /// <summary>

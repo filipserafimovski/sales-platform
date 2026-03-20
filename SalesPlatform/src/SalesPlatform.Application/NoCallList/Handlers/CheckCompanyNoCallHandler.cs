@@ -10,13 +10,16 @@ public sealed class CheckCompanyNoCallHandler(
     INoCallListRepository repo
 ) : IQueryHandler<CheckCompanyNoCallQuery, bool>
 {
-    public async Task<bool> Handle(CheckCompanyNoCallQuery query)
+    public async Task<bool> Handle(
+        CheckCompanyNoCallQuery query,
+        CancellationToken cancellationToken
+    )
     {
         logger.LogInformation(
             "Checking whether Company {CompanyId} is on No-Call-List",
             query.CompanyId
         );
 
-        return await repo.IsCompanyBlocked(query.CompanyId);
+        return await repo.IsCompanyBlocked(query.CompanyId, cancellationToken);
     }
 }

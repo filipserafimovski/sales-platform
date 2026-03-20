@@ -13,9 +13,16 @@ namespace SalesPlatform.Application.Companies.Handlers
         ICompanyRepository repo
     ) : ICommandHandler<CreateCompanyCommand, long>
     {
-        public async Task<long> Handle(CreateCompanyCommand command)
+        public async Task<long> Handle(
+            CreateCompanyCommand command,
+            CancellationToken cancellationToken
+        )
         {
-            var existing = await repo.GetByNameAndIndustry(command.Name, command.Industry);
+            var existing = await repo.GetByNameAndIndustry(
+                command.Name,
+                command.Industry,
+                cancellationToken
+            );
             if (existing != null)
             {
                 throw new InvalidOperationException(
@@ -38,7 +45,7 @@ namespace SalesPlatform.Application.Companies.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.Create(company);
+            return await repo.Create(company, cancellationToken);
         }
     }
 }

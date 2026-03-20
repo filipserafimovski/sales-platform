@@ -14,13 +14,21 @@ namespace SalesPlatform.Application.Orders.Handlers
         IEmployeeRepository employeeRepo
     ) : IQueryHandler<GetOrderByIdQuery, OrderDto>
     {
-        public async Task<OrderDto> Handle(GetOrderByIdQuery query)
+        public async Task<OrderDto> Handle(
+            GetOrderByIdQuery query,
+            CancellationToken cancellationToken
+        )
         {
             var order =
-                await orderRepo.GetById(query.Id)
+                await orderRepo.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {query.Id} not found");
 
-            await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
+            await OrderGuards.EnsureCanView(
+                currentUser,
+                order,
+                employeeRepo.IsManagedBy,
+                cancellationToken
+            );
 
             logger.LogInformation(
                 "Order {OrderId} fetched by employee {EmployeeId}",
@@ -28,7 +36,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            return await orderRepo.GetDtoById(query.Id)
+            return await orderRepo.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {query.Id} not found");
         }
     }

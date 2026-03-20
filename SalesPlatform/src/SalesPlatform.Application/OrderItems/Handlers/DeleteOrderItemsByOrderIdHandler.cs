@@ -16,19 +16,27 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         IEmployeeRepository employeeRepo
     ) : ICommandHandler<DeleteOrderItemsByOrderIdCommand>
     {
-        public async Task Handle(DeleteOrderItemsByOrderIdCommand command)
+        public async Task Handle(
+            DeleteOrderItemsByOrderIdCommand command,
+            CancellationToken cancellationToken
+        )
         {
             var order =
-                await orderRepo.GetById(command.OrderId)
+                await orderRepo.GetById(command.OrderId, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {command.OrderId} not found");
 
-            await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
+            await OrderGuards.EnsureCanView(
+                currentUser,
+                order,
+                employeeRepo.IsManagedBy,
+                cancellationToken
+            );
 
-            await unitOfWork.BeginTransactionAsync();
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                await orderItemRepo.DeleteByOrderId(command.OrderId);
-                await orderRepo.UpdateTotalAmount(command.OrderId, 0);
+                await orderItemRepo.DeleteByOrderId(command.OrderId, cancellationToken);
+                await orderRepo.UpdateTotalAmount(command.OrderId, 0, cancellationToken);
 
                 logger.LogInformation(
                     "Employee {EmployeeId} deleted all orderItems on order {OrderId}",

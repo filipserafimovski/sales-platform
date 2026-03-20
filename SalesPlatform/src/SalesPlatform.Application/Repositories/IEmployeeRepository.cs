@@ -5,30 +5,52 @@ namespace SalesPlatform.Application.Repositories
 {
     public interface IEmployeeRepository
     {
-        Task<long> Create(Employee employee);
+        Task<long> Create(Employee employee, CancellationToken cancellationToken);
 
-        Task<Employee?> GetById(long id);
+        Task<Employee?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<EmployeeDto?> GetDtoById(long id);
+        Task<EmployeeDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<Employee?> GetByEmail(string email);
+        Task<Employee?> GetByEmail(string email, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<EmployeeDto>> GetAll();
+        Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken);
 
-        Task<int> Update(Employee employee);
+        Task<int> Update(Employee employee, CancellationToken cancellationToken);
 
-        Task<int> Deactivate(long id);
+        Task<int> Deactivate(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<EmployeeDto>> GetByManagerId(long managerId);
+        Task<IReadOnlyList<EmployeeDto>> GetByManagerId(
+            long managerId,
+            CancellationToken cancellationToken
+        );
 
-        Task<bool> IsManagedBy(long salesRepId, long managerId);
+        Task<bool> IsManagedBy(
+            long salesRepId,
+            long managerId,
+            CancellationToken cancellationToken
+        );
 
-        Task<IReadOnlyList<long>> GetManagedSalesRepIds(long managerId);
+        Task<IReadOnlyList<long>> GetManagedSalesRepIds(
+            long managerId,
+            CancellationToken cancellationToken
+        );
 
-        Task<int> AssignManager(long salesRepId, long managerId);
+        Task<int> AssignManager(
+            long salesRepId,
+            long managerId,
+            CancellationToken cancellationToken
+        );
 
-        Task<int> AssignProduct(long salesRepId, long productId);
+        Task<int> AssignProduct(
+            long salesRepId,
+            long productId,
+            CancellationToken cancellationToken
+        );
 
-        Task<int> ReassignManager(long fromManagerId, long toManagerId);
+        Task<int> ReassignManager(
+            long fromManagerId,
+            long toManagerId,
+            CancellationToken cancellationToken
+        );
     }
 }

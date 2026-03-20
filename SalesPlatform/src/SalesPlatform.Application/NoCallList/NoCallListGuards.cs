@@ -13,13 +13,14 @@ namespace SalesPlatform.Application.NoCallList
         public static async Task EnsureNotBlocked(
             long? contactId,
             long? companyId,
-            Func<long, Task<bool>>? isContactBlocked = null,
-            Func<long, Task<bool>>? isCompanyBlocked = null
+            Func<long, CancellationToken, Task<bool>>? isContactBlocked = null,
+            Func<long, CancellationToken, Task<bool>>? isCompanyBlocked = null,
+            CancellationToken cancellationToken = default
         )
         {
             if (contactId.HasValue && isContactBlocked is not null)
             {
-                if (await isContactBlocked(contactId.Value))
+                if (await isContactBlocked(contactId.Value, cancellationToken))
                 {
                     throw new InvalidOperationException("Contact is on no-call list");
                 }
@@ -27,7 +28,7 @@ namespace SalesPlatform.Application.NoCallList
 
             if (companyId.HasValue && isCompanyBlocked is not null)
             {
-                if (await isCompanyBlocked(companyId.Value))
+                if (await isCompanyBlocked(companyId.Value, cancellationToken))
                 {
                     throw new InvalidOperationException("Company is on no-call list");
                 }

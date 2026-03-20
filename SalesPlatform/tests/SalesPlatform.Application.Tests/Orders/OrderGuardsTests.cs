@@ -74,7 +74,7 @@ namespace SalesPlatform.Application.Tests.Orders
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.SalesManager, 10),
                     Order(20),
-                    (_, _) => Task.FromResult(true)
+                    (_, _, _) => Task.FromResult(true)
                 )
             );
 
@@ -84,7 +84,7 @@ namespace SalesPlatform.Application.Tests.Orders
                 await OrderGuards.EnsureCanView(
                     User(EmployeeRole.SalesManager, 10),
                     Order(20),
-                    (_, _) => Task.FromResult(false)
+                    (_, _, _) => Task.FromResult(false)
                 )
             );
 
