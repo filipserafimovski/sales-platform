@@ -5,16 +5,14 @@ services:
     container_name: salesplatform-mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${SALESPLATFORM_MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${SALESPLATFORM_MYSQL_DATABASE}
     ports:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-prootpw"]
       interval: 5s
       retries: 5
 
@@ -33,7 +31,7 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
     command: >
       bash -c "
       echo 'Waiting 10s for MySQL...';
@@ -53,15 +51,18 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://0.0.0.0:8080"
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
-      SALESPLATFORM_JWT_KEY: ${JWT_KEY}
-      SALESPLATFORM_REDIS: redis:6379
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_JWT_KEY: ${SALESPLATFORM_JWT_KEY}
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_REPORTS_PATH: /app/reports
       JAEGER_HOST: jaeger
       JAEGER_PORT: 6831
       LOGSTASH_HOST: logstash
     ports:
       - "5000:8080"
-        
+    volumes:
+      - reports_data:/app/reports
+
   worker:
     build:
       context: .
@@ -71,15 +72,18 @@ services:
       - redis
       - mysql
     environment:
-      SALESPLATFORM_REDIS: redis:6379
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_REPORTS_PATH: /app/reports
       PROMETHEUS_PORT: 9184
       JAEGER_HOST: jaeger
       JAEGER_PORT: 6831
       LOGSTASH_HOST: logstash
     ports:
       - "9184:9184"
-      
+    volumes:
+      - reports_data:/app/reports
+
   orchestrator:
     build:
       context: .
@@ -88,8 +92,8 @@ services:
     depends_on:
       - redis
     environment:
-      SALESPLATFORM_REDIS: redis:6379
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING} # optional, only if jobs need DB
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
       PROMETHEUS_PORT: 9185
       JAEGER_HOST: jaeger
       JAEGER_PORT: 6831
@@ -172,3 +176,4 @@ volumes:
   prometheus_data:
   grafana_data:
   elasticsearch_data:
+  reports_data:
