@@ -16,5 +16,6 @@
   </Folder>
   <Folder Name="/Tools/">
     <Project Path="tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj" />
+    <Project Path="tools/Tools.DataSeeder/Tools.DataSeeder.csproj" />
   </Folder>
 </Solution>
