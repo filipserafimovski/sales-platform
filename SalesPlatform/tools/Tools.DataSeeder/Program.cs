@@ -24,7 +24,7 @@ public static class Program
         DateTime CreatedAt
     );
 
-    private record OrderInfo(long RepId, int Items);
+    private record OrderInfo(long SalesRepId, int ItemCount);
 
     public static void Main()
     {
@@ -36,60 +36,103 @@ public static class Program
             throw new Exception("Missing connection string");
         }
 
-        using var conn = new MySqlConnection(connectionString);
-        conn.Open();
+        using var connection = new MySqlConnection(connectionString);
+        connection.Open();
 
-        if (AlreadySeeded(conn))
+        if (AlreadySeeded(connection))
         {
             Console.WriteLine("Already seeded.");
             return;
         }
 
         var faker = new Faker();
-        var (start, end) = GetTimeWindow();
+        var (timeWindowStart, timeWindowEnd) = GetTimeWindow();
 
-        using var tx = conn.BeginTransaction();
+        using var transaction = connection.BeginTransaction();
         try
         {
             Console.WriteLine("Seeding SalesPlatform Data...");
 
-            var productIds = InsertProducts(conn, tx, faker);
+            var productIds = InsertProducts(connection, transaction, faker);
 
-            var adminId = InsertAdmin(conn, tx, faker, productIds, start, end);
+            var adminId = InsertAdmin(
+                connection,
+                transaction,
+                faker,
+                productIds,
+                timeWindowStart,
+                timeWindowEnd
+            );
 
-            var managerIds = InsertManagers(conn, tx, faker, adminId, productIds, start, end);
+            var managerIds = InsertManagers(
+                connection,
+                transaction,
+                faker,
+                adminId,
+                productIds,
+                timeWindowStart,
+                timeWindowEnd
+            );
 
-            var (salesRepIds, repProductMap) = InsertSalesReps(
-                conn,
-                tx,
+            var (salesRepIds, salesRepProductMap) = InsertSalesReps(
+                connection,
+                transaction,
                 faker,
                 managerIds,
                 productIds,
-                start,
-                end
+                timeWindowStart,
+                timeWindowEnd
             );
 
-            var companyIds = InsertCompanies(conn, tx, faker);
+            var companyIds = InsertCompanies(connection, transaction, faker);
 
-            var contacts = InsertContacts(conn, tx, faker, companyIds, salesRepIds, start, end);
+            var contacts = InsertContacts(
+                connection,
+                transaction,
+                faker,
+                companyIds,
+                salesRepIds,
+                timeWindowStart,
+                timeWindowEnd
+            );
 
-            var leads = InsertLeads(conn, tx, faker, contacts, salesRepIds, end);
+            var leads = InsertLeads(
+                connection,
+                transaction,
+                faker,
+                contacts,
+                salesRepIds,
+                timeWindowEnd
+            );
 
-            ApplyNoCallList(conn, tx, leads);
+            ApplyNoCallList(connection, transaction, leads);
 
-            UpdateContactLastContactedFromLeads(conn, tx, leads);
+            UpdateContactLastContactedFromLeads(connection, transaction, leads);
 
-            var leadConversionMap = InsertFollowUps(conn, tx, faker, leads, salesRepIds);
+            var leadConversionMap = InsertFollowUps(
+                connection,
+                transaction,
+                faker,
+                leads,
+                salesRepIds
+            );
 
-            InsertOrders(conn, tx, faker, leads, repProductMap, leadConversionMap);
+            InsertOrders(
+                connection,
+                transaction,
+                faker,
+                leads,
+                salesRepProductMap,
+                leadConversionMap
+            );
 
-            tx.Commit();
+            transaction.Commit();
 
             Console.WriteLine("DONE.");
         }
         catch
         {
-            tx.Rollback();
+            transaction.Rollback();
             throw;
         }
     }
@@ -100,71 +143,71 @@ public static class Program
         return (end.AddMonths(-6), end);
     }
 
-    private static bool AlreadySeeded(MySqlConnection conn)
+    private static bool AlreadySeeded(MySqlConnection connection)
     {
-        using var cmd = new MySqlCommand("SELECT COUNT(*) FROM operations_Employees;", conn);
+        using var cmd = new MySqlCommand("SELECT COUNT(*) FROM operations_Employees;", connection);
         return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
     }
 
     private static List<long> BulkInsert(
-        MySqlConnection conn,
-        MySqlTransaction tx,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
         string table,
-        string[] cols,
+        string[] columns,
         List<object[]> rows,
         int batchSize = 500
     )
     {
-        var ids = new List<long>();
+        var insertedIds = new List<long>();
 
         for (var i = 0; i < rows.Count; i += batchSize)
         {
-            var batch = rows.Skip(i).Take(batchSize).ToList();
+            var batchRows = rows.Skip(i).Take(batchSize).ToList();
 
-            var cmd = new MySqlCommand { Connection = conn, Transaction = tx };
+            var cmd = new MySqlCommand { Connection = connection, Transaction = transaction };
 
             var valuesSql = new List<string>();
-            var p = 0;
+            var paramIndex = 0;
 
-            foreach (var row in batch)
+            foreach (var row in batchRows)
             {
-                var ps = new List<string>();
+                var rowParams = new List<string>();
 
-                foreach (var val in row)
+                foreach (var value in row)
                 {
-                    var name = $"@p{p++}";
-                    cmd.Parameters.AddWithValue(name, val);
-                    ps.Add(name);
+                    var paramName = $"@p{paramIndex++}";
+                    cmd.Parameters.AddWithValue(paramName, value);
+                    rowParams.Add(paramName);
                 }
 
-                valuesSql.Add($"({string.Join(",", ps)})");
+                valuesSql.Add($"({string.Join(",", rowParams)})");
             }
 
             cmd.CommandText = $"""
-                INSERT INTO {table} ({string.Join(",", cols)})
+                INSERT INTO {table} ({string.Join(",", columns)})
                 VALUES {string.Join(",", valuesSql)};
                 SELECT LAST_INSERT_ID();
                 """;
 
-            var firstId = Convert.ToInt64(cmd.ExecuteScalar());
+            var firstInsertedId = Convert.ToInt64(cmd.ExecuteScalar());
 
-            for (var j = 0; j < batch.Count; j++)
+            for (var j = 0; j < batchRows.Count; j++)
             {
-                ids.Add(firstId + j);
+                insertedIds.Add(firstInsertedId + j);
             }
         }
 
-        return ids;
+        return insertedIds;
     }
 
     private static T RandomFrom<T>(IReadOnlyList<T> list, Faker faker) =>
         list[faker.Random.Int(0, list.Count - 1)];
 
     private static long InsertAdmin(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Faker f,
-        List<long> products,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker,
+        List<long> productIds,
         DateTime start,
         DateTime end
     )
@@ -175,264 +218,289 @@ public static class Program
             VALUES ('Super Admin', 'admin@company.com', @pwd, 2, @product, @created);
             SELECT LAST_INSERT_ID();
             """,
-            conn,
-            tx
+            connection,
+            transaction
         );
 
         cmd.Parameters.AddWithValue("@pwd", Password);
-        cmd.Parameters.AddWithValue("@product", RandomFrom(products, f));
-        cmd.Parameters.AddWithValue("@created", f.Date.Between(start, end));
+        cmd.Parameters.AddWithValue("@product", RandomFrom(productIds, faker));
+        cmd.Parameters.AddWithValue("@created", faker.Date.Between(start, end));
 
         return Convert.ToInt64(cmd.ExecuteScalar());
     }
 
     private static List<long> InsertManagers(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Faker f,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker,
         long adminId,
-        List<long> products,
+        List<long> productIds,
         DateTime start,
         DateTime end
     )
     {
-        var rows = new List<object[]>();
+        var managerRows = new List<object[]>();
 
         for (var i = 1; i <= ManagersCount; i++)
         {
-            rows.Add([
+            managerRows.Add([
                 $"Manager {i}",
                 $"manager{i}@company.com",
                 Password,
                 1,
                 adminId,
-                RandomFrom(products, f),
-                f.Date.Between(start, end),
+                RandomFrom(productIds, faker),
+                faker.Date.Between(start, end),
             ]);
         }
 
         return BulkInsert(
-            conn,
-            tx,
+            connection,
+            transaction,
             "operations_Employees",
             ["Name", "Email", "PasswordHash", "Role", "ManagerId", "CurrentProductId", "CreatedAt"],
-            rows
+            managerRows
         );
     }
 
     private static (List<long>, Dictionary<long, long>) InsertSalesReps(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Faker f,
-        List<long> managers,
-        List<long> products,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker,
+        List<long> managerIds,
+        List<long> productIds,
         DateTime start,
         DateTime end
     )
     {
-        var rows = new List<object[]>();
-        var productMap = new List<long>();
+        var salesRepRows = new List<object[]>();
+        var assignedProducts = new List<long>();
 
         for (var i = 0; i < SalesRepsCount; i++)
         {
-            var product = RandomFrom(products, f);
-            productMap.Add(product);
+            var productId = RandomFrom(productIds, faker);
+            assignedProducts.Add(productId);
 
-            rows.Add([
-                f.Name.FullName(),
+            salesRepRows.Add([
+                faker.Name.FullName(),
                 $"rep{i}@seed.com",
                 Password,
                 0,
-                RandomFrom(managers, f),
-                product,
-                f.Date.Between(start, end),
+                RandomFrom(managerIds, faker),
+                productId,
+                faker.Date.Between(start, end),
             ]);
         }
 
-        var ids = BulkInsert(
-            conn,
-            tx,
+        var salesRepIds = BulkInsert(
+            connection,
+            transaction,
             "operations_Employees",
             ["Name", "Email", "PasswordHash", "Role", "ManagerId", "CurrentProductId", "CreatedAt"],
-            rows
+            salesRepRows
         );
 
-        var map = new Dictionary<long, long>();
-        for (var i = 0; i < ids.Count; i++)
+        var salesRepProductMap = new Dictionary<long, long>();
+        for (var i = 0; i < salesRepIds.Count; i++)
         {
-            map[ids[i]] = productMap[i];
+            salesRepProductMap[salesRepIds[i]] = assignedProducts[i];
         }
 
-        return (ids, map);
+        return (salesRepIds, salesRepProductMap);
     }
 
-    private static List<long> InsertProducts(MySqlConnection conn, MySqlTransaction tx, Faker f)
+    private static List<long> InsertProducts(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker
+    )
     {
-        var rows = new List<object[]>();
+        var productRows = new List<object[]>();
 
         for (var i = 1; i <= ProductsCount; i++)
         {
-            rows.Add([$"Product {i}", f.Commerce.ProductDescription(), f.Random.Decimal(50, 1000)]);
+            productRows.Add([
+                $"Product {i}",
+                faker.Commerce.ProductDescription(),
+                faker.Random.Decimal(50, 1000),
+            ]);
         }
 
-        return BulkInsert(conn, tx, "operations_Products", ["Name", "Description", "Price"], rows);
+        return BulkInsert(
+            connection,
+            transaction,
+            "operations_Products",
+            ["Name", "Description", "Price"],
+            productRows
+        );
     }
 
-    private static List<long> InsertCompanies(MySqlConnection conn, MySqlTransaction tx, Faker f)
+    private static List<long> InsertCompanies(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker
+    )
     {
-        var rows = new List<object[]>();
+        var companyRows = new List<object[]>();
 
         for (var i = 0; i < CompaniesCount; i++)
         {
-            rows.Add([f.Company.CompanyName() + $" {i}", f.Random.Int(0, 4)]);
+            companyRows.Add([faker.Company.CompanyName() + $" {i}", faker.Random.Int(0, 4)]);
         }
 
-        return BulkInsert(conn, tx, "operations_Companies", ["Name", "Industry"], rows);
+        return BulkInsert(
+            connection,
+            transaction,
+            "operations_Companies",
+            ["Name", "Industry"],
+            companyRows
+        );
     }
 
     private static List<ContactRow> InsertContacts(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Faker f,
-        List<long> companies,
-        List<long> reps,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker,
+        List<long> companyIds,
+        List<long> salesRepIds,
         DateTime start,
         DateTime end
     )
     {
-        var rows = new List<object[]>();
+        var contactRows = new List<object[]>();
 
         for (var i = 0; i < ContactsCount; i++)
         {
-            var created = f.Date.Between(start, end);
+            var createdAt = faker.Date.Between(start, end);
 
-            rows.Add([
-                RandomFrom(companies, f),
-                f.Name.FullName(),
+            contactRows.Add([
+                RandomFrom(companyIds, faker),
+                faker.Name.FullName(),
                 $"contact{i}@seed.com",
-                f.Phone.PhoneNumber(),
-                RandomFrom(reps, f),
-                created,
+                faker.Phone.PhoneNumber(),
+                RandomFrom(salesRepIds, faker),
+                createdAt,
             ]);
         }
 
-        var ids = BulkInsert(
-            conn,
-            tx,
+        var contactIds = BulkInsert(
+            connection,
+            transaction,
             "sales_Contacts",
             ["CompanyId", "Name", "Email", "Phone", "CreatedBy", "CreatedAt"],
-            rows
+            contactRows
         );
 
-        return ids.Select((t, i) => new ContactRow(t, (DateTime)rows[i][5])).ToList();
+        return contactIds.Select((t, i) => new ContactRow(t, (DateTime)contactRows[i][5])).ToList();
     }
 
     private static List<LeadRow> InsertLeads(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Faker f,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker,
         List<ContactRow> contacts,
-        List<long> reps,
+        List<long> salesRepIds,
         DateTime end
     )
     {
-        var rows = new List<object[]>();
-        var active = new HashSet<long>();
+        var leadRows = new List<object[]>();
+        var activeContactIds = new HashSet<long>();
 
-        var temp = new List<(long contactId, long repId, int status, DateTime created)>();
+        var tempLeadData =
+            new List<(long contactId, long salesRepId, int status, DateTime createdAt)>();
 
         for (var i = 0; i < LeadsCount; i++)
         {
-            var c = RandomFrom(contacts, f);
-            var created = f.Date.Between(c.CreatedAt, end);
+            var contact = RandomFrom(contacts, faker);
+            var createdAt = faker.Date.Between(contact.CreatedAt, end);
 
             int status;
 
-            if (!active.Contains(c.Id) && f.Random.Bool(0.4f))
+            if (!activeContactIds.Contains(contact.Id) && faker.Random.Bool(0.4f))
             {
-                status = f.Random.Bool() ? 1 : 2;
-                active.Add(c.Id);
+                status = faker.Random.Bool() ? 1 : 2;
+                activeContactIds.Add(contact.Id);
             }
             else
             {
-                status = f.Random.Bool() ? 3 : 1;
+                status = faker.Random.Bool() ? 3 : 1;
             }
 
-            var rep = RandomFrom(reps, f);
+            var assignedRepId = RandomFrom(salesRepIds, faker);
 
-            rows.Add([c.Id, rep, status, created]);
-            temp.Add((c.Id, rep, status, created));
+            leadRows.Add([contact.Id, assignedRepId, status, createdAt]);
+            tempLeadData.Add((contact.Id, assignedRepId, status, createdAt));
         }
 
-        var ids = BulkInsert(
-            conn,
-            tx,
+        var leadIds = BulkInsert(
+            connection,
+            transaction,
             "sales_Leads",
             ["ContactId", "SalesRepId", "Status", "CreatedAt"],
-            rows
+            leadRows
         );
 
-        var result = new List<LeadRow>();
+        var leads = new List<LeadRow>();
 
-        for (var i = 0; i < ids.Count; i++)
+        for (var i = 0; i < leadIds.Count; i++)
         {
-            var t = temp[i];
-            result.Add(new LeadRow(ids[i], t.contactId, t.repId, t.status, t.created));
+            var t = tempLeadData[i];
+            leads.Add(new LeadRow(leadIds[i], t.contactId, t.salesRepId, t.status, t.createdAt));
         }
 
-        return result;
+        return leads;
     }
 
     private static void ApplyNoCallList(
-        MySqlConnection conn,
-        MySqlTransaction tx,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
         List<LeadRow> leads
     )
     {
-        var rows = new List<object[]>();
+        var noCallRows = new List<object[]>();
 
-        foreach (var l in leads.Where(x => x.Status == 1))
+        foreach (var lead in leads.Where(x => x.Status == 1))
         {
-            rows.Add([
-                l.ContactId,
+            noCallRows.Add([
+                lead.ContactId,
                 DBNull.Value,
                 "Auto",
-                l.SalesRepId,
-                l.CreatedAt,
-                l.CreatedAt.AddDays(30),
+                lead.SalesRepId,
+                lead.CreatedAt,
+                lead.CreatedAt.AddDays(30),
             ]);
         }
 
-        if (rows.Count == 0)
+        if (noCallRows.Count == 0)
         {
             return;
         }
 
-        foreach (var chunk in rows.Chunk(500))
+        foreach (var chunk in noCallRows.Chunk(500))
         {
-            var cmd = new MySqlCommand { Connection = conn, Transaction = tx };
+            var cmd = new MySqlCommand { Connection = connection, Transaction = transaction };
 
-            var values = new List<string>();
-            var p = 0;
+            var valuesSql = new List<string>();
+            var paramIndex = 0;
 
-            foreach (var r in chunk)
+            foreach (var row in chunk)
             {
-                var ps = new List<string>();
+                var rowParams = new List<string>();
 
-                foreach (var val in r)
+                foreach (var value in row)
                 {
-                    var name = $"@p{p++}";
-                    cmd.Parameters.AddWithValue(name, val);
-                    ps.Add(name);
+                    var paramName = $"@p{paramIndex++}";
+                    cmd.Parameters.AddWithValue(paramName, value);
+                    rowParams.Add(paramName);
                 }
 
-                values.Add($"({string.Join(",", ps)})");
+                valuesSql.Add($"({string.Join(",", rowParams)})");
             }
 
             cmd.CommandText = $"""
                     INSERT INTO sales_NoCallList
                     (ContactId,CompanyId,Reason,CreatedBy,CreatedAt,ExpiresAt)
-                    VALUES {string.Join(",", values)}
+                    VALUES {string.Join(",", valuesSql)}
                     ON DUPLICATE KEY UPDATE
                         ExpiresAt = VALUES(ExpiresAt),
                         CreatedAt = VALUES(CreatedAt),
@@ -444,50 +512,50 @@ public static class Program
     }
 
     private static void UpdateContactLastContactedFromLeads(
-        MySqlConnection conn,
-        MySqlTransaction tx,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
         List<LeadRow> leads
     )
     {
-        var map = leads
+        var lastContactedMap = leads
             .Where(l => l.Status == 1)
             .GroupBy(l => l.ContactId)
             .ToDictionary(g => g.Key, g => g.Max(x => x.CreatedAt));
 
-        UpdateContactLastContacted(conn, tx, map);
+        UpdateContactLastContacted(connection, transaction, lastContactedMap);
     }
 
     private static void UpdateContactLastContacted(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Dictionary<long, DateTime> updates
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Dictionary<long, DateTime> lastContactedUpdates
     )
     {
-        foreach (var chunk in updates.Chunk(500))
+        foreach (var chunk in lastContactedUpdates.Chunk(500))
         {
-            var cmd = new MySqlCommand { Connection = conn, Transaction = tx };
+            var cmd = new MySqlCommand { Connection = connection, Transaction = transaction };
 
-            var cases = new List<string>();
-            var ids = new List<string>();
-            var p = 0;
+            var casesSql = new List<string>();
+            var idParams = new List<string>();
+            var paramIndex = 0;
 
             foreach (var kv in chunk)
             {
-                var id = $"@id{p}";
-                var val = $"@val{p}";
+                var idParam = $"@id{paramIndex}";
+                var valParam = $"@val{paramIndex}";
 
-                cmd.Parameters.AddWithValue(id, kv.Key);
-                cmd.Parameters.AddWithValue(val, kv.Value);
+                cmd.Parameters.AddWithValue(idParam, kv.Key);
+                cmd.Parameters.AddWithValue(valParam, kv.Value);
 
-                cases.Add($"WHEN Id = {id} THEN {val}");
-                ids.Add(id);
-                p++;
+                casesSql.Add($"WHEN Id = {idParam} THEN {valParam}");
+                idParams.Add(idParam);
+                paramIndex++;
             }
 
             cmd.CommandText = $"""
                     UPDATE sales_Contacts
-                    SET LastContactedOn = CASE {string.Join(" ", cases)} END
-                    WHERE Id IN ({string.Join(",", ids)});
+                    SET LastContactedOn = CASE {string.Join(" ", casesSql)} END
+                    WHERE Id IN ({string.Join(",", idParams)});
                 """;
 
             cmd.ExecuteNonQuery();
@@ -495,60 +563,59 @@ public static class Program
     }
 
     private static Dictionary<long, DateTime> InsertFollowUps(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Faker f,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker,
         List<LeadRow> leads,
-        List<long> reps
+        List<long> salesRepIds
     )
     {
-        var rows = new List<object[]>();
-        var touchMap = new Dictionary<long, DateTime>();
+        var followUpRows = new List<object[]>();
+        var lastContactedMap = new Dictionary<long, DateTime>();
         var leadConversionMap = new Dictionary<long, DateTime>();
 
-        foreach (var l in leads)
+        foreach (var lead in leads)
         {
-            var count = f.Random.Int(0, 3);
+            var followUpCount = faker.Random.Int(0, 3);
 
-            for (var i = 0; i < count; i++)
+            for (var i = 0; i < followUpCount; i++)
             {
-                var created = f.Date.Between(l.CreatedAt, DateTime.UtcNow);
-                touchMap[l.ContactId] = created;
+                var followUpCreatedAt = faker.Date.Between(lead.CreatedAt, DateTime.UtcNow);
+                lastContactedMap[lead.ContactId] = followUpCreatedAt;
 
                 DateTime? completedAt = null;
 
-                // Only Contacted or Qualified leads can become Won
-                if (l.Status is 1 or 2)
+                if (lead.Status is 1 or 2)
                 {
-                    if (!f.Random.Bool(0.3f)) // 30% chance this follow-up converts the lead
+                    if (!faker.Random.Bool(0.3f)) // 30% chance of conversion
                     {
                         continue;
                     }
 
-                    completedAt = created;
-                    leadConversionMap[l.Id] = created;
+                    completedAt = followUpCreatedAt;
+                    leadConversionMap[lead.Id] = followUpCreatedAt;
                 }
 
-                rows.Add([
-                    l.Id,
-                    RandomFrom(reps, f),
-                    created.AddDays(2),
-                    f.Lorem.Sentence(),
+                followUpRows.Add([
+                    lead.Id,
+                    RandomFrom(salesRepIds, faker),
+                    followUpCreatedAt.AddDays(2),
+                    faker.Lorem.Sentence(),
                     completedAt.HasValue ? completedAt : DBNull.Value,
-                    created,
+                    followUpCreatedAt,
                 ]);
             }
         }
 
         BulkInsert(
-            conn,
-            tx,
+            connection,
+            transaction,
             "sales_FollowUps",
             ["LeadId", "AssignedTo", "DueAt", "Notes", "CompletedAt", "CreatedAt"],
-            rows
+            followUpRows
         );
 
-        UpdateContactLastContacted(conn, tx, touchMap);
+        UpdateContactLastContacted(connection, transaction, lastContactedMap);
 
         if (!leadConversionMap.Any())
         {
@@ -559,8 +626,8 @@ public static class Program
             "UPDATE sales_Leads SET Status = 4 WHERE Id IN ("
                 + string.Join(",", leadConversionMap.Keys)
                 + ")",
-            conn,
-            tx
+            connection,
+            transaction
         );
         cmd.ExecuteNonQuery();
 
@@ -568,11 +635,11 @@ public static class Program
     }
 
     private static void InsertOrders(
-        MySqlConnection conn,
-        MySqlTransaction tx,
-        Faker f,
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        Faker faker,
         List<LeadRow> leads,
-        Dictionary<long, long> repProduct,
+        Dictionary<long, long> salesRepProductMap,
         Dictionary<long, DateTime> leadConversionMap
     )
     {
@@ -581,83 +648,81 @@ public static class Program
 
         foreach (var lead in leads)
         {
-            // Only leads that converted (Won) and have at least one follow-up
-            if (!leadConversionMap.TryGetValue(lead.Id, out var minCreated))
+            if (!leadConversionMap.TryGetValue(lead.Id, out var conversionDate))
             {
                 continue;
             }
 
-            var created = f.Date.Between(minCreated, DateTime.UtcNow);
-            var items = f.Random.Int(1, 5);
+            var orderCreatedAt = faker.Date.Between(conversionDate, DateTime.UtcNow);
+            var itemCount = faker.Random.Int(1, 5);
 
-            orderRows.Add([lead.Id, lead.SalesRepId, 0m, created]);
-            orderInfos.Add(new OrderInfo(lead.SalesRepId, items));
+            orderRows.Add([lead.Id, lead.SalesRepId, 0m, orderCreatedAt]);
+            orderInfos.Add(new OrderInfo(lead.SalesRepId, itemCount));
         }
 
         var orderIds = BulkInsert(
-            conn,
-            tx,
+            connection,
+            transaction,
             "operations_Orders",
             ["LeadId", "SalesRepId", "TotalAmount", "CreatedAt"],
             orderRows
         );
 
-        var itemRows = new List<object[]>();
-        var totals = new Dictionary<long, decimal>();
+        var orderItemRows = new List<object[]>();
+        var orderTotals = new Dictionary<long, decimal>();
 
         for (var i = 0; i < orderIds.Count; i++)
         {
             var orderId = orderIds[i];
             var info = orderInfos[i];
-            var productId = repProduct[info.RepId];
+            var productId = salesRepProductMap[info.SalesRepId];
 
-            totals[orderId] = 0m;
+            orderTotals[orderId] = 0m;
 
-            for (var j = 0; j < info.Items; j++)
+            for (var j = 0; j < info.ItemCount; j++)
             {
-                var qty = f.Random.Int(1, 10);
-                var price = f.Random.Decimal(50, 500);
+                var qty = faker.Random.Int(1, 10);
+                var price = faker.Random.Decimal(50, 500);
 
-                itemRows.Add([orderId, productId, qty, price]);
-                totals[orderId] += qty * price;
+                orderItemRows.Add([orderId, productId, qty, price]);
+                orderTotals[orderId] += qty * price;
             }
         }
 
         BulkInsert(
-            conn,
-            tx,
+            connection,
+            transaction,
             "operations_OrderItems",
             ["OrderId", "ProductId", "Quantity", "UnitPrice"],
-            itemRows
+            orderItemRows
         );
 
-        // batch update totals
-        foreach (var chunk in totals.Chunk(500))
+        foreach (var chunk in orderTotals.Chunk(500))
         {
-            var cmd = new MySqlCommand { Connection = conn, Transaction = tx };
+            var cmd = new MySqlCommand { Connection = connection, Transaction = transaction };
 
-            var cases = new List<string>();
-            var ids = new List<string>();
-            var p = 0;
+            var casesSql = new List<string>();
+            var idParams = new List<string>();
+            var paramIndex = 0;
 
             foreach (var kv in chunk)
             {
-                var idParam = $"@id{p}";
-                var valParam = $"@val{p}";
+                var idParam = $"@id{paramIndex}";
+                var valParam = $"@val{paramIndex}";
 
                 cmd.Parameters.AddWithValue(idParam, kv.Key);
                 cmd.Parameters.AddWithValue(valParam, kv.Value);
 
-                cases.Add($"WHEN Id = {idParam} THEN {valParam}");
-                ids.Add(idParam);
+                casesSql.Add($"WHEN Id = {idParam} THEN {valParam}");
+                idParams.Add(idParam);
 
-                p++;
+                paramIndex++;
             }
 
             cmd.CommandText = $"""
                 UPDATE operations_Orders
-                SET TotalAmount = CASE {string.Join(" ", cases)} END
-                WHERE Id IN ({string.Join(",", ids)});
+                SET TotalAmount = CASE {string.Join(" ", casesSql)} END
+                WHERE Id IN ({string.Join(",", idParams)});
                 """;
 
             cmd.ExecuteNonQuery();
