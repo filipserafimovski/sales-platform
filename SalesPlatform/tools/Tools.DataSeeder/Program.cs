@@ -105,7 +105,7 @@ public static class Program
                 timeWindowEnd
             );
 
-            ApplyNoCallList(connection, transaction, leads);
+            ApplyNoCallList(connection, transaction, leads, companyIds, faker);
 
             UpdateContactLastContactedFromLeads(connection, transaction, leads);
 
@@ -454,7 +454,9 @@ public static class Program
     private static void ApplyNoCallList(
         MySqlConnection connection,
         MySqlTransaction transaction,
-        List<LeadRow> leads
+        List<LeadRow> leads,
+        List<long> companyIds,
+        Faker faker
     )
     {
         var noCallRows = new List<object[]>();
@@ -470,14 +472,28 @@ public static class Program
                 continue;
             }
 
-            noCallRows.Add([
-                lead.ContactId,
-                DBNull.Value,
-                "Auto",
-                lead.SalesRepId,
-                lead.CreatedAt,
-                expiresAt,
-            ]);
+            if (faker.Random.Bool(0.02f)) // 50:1 contact-to-company ratio on NCL
+            {
+                noCallRows.Add([
+                    DBNull.Value,
+                    RandomFrom(companyIds, faker),
+                    "Company Opt-out",
+                    lead.SalesRepId,
+                    lead.CreatedAt,
+                    DBNull.Value,
+                ]);
+            }
+            else
+            {
+                noCallRows.Add([
+                    lead.ContactId,
+                    DBNull.Value,
+                    "Auto",
+                    lead.SalesRepId,
+                    lead.CreatedAt,
+                    expiresAt,
+                ]);
+            }
         }
 
         if (noCallRows.Count == 0)
@@ -590,7 +606,14 @@ public static class Program
             for (var i = 0; i < followUpCount; i++)
             {
                 var followUpCreatedAt = faker.Date.Between(lead.CreatedAt, DateTime.UtcNow);
-                lastContactedMap[lead.ContactId] = followUpCreatedAt;
+
+                if (
+                    !lastContactedMap.TryGetValue(lead.ContactId, out var existing)
+                    || followUpCreatedAt > existing
+                )
+                {
+                    lastContactedMap[lead.ContactId] = followUpCreatedAt;
+                }
 
                 DateTime? completedAt = null;
 
