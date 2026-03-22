@@ -601,11 +601,25 @@ public static class Program
 
         foreach (var lead in leads)
         {
-            var followUpCount = faker.Random.Int(0, 3);
+            var followUpCount = lead.Status is 2 or 3 or 4
+                ? faker.Random.Int(1, 4) // decided leads must have follow-ups
+                : faker.Random.Int(0, 2);
+
+            var followUpDates = new List<DateTime>();
 
             for (var i = 0; i < followUpCount; i++)
             {
-                var followUpCreatedAt = faker.Date.Between(lead.CreatedAt, DateTime.UtcNow);
+                followUpDates.Add(
+                    faker.Date.Between(lead.CreatedAt.AddDays(1), lead.CreatedAt.AddDays(14))
+                );
+            }
+
+            // ensure chronological order (CRITICAL for funnel realism)
+            followUpDates.Sort();
+
+            for (var i = 0; i < followUpDates.Count; i++)
+            {
+                var followUpCreatedAt = followUpDates[i];
 
                 if (
                     !lastContactedMap.TryGetValue(lead.ContactId, out var existing)
@@ -617,15 +631,13 @@ public static class Program
 
                 DateTime? completedAt = null;
 
-                if (lead.Status is 1 or 2)
-                {
-                    if (!faker.Random.Bool(0.3f)) // 30% chance of conversion
-                    {
-                        continue;
-                    }
+                // ONLY last follow-up can convert
+                var isLast = i == followUpDates.Count - 1;
 
-                    completedAt = followUpCreatedAt;
-                    leadConversionMap[lead.Id] = followUpCreatedAt;
+                if (isLast && lead.Status is 1 or 2 && faker.Random.Bool(0.3f))
+                {
+                    completedAt = followUpCreatedAt.AddHours(faker.Random.Int(1, 72));
+                    leadConversionMap[lead.Id] = completedAt.Value;
                 }
 
                 followUpRows.Add([
@@ -685,7 +697,7 @@ public static class Program
                 continue;
             }
 
-            var orderCreatedAt = faker.Date.Between(conversionDate, DateTime.UtcNow);
+            var orderCreatedAt = faker.Date.Between(conversionDate, conversionDate.AddDays(3));
             var itemCount = faker.Random.Int(1, 5);
 
             orderRows.Add([lead.Id, lead.SalesRepId, 0m, orderCreatedAt]);
