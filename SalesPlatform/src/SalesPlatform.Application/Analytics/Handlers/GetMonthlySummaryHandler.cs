@@ -32,34 +32,29 @@ public class GetMonthlySummaryHandler(
             query.Month
         );
 
-        var monthlyLeadsTask = repo.GetMonthlyLoggedLeads(start, end, cancellationToken);
-        var dailyLeadsTask = repo.GetDailyLoggedLeads(start, end, cancellationToken);
-        var revenueCompanyTask = repo.GetRevenueByCompany(start, end, cancellationToken);
-        var revenueIndustryTask = repo.GetRevenueByIndustry(start, end, cancellationToken);
-        var revenueManagerTask = repo.GetRevenueBySalesManager(start, end, cancellationToken);
-        var revenueRepTask = repo.GetRevenueBySalesRep(start, end, cancellationToken);
-        var topProductsTask = repo.GetHighestGrossingProducts(10, start, end, cancellationToken);
-
-        await Task.WhenAll(
-            monthlyLeadsTask,
-            dailyLeadsTask,
-            revenueCompanyTask,
-            revenueIndustryTask,
-            revenueManagerTask,
-            revenueRepTask,
-            topProductsTask
+        var monthlyLoggedLeads = await repo.GetMonthlyLoggedLeads(start, end, cancellationToken);
+        var dailyLoggedLeads = await repo.GetDailyLoggedLeads(start, end, cancellationToken);
+        var revenueByCompany = await repo.GetRevenueByCompany(start, end, cancellationToken);
+        var revenueByIndustry = await repo.GetRevenueByIndustry(start, end, cancellationToken);
+        var revenueByManager = await repo.GetRevenueBySalesManager(start, end, cancellationToken);
+        var revenueBySalesRep = await repo.GetRevenueBySalesRep(start, end, cancellationToken);
+        var highestGrossingProducts = await repo.GetHighestGrossingProducts(
+            10,
+            start,
+            end,
+            cancellationToken
         );
 
         return new MonthlySummary(
             query.Year,
             query.Month,
-            monthlyLeadsTask.Result,
-            dailyLeadsTask.Result,
-            revenueCompanyTask.Result,
-            revenueIndustryTask.Result,
-            revenueManagerTask.Result,
-            revenueRepTask.Result,
-            topProductsTask.Result
+            monthlyLoggedLeads,
+            dailyLoggedLeads,
+            revenueByCompany,
+            revenueByIndustry,
+            revenueByManager,
+            revenueBySalesRep,
+            highestGrossingProducts
         );
     }
 }

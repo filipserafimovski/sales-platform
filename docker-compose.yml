@@ -5,16 +5,14 @@ services:
     container_name: salesplatform-mysql
     restart: always
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${SALESPLATFORM_MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${SALESPLATFORM_MYSQL_DATABASE}
     ports:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${SALESPLATFORM_MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       retries: 5
 
@@ -23,6 +21,12 @@ services:
     container_name: salesplatform-redis
     ports:
       - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: "always"
 
   migrator:
     build:
@@ -33,13 +37,26 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
     command: >
       bash -c "
-      echo 'Waiting 10s for MySQL...';
-      sleep 10;
       dotnet Tools.DatabaseMigrator.dll
       && echo 'Migrations complete.'"
+    restart: "no"
+
+  seeder:
+    build:
+      context: .
+      dockerfile: SalesPlatform/tools/Tools.DataSeeder/Dockerfile
+    container_name: salesplatform-seeder
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    environment:
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+    restart: "no"
 
   api:
     build:
@@ -47,49 +64,79 @@ services:
       dockerfile: SalesPlatform/src/SalesPlatform.API/Dockerfile
     container_name: salesplatform-api
     depends_on:
-      - mysql
-      - redis
-      - migrator
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+      seeder:
+        condition: service_completed_successfully
+      logstash:
+        condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: "http://0.0.0.0:8080"
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
-      SALESPLATFORM_JWT_KEY: ${JWT_KEY}
-      SALESPLATFORM_REDIS: redis:6379
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_JWT_KEY: ${SALESPLATFORM_JWT_KEY}
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_REPORTS_PATH: /app/reports
       JAEGER_HOST: jaeger
       JAEGER_PORT: 6831
       LOGSTASH_HOST: logstash
     ports:
       - "5000:8080"
-        
+    volumes:
+      - reports_data:/app/reports
+
   worker:
     build:
       context: .
       dockerfile: SalesPlatform/src/SalesPlatform.Worker/Dockerfile
     container_name: salesplatform-worker
     depends_on:
-      - redis
-      - mysql
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+      seeder:
+        condition: service_completed_successfully
+      logstash:
+        condition: service_healthy
     environment:
-      SALESPLATFORM_REDIS: redis:6379
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING}
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_REPORTS_PATH: /app/reports
       PROMETHEUS_PORT: 9184
       JAEGER_HOST: jaeger
       JAEGER_PORT: 6831
       LOGSTASH_HOST: logstash
     ports:
       - "9184:9184"
-      
+    volumes:
+      - reports_data:/app/reports
+
   orchestrator:
     build:
       context: .
       dockerfile: SalesPlatform/src/SalesPlatform.Orchestrator/Dockerfile
     container_name: salesplatform-orchestrator
     depends_on:
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+      seeder:
+        condition: service_completed_successfully
+      logstash:
+        condition: service_healthy
     environment:
-      SALESPLATFORM_REDIS: redis:6379
-      SALESPLATFORM_DEFAULT_CONNECTION: ${DB_CONN_STRING} # optional, only if jobs need DB
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
       PROMETHEUS_PORT: 9185
       JAEGER_HOST: jaeger
       JAEGER_PORT: 6831
@@ -156,6 +203,11 @@ services:
       - ./logstash/pipeline:/usr/share/logstash/pipeline
     depends_on:
       - elasticsearch
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9600"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   kibana:
     image: docker.elastic.co/kibana/kibana:8.13.3
@@ -172,3 +224,4 @@ volumes:
   prometheus_data:
   grafana_data:
   elasticsearch_data:
+  reports_data:
