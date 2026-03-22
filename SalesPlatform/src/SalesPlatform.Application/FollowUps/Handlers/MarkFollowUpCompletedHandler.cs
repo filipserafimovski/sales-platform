@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -91,7 +92,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
 
                 await nclRepo.UpdateExpiresAt(
                     lead.ContactId,
-                    command.CompletedAt.AddDays(30),
+                    command.CompletedAt.AddDays(LeadConstants.ContactCooldownDays),
                     cancellationToken
                 );
 

@@ -341,15 +341,20 @@ public static class Program
     {
         var leadRows = new List<object[]>();
         var activeContactIds = new HashSet<long>();
+        var lastContactMap = new Dictionary<long, DateTime>();
 
         var tempLeadData =
             new List<(long contactId, long salesRepId, int status, DateTime createdAt)>();
 
         for (var i = 0; i < LeadsCount; i++)
         {
-            var contact = RandomFrom(contacts, faker);
-            var createdAt = faker.Date.Between(contact.CreatedAt, end);
+            var result = EnsureNoContactInLast30Days(contacts, faker, end, lastContactMap);
+            if (result == null)
+            {
+                continue;
+            }
 
+            var (contact, createdAt) = result.Value;
             int status;
 
             if (!activeContactIds.Contains(contact.Id) && faker.Random.Bool(0.4f))
@@ -365,6 +370,11 @@ public static class Program
             var assignedRepId = RandomFrom(salesRepIds, faker);
 
             leadRows.Add([contact.Id, assignedRepId, status, createdAt]);
+            if (!lastContactMap.TryGetValue(contact.Id, out var existing) || createdAt > existing)
+            {
+                lastContactMap[contact.Id] = createdAt;
+            }
+
             tempLeadData.Add((contact.Id, assignedRepId, status, createdAt));
         }
 
@@ -952,6 +962,33 @@ public static class Program
 
             cmd.ExecuteNonQuery();
         }
+    }
+
+    private static (ContactRow contact, DateTime createdAt)? EnsureNoContactInLast30Days(
+        List<ContactRow> contacts,
+        Faker faker,
+        DateTime end,
+        Dictionary<long, DateTime> lastContactMap
+    )
+    {
+        var attempts = 0;
+        do
+        {
+            var contact = RandomFrom(contacts, faker);
+            var createdAt = faker.Date.Between(contact.CreatedAt, end);
+
+            if (
+                !lastContactMap.TryGetValue(contact.Id, out var lastContact)
+                || (createdAt - lastContact).TotalDays >= 30
+            )
+            {
+                return (contact, createdAt);
+            }
+
+            attempts++;
+        } while (attempts < 10);
+
+        return null;
     }
 
     #endregion

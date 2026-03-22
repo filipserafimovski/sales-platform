@@ -4,6 +4,7 @@ using MySqlConnector;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.DTOs;
 using SalesPlatform.Application.Repositories;
+using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
@@ -53,7 +54,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
             cmd.AddParameter("@createdAt", DateTime.UtcNow);
-            cmd.AddParameter("@expiresAt", DateTime.UtcNow.AddDays(30));
+            cmd.AddParameter(
+                "@expiresAt",
+                DateTime.UtcNow.AddDays(LeadConstants.ContactCooldownDays)
+            );
 
             try
             {
