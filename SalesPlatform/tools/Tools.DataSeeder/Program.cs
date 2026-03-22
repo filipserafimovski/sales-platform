@@ -598,46 +598,55 @@ public static class Program
         var followUpRows = new List<object[]>();
         var lastContactedMap = new Dictionary<long, DateTime>();
         var leadConversionMap = new Dictionary<long, DateTime>();
+        var now = DateTime.UtcNow;
 
         foreach (var lead in leads)
         {
-            var followUpCount = lead.Status is 2 or 3 or 4
-                ? faker.Random.Int(1, 4) // decided leads must have follow-ups
-                : faker.Random.Int(0, 2);
+            var followUpCount = lead.Status switch
+            {
+                2 or 4 => faker.Random.Int(1, 4), // Qualified/Won: must have follow-ups
+                1 or 3 => faker.Random.Int(0, 2), // Contacted/Lost: may have 0-2
+                _ => 1,
+            };
 
-            var followUpDates = new List<DateTime>();
+            if (followUpCount == 0)
+            {
+                continue;
+            }
+
+            var lastCompleted = lead.CreatedAt;
 
             for (var i = 0; i < followUpCount; i++)
             {
-                followUpDates.Add(
-                    faker.Date.Between(lead.CreatedAt.AddDays(1), lead.CreatedAt.AddDays(14))
-                );
-            }
+                var isLast = i == followUpCount - 1;
+                DateTime followUpCreatedAt;
+                DateTime? completedAt;
 
-            // ensure chronological order (CRITICAL for funnel realism)
-            followUpDates.Sort();
-
-            for (var i = 0; i < followUpDates.Count; i++)
-            {
-                var followUpCreatedAt = followUpDates[i];
-
-                if (
-                    !lastContactedMap.TryGetValue(lead.ContactId, out var existing)
-                    || followUpCreatedAt > existing
-                )
+                if (!isLast)
                 {
-                    lastContactedMap[lead.ContactId] = followUpCreatedAt;
-                }
+                    // Intermediate follow-up: CreatedAt = previous CompletedAt
+                    followUpCreatedAt = lastCompleted;
 
-                DateTime? completedAt = null;
-
-                // ONLY last follow-up can convert
-                var isLast = i == followUpDates.Count - 1;
-
-                if (isLast && lead.Status is 1 or 2 && faker.Random.Bool(0.3f))
-                {
+                    // CompletedAt 1–3 days + 1–72 hours after CreatedAt
                     completedAt = followUpCreatedAt.AddHours(faker.Random.Int(1, 72));
-                    leadConversionMap[lead.Id] = completedAt.Value;
+
+                    // Update lastCompleted for next iteration
+                    lastCompleted = completedAt.Value;
+                }
+                else
+                {
+                    // Last follow-up: CreatedAt = previous CompletedAt
+                    followUpCreatedAt = lastCompleted;
+
+                    // May or may not complete
+                    completedAt = faker.Random.Bool(0.6f)
+                        ? followUpCreatedAt.AddHours(faker.Random.Int(1, 72))
+                        : null;
+
+                    if (completedAt.HasValue)
+                    {
+                        lastCompleted = completedAt.Value;
+                    }
                 }
 
                 followUpRows.Add([
@@ -648,6 +657,21 @@ public static class Program
                     completedAt.HasValue ? completedAt : DBNull.Value,
                     followUpCreatedAt,
                 ]);
+
+                // Update last contacted
+                if (
+                    !lastContactedMap.TryGetValue(lead.ContactId, out var existing)
+                    || followUpCreatedAt > existing
+                )
+                {
+                    lastContactedMap[lead.ContactId] = followUpCreatedAt;
+                }
+
+                // Track lead conversion if last follow-up completed
+                if (isLast && completedAt.HasValue)
+                {
+                    leadConversionMap[lead.Id] = completedAt.Value;
+                }
             }
         }
 
@@ -661,19 +685,70 @@ public static class Program
 
         UpdateContactLastContacted(connection, transaction, lastContactedMap);
 
-        if (!leadConversionMap.Any())
+        // Handle leads with last follow-up completed => Won or Lost (bias toward Lost)
+        if (leadConversionMap.Any())
         {
-            return leadConversionMap;
+            var wonLeads = new List<long>();
+            var lostLeads = new List<long>();
+
+            foreach (var leadId in leadConversionMap.Keys)
+            {
+                if (faker.Random.Bool(0.3f)) // 30% chance Won
+                {
+                    wonLeads.Add(leadId);
+                }
+                else
+                {
+                    lostLeads.Add(leadId);
+                }
+            }
+
+            if (wonLeads.Any())
+            {
+                var cmd = new MySqlCommand(
+                    "UPDATE sales_Leads SET Status = 4 WHERE Id IN ("
+                        + string.Join(",", wonLeads)
+                        + ")",
+                    connection,
+                    transaction
+                );
+                cmd.ExecuteNonQuery();
+            }
+
+            if (lostLeads.Any())
+            {
+                var cmd = new MySqlCommand(
+                    "UPDATE sales_Leads SET Status = 3 WHERE Id IN ("
+                        + string.Join(",", lostLeads)
+                        + ")",
+                    connection,
+                    transaction
+                );
+                cmd.ExecuteNonQuery();
+            }
         }
 
-        var cmd = new MySqlCommand(
-            "UPDATE sales_Leads SET Status = 4 WHERE Id IN ("
-                + string.Join(",", leadConversionMap.Keys)
-                + ")",
-            connection,
-            transaction
-        );
-        cmd.ExecuteNonQuery();
+        // Handle stale leads: last follow-up not completed & older than 7 days => Lost
+        var staleLeads = leads
+            .Where(l => !leadConversionMap.ContainsKey(l.Id))
+            .Where(l =>
+                lastContactedMap.TryGetValue(l.ContactId, out var lastContact)
+                && (now - lastContact).TotalDays >= 7
+            )
+            .Select(l => l.Id)
+            .ToList();
+
+        if (staleLeads.Any())
+        {
+            var cmd = new MySqlCommand(
+                "UPDATE sales_Leads SET Status = 3 WHERE Id IN ("
+                    + string.Join(",", staleLeads)
+                    + ")",
+                connection,
+                transaction
+            );
+            cmd.ExecuteNonQuery();
+        }
 
         return leadConversionMap;
     }
