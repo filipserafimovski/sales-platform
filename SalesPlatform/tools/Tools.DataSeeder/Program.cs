@@ -345,7 +345,7 @@ public static class Program
 
         for (var i = 0; i < CompaniesCount; i++)
         {
-            companyRows.Add([faker.Company.CompanyName() + $" {i}", faker.Random.Int(0, 4)]);
+            companyRows.Add([faker.Company.CompanyName(), faker.Random.Int(0, 4)]);
         }
 
         return BulkInsert(
@@ -458,16 +458,25 @@ public static class Program
     )
     {
         var noCallRows = new List<object[]>();
+        var today = DateTime.UtcNow.Date;
 
         foreach (var lead in leads.Where(x => x.Status == 1))
         {
+            var expiresAt = lead.CreatedAt.AddDays(30);
+
+            // Skip expired entries (recurring job would've cleaned them up already)
+            if (expiresAt < today)
+            {
+                continue;
+            }
+
             noCallRows.Add([
                 lead.ContactId,
                 DBNull.Value,
                 "Auto",
                 lead.SalesRepId,
                 lead.CreatedAt,
-                lead.CreatedAt.AddDays(30),
+                expiresAt,
             ]);
         }
 
@@ -683,9 +692,15 @@ public static class Program
             {
                 var qty = faker.Random.Int(1, 10);
                 var price = faker.Random.Decimal(50, 500);
+                var discountPercent = faker.Random.Int(0, 30);
 
-                orderItemRows.Add([orderId, productId, qty, price]);
-                orderTotals[orderId] += qty * price;
+                orderItemRows.Add([orderId, productId, qty, price, discountPercent]);
+
+                var gross = qty * price;
+                var discountAmount = gross * discountPercent / 100m;
+                var net = gross - discountAmount;
+
+                orderTotals[orderId] += Math.Round(net, 2, MidpointRounding.AwayFromZero);
             }
         }
 
@@ -693,7 +708,7 @@ public static class Program
             connection,
             transaction,
             "operations_OrderItems",
-            ["OrderId", "ProductId", "Quantity", "UnitPrice"],
+            ["OrderId", "ProductId", "Quantity", "UnitPrice", "DiscountPercent"],
             orderItemRows
         );
 
