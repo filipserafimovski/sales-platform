@@ -305,6 +305,17 @@ This will:
 3. Execute all unit and integration tests
 4. Shut everything down and remove test volumes (the second command)
 
+## Performance & Load Testing
+
+The system was load tested using k6 to simulate concurrent users performing read operations and generating analytics reports.
+
+- Handles ~60 concurrent users comfortably
+- Scales up to ~80 concurrent users before performance degradation
+- Bottleneck identified in analytics/reporting pipeline due to heavy database usage and transaction scope contention
+- Maximum throughput observed: ~60 requests/sec
+
+See `/docs/load-testing.md` for full results and analysis.
+
 ---
 
 ## Tech Stack
@@ -322,6 +333,7 @@ This will:
 | Containers      | Docker |
 | Testing         | NUnit |
 | Data Generation | Bogus |
+| Load Testing    | k6 |
 
 ---
 
