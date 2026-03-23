@@ -1,0 +1,339 @@
+# Sales Platform
+
+![.NET](https://img.shields.io/badge/.NET-10-blue)
+![MySQL](https://img.shields.io/badge/MySQL-Database-orange)
+![Redis](https://img.shields.io/badge/Redis-Cache-red)
+![Hangfire](https://img.shields.io/badge/Hangfire-Background_Jobs-purple)
+![Docker](https://img.shields.io/badge/Docker-Containerized-blue)
+![Prometheus](https://img.shields.io/badge/Prometheus-Metrics-orange)
+![Jaeger](https://img.shields.io/badge/Jaeger-Tracing-blue)
+
+---
+
+## 🚀 TL;DR
+
+A distributed sales management backend built with .NET 10, demonstrating:
+
+- Clean Architecture
+- Domain Driven Design (DDD)
+- Vertical Slices Architecture
+- Distributed background processing
+- Full observability
+- Analytics pipelines and leaderboards
+
+The system tracks the full sales lifecycle — from lead creation and follow-ups to order placement, revenue tracking, and performance analytics — while automating reporting and leaderboard calculations via background jobs.
+
+---
+
+## Project Overview
+
+Sales Platform models a real-world sales organization with employees, managers, leads, follow-ups, orders, and analytics. It includes automated data aggregation, leaderboards, reporting, and compliance enforcement via a No-Call List.
+
+This project is designed as a modular distributed backend system, not a simple CRUD application, and focuses on architecture, scalability, and operational visibility.
+
+I created this for multiple reasons:
+- To deepen my understanding of system modelling
+- To demonstrate that I'm capable of designing a production-grade backend architecture
+- It's the tool I needed back at my first job as a cold-call sales executive
+
+---
+
+## System Architecture
+
+The platform consists of multiple services running in Docker:
+
+| Service        | Responsibility |
+|----------------|----------------|
+| API            | HTTP API, authentication, business operations, Hangfire client |
+| Worker         | Background job processing (Hangfire server) |
+| Orchestrator   | Recurring job scheduler (Hangfire client) |
+| MySQL          | Primary relational database |
+| Redis          | Hangfire job storage, caching |
+| Migrator       | Database migrations |
+| Seeder         | Demo data seeding |
+| Prometheus     | Metrics collection |
+| Grafana        | Metrics dashboards |
+| Jaeger         | Distributed tracing |
+| Elasticsearch  | Log storage |
+| Logstash       | Ingests, parses, and forwards logs to Elasticsearch |
+| Kibana         | Log visualization |
+
+This separation powers the distributed background processing below.
+
+---
+
+## Background Processing
+
+The system uses Hangfire for asynchronous and scheduled background processing.
+
+### Job Types
+
+| Type                 | Trigger |
+|----------------------|--------|
+| Fire-and-forget jobs | API endpoints |
+| Recurring jobs       | Orchestrator service |
+
+### Example Jobs
+
+| Job                          | Description |
+|-------------------------------|------------|
+| Clear Inactive Leads          | Marks stale leads as Lost |
+| Clear Expired No-Call Entries | Removes expired compliance restrictions |
+| Generate Monthly Summary      | Aggregates monthly analytics |
+| Update Quarterly Leaderboard  | Updates revenue leaderboard |
+| Reassign Employees            | Bulk reassignment |
+| Generate Activity Report      | CSV report generation |
+
+All jobs are designed to be idempotent and safe to retry.
+
+More details are available in `/docs/background-jobs.md`.
+
+---
+
+## Background Job Topology
+
+- API and Orchestrator are Hangfire clients (they enqueue jobs)
+- Worker is the Hangfire server (it executes jobs)
+- Redis is used as Hangfire job storage
+- MySQL is the system of record
+
+**Key concept:**
+
+The API never performs heavy work synchronously.  
+Heavy operations are enqueued as background jobs and executed by the Worker service.
+
+This keeps the API responsive and allows the system to scale background processing independently.
+
+---
+
+## Engineering Highlights
+
+This project intentionally demonstrates real-world backend engineering patterns:
+
+- Clean Architecture
+- Domain Driven Design (DDD)
+- Vertical Slice Architecture
+- CQRS (Command Query Responsibility Segregation)
+- Custom dispatcher (handwritten MediatR-style mediator)
+- Handwritten data access layer using MySqlConnector and raw SQL (no ORM)
+- Distributed background processing with Hangfire
+- Recurring job orchestration service
+- Idempotent background jobs
+- Analytics materialization (monthly summaries, quarterly leaderboard)
+- Structured logging pipeline (Serilog > Logstash > Elasticsearch > Kibana)
+- Metrics collection (Prometheus > Grafana)
+- Distributed tracing (OpenTelemetry > Jaeger)
+- Containerized infrastructure (Docker Compose)
+- Database migrator and idempotent data seeder
+- Soft deletion strategy
+- Role-based authorization and analytics access guards
+- Compliance enforcement via No-Call List
+
+---
+
+## Key Engineering Decisions
+
+- **No ORM (handwritten MySQL Data Access Layer)**  
+  Provides full control over queries, performance, and SQL optimization, and demonstrates understanding of how data access works under the hood.
+
+- **Custom dispatcher instead of MediatR**  
+  To demonstrate understanding of the mediator pattern and avoid framework abstraction hiding core behavior.
+
+- **Separate Worker service**  
+  Enables independent scaling of background processing.
+
+- **Orchestrator service for scheduling**  
+  Keeps recurring job logic isolated from API.
+
+- **Idempotent jobs**  
+  Ensures safe retries in distributed systems.
+
+---
+
+## Application Architecture (CQRS & Vertical Slices)
+
+The application layer is organized using Vertical Slice Architecture combined with CQRS.
+
+Each feature contains its own:
+
+- Commands / Queries
+- Handlers
+- DTOs
+- Validation / Authorization guards
+- Repository calls
+
+Controllers do not call repositories directly — they communicate through a custom dispatcher, which routes commands and queries to their respective handlers.
+
+### Flow
+
+```text
+HTTP Request
+     |
+ Controller
+     |
+ Dispatcher
+     |
+ Command / Query Handler
+     |
+ Repository (handwritten SQL)
+     |
+   MySQL
+```
+
+This structure keeps business logic isolated per feature and makes the system easier to maintain, test, and extend.
+
+More details are available in `/docs/cqrs-dispatcher.md`.
+
+---
+
+## Observability
+
+The platform includes a full observability stack covering the three pillars:
+
+| Pillar  | Tool |
+|--------|------|
+| Logs   | Serilog + Logstash + Elasticsearch + Kibana |
+| Metrics| Prometheus + Grafana |
+| Traces | OpenTelemetry + Jaeger |
+
+### Logging
+
+Applications use `ILogger` with Serilog to produce structured JSON logs, which are sent to Logstash, stored in Elasticsearch, and visualized in Kibana.
+
+### Metrics
+
+Applications expose `/metrics` endpoints scraped by Prometheus, with dashboards in Grafana.
+
+### Tracing
+
+OpenTelemetry is used to collect distributed traces across API and Worker services, visualized in Jaeger.
+
+More details are available in `/docs/observability.md`.
+
+---
+
+## Running the System
+
+### 1. Environment Setup
+
+```bash
+cp .env.example .env
+```
+
+Fill in required values:
+
+- MySQL password
+- JWT signing key
+- Redis connection
+- Reports path
+
+---
+
+### 2. Start the System
+
+```bash
+docker compose up --build
+```
+
+This starts:
+
+- MySQL
+- Redis
+- Migrator (runs and exits)
+- Seeder (runs and exits)
+- API
+- Worker
+- Orchestrator
+- Prometheus
+- Grafana
+- Elasticsearch
+- Kibana
+- Jaeger
+
+---
+
+### 3. Access Tools
+
+| Tool        | URL |
+|-------------|-----|
+| API         | http://localhost:5000 |
+| Grafana     | http://localhost:3000 |
+| Kibana      | http://localhost:5601 |
+| Jaeger      | http://localhost:16686 |
+| Prometheus  | http://localhost:9090 |
+
+**Note 1:** Grafana and Kibana dashboards must be configured locally after first startup because their data volumes are not committed to the repository. Whatever you configure will be saved in the respective volumes.
+
+**Note 2:** Any reports you generate will be saved in the reports volume, the contents of which you can browse by mounting the volume on an Alpine container by running:
+```bash
+docker run --rm -v reports_data:/reports alpine ls /reports
+```
+
+---
+
+## Demo Data
+
+The system includes:
+
+- Database migrator (runs on startup)
+- Idempotent data seeder (runs after migrations)
+- Seeder inserts demo employees, companies, leads, orders, and analytics data
+
+If you need to reset the database:
+
+```bash
+docker volume rm sales-platform_mysql_data
+docker compose up --build
+```
+
+---
+
+## Running Tests
+
+The project includes unit tests and integration tests. Integration tests run against a real MySQL database using Docker.
+
+### Run Tests
+
+```bash
+docker compose -f docker-compose.test.yml up --build
+docker compose -f docker-compose.test.yml down -v
+```
+
+This will:
+1. Start a MySQL test container
+2. Run database migrations
+3. Execute all unit and integration tests
+4. Shut everything down and remove test volumes (the second command)
+
+---
+
+## Tech Stack
+
+| Category        | Technology |
+|-----------------|-----------|
+| Backend         | .NET 10 |
+| Database        | MySQL |
+| Background Jobs | Hangfire |
+| Job Storage     | Redis |
+| Logging         | Serilog + ELK |
+| Metrics         | Prometheus |
+| Dashboards      | Grafana |
+| Tracing         | OpenTelemetry + Jaeger |
+| Containers      | Docker |
+| Testing         | NUnit |
+| Data Generation | Bogus |
+
+---
+
+## Documentation
+
+Detailed documentation is available in the `/docs` folder:
+
+| Document                 | Description |
+|--------------------------|------------|
+| architecture.md          | System architecture and design decisions |
+| cqrs-dispatcher.md       | CQRS and dispatcher implementation |
+| background-jobs.md       | Background job system |
+| observability.md         | Logging, metrics, tracing |
+| database.md              | Database schema and analytics tables |
+| development-setup.md     | Development environment setup |

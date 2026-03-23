@@ -1,0 +1,50 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: salesplatform-mysql-test
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpw
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpw"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  migrator:
+    build:
+      context: .
+      dockerfile: SalesPlatform/tools/Tools.DatabaseMigrator/Dockerfile
+    container_name: salesplatform-migrator
+    environment:
+      SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
+      SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  test-runner:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    container_name: salesplatform-test-runner
+    user: "${LOCAL_UID}:${LOCAL_GID}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    working_dir: /src
+    volumes:
+      - ./:/src
+      - ~/.nuget/packages:/home/dotnet/.nuget/packages
+    environment:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "true"
+      SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"
+    command: >
+      bash -c "
+      echo 'Running tests...' &&
+      dotnet test SalesPlatform/tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj -m:1 &&
+      dotnet test SalesPlatform/tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj -m:1 &&
+      dotnet test SalesPlatform/tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj -m:1 &&
+      dotnet test SalesPlatform/tests/SalesPlatform.Integration.Tests/SalesPlatform.Integration.Tests.csproj -m:1
+      "

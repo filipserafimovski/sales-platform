@@ -1,0 +1,185 @@
+# Development Setup
+
+This guide explains how to set up the Sales Platform for local development using Docker, run migrations and seeders, and how to manage the database.
+
+---
+
+## 1. Environment Variables (`.env`)
+
+The application relies on environment variables defined in a `.env` file at the repository root. To set up locally:
+
+1. Copy the example file:
+
+```
+cp .env.example .env
+```
+
+2. Edit `.env` and set your values:
+
+- **MySQL**
+  - `SALESPLATFORM_MYSQL_ROOT_PASSWORD` – root password
+  - `SALESPLATFORM_MYSQL_DATABASE` – default database name
+- **App**
+  - `SALESPLATFORM_DEFAULT_CONNECTION` – main connection string
+  - `SALESPLATFORM_JWT_KEY` – JWT signing key
+  - `SALESPLATFORM_REDIS` – Redis connection string
+  - `SALESPLATFORM_REPORTS_PATH` – reports folder
+
+`.env` is automatically used by `docker compose` to inject environment variables into containers.
+
+---
+
+## 2. Docker Compose
+
+Run the platform with:
+
+```
+docker compose up
+```
+
+This starts all services:
+
+- **mysql** – database
+- **redis** – caching and job queue
+- **migrator** – applies database migrations
+- **seeder** – seeds demo data
+- **api** – backend API
+- **worker** – background jobs
+- **orchestrator** – recurring jobs scheduler
+- **prometheus/grafana/jaeger/logstash/kibana/elasticsearch** – observability stack
+
+### Volumes
+
+Persistent storage is configured for:
+
+- `mysql_data` – MySQL data
+- `reports_data` – generated reports
+- `grafana_data` – Grafana dashboards
+- `prometheus_data` – Prometheus metrics
+- `elasticsearch_data` – Elasticsearch indices
+
+---
+
+## 3. Database Migrator
+
+The **migrator service** applies schema changes to the database:
+
+```
+docker compose run --rm migrator
+```
+
+- Runs all migrations from `Tools.DatabaseMigrator`
+- Ensures the database is up-to-date before seeding or starting services
+
+---
+
+## 4. Data Seeder
+
+The **seeder service** populates the database with demo data:
+
+```
+docker compose run --rm seeder
+```
+
+- Depends on successful completion of migrations
+- Populates employees, companies, products, leads, and other operational data
+
+---
+
+## 5. Wiping the Database
+
+To reset the database:
+
+1. Stop all containers:
+
+```
+docker compose down
+```
+
+2. Remove volumes:
+
+```
+docker volume rm salesplatform_mysql_data
+```
+
+3. Recreate containers:
+
+```
+docker compose up --build
+```
+
+This ensures a clean database and fresh demo data.
+
+---
+
+## 6. Running Locally vs Docker
+
+### Local
+
+- Requires installed **.NET SDK**, **MySQL 8**, and **Redis**
+- Run migrations:
+
+```
+dotnet run --project Tools.DatabaseMigrator
+```
+
+- Run seeder:
+
+```
+dotnet run --project Tools.DataSeeder
+```
+
+- **Important:** To run `api`, `worker`, or `orchestrator` locally, you must at least have Redis running. Start it with:
+
+```
+docker compose up redis
+```
+
+- Then run services:
+
+```
+dotnet run --project SalesPlatform.API
+dotnet run --project SalesPlatform.Worker
+dotnet run --project SalesPlatform.Orchestrator
+```
+
+### Docker
+
+- Fully containerized, no local DB required
+- Single command:
+
+```
+docker compose up
+```
+
+- Optional: rebuild containers:
+
+```
+docker compose up --build
+```
+
+### Tests (Containerized)
+
+For clones or contributors, use `docker-compose.test.yml`:
+
+```
+docker compose -f docker-compose.test.yml up --build
+```
+
+- Starts MySQL test instance and migrator
+- Runs all Application, Domain, Infrastructure, and Integration tests
+- Ensures isolated environment without affecting main database
+
+---
+
+## Summary
+
+- Copy `.env.example` to `.env` and set your variables
+- `.env` holds all sensitive and configurable variables
+- `docker compose` orchestrates services and persistence
+- Migrator ensures schema consistency
+- Seeder provides demo data for development
+- Wiping DB uses `docker volume rm` for a clean start
+- Local setup is optional but mirrors Docker behavior for development
+- Redis must be running to run API, worker, or orchestrator locally
+- Containerized tests ensure safe and reproducible environment
