@@ -32,5 +32,6 @@ public static class OpenTelemetryExtensions
         });
         tracerProviderBuilder.AddSource("MySqlConnector");
         tracerProviderBuilder.AddSource(SalesPlatformSources.ExternalHttp.Name);
+        tracerProviderBuilder.AddSource(SalesPlatformSources.Application.Name);
     }
 }
