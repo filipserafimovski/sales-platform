@@ -1,12 +1,22 @@
 import http from 'k6/http';
 import { sleep, check } from 'k6';
 
+function formatDate(date) {
+  return date.toISOString().split('T')[0];
+}
+
 const BASE_URL = 'http://localhost:5000';
 
 // Read VUs from environment variable
 const LEADS_VUS = __ENV.LEADS_VUS || 20;
 const NOCALL_VUS = __ENV.NOCALL_VUS || 10;
 const REPORT_VUS = __ENV.REPORT_VUS || 10;
+
+// Date variables
+const endDate = formatDate(new Date());
+const startDateObj = new Date();
+startDateObj.setDate(startDateObj.getDate() - 90);
+const startDate = formatDate(startDateObj);
 
 export const options = {
   scenarios: {
@@ -74,7 +84,7 @@ export function getNoCallList(data) {
 
 export function generateActivityReport(data) {
   const res = http.post(
-    `${BASE_URL}/api/analytics/activity-report/1?startDate=2024-01-01&endDate=2025-01-01`,
+    `${BASE_URL}/api/analytics/activity-report/1?startDate=${startDate}&endDate=${endDate}`,
     null,
     {
       headers: {

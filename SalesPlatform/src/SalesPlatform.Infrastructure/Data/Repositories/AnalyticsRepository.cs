@@ -441,9 +441,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             WHERE l.SalesRepId = @employeeId
               AND f.CompletedAt IS NOT NULL
               AND f.CompletedAt >= @startDate
-              AND f.CompletedAt < @endDate
-
-            ORDER BY ActivityDateTime;
+              AND f.CompletedAt < @endDate;
             """;
 
         await using var cmd = CreateCommand(sql);
@@ -466,7 +464,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             );
         }
 
-        return list;
+        return list.OrderBy(x => x.DateTime).ToList();
     }
 
     public async Task UpsertQuarterlyLeaderboard(

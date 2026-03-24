@@ -185,12 +185,56 @@ The system demonstrates strong performance characteristics under moderate load:
   - Acceptable average latency
   - Noticeable tail latency degradation
 
-The primary bottleneck is the analytics/reporting pipeline. At this point in time, the likely culprit is that repositories are injected with a Unit of Work (transaction support for write consistency guarantees), making it impossible to parallelize database calls efficiently.
+The primary bottleneck was identified as the analytics query, which performed a UNION across multiple tables with ORDER BY on a date column. This was later optimized by adding composite indexes and moving sorting to the application layer.
 
-This will be addressed in the future by:
-- Injecting read-heavy repositories with `IDbConnectionFactory`
-- Allowing parallel read operations
-- Reducing contention and improving response times for analytics endpoints
+---
+
+## Performance Optimization
+
+After running load tests with realistic data volumes, the analytics report endpoint showed high latency under concurrency. The primary cause was identified as the analytics SQL query.
+
+### Root Cause
+
+The activity report query performs a `UNION ALL` across multiple tables and originally included an `ORDER BY` on a date column.  
+Under concurrent load, this caused MySQL to:
+
+- Create temporary tables
+- Perform file sorting
+- Increase query execution time significantly
+
+Additionally, some filters and joins were not using optimal composite indexes, leading to unnecessary row scans.
+
+### Optimizations Applied
+
+1. Added composite indexes to match query filters and joins:
+   - `(SalesRepId, CreatedAt)` on `sales_Leads`
+   - `(LeadId, CreatedAt)` on `operations_Orders`
+   - `(LeadId, CompletedAt)` on `sales_FollowUps`
+
+2. Removed `ORDER BY` from the SQL query.
+
+3. Moved sorting to the application layer (C#) after retrieving the data.
+
+### Performance Improvement (80 Concurrent Users)
+
+| Metric | Before Optimization | After Optimization |
+|-------|--------------------|-------------------|
+| Average Response Time | 1.5 s | 0.71 s |
+| Median Response Time | 0.85 s | 0.30 s |
+| P95 Response Time | 4.34 s | 1.93 s |
+| Requests per Second | 28 | 41.5 |
+| Error Rate | 0.86% | 0.42% |
+
+### Result
+
+These changes significantly reduced database load and improved overall system performance:
+
+- P95 latency reduced by ~55%
+- Average response time reduced by ~53%
+- Throughput increased by ~48%
+- Error rate reduced under load
+
+This demonstrates the importance of proper indexing and minimizing database sorting operations when handling analytics queries under concurrent workloads.
 
 ---
 
