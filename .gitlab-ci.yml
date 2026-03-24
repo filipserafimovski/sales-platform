@@ -15,12 +15,16 @@ cache:
     - ~/.nuget/packages/
 
 build:
+  tags:
+    - docker
   stage: build
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
     - dotnet build SalesPlatform/SalesPlatform.slnx
 
 test:
+  tags:
+    - docker
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
   services:
@@ -37,6 +41,8 @@ test:
     - dotnet test SalesPlatform/SalesPlatform.slnx --no-build
 
 format:
+  tags:
+    - docker
   stage: format
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
