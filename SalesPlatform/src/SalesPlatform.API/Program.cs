@@ -8,7 +8,7 @@ using SalesPlatform.Infrastructure.Logging;
 using SalesPlatform.Infrastructure.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Host.ConfigureSalesPlatformLogging();
+builder.Host.ConfigureSalesPlatformLogging(serviceName: "salesplatform-api");
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
