@@ -10,7 +10,7 @@ using SalesPlatform.Infrastructure.Logging;
 using SalesPlatform.Infrastructure.Telemetry;
 
 var builder = Host.CreateDefaultBuilder(args)
-    .ConfigureSalesPlatformLogging()
+    .ConfigureSalesPlatformLogging(serviceName: "salesplatform-worker")
     .ConfigureServices(
         (_, services) =>
         {

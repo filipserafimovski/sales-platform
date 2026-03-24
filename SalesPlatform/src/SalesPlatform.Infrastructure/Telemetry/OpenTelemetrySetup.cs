@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using SalesPlatform.Application.Abstractions;
 using StackExchange.Redis;
 
 namespace SalesPlatform.Infrastructure.Telemetry;
@@ -35,11 +36,6 @@ public static class OpenTelemetrySetup
                     )
                     .InstrumentCommonServiceTraces();
 
-                if (redisConnection is not null)
-                {
-                    tracerProviderBuilder.AddRedisInstrumentation(redisConnection);
-                }
-
                 tracerProviderBuilder.AddJaegerExporter(opt =>
                 {
                     opt.AgentHost = jaegerHost;
@@ -56,5 +52,11 @@ public static class OpenTelemetrySetup
 
                 meterProviderBuilder.AddPrometheusExporter();
             });
+
+        // Metrics
+        services.AddSingleton<IJobMetrics, JobMetrics>();
+
+        // Traces
+        services.AddSingleton<IApplicationTracer, ApplicationTracer>();
     }
 }

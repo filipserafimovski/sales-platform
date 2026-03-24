@@ -11,8 +11,11 @@ namespace SalesPlatform.API.Controllers;
 [Authorize(Roles = "Admin")]
 [ApiController]
 [Route("api/[controller]")]
-public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler scheduler)
-    : ControllerBase
+public class EmployeesController(
+    IDispatcher dispatcher,
+    IBackgroundJobScheduler scheduler,
+    IJobMetrics metrics
+) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create(
@@ -78,6 +81,8 @@ public class EmployeesController(IDispatcher dispatcher, IBackgroundJobScheduler
         scheduler.Enqueue<ReassignEmployeesJob>(job =>
             job.ExecuteAsync(request.FromManagerId, request.ToManagerId)
         );
+
+        metrics.JobEnqueued();
 
         return Ok(
             new

@@ -11,7 +11,7 @@ using SalesPlatform.Infrastructure.Telemetry;
 using SalesPlatform.Orchestrator;
 
 var builder = Host.CreateDefaultBuilder(args)
-    .ConfigureSalesPlatformLogging()
+    .ConfigureSalesPlatformLogging(serviceName: "salesplatform-orchestrator")
     .ConfigureServices(
         (_, services) =>
         {
