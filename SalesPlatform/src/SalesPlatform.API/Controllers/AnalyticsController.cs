@@ -11,8 +11,11 @@ namespace SalesPlatform.Api.Controllers
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class AnalyticsController(IDispatcher dispatcher, IBackgroundJobScheduler scheduler)
-        : ControllerBase
+    public class AnalyticsController(
+        IDispatcher dispatcher,
+        IBackgroundJobScheduler scheduler,
+        IJobMetrics metrics
+    ) : ControllerBase
     {
         [HttpGet("highest-grossing-products")]
         public async Task<
@@ -191,6 +194,8 @@ namespace SalesPlatform.Api.Controllers
             scheduler.Enqueue<GenerateActivityReportJob>(job =>
                 job.ExecuteAsync(employeeId, startDate, endDate)
             );
+
+            metrics.JobEnqueued();
 
             return Ok("Activity report generation started.");
         }

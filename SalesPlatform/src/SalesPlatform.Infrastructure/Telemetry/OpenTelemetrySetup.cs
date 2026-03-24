@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using SalesPlatform.Application.Abstractions;
 using StackExchange.Redis;
 
 namespace SalesPlatform.Infrastructure.Telemetry;
@@ -56,5 +57,7 @@ public static class OpenTelemetrySetup
 
                 meterProviderBuilder.AddPrometheusExporter();
             });
+
+        services.AddSingleton<IJobMetrics, JobMetrics>();
     }
 }

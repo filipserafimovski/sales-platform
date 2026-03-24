@@ -8,28 +8,41 @@ namespace SalesPlatform.Application.Jobs;
 
 public class GenerateMonthlySummaryJob(
     ILogger<GenerateMonthlySummaryJob> logger,
+    IJobMetrics metrics,
     IDispatcher dispatcher,
     IAnalyticsRepository repo
 ) : IPlainBackgroundJob
 {
     public async Task ExecuteAsync()
     {
-        var now = DateTime.UtcNow;
-        var lastMonth = now.AddMonths(-1);
+        metrics.JobEnqueued();
 
-        logger.LogInformation(
-            "Generating monthly summary for {Year}-{Month}",
-            lastMonth.Year,
-            lastMonth.Month
-        );
+        try
+        {
+            var now = DateTime.UtcNow;
+            var lastMonth = now.AddMonths(-1);
 
-        var summary = await dispatcher.Send(
-            new GetMonthlySummaryQuery(lastMonth.Year, lastMonth.Month)
-        );
+            logger.LogInformation(
+                "Generating monthly summary for {Year}-{Month}",
+                lastMonth.Year,
+                lastMonth.Month
+            );
 
-        var payload = JsonSerializer.Serialize(summary);
+            var summary = await dispatcher.Send(
+                new GetMonthlySummaryQuery(lastMonth.Year, lastMonth.Month)
+            );
 
-        var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        await repo.InsertMonthlySummary(lastMonth.Year, lastMonth.Month, payload, cts.Token);
+            var payload = JsonSerializer.Serialize(summary);
+
+            var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+            await repo.InsertMonthlySummary(lastMonth.Year, lastMonth.Month, payload, cts.Token);
+
+            metrics.JobSucceeded();
+        }
+        catch
+        {
+            metrics.JobFailed();
+            throw;
+        }
     }
 }

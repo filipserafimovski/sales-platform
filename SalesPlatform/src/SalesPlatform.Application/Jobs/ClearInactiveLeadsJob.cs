@@ -3,10 +3,22 @@ using SalesPlatform.Application.Leads.Commands;
 
 namespace SalesPlatform.Application.Jobs;
 
-public class ClearInactiveLeadsJob(IDispatcher dispatcher) : IPlainBackgroundJob
+public class ClearInactiveLeadsJob(IDispatcher dispatcher, IJobMetrics metrics)
+    : IPlainBackgroundJob
 {
     public async Task ExecuteAsync()
     {
-        await dispatcher.Send(new ClearInactiveLeadsCommand());
+        metrics.JobEnqueued();
+
+        try
+        {
+            await dispatcher.Send(new ClearInactiveLeadsCommand());
+            metrics.JobSucceeded();
+        }
+        catch
+        {
+            metrics.JobFailed();
+            throw;
+        }
     }
 }

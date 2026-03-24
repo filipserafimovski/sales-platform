@@ -219,6 +219,31 @@ services:
     depends_on:
       - elasticsearch
 
+  mysqld-exporter:
+    image: prom/mysqld-exporter:latest
+    container_name: salesplatform-mysqld-exporter
+    command:
+      - "--mysqld.address=mysql:3306"
+      - "--mysqld.username=root"
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: "rootpw"
+    ports:
+      - "9104:9104"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  redis-exporter:
+    image: oliver006/redis_exporter:latest
+    container_name: salesplatform-redis-exporter
+    environment:
+      REDIS_ADDR: redis:6379
+    ports:
+      - "9121:9121"
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   mysql_data:
   prometheus_data:
