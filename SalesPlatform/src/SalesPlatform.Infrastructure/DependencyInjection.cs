@@ -25,16 +25,10 @@ public static class DependencyInjection
         });
 
         // Repositories
-        services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
-        services.AddScoped<ICompanyRepository, CompanyRepository>();
-        services.AddScoped<IContactRepository, ContactRepository>();
-        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
-        services.AddScoped<IFollowUpRepository, FollowUpRepository>();
-        services.AddScoped<ILeadRepository, LeadRepository>();
-        services.AddScoped<INoCallListRepository, NoCallListRepository>();
-        services.AddScoped<IOrderItemRepository, OrderItemRepository>();
-        services.AddScoped<IOrderRepository, OrderRepository>();
-        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IRepository>(sp => new Repository(
+            sp.GetRequiredService<IUnitOfWork>(),
+            sp.GetRequiredService<IDbConnectionFactory>()
+        ));
 
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
