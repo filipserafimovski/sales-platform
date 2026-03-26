@@ -35,7 +35,7 @@ namespace SalesPlatform.Integration.Tests
             _leadsRepo = new LeadRepository(UnitOfWork);
             _followUpsRepo = new FollowUpRepository(UnitOfWork);
             _ordersRepo = new OrderRepository(UnitOfWork);
-            _analyticsRepository = new AnalyticsRepository(UnitOfWork);
+            _analyticsRepository = new AnalyticsRepository(Factory);
 
             _employeeId = await _employeesRepo.Create(
                 new Employee

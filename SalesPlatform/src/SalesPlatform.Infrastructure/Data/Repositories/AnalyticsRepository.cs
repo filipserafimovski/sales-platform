@@ -1,13 +1,12 @@
 using System.Data;
+using System.Data.Common;
 using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public class AnalyticsRepository(IUnitOfWork unitOfWork)
-    : RepositoryBase(unitOfWork),
-        IAnalyticsRepository
+public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAnalyticsRepository
 {
     public async Task<IReadOnlyList<HighestGrossingProduct>> GetHighestGrossingProducts(
         int limit,
@@ -31,14 +30,18 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             LIMIT @limit;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
         cmd.AddParameter("@limit", limit);
 
         var list = new List<HighestGrossingProduct>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -76,7 +79,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         sql += "GROUP BY o.SalesRepId ORDER BY Revenue DESC;";
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -87,7 +90,11 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<RevenueBySalesRep>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -122,7 +129,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         sql += " GROUP BY e.ManagerId ORDER BY Revenue DESC;";
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -133,7 +140,11 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<RevenueBySalesManager>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -168,13 +179,17 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             ORDER BY Revenue DESC;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
         var list = new List<RevenueByCompany>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -209,13 +224,17 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             ORDER BY Revenue DESC;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
         var list = new List<RevenueByIndustry>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -252,7 +271,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         sql += " GROUP BY DATE(l.CreatedAt) ORDER BY LogDate;";
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -263,7 +282,11 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<DailyLoggedLeads>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(new DailyLoggedLeads(reader.GetDateTime("LogDate"), reader.GetInt32("Count")));
@@ -296,7 +319,7 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         sql += " GROUP BY YEAR(l.CreatedAt), MONTH(l.CreatedAt) ORDER BY Year, Month;";
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
@@ -307,7 +330,11 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
 
         var list = new List<MonthlyLoggedLeads>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -340,12 +367,19 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             ) tmp;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@won", (int)LeadStatus.Won);
         cmd.AddParameter("@lost", (int)LeadStatus.Lost);
 
-        var result = await cmd.ExecuteScalarAsync(cancellationToken);
-        return result == DBNull.Value ? null : Convert.ToDecimal(result);
+        try
+        {
+            var result = await cmd.ExecuteScalarAsync(cancellationToken);
+            return result == DBNull.Value ? null : Convert.ToDecimal(result);
+        }
+        finally
+        {
+            await cmd.Connection!.DisposeAsync();
+        }
     }
 
     public async Task InsertMonthlySummary(
@@ -361,13 +395,13 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             ON DUPLICATE KEY UPDATE Payload = @payload;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@year", year);
         cmd.AddParameter("@month", month);
         cmd.AddParameter("@generatedAt", DateTime.UtcNow);
         cmd.AddParameter("@payload", payload);
 
-        await cmd.ExecuteNonQueryAsync(cancellationToken);
+        await ExecuteNonQueryAndClose(cmd, cancellationToken);
     }
 
     public async Task<string?> GetMonthlySummaryPayload(
@@ -382,11 +416,15 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
             WHERE Year = @year AND Month = @month;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@year", year);
         cmd.AddParameter("@month", month);
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         if (await reader.ReadAsync(cancellationToken))
         {
             return reader.GetString("Payload");
@@ -444,14 +482,18 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
               AND f.CompletedAt < @endDate;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@employeeId", employeeId);
         cmd.AddParameter("@startDate", startDate);
         cmd.AddParameter("@endDate", endDate);
 
         var list = new List<ActivityRow>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -492,11 +534,11 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
                 Revenue = VALUES(Revenue);
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@start", start);
         cmd.AddParameter("@end", end);
 
-        await cmd.ExecuteNonQueryAsync(cancellationToken);
+        await ExecuteNonQueryAndClose(cmd, cancellationToken);
     }
 
     public async Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(
@@ -510,12 +552,16 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
               WHERE PeriodStart = @start;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@start", start);
 
         var list = new List<LeaderboardRow>();
 
-        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
@@ -524,5 +570,28 @@ public class AnalyticsRepository(IUnitOfWork unitOfWork)
         }
 
         return list;
+    }
+
+    private async Task<DbCommand> CreateCommand(string sql)
+    {
+        var conn = await dbConnectionFactory.OpenConnectionAsync();
+        var cmd = conn.CreateCommand();
+        cmd.CommandText = sql;
+        return cmd;
+    }
+
+    private static async Task ExecuteNonQueryAndClose(
+        DbCommand cmd,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+        finally
+        {
+            await cmd.Connection!.DisposeAsync();
+        }
     }
 }

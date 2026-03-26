@@ -13,7 +13,7 @@ public static class LoggingSetup
     )
     {
         hostBuilder.UseSerilog(
-            (_, _, config) =>
+            (context, _, config) =>
             {
                 var jsonFormatter = new JsonFormatter(renderMessage: true);
 
@@ -25,8 +25,19 @@ public static class LoggingSetup
                     .Filter.ByExcluding(logEvent =>
                         logEvent.Properties.ContainsKey("RequestPath")
                         && logEvent.Properties["RequestPath"].ToString().Contains("/metrics")
-                    )
-                    .WriteTo.Console(jsonFormatter);
+                    );
+
+                var isDevelopment = context.HostingEnvironment.IsDevelopment();
+                if (isDevelopment)
+                {
+                    config.WriteTo.Console(
+                        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+                    );
+                }
+                else
+                {
+                    config.WriteTo.Console(jsonFormatter);
+                }
 
                 var logstashHost = Environment.GetEnvironmentVariable("LOGSTASH_HOST");
 
