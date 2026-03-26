@@ -13,8 +13,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetCommissionPreviewHandler(
     ILogger<GetCommissionPreviewHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository analyticsRepo,
-    IEmployeeRepository employeeRepo
+    IRepository repository
 ) : IQueryHandler<GetCommissionPreviewQuery, CommissionPreview>
 {
     public async Task<CommissionPreview> Handle(
@@ -25,12 +24,12 @@ public class GetCommissionPreviewHandler(
         await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
             currentUser,
             query.EmployeeId,
-            employeeRepo.IsManagedBy,
+            repository.Employees.IsManagedBy,
             cancellationToken
         );
 
         var employee =
-            await employeeRepo.GetById(query.EmployeeId, cancellationToken)
+            await repository.Employees.GetById(query.EmployeeId, cancellationToken)
             ?? throw new NotFoundException($"Employee with Id = {query.EmployeeId} not found.");
 
         var now = DateTime.UtcNow;
@@ -81,7 +80,7 @@ public class GetCommissionPreviewHandler(
         CancellationToken cancellationToken
     )
     {
-        var result = await analyticsRepo.GetRevenueBySalesRep(
+        var result = await repository.Analytics.GetRevenueBySalesRep(
             start,
             end,
             cancellationToken,
@@ -97,7 +96,7 @@ public class GetCommissionPreviewHandler(
         CancellationToken cancellationToken
     )
     {
-        var result = await analyticsRepo.GetRevenueBySalesManager(
+        var result = await repository.Analytics.GetRevenueBySalesManager(
             start,
             end,
             cancellationToken,

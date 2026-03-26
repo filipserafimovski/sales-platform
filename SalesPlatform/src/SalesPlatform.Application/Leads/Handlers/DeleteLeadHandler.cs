@@ -9,14 +9,14 @@ namespace SalesPlatform.Application.Leads.Handlers
     public class DeleteLeadHandler(
         ILogger<DeleteLeadHandler> logger,
         ICurrentUser currentUser,
-        ILeadRepository repo
+        IRepository repository
     ) : ICommandHandler<DeleteLeadCommand>
     {
         public async Task Handle(DeleteLeadCommand command, CancellationToken cancellationToken)
         {
             LeadGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Delete(command.Id, cancellationToken);
+            var affectedRows = await repository.Leads.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Lead with Id = {command.Id} not found");

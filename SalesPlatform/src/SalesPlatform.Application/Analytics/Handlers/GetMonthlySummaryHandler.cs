@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetMonthlySummaryHandler(
     ILogger<GetMonthlySummaryHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : IQueryHandler<GetMonthlySummaryQuery, MonthlySummary>
 {
     public async Task<MonthlySummary> Handle(
@@ -32,13 +32,37 @@ public class GetMonthlySummaryHandler(
             query.Month
         );
 
-        var monthlyLoggedLeadsTask = repo.GetMonthlyLoggedLeads(start, end, cancellationToken);
-        var dailyLoggedLeadsTask = repo.GetDailyLoggedLeads(start, end, cancellationToken);
-        var revenueByCompanyTask = repo.GetRevenueByCompany(start, end, cancellationToken);
-        var revenueByIndustryTask = repo.GetRevenueByIndustry(start, end, cancellationToken);
-        var revenueByManagerTask = repo.GetRevenueBySalesManager(start, end, cancellationToken);
-        var revenueBySalesRepTask = repo.GetRevenueBySalesRep(start, end, cancellationToken);
-        var highestGrossingProductsTask = repo.GetHighestGrossingProducts(
+        var monthlyLoggedLeadsTask = repository.Analytics.GetMonthlyLoggedLeads(
+            start,
+            end,
+            cancellationToken
+        );
+        var dailyLoggedLeadsTask = repository.Analytics.GetDailyLoggedLeads(
+            start,
+            end,
+            cancellationToken
+        );
+        var revenueByCompanyTask = repository.Analytics.GetRevenueByCompany(
+            start,
+            end,
+            cancellationToken
+        );
+        var revenueByIndustryTask = repository.Analytics.GetRevenueByIndustry(
+            start,
+            end,
+            cancellationToken
+        );
+        var revenueByManagerTask = repository.Analytics.GetRevenueBySalesManager(
+            start,
+            end,
+            cancellationToken
+        );
+        var revenueBySalesRepTask = repository.Analytics.GetRevenueBySalesRep(
+            start,
+            end,
+            cancellationToken
+        );
+        var highestGrossingProductsTask = repository.Analytics.GetHighestGrossingProducts(
             10,
             start,
             end,

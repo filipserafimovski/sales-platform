@@ -13,10 +13,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ILogger<MarkFollowUpCompletedHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
-        IFollowUpRepository followUpRepo,
-        ILeadRepository leadRepo,
-        IContactRepository contactRepo,
-        INoCallListRepository nclRepo
+        IRepository repository
     ) : ICommandHandler<MarkFollowUpCompletedCommand>
     {
         public async Task Handle(
@@ -28,7 +25,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             try
             {
                 var followUp =
-                    await followUpRepo.GetById(command.Id, cancellationToken)
+                    await repository.FollowUps.GetById(command.Id, cancellationToken)
                     ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
 
                 if (followUp.CompletedAt.HasValue)
@@ -39,7 +36,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 }
 
                 var lead =
-                    await leadRepo.GetById(followUp.LeadId, cancellationToken)
+                    await repository.Leads.GetById(followUp.LeadId, cancellationToken)
                     ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");
 
                 if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
@@ -49,7 +46,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
 
                 FollowUpGuards.EnsureCanComplete(currentUser, followUp);
 
-                await followUpRepo.MarkCompleted(
+                await repository.FollowUps.MarkCompleted(
                     command.Id,
                     command.CompletedAt,
                     cancellationToken
@@ -79,18 +76,18 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                         CreatedAt = command.CompletedAt,
                     };
 
-                    await followUpRepo.Create(newFollowUp, cancellationToken);
+                    await repository.FollowUps.Create(newFollowUp, cancellationToken);
                 }
 
-                await leadRepo.UpdateStatus(followUp.LeadId, newStatus, cancellationToken);
+                await repository.Leads.UpdateStatus(followUp.LeadId, newStatus, cancellationToken);
 
-                await contactRepo.UpdateLastContactedOn(
+                await repository.Contacts.UpdateLastContactedOn(
                     lead.ContactId,
                     command.CompletedAt,
                     cancellationToken
                 );
 
-                await nclRepo.UpdateExpiresAt(
+                await repository.NoCallList.UpdateExpiresAt(
                     lead.ContactId,
                     command.CompletedAt.AddDays(LeadConstants.ContactCooldownDays),
                     cancellationToken

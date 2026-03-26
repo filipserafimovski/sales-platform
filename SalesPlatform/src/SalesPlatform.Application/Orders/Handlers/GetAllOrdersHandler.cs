@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.Orders.Handlers
     public class GetAllOrdersHandler(
         ILogger<GetAllOrdersHandler> logger,
         ICurrentUser currentUser,
-        IOrderRepository orderRepo,
-        IEmployeeRepository employeeRepo
+        IRepository repository
     ) : IQueryHandler<GetAllOrdersQuery, IReadOnlyList<OrderDto>>
     {
         public async Task<IReadOnlyList<OrderDto>> Handle(
@@ -27,11 +26,11 @@ namespace SalesPlatform.Application.Orders.Handlers
             return currentUser.Role switch
             {
                 // Admin has access to all
-                EmployeeRole.Admin => await orderRepo.GetAll(cancellationToken),
+                EmployeeRole.Admin => await repository.Orders.GetAll(cancellationToken),
 
                 // Manager has access to orders created by his managed reps
-                EmployeeRole.SalesManager => await orderRepo.GetBySalesReps(
-                    await employeeRepo.GetManagedSalesRepIds(
+                EmployeeRole.SalesManager => await repository.Orders.GetBySalesReps(
+                    await repository.Employees.GetManagedSalesRepIds(
                         currentUser.EmployeeId,
                         cancellationToken
                     ),
@@ -39,7 +38,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 ),
 
                 // Sales rep has access to orders he created
-                EmployeeRole.SalesRep => await orderRepo.GetBySalesReps(
+                EmployeeRole.SalesRep => await repository.Orders.GetBySalesReps(
                     [currentUser.EmployeeId],
                     cancellationToken
                 ),

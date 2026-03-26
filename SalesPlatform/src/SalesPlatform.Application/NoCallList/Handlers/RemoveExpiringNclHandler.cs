@@ -7,7 +7,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers;
 
 public class RemoveExpiringNclHandler(
     ILogger<RemoveExpiringNclHandler> logger,
-    INoCallListRepository repo
+    IRepository repository
 ) : ICommandHandler<RemoveExpiringNclCommand>
 {
     public Task Handle(RemoveExpiringNclCommand _, CancellationToken cancellationToken)
@@ -17,6 +17,6 @@ public class RemoveExpiringNclHandler(
             DateTime.UtcNow.Date
         );
 
-        return repo.RemoveExpiringToday(cancellationToken);
+        return repository.NoCallList.RemoveExpiringToday(cancellationToken);
     }
 }

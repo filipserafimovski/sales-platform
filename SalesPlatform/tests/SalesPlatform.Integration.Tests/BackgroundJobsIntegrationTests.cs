@@ -18,26 +18,14 @@ namespace SalesPlatform.Integration.Tests
     {
         private long _employeeId;
 
-        private EmployeeRepository _employeesRepo = null!;
-        private CompanyRepository _companiesRepo = null!;
-        private ContactRepository _contactsRepo = null!;
-        private LeadRepository _leadsRepo = null!;
-        private FollowUpRepository _followUpsRepo = null!;
-        private OrderRepository _ordersRepo = null!;
-        private AnalyticsRepository _analyticsRepository = null!;
+        private Repository _repository = null!;
 
         [SetUp]
         public async Task SeedData()
         {
-            _employeesRepo = new EmployeeRepository(UnitOfWork);
-            _companiesRepo = new CompanyRepository(UnitOfWork);
-            _contactsRepo = new ContactRepository(UnitOfWork);
-            _leadsRepo = new LeadRepository(UnitOfWork);
-            _followUpsRepo = new FollowUpRepository(UnitOfWork);
-            _ordersRepo = new OrderRepository(UnitOfWork);
-            _analyticsRepository = new AnalyticsRepository(Factory);
+            _repository = new Repository(UnitOfWork, Factory);
 
-            _employeeId = await _employeesRepo.Create(
+            _employeeId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "SalesRep Test",
@@ -55,7 +43,7 @@ namespace SalesPlatform.Integration.Tests
         {
             var now = DateTime.UtcNow;
 
-            var companyId = await _companiesRepo.Create(
+            var companyId = await _repository.Companies.Create(
                 new Company
                 {
                     Name = "Test Co",
@@ -65,7 +53,7 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var contactId = await _contactsRepo.Create(
+            var contactId = await _repository.Contacts.Create(
                 new Contact
                 {
                     Name = "Test Contact",
@@ -79,7 +67,7 @@ namespace SalesPlatform.Integration.Tests
             );
 
             // 1. Old inactive lead (should become Lost)
-            var oldLeadId = await _leadsRepo.Create(
+            var oldLeadId = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contactId,
@@ -90,19 +78,19 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var followUp1Id = await _followUpsRepo.Create(
+            var followUp1Id = await _repository.FollowUps.Create(
                 new FollowUp { LeadId = oldLeadId, AssignedTo = _employeeId },
                 CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(
+            await _repository.FollowUps.MarkCompleted(
                 followUp1Id,
                 now.AddDays(-10),
                 CancellationToken.None
             ); // older than cutoff (7 days)
 
             // 2. Active lead(should stay unchanged)
-            var activeLeadId = await _leadsRepo.Create(
+            var activeLeadId = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contactId,
@@ -113,19 +101,19 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var followUp2Id = await _followUpsRepo.Create(
+            var followUp2Id = await _repository.FollowUps.Create(
                 new FollowUp { LeadId = activeLeadId, AssignedTo = _employeeId },
                 CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(
+            await _repository.FollowUps.MarkCompleted(
                 followUp2Id,
                 now.AddDays(-1),
                 CancellationToken.None
             ); // recent
 
             // 3. No followUps (should become Lost)
-            var noActivityLeadId = await _leadsRepo.Create(
+            var noActivityLeadId = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contactId,
@@ -138,13 +126,16 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ClearInactiveLeadsHandler(
                 NullLogger<ClearInactiveLeadsHandler>.Instance,
-                _leadsRepo
+                _repository
             );
             await handler.Handle(new ClearInactiveLeadsCommand(), CancellationToken.None);
 
-            var oldLead = await _leadsRepo.GetById(oldLeadId, CancellationToken.None);
-            var activeLead = await _leadsRepo.GetById(activeLeadId, CancellationToken.None);
-            var noActivityLead = await _leadsRepo.GetById(noActivityLeadId, CancellationToken.None);
+            var oldLead = await _repository.Leads.GetById(oldLeadId, CancellationToken.None);
+            var activeLead = await _repository.Leads.GetById(activeLeadId, CancellationToken.None);
+            var noActivityLead = await _repository.Leads.GetById(
+                noActivityLeadId,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -172,7 +163,7 @@ namespace SalesPlatform.Integration.Tests
             var now = DateTime.UtcNow;
 
             // Pitch
-            var companyId = await _companiesRepo.Create(
+            var companyId = await _repository.Companies.Create(
                 new Company
                 {
                     Name = "Test Company",
@@ -181,7 +172,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var contactId = await _contactsRepo.Create(
+            var contactId = await _repository.Contacts.Create(
                 new Contact
                 {
                     Name = "John Doe",
@@ -193,7 +184,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var leadId = await _leadsRepo.Create(
+            var leadId = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contactId,
@@ -205,14 +196,18 @@ namespace SalesPlatform.Integration.Tests
             );
 
             // FollowUps
-            var followUp1 = await _followUpsRepo.Create(
+            var followUp1 = await _repository.FollowUps.Create(
                 new FollowUp { LeadId = leadId, AssignedTo = _employeeId },
                 CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(followUp1, now.AddDays(-7), CancellationToken.None);
+            await _repository.FollowUps.MarkCompleted(
+                followUp1,
+                now.AddDays(-7),
+                CancellationToken.None
+            );
 
-            var followUp2 = await _followUpsRepo.Create(
+            var followUp2 = await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -222,10 +217,14 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            await _followUpsRepo.MarkCompleted(followUp2, now.AddDays(-5), CancellationToken.None);
+            await _repository.FollowUps.MarkCompleted(
+                followUp2,
+                now.AddDays(-5),
+                CancellationToken.None
+            );
 
             // Close
-            await _ordersRepo.Create(
+            await _repository.Orders.Create(
                 new Order
                 {
                     LeadId = leadId,
@@ -236,7 +235,7 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var activities = await _analyticsRepository.GetActivityReport(
+            var activities = await _repository.Analytics.GetActivityReport(
                 _employeeId,
                 now.AddDays(-15),
                 now,
@@ -267,7 +266,7 @@ namespace SalesPlatform.Integration.Tests
             var (start, _) = DateHelpers.GetCurrentQuarter();
 
             // Employees
-            var employee1 = await _employeesRepo.Create(
+            var employee1 = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Rep 1",
@@ -279,7 +278,7 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var employee2 = await _employeesRepo.Create(
+            var employee2 = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Rep 2",
@@ -292,7 +291,7 @@ namespace SalesPlatform.Integration.Tests
             );
 
             // Leads
-            var companyId = await _companiesRepo.Create(
+            var companyId = await _repository.Companies.Create(
                 new Company
                 {
                     Name = "Test Company",
@@ -302,7 +301,7 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var contact1 = await _contactsRepo.Create(
+            var contact1 = await _repository.Contacts.Create(
                 new Contact
                 {
                     Name = "John Doe",
@@ -314,7 +313,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var lead1 = await _leadsRepo.Create(
+            var lead1 = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contact1,
@@ -325,7 +324,7 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var contact2 = await _contactsRepo.Create(
+            var contact2 = await _repository.Contacts.Create(
                 new Contact
                 {
                     Name = "John Wick",
@@ -337,7 +336,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var lead2 = await _leadsRepo.Create(
+            var lead2 = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contact2,
@@ -348,7 +347,7 @@ namespace SalesPlatform.Integration.Tests
                 CancellationToken.None
             );
 
-            var contact3 = await _contactsRepo.Create(
+            var contact3 = await _repository.Contacts.Create(
                 new Contact
                 {
                     Name = "John Blaze",
@@ -360,7 +359,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var lead3 = await _leadsRepo.Create(
+            var lead3 = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contact3,
@@ -372,7 +371,7 @@ namespace SalesPlatform.Integration.Tests
             );
 
             // Orders for employee 1
-            await _ordersRepo.Create(
+            await _repository.Orders.Create(
                 new Order
                 {
                     SalesRepId = employee1,
@@ -384,7 +383,7 @@ namespace SalesPlatform.Integration.Tests
             );
 
             // Orders for employee 2
-            await _ordersRepo.Create(
+            await _repository.Orders.Create(
                 new Order
                 {
                     SalesRepId = employee2,
@@ -394,7 +393,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            await _ordersRepo.Create(
+            await _repository.Orders.Create(
                 new Order
                 {
                     SalesRepId = employee2,
@@ -407,11 +406,11 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new UpdateLeaderboardHandler(
                 NullLogger<UpdateLeaderboardHandler>.Instance,
-                _analyticsRepository
+                _repository
             );
             await handler.Handle(new UpdateLeaderboardCommand(), CancellationToken.None);
 
-            var results = await _analyticsRepository.GetLeaderboardRows(
+            var results = await _repository.Analytics.GetLeaderboardRows(
                 start,
                 CancellationToken.None
             );
@@ -429,7 +428,7 @@ namespace SalesPlatform.Integration.Tests
         [Test]
         public async Task ReassignEmployees_ReassignsAllEmployees_FromOneManagerToAnother()
         {
-            var manager1Id = await _employeesRepo.Create(
+            var manager1Id = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Manager 1",
@@ -440,7 +439,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var manager2Id = await _employeesRepo.Create(
+            var manager2Id = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Manager 2",
@@ -451,7 +450,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var rep1 = await _employeesRepo.Create(
+            var rep1 = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Rep 1",
@@ -463,7 +462,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var rep2 = await _employeesRepo.Create(
+            var rep2 = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Rep 2",
@@ -478,21 +477,24 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
-                _employeesRepo
+                _repository
             );
             await handler.Handle(
                 new ReassignEmployeesCommand(manager1Id, manager2Id),
                 CancellationToken.None
             );
 
-            var reps = await _employeesRepo.GetByManagerId(manager2Id, CancellationToken.None);
+            var reps = await _repository.Employees.GetByManagerId(
+                manager2Id,
+                CancellationToken.None
+            );
             Assert.That(reps.Select(r => r.Id), Is.EquivalentTo([rep1, rep2]));
         }
 
         [Test]
         public async Task ReassignEmployees_FromNonManager_Throws()
         {
-            var nonManagerId = await _employeesRepo.Create(
+            var nonManagerId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Rep",
@@ -503,7 +505,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var managerId = await _employeesRepo.Create(
+            var managerId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Manager",
@@ -517,7 +519,7 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
-                _employeesRepo
+                _repository
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -531,7 +533,7 @@ namespace SalesPlatform.Integration.Tests
         [Test]
         public async Task ReassignEmployees_ToNonManager_Throws()
         {
-            var managerId = await _employeesRepo.Create(
+            var managerId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Manager",
@@ -542,7 +544,7 @@ namespace SalesPlatform.Integration.Tests
                 },
                 CancellationToken.None
             );
-            var nonManagerId = await _employeesRepo.Create(
+            var nonManagerId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Rep",
@@ -556,7 +558,7 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
-                _employeesRepo
+                _repository
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(() =>

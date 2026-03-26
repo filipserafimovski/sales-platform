@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
     public class AddNoCallListEntryHandler(
         ILogger<AddNoCallListEntryHandler> logger,
         ICurrentUser currentUser,
-        INoCallListRepository repo
+        IRepository repository
     ) : ICommandHandler<AddNoCallListEntryCommand, long>
     {
         public async Task<long> Handle(
@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                     command.ContactId
                 );
 
-                return await repo.AddContactEntry(
+                return await repository.NoCallList.AddContactEntry(
                     command.ContactId.Value,
                     command.Reason,
                     currentUser.EmployeeId,
@@ -48,7 +48,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 command.CompanyId
             );
 
-            return await repo.AddCompanyEntry(
+            return await repository.NoCallList.AddCompanyEntry(
                 command.CompanyId.Value,
                 command.Reason,
                 currentUser.EmployeeId,

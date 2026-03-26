@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class DeactivateEmployeeHandler(
         ILogger<DeactivateEmployeeHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository repo
+        IRepository repository
     ) : ICommandHandler<DeactivateEmployeeCommand>
     {
         public async Task Handle(
@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.Employees.Handlers
         {
             EmployeeGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repo.Deactivate(command.Id, cancellationToken);
+            var affectedRows = await repository.Employees.Deactivate(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Employee with Id = {command.Id} not found");

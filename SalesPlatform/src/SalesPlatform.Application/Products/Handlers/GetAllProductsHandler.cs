@@ -5,7 +5,7 @@ using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Products.Handlers
 {
-    public class GetAllProductsHandler(IProductRepository repo)
+    public class GetAllProductsHandler(IRepository repository)
         : IQueryHandler<GetAllProductsQuery, IReadOnlyList<ProductDto>>
     {
         public async Task<IReadOnlyList<ProductDto>> Handle(
@@ -13,7 +13,7 @@ namespace SalesPlatform.Application.Products.Handlers
             CancellationToken cancellationToken
         )
         {
-            var products = await repo.GetAll(cancellationToken);
+            var products = await repository.Products.GetAll(cancellationToken);
             return products.Select(p => p.ToDto()).ToList();
         }
     }

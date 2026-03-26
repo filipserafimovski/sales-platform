@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Companies.Handlers
     public class CreateCompanyHandler(
         ILogger<CreateCompanyHandler> logger,
         ICurrentUser currentUser,
-        ICompanyRepository repo
+        IRepository repository
     ) : ICommandHandler<CreateCompanyCommand, long>
     {
         public async Task<long> Handle(
@@ -18,7 +18,7 @@ namespace SalesPlatform.Application.Companies.Handlers
             CancellationToken cancellationToken
         )
         {
-            var existing = await repo.GetByNameAndIndustry(
+            var existing = await repository.Companies.GetByNameAndIndustry(
                 command.Name,
                 command.Industry,
                 cancellationToken
@@ -45,7 +45,7 @@ namespace SalesPlatform.Application.Companies.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.Create(company, cancellationToken);
+            return await repository.Companies.Create(company, cancellationToken);
         }
     }
 }

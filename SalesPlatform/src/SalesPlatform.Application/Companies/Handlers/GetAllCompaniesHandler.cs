@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.Companies.Handlers
     public class GetAllCompaniesHandler(
         ILogger<GetAllCompaniesHandler> logger,
         ICurrentUser currentUser,
-        ICompanyRepository repo
+        IRepository repository
     ) : IQueryHandler<GetAllCompaniesQuery, IReadOnlyList<CompanyDto>>
     {
         public async Task<IReadOnlyList<CompanyDto>> Handle(
@@ -22,7 +22,7 @@ namespace SalesPlatform.Application.Companies.Handlers
                 currentUser.EmployeeId
             );
 
-            var companies = await repo.GetAll(cancellationToken);
+            var companies = await repository.Companies.GetAll(cancellationToken);
 
             return companies.Select(c => c.ToDto()).ToList();
         }

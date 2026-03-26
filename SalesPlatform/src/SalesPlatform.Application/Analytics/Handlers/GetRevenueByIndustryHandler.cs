@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetRevenueByIndustryHandler(
     ILogger<GetRevenueByIndustryHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : IQueryHandler<GetRevenueByIndustryQuery, IReadOnlyList<RevenueByIndustry>>
 {
     public async Task<IReadOnlyList<RevenueByIndustry>> Handle(
@@ -24,6 +24,10 @@ public class GetRevenueByIndustryHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetRevenueByIndustry(query.StartDate, query.EndDate, cancellationToken);
+        return await repository.Analytics.GetRevenueByIndustry(
+            query.StartDate,
+            query.EndDate,
+            cancellationToken
+        );
     }
 }

@@ -19,26 +19,14 @@ namespace SalesPlatform.Integration.Tests.Workflows
     {
         private long _employeeId;
 
-        private EmployeeRepository _employeesRepo = null!;
-        private CompanyRepository _companiesRepo = null!;
-        private ContactRepository _contactsRepo = null!;
-        private LeadRepository _leadsRepo = null!;
-        private FollowUpRepository _followUpsRepo = null!;
-        private OrderRepository _ordersRepo = null!;
-        private NoCallListRepository _nclRepo = null!;
+        private Repository _repo = null!;
 
         [SetUp]
         public async Task SeedData()
         {
-            _employeesRepo = new EmployeeRepository(UnitOfWork);
-            _companiesRepo = new CompanyRepository(UnitOfWork);
-            _contactsRepo = new ContactRepository(UnitOfWork);
-            _leadsRepo = new LeadRepository(UnitOfWork);
-            _followUpsRepo = new FollowUpRepository(UnitOfWork);
-            _ordersRepo = new OrderRepository(UnitOfWork);
-            _nclRepo = new NoCallListRepository(UnitOfWork);
+            _repo = new Repository(UnitOfWork, Factory);
 
-            _employeeId = await _employeesRepo.Create(
+            _employeeId = await _repo.Employees.Create(
                 new Employee
                 {
                     Name = "SalesRep Test",
@@ -54,7 +42,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         [Test]
         public async Task LeadCreation_CompanyAndContactExist_AddsLeadAndAddsContactToNCL()
         {
-            var companyId = await _companiesRepo.Create(
+            var companyId = await _repo.Companies.Create(
                 new Company
                 {
                     Name = "Test Company",
@@ -64,7 +52,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var contactId = await _contactsRepo.Create(
+            var contactId = await _repo.Contacts.Create(
                 new Contact
                 {
                     Name = "Contact Test",
@@ -81,10 +69,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _leadsRepo,
-                _contactsRepo,
-                _companiesRepo,
-                _nclRepo
+                _repo
             );
 
             var leadId = await createLeadHandler.Handle(
@@ -98,8 +83,8 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
-            var ncl = await _nclRepo.GetByContactId(contactId, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
+            var ncl = await _repo.NoCallList.GetByContactId(contactId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -114,10 +99,13 @@ namespace SalesPlatform.Integration.Tests.Workflows
         {
             var leadId = await CreateLead();
 
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
-            var contact = await _contactsRepo.GetById(lead!.ContactId, CancellationToken.None);
-            var company = await _companiesRepo.GetById(contact!.CompanyId, CancellationToken.None);
-            var isOnNcl = await _nclRepo.IsContactBlocked(contact.Id, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
+            var contact = await _repo.Contacts.GetById(lead!.ContactId, CancellationToken.None);
+            var company = await _repo.Companies.GetById(contact!.CompanyId, CancellationToken.None);
+            var isOnNcl = await _repo.NoCallList.IsContactBlocked(
+                contact.Id,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -148,7 +136,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Notes = "Initial follow-up",
                 CreatedAt = DateTime.UtcNow,
             };
-            var followUpId = await _followUpsRepo.Create(initialFollowUp, CancellationToken.None);
+            var followUpId = await _repo.FollowUps.Create(initialFollowUp, CancellationToken.None);
 
             // Step 3: Complete follow-up with NotReady -> Qualified
             var markHandler = CreateMarkFollowUpHandler();
@@ -163,8 +151,8 @@ namespace SalesPlatform.Integration.Tests.Workflows
 
             await markHandler.Handle(command, CancellationToken.None);
 
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
-            var followUps = await _followUpsRepo.GetByLeadId(leadId, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
+            var followUps = await _repo.FollowUps.GetByLeadId(leadId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -183,7 +171,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             // Lead + initial follow-up
             var leadId = await CreateLead();
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -206,7 +194,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
 
             Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Won));
         }
@@ -216,7 +204,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         {
             var leadId = await CreateLead();
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -239,7 +227,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
 
             Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Lost));
         }
@@ -248,9 +236,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
         public async Task CompletingFollowUp_UpdatesLastContactedAndExpiresAt()
         {
             var leadId = await CreateLead();
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -277,8 +265,8 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var contact = await _contactsRepo.GetById(lead!.ContactId, CancellationToken.None);
-            var ncl = await _nclRepo.GetByContactId(lead.ContactId, CancellationToken.None);
+            var contact = await _repo.Contacts.GetById(lead!.ContactId, CancellationToken.None);
+            var ncl = await _repo.NoCallList.GetByContactId(lead.ContactId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -298,20 +286,19 @@ namespace SalesPlatform.Integration.Tests.Workflows
         {
             // Lead already Won
             var leadId = await CreateLead();
-            await _leadsRepo.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
+            await _repo.Leads.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
 
             var createOrderHandler = new CreateOrderHandler(
                 NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
-                _ordersRepo,
-                _leadsRepo
+                _repo
             );
 
             var orderId = await createOrderHandler.Handle(
                 new CreateOrderCommand(leadId),
                 CancellationToken.None
             );
-            var order = await _ordersRepo.GetDtoById(orderId, CancellationToken.None);
+            var order = await _repo.Orders.GetDtoById(orderId, CancellationToken.None);
 
             Assert.That(order, Is.Not.Null);
             Assert.That(order!.LeadName, Is.EqualTo("Contact Test"));
@@ -326,8 +313,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var createOrderHandler = new CreateOrderHandler(
                 NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
-                _ordersRepo,
-                _leadsRepo
+                _repo
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -338,15 +324,15 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             // Verify no order was created
-            var orders = await _ordersRepo.GetAll(CancellationToken.None);
+            var orders = await _repo.Orders.GetAll(CancellationToken.None);
             Assert.That(orders, Is.Empty);
         }
 
         [Test]
         public async Task LeadCreation_Throws_WhenContactOnNoCallList()
         {
-            // Step 1: Ensure company and contat added beforehand
-            var companyId = await _companiesRepo.Create(
+            // Step 1: Ensure company and contact added beforehand
+            var companyId = await _repo.Companies.Create(
                 new Company
                 {
                     Name = "Test Company",
@@ -356,7 +342,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var contactId = await _contactsRepo.Create(
+            var contactId = await _repo.Contacts.Create(
                 new Contact
                 {
                     Name = "Contact Test",
@@ -370,7 +356,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             // Step 2: Add contact to NCL manually
-            await _nclRepo.AddContactEntry(
+            await _repo.NoCallList.AddContactEntry(
                 contactId,
                 "Test NCL",
                 _employeeId,
@@ -387,7 +373,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         public async Task FollowUpCanBeAssignedToManager()
         {
             // Create manager
-            var managerId = await _employeesRepo.Create(
+            var managerId = await _repo.Employees.Create(
                 new Employee
                 {
                     Name = "Manager Test",
@@ -403,7 +389,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var leadId = await CreateLead();
 
             // Create follow-up assigned to manager
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -415,7 +401,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var followUp = await _followUpsRepo.GetById(followUpId, CancellationToken.None);
+            var followUp = await _repo.FollowUps.GetById(followUpId, CancellationToken.None);
             Assert.That(followUp!.AssignedTo, Is.EqualTo(managerId));
         }
 
@@ -423,9 +409,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
         public async Task CompletingFollowUp_Throws_WhenLeadAlreadyClosed()
         {
             var leadId = await CreateLead();
-            await _leadsRepo.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
+            await _repo.Leads.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -457,7 +443,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         {
             var leadId = await CreateLead();
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -484,9 +470,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 );
             });
 
-            var followUp = await _followUpsRepo.GetById(followUpId, CancellationToken.None);
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
-            var contact = await _contactsRepo.GetById(lead!.ContactId, CancellationToken.None);
+            var followUp = await _repo.FollowUps.GetById(followUpId, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
+            var contact = await _repo.Contacts.GetById(lead!.ContactId, CancellationToken.None);
             Assert.Multiple(() =>
             {
                 Assert.That(
@@ -513,9 +499,12 @@ namespace SalesPlatform.Integration.Tests.Workflows
         public async Task LeadCreation_SetsExpiresAt30DaysFromNow()
         {
             var leadId = await CreateLead();
-            var lead = await _leadsRepo.GetById(leadId, CancellationToken.None);
+            var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
 
-            var ncl = await _nclRepo.GetByContactId(lead!.ContactId, CancellationToken.None);
+            var ncl = await _repo.NoCallList.GetByContactId(
+                lead!.ContactId,
+                CancellationToken.None
+            );
             Assert.That(
                 ncl!.ExpiresAt,
                 Is.EqualTo(DateTime.UtcNow.AddDays(30)).Within(TimeSpan.FromSeconds(5))
@@ -529,10 +518,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _leadsRepo,
-                _contactsRepo,
-                _companiesRepo,
-                _nclRepo
+                _repo
             );
             var leadId = await createLeadHandler.Handle(
                 new CreateLeadCommand(
@@ -545,7 +531,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -577,7 +563,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         {
             var leadId = await CreateLead();
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -616,13 +602,12 @@ namespace SalesPlatform.Integration.Tests.Workflows
         public async Task CreatingOrder_TwiceForSameLead_Throws()
         {
             var leadId = await CreateLead();
-            await _leadsRepo.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
+            await _repo.Leads.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
 
             var handler = new CreateOrderHandler(
                 NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
-                _ordersRepo,
-                _leadsRepo
+                _repo
             );
 
             await handler.Handle(new CreateOrderCommand(leadId), CancellationToken.None);
@@ -635,7 +620,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         [Test]
         public async Task CompletingFollowUp_AssignedToOtherRep_Throws()
         {
-            var otherRep = await _employeesRepo.Create(
+            var otherRep = await _repo.Employees.Create(
                 new Employee
                 {
                     Name = "Other Rep",
@@ -649,7 +634,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
 
             var leadId = await CreateLead();
 
-            var followUpId = await _followUpsRepo.Create(
+            var followUpId = await _repo.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = leadId,
@@ -681,10 +666,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _leadsRepo,
-                _contactsRepo,
-                _companiesRepo,
-                _nclRepo
+                _repo
             );
         }
 
@@ -694,10 +676,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<MarkFollowUpCompletedHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _followUpsRepo,
-                _leadsRepo,
-                _contactsRepo,
-                _nclRepo
+                _repo
             );
         }
 

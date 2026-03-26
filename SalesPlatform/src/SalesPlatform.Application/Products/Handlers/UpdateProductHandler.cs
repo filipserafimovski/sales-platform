@@ -11,7 +11,7 @@ namespace SalesPlatform.Application.Products.Handlers
     public class UpdateProductHandler(
         ILogger<UpdateProductHandler> logger,
         ICurrentUser currentUser,
-        IProductRepository repo
+        IRepository repository
     ) : ICommandHandler<UpdateProductCommand>
     {
         public async Task Handle(UpdateProductCommand command, CancellationToken cancellationToken)
@@ -20,7 +20,7 @@ namespace SalesPlatform.Application.Products.Handlers
 
             ProductValidator.Validate(command.Name, command.Price);
 
-            var affectedRows = await repo.Update(
+            var affectedRows = await repository.Products.Update(
                 new Product
                 {
                     Id = command.Id,

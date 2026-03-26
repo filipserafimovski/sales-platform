@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
     public class UpdateContactHandler(
         ILogger<UpdateContactHandler> logger,
         ICurrentUser currentUser,
-        IContactRepository repo
+        IRepository repository
     ) : ICommandHandler<UpdateContactCommand>
     {
         public async Task Handle(UpdateContactCommand command, CancellationToken cancellationToken)
@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
 
             ContactGuards.EnsureCanUpdate(currentUser);
 
-            var affectedRows = await repo.Update(
+            var affectedRows = await repository.Contacts.Update(
                 new Domain.Entities.Contact
                 {
                     Id = command.Id,

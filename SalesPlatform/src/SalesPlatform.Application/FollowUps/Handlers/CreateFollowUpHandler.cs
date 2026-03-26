@@ -11,8 +11,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers;
 public class CreateFollowUpHandler(
     ILogger<CreateFollowUpHandler> logger,
     ICurrentUser currentUser,
-    IFollowUpRepository repo,
-    ILeadRepository leadRepo
+    IRepository repository
 ) : ICommandHandler<CreateFollowUpCommand, long>
 {
     public async Task<long> Handle(
@@ -23,7 +22,7 @@ public class CreateFollowUpHandler(
         FollowUpGuards.EnsureCanCreate(currentUser);
 
         var lead =
-            await leadRepo.GetById(command.LeadId, cancellationToken)
+            await repository.Leads.GetById(command.LeadId, cancellationToken)
             ?? throw new NotFoundException($"Lead with Id = {command.LeadId} not found");
 
         if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
@@ -47,6 +46,6 @@ public class CreateFollowUpHandler(
             lead.Id,
             command.AssignedTo
         );
-        return await repo.Create(followUp, cancellationToken);
+        return await repository.FollowUps.Create(followUp, cancellationToken);
     }
 }

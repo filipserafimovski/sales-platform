@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.Leads.Handlers
     public class GetLeadsBySalesRepIdHandler(
         ILogger<GetLeadsBySalesRepIdHandler> logger,
         ICurrentUser currentUser,
-        ILeadRepository leadRepo,
-        IEmployeeRepository employeeRepo
+        IRepository repository
     ) : IQueryHandler<GetLeadsBySalesRepIdQuery, IReadOnlyList<LeadDto>>
     {
         public async Task<IReadOnlyList<LeadDto>> Handle(
@@ -19,7 +18,7 @@ namespace SalesPlatform.Application.Leads.Handlers
             CancellationToken cancellationToken
         )
         {
-            var salesRep = await employeeRepo.GetById(query.SalesRepId, cancellationToken);
+            var salesRep = await repository.Employees.GetById(query.SalesRepId, cancellationToken);
             if (salesRep == null)
             {
                 throw new NotFoundException($"SalesRep with Id = {query.SalesRepId} not found");
@@ -33,7 +32,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return await leadRepo.GetBySalesRepId(query.SalesRepId, cancellationToken);
+            return await repository.Leads.GetBySalesRepId(query.SalesRepId, cancellationToken);
         }
     }
 }

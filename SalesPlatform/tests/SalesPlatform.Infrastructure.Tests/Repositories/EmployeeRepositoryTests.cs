@@ -12,8 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
 
-        private EmployeeRepository _repo = null!;
-        private ProductRepository _productRepo = null!;
+        private Repository _repository = null!;
 
         [SetUp]
         public async Task SetUp()
@@ -21,8 +20,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _repo = new EmployeeRepository(_unitOfWork);
-            _productRepo = new ProductRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
         }
 
         [TearDown]
@@ -55,8 +53,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _repo.Create(employee, CancellationToken.None);
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var id = await _repository.Employees.Create(employee, CancellationToken.None);
+            var fetched = await _repository.Employees.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -69,7 +67,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsAllEmployees()
         {
-            await _repo.Create(
+            await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Emp1",
@@ -80,7 +78,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _repo.Create(
+            await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Emp2",
@@ -92,7 +90,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var list = await _repo.GetAll(CancellationToken.None);
+            var list = await _repository.Employees.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -105,7 +103,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await _repo.Create(
+            var id = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Bob",
@@ -117,14 +115,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var employee = await _repo.GetById(id, CancellationToken.None);
+            var employee = await _repository.Employees.GetById(id, CancellationToken.None);
             if (employee == null)
             {
                 Assert.Fail();
                 return;
             }
 
-            await _repo.Update(
+            await _repository.Employees.Update(
                 new Employee()
                 {
                     Id = employee.Id,
@@ -134,7 +132,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Employees.GetById(id, CancellationToken.None);
             Assert.Multiple(() =>
             {
                 Assert.That(fetched!.Name, Is.EqualTo("Robert"));
@@ -145,7 +143,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _repo.Create(
+            var id = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Carol",
@@ -157,16 +155,16 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repo.Deactivate(id, CancellationToken.None);
+            await _repository.Employees.Deactivate(id, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Employees.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
         }
 
         [Test]
         public async Task AssignManager_Works()
         {
-            var managerId = await _repo.Create(
+            var managerId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Carol",
@@ -178,7 +176,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var id = await _repo.Create(
+            var id = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Mike",
@@ -190,9 +188,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repo.AssignManager(id, managerId, CancellationToken.None);
+            await _repository.Employees.AssignManager(id, managerId, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Employees.GetById(id, CancellationToken.None);
 
             Assert.That(fetched, Is.Not.Null);
             Assert.That(fetched.ManagerId, Is.EqualTo(managerId));
@@ -201,7 +199,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task AssignProduct_Works()
         {
-            var id = await _repo.Create(
+            var id = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Mike",
@@ -213,7 +211,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var productId = await _productRepo.Create(
+            var productId = await _repository.Products.Create(
                 new Product()
                 {
                     Name = "TestProduct",
@@ -224,9 +222,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repo.AssignProduct(id, productId, CancellationToken.None);
+            await _repository.Employees.AssignProduct(id, productId, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Employees.GetById(id, CancellationToken.None);
 
             Assert.That(fetched, Is.Not.Null);
             Assert.That(fetched.CurrentProductId, Is.EqualTo(productId));
@@ -243,11 +241,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
                 PasswordHash = "Continental",
             };
-            var employeeId = await _repo.Create(employee, CancellationToken.None);
-            await _repo.Deactivate(employeeId, CancellationToken.None);
+            var employeeId = await _repository.Employees.Create(employee, CancellationToken.None);
+            await _repository.Employees.Deactivate(employeeId, CancellationToken.None);
 
             employee.Name = "John Wick";
-            var affected = await _repo.Update(employee, CancellationToken.None);
+            var affected = await _repository.Employees.Update(employee, CancellationToken.None);
 
             Assert.That(affected, Is.EqualTo(0), "Inactive employee should not be updated.");
         }

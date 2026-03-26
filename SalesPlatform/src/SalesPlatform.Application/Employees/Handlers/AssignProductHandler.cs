@@ -9,21 +9,20 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class AssignProductHandler(
         ILogger<AssignProductHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository employeeRepo,
-        IProductRepository productRepo
+        IRepository repository
     ) : ICommandHandler<AssignProductCommand>
     {
         public async Task Handle(AssignProductCommand command, CancellationToken cancellationToken)
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
-            var product = await productRepo.GetById(command.ProductId, cancellationToken);
+            var product = await repository.Products.GetById(command.ProductId, cancellationToken);
             if (product == null)
             {
                 throw new NotFoundException($"Product with Id = {command.ProductId} not found");
             }
 
-            var affectedRows = await employeeRepo.AssignProduct(
+            var affectedRows = await repository.Employees.AssignProduct(
                 command.EmployeeId,
                 command.ProductId,
                 cancellationToken

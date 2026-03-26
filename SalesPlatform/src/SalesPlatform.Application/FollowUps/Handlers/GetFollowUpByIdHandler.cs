@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     public class GetFollowUpByIdHandler(
         ILogger<GetFollowUpByIdHandler> logger,
         ICurrentUser currentUser,
-        IFollowUpRepository repo
+        IRepository repository
     ) : IQueryHandler<GetFollowUpByIdQuery, FollowUpDto>
     {
         public async Task<FollowUpDto> Handle(
@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         )
         {
             var followUp =
-                await repo.GetById(query.Id, cancellationToken)
+                await repository.FollowUps.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found");
 
             FollowUpGuards.EnsureCanView(currentUser, followUp);
@@ -30,7 +30,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id, cancellationToken)
+            return await repository.FollowUps.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found");
         }
     }

@@ -7,12 +7,12 @@ namespace SalesPlatform.Application.Leads.Handlers;
 
 public class ClearInactiveLeadsHandler(
     ILogger<ClearInactiveLeadsHandler> logger,
-    ILeadRepository repo
+    IRepository repository
 ) : ICommandHandler<ClearInactiveLeadsCommand>
 {
     public async Task Handle(ClearInactiveLeadsCommand _, CancellationToken cancellationToken)
     {
-        var affected = await repo.ClearInactiveLeads(cancellationToken);
+        var affected = await repository.Leads.ClearInactiveLeads(cancellationToken);
 
         logger.LogInformation("Cleared {Count} inactive leads", affected);
     }

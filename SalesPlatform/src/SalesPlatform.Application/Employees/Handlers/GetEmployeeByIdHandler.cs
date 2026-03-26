@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class GetEmployeeByIdHandler(
         ILogger<GetEmployeeByIdHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository repo
+        IRepository repository
     ) : IQueryHandler<GetEmployeeByIdQuery, EmployeeDto>
     {
         public async Task<EmployeeDto> Handle(
@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.Employees.Handlers
         )
         {
             var employee =
-                await repo.GetById(query.Id, cancellationToken)
+                await repository.Employees.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Employee with Id = {query.Id} not found");
 
             EmployeeGuards.EnsureCanRead(currentUser, employee);
@@ -30,7 +30,7 @@ namespace SalesPlatform.Application.Employees.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id, cancellationToken)
+            return await repository.Employees.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Employee with Id = {query.Id} not found");
         }
     }

@@ -16,6 +16,7 @@ namespace SalesPlatform.Application.Tests.Leads
     [TestFixture]
     public class LeadHandlersTests
     {
+        private Mock<IRepository> _repo = null!;
         private Mock<ICurrentUser> _currentUser = null!;
         private Mock<ILeadRepository> _leadRepo = null!;
         private Mock<IContactRepository> _contactRepo = null!;
@@ -57,41 +58,43 @@ namespace SalesPlatform.Application.Tests.Leads
 
             _employeeRepo = new Mock<IEmployeeRepository>();
 
+            _repo = new Mock<IRepository>();
+            _repo.Setup(x => x.Leads).Returns(_leadRepo.Object);
+            _repo.Setup(x => x.Contacts).Returns(_contactRepo.Object);
+            _repo.Setup(x => x.Companies).Returns(_companyRepo.Object);
+            _repo.Setup(x => x.NoCallList).Returns(_nclRepo.Object);
+            _repo.Setup(x => x.Employees).Returns(_employeeRepo.Object);
+
             _createHandler = new CreateLeadHandler(
                 new Mock<ILogger<CreateLeadHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _leadRepo.Object,
-                _contactRepo.Object,
-                _companyRepo.Object,
-                _nclRepo.Object
+                _repo.Object
             );
             _updateHandler = new UpdateLeadStatusHandler(
                 new Mock<ILogger<UpdateLeadStatusHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object
+                _repo.Object
             );
             _deleteHandler = new DeleteLeadHandler(
                 new Mock<ILogger<DeleteLeadHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object
+                _repo.Object
             );
             _getByIdHandler = new GetLeadByIdHandler(
                 new Mock<ILogger<GetLeadByIdHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object
+                _repo.Object
             );
             _getByContactIdHandler = new GetLeadsByContactIdHandler(
                 new Mock<ILogger<GetLeadsByContactIdHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object,
-                _contactRepo.Object
+                _repo.Object
             );
             _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(
                 new Mock<ILogger<GetLeadsBySalesRepIdHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object,
-                _employeeRepo.Object
+                _repo.Object
             );
         }
 

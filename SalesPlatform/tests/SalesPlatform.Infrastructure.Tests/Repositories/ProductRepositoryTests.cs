@@ -11,7 +11,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
 
-        private ProductRepository _repo = null!;
+        private Repository _repository = null!;
 
         [SetUp]
         public async Task SetUp()
@@ -19,7 +19,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _repo = new ProductRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
         }
 
         [TearDown]
@@ -50,8 +50,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _repo.Create(product, CancellationToken.None);
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var id = await _repository.Products.Create(product, CancellationToken.None);
+            var fetched = await _repository.Products.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -65,7 +65,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsAllProducts()
         {
-            await _repo.Create(
+            await _repository.Products.Create(
                 new Product
                 {
                     Name = "P1",
@@ -75,7 +75,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _repo.Create(
+            await _repository.Products.Create(
                 new Product
                 {
                     Name = "P2",
@@ -86,7 +86,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var list = await _repo.GetAll(CancellationToken.None);
+            var list = await _repository.Products.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -99,7 +99,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await _repo.Create(
+            var id = await _repository.Products.Create(
                 new Product
                 {
                     Name = "Old",
@@ -110,7 +110,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var product = await _repo.GetById(id, CancellationToken.None);
+            var product = await _repository.Products.GetById(id, CancellationToken.None);
             if (product == null)
             {
                 Assert.Fail();
@@ -124,9 +124,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Description = "NewDesc",
                 Price = 75,
             };
-            await _repo.Update(updatedProduct, CancellationToken.None);
+            await _repository.Products.Update(updatedProduct, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Products.GetById(id, CancellationToken.None);
             Assert.Multiple(() =>
             {
                 Assert.That(fetched!.Name, Is.EqualTo("New"));
@@ -138,7 +138,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _repo.Create(
+            var id = await _repository.Products.Create(
                 new Product
                 {
                     Name = "ToDelete",
@@ -149,9 +149,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repo.Delete(id, CancellationToken.None);
+            await _repository.Products.Delete(id, CancellationToken.None);
 
-            var fetched = await _repo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Products.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
         }
     }

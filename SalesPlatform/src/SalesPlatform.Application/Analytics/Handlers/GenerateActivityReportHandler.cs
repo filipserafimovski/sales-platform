@@ -11,8 +11,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GenerateActivityReportHandler(
     ILogger<GenerateActivityReportHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo,
-    IEmployeeRepository employeeRepo
+    IRepository repository
 ) : IQueryHandler<GenerateActivityReportQuery, string>
 {
     public async Task<string> Handle(
@@ -23,7 +22,7 @@ public class GenerateActivityReportHandler(
         await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
             currentUser,
             query.EmployeeId,
-            employeeRepo.IsManagedBy,
+            repository.Employees.IsManagedBy,
             cancellationToken
         );
 
@@ -32,7 +31,7 @@ public class GenerateActivityReportHandler(
             throw new ValidationException("Invalid date range.");
         }
 
-        var rows = await repo.GetActivityReport(
+        var rows = await repository.Analytics.GetActivityReport(
             query.EmployeeId,
             query.StartDate,
             query.EndDate,

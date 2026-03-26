@@ -9,13 +9,13 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     public class UpdateFollowUpHandler(
         ILogger<UpdateFollowUpHandler> logger,
         ICurrentUser currentUser,
-        IFollowUpRepository repo
+        IRepository repository
     ) : ICommandHandler<UpdateFollowUpCommand>
     {
         public async Task Handle(UpdateFollowUpCommand command, CancellationToken cancellationToken)
         {
             var followUp =
-                await repo.GetById(command.Id, cancellationToken)
+                await repository.FollowUps.GetById(command.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
 
             FollowUpGuards.EnsureCanUpdate(currentUser, followUp);
@@ -36,7 +36,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                     : $"{followUp.Notes}\n{command.Notes}";
             }
 
-            await repo.Update(followUp, cancellationToken);
+            await repository.FollowUps.Update(followUp, cancellationToken);
 
             logger.LogInformation(
                 "FollowUp {FollowUpId} updated by employee {EmployeeId}",

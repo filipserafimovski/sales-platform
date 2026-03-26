@@ -12,19 +12,17 @@ public class DeleteOrderItemHandler(
     ILogger<DeleteOrderItemHandler> logger,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
-    IOrderItemRepository orderItemRepo,
-    IOrderRepository orderRepo,
-    IEmployeeRepository employeeRepo
+    IRepository repository
 ) : ICommandHandler<DeleteOrderItemCommand>
 {
     public async Task Handle(DeleteOrderItemCommand command, CancellationToken cancellationToken)
     {
         var orderItem =
-            await orderItemRepo.GetById(command.Id, cancellationToken)
+            await repository.OrderItems.GetById(command.Id, cancellationToken)
             ?? throw new NotFoundException($"OrderItem with Id = {command.Id} not found");
 
         var order =
-            await orderRepo.GetById(orderItem.OrderId, cancellationToken)
+            await repository.Orders.GetById(orderItem.OrderId, cancellationToken)
             ?? throw new NotFoundException(
                 $"Order referenced by OrderItem with Id = {command.Id} not found"
             );
@@ -32,19 +30,19 @@ public class DeleteOrderItemHandler(
         await OrderGuards.EnsureCanView(
             currentUser,
             order,
-            employeeRepo.IsManagedBy,
+            repository.Employees.IsManagedBy,
             cancellationToken
         );
 
         await unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            await orderItemRepo.Delete(command.Id, cancellationToken);
+            await repository.OrderItems.Delete(command.Id, cancellationToken);
 
-            await orderRepo.UpdateTotalAmount(
+            await repository.Orders.UpdateTotalAmount(
                 order.Id,
                 OrderTotalCalculator.ComputeTotal(
-                    await orderItemRepo.GetByOrderId(order.Id, cancellationToken)
+                    await repository.OrderItems.GetByOrderId(order.Id, cancellationToken)
                 ),
                 cancellationToken
             );

@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class UpdateEmployeeHandler(
         ILogger<UpdateEmployeeHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository repo
+        IRepository repository
     ) : ICommandHandler<UpdateEmployeeCommand>
     {
         public async Task Handle(UpdateEmployeeCommand command, CancellationToken cancellationToken)
@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.Employees.Handlers
 
             EmployeeValidator.Validate(command.Name, command.Email);
 
-            var affectedRows = await repo.Update(
+            var affectedRows = await repository.Employees.Update(
                 new Domain.Entities.Employee
                 {
                     Id = command.Id,

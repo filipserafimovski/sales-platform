@@ -14,7 +14,10 @@ namespace SalesPlatform.Application.Tests.Products
     public class ProductHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
-        private Mock<IProductRepository> _repo = null!;
+
+        private Mock<IRepository> _repo = null!;
+        private Mock<IProductRepository> _productRepo = null!;
+
         private CreateProductHandler _createHandler = null!;
         private UpdateProductHandler _updateHandler = null!;
         private DeleteProductHandler _deleteHandler = null!;
@@ -24,10 +27,14 @@ namespace SalesPlatform.Application.Tests.Products
         [SetUp]
         public void SetUp()
         {
-            _repo = new Mock<IProductRepository>();
-            _repo
+            _repo = new Mock<IRepository>();
+
+            _productRepo = new Mock<IProductRepository>();
+            _productRepo
                 .Setup(x => x.Create(It.IsAny<Product>(), CancellationToken.None))
                 .ReturnsAsync(999L);
+
+            _repo.SetupGet(x => x.Products).Returns(_productRepo.Object);
 
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
@@ -62,7 +69,7 @@ namespace SalesPlatform.Application.Tests.Products
 
             var id = await _createHandler.Handle(command, CancellationToken.None);
 
-            _repo.Verify(
+            _productRepo.Verify(
                 x =>
                     x.Create(
                         It.Is<Product>(p =>
@@ -89,11 +96,13 @@ namespace SalesPlatform.Application.Tests.Products
                 Price: 1999m
             );
 
-            _repo.Setup(x => x.Update(It.IsAny<Product>(), CancellationToken.None)).ReturnsAsync(1);
+            _productRepo
+                .Setup(x => x.Update(It.IsAny<Product>(), CancellationToken.None))
+                .ReturnsAsync(1);
 
             await _updateHandler.Handle(command, CancellationToken.None);
 
-            _repo.Verify(
+            _productRepo.Verify(
                 x =>
                     x.Update(
                         It.Is<Product>(p =>
@@ -111,11 +120,11 @@ namespace SalesPlatform.Application.Tests.Products
         [Test]
         public async Task DeleteProduct_CallsRepository()
         {
-            _repo.Setup(x => x.Delete(5, CancellationToken.None)).ReturnsAsync(1);
+            _productRepo.Setup(x => x.Delete(5, CancellationToken.None)).ReturnsAsync(1);
 
             await _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None);
 
-            _repo.Verify(x => x.Delete(5, CancellationToken.None), Times.Once);
+            _productRepo.Verify(x => x.Delete(5, CancellationToken.None), Times.Once);
         }
 
         [Test]
@@ -128,7 +137,7 @@ namespace SalesPlatform.Application.Tests.Products
                 Description = "Value for money",
                 Price = 50m,
             };
-            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(product);
+            _productRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(product);
 
             var result = await _getByIdHandler.Handle(
                 new GetProductByIdQuery(1),
@@ -145,7 +154,7 @@ namespace SalesPlatform.Application.Tests.Products
         [Test]
         public async Task GetAllProducts_ReturnsAll()
         {
-            _repo
+            _productRepo
                 .Setup(x => x.GetAll(CancellationToken.None))
                 .ReturnsAsync([
                     new Product

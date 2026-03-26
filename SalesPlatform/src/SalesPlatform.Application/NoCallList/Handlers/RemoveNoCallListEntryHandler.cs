@@ -7,7 +7,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
 {
     public class RemoveNoCallListEntryHandler(
         ILogger<RemoveNoCallListEntryHandler> logger,
-        INoCallListRepository repo,
+        IRepository repository,
         ICurrentUser currentUser
     ) : ICommandHandler<RemoveNoCallListEntryCommand>
     {
@@ -24,7 +24,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 command.EntryId
             );
 
-            await repo.RemoveEntry(command.EntryId, cancellationToken);
+            await repository.NoCallList.RemoveEntry(command.EntryId, cancellationToken);
         }
     }
 }

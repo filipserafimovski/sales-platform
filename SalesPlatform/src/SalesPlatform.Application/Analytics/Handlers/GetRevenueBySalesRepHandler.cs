@@ -9,8 +9,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetRevenueBySalesRepHandler(
     ILogger<GetRevenueBySalesRepHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo,
-    IEmployeeRepository employeeRepo
+    IRepository repository
 ) : IQueryHandler<GetRevenueBySalesRepQuery, IReadOnlyList<RevenueBySalesRep>>
 {
     public async Task<IReadOnlyList<RevenueBySalesRep>> Handle(
@@ -23,7 +22,7 @@ public class GetRevenueBySalesRepHandler(
             await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                 currentUser,
                 query.SalesRepId.Value,
-                employeeRepo.IsManagedBy,
+                repository.Employees.IsManagedBy,
                 cancellationToken
             );
         }
@@ -37,7 +36,7 @@ public class GetRevenueBySalesRepHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetRevenueBySalesRep(
+        return await repository.Analytics.GetRevenueBySalesRep(
             query.StartDate,
             query.EndDate,
             cancellationToken,

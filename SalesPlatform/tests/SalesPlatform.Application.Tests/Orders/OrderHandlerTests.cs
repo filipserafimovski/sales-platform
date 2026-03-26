@@ -16,10 +16,13 @@ namespace SalesPlatform.Application.Tests.Orders
     public class OrderHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
+
+        private Mock<IRepository> _repo = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<ICompanyRepository> _companyRepo = null!;
         private Mock<ILeadRepository> _leadRepo = null!;
+
         private CreateOrderHandler _createHandler = null!;
         private DeleteOrderHandler _deleteHandler = null!;
         private GetOrderByIdHandler _getByIdHandler = null!;
@@ -31,6 +34,8 @@ namespace SalesPlatform.Application.Tests.Orders
         {
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+
+            _repo = new Mock<IRepository>();
 
             _orderRepo = new Mock<IOrderRepository>();
             _orderRepo
@@ -48,34 +53,35 @@ namespace SalesPlatform.Application.Tests.Orders
 
             _leadRepo = new Mock<ILeadRepository>();
 
+            _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
+            _repo.SetupGet(x => x.Employees).Returns(_employeeRepo.Object);
+            _repo.SetupGet(x => x.Companies).Returns(_companyRepo.Object);
+            _repo.SetupGet(x => x.Leads).Returns(_leadRepo.Object);
+
             _createHandler = new CreateOrderHandler(
                 new Mock<ILogger<CreateOrderHandler>>().Object,
                 _currentUser.Object,
-                _orderRepo.Object,
-                _leadRepo.Object
+                _repo.Object
             );
             _deleteHandler = new DeleteOrderHandler(
                 new Mock<ILogger<DeleteOrderHandler>>().Object,
                 _currentUser.Object,
-                _orderRepo.Object
+                _repo.Object
             );
             _getByIdHandler = new GetOrderByIdHandler(
                 new Mock<ILogger<GetOrderByIdHandler>>().Object,
                 _currentUser.Object,
-                _orderRepo.Object,
-                _employeeRepo.Object
+                _repo.Object
             );
             _getByCompanyIdHandler = new GetOrdersByCompanyIdHandler(
                 new Mock<ILogger<GetOrdersByCompanyIdHandler>>().Object,
                 _currentUser.Object,
-                _orderRepo.Object,
-                _companyRepo.Object
+                _repo.Object
             );
             _getAllHandler = new GetAllOrdersHandler(
                 new Mock<ILogger<GetAllOrdersHandler>>().Object,
                 _currentUser.Object,
-                _orderRepo.Object,
-                _employeeRepo.Object
+                _repo.Object
             );
         }
 

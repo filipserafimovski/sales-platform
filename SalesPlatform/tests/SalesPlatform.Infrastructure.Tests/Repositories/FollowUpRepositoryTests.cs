@@ -12,11 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
 
-        private FollowUpRepository _followUpRepo = null!;
-        private CompanyRepository _companyRepo = null!;
-        private EmployeeRepository _employeeRepo = null!;
-        private ContactRepository _contactRepo = null!;
-        private LeadRepository _leadRepo = null!;
+        private Repository _repository = null!;
 
         private long _companyId;
         private long _employeeId;
@@ -28,13 +24,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _followUpRepo = new FollowUpRepository(_unitOfWork);
-            _companyRepo = new CompanyRepository(_unitOfWork);
-            _employeeRepo = new EmployeeRepository(_unitOfWork);
-            _contactRepo = new ContactRepository(_unitOfWork);
-            _leadRepo = new LeadRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
 
-            _companyId = await _companyRepo.Create(
+            _companyId = await _repository.Companies.Create(
                 new Company
                 {
                     Name = "TestCo",
@@ -44,7 +36,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            _employeeId = await _employeeRepo.Create(
+            _employeeId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "John Doe",
@@ -56,7 +48,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var contactId = await _contactRepo.Create(
+            var contactId = await _repository.Contacts.Create(
                 new Contact
                 {
                     CompanyId = _companyId,
@@ -68,7 +60,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            _leadId = await _leadRepo.Create(
+            _leadId = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contactId,
@@ -114,8 +106,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _followUpRepo.Create(followUp, CancellationToken.None);
-            var fetched = await _followUpRepo.GetById(id, CancellationToken.None);
+            var id = await _repository.FollowUps.Create(followUp, CancellationToken.None);
+            var fetched = await _repository.FollowUps.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -130,7 +122,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetPendingByAssignedTo_ReturnsOnlyPending()
         {
-            var pendingId = await _followUpRepo.Create(
+            var pendingId = await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = _leadId,
@@ -143,7 +135,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var completedId = await _followUpRepo.Create(
+            var completedId = await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = _leadId,
@@ -154,9 +146,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _followUpRepo.MarkCompleted(completedId, DateTime.UtcNow, CancellationToken.None);
+            await _repository.FollowUps.MarkCompleted(
+                completedId,
+                DateTime.UtcNow,
+                CancellationToken.None
+            );
 
-            var pendingList = await _followUpRepo.GetPendingByAssignedTo(
+            var pendingList = await _repository.FollowUps.GetPendingByAssignedTo(
                 _employeeId,
                 CancellationToken.None
             );
@@ -172,7 +168,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_AllowsPostponingAndNotes()
         {
-            var id = await _followUpRepo.Create(
+            var id = await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = _leadId,
@@ -185,7 +181,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var followUp = await _followUpRepo.GetById(id, CancellationToken.None);
+            var followUp = await _repository.FollowUps.GetById(id, CancellationToken.None);
 
             var updatedFollowUp = new FollowUp()
             {
@@ -193,9 +189,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 DueAt = followUp!.DueAt.AddDays(2),
                 Notes = "Postponed",
             };
-            await _followUpRepo.Update(updatedFollowUp, CancellationToken.None);
+            await _repository.FollowUps.Update(updatedFollowUp, CancellationToken.None);
 
-            var updated = await _followUpRepo.GetById(id, CancellationToken.None);
+            var updated = await _repository.FollowUps.GetById(id, CancellationToken.None);
             Assert.Multiple(() =>
             {
                 Assert.That(updated!.DueAt, Is.EqualTo(followUp.DueAt.AddDays(2)));
@@ -206,7 +202,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task MarkCompleted_Works()
         {
-            var id = await _followUpRepo.Create(
+            var id = await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = _leadId,
@@ -220,9 +216,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             var completedAt = DateTime.UtcNow;
-            await _followUpRepo.MarkCompleted(id, completedAt, CancellationToken.None);
+            await _repository.FollowUps.MarkCompleted(id, completedAt, CancellationToken.None);
 
-            var fetched = await _followUpRepo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.FollowUps.GetById(id, CancellationToken.None);
             Assert.That(
                 fetched!.CompletedAt,
                 Is.EqualTo(completedAt).Within(TimeSpan.FromSeconds(1)) // Revisit later
@@ -232,7 +228,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _followUpRepo.Create(
+            var id = await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = _leadId,
@@ -245,8 +241,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _followUpRepo.Delete(id, CancellationToken.None);
-            var fetched = await _followUpRepo.GetById(id, CancellationToken.None);
+            await _repository.FollowUps.Delete(id, CancellationToken.None);
+            var fetched = await _repository.FollowUps.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
         }
 
@@ -272,10 +268,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id1 = await _followUpRepo.Create(followUp1, CancellationToken.None);
-            var id2 = await _followUpRepo.Create(followUp2, CancellationToken.None);
+            var id1 = await _repository.FollowUps.Create(followUp1, CancellationToken.None);
+            var id2 = await _repository.FollowUps.Create(followUp2, CancellationToken.None);
 
-            var list = await _followUpRepo.GetByLeadId(_leadId, CancellationToken.None);
+            var list = await _repository.FollowUps.GetByLeadId(_leadId, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -293,7 +289,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var beginningOfToday = now.Date;
             var beginningOfTomorrow = beginningOfToday.AddDays(1);
 
-            var dueTodayFollowUpId = await _followUpRepo.Create(
+            var dueTodayFollowUpId = await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = _leadId,
@@ -306,7 +302,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _followUpRepo.Create(
+            await _repository.FollowUps.Create(
                 new FollowUp
                 {
                     LeadId = _leadId,
@@ -319,7 +315,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var dueToday = await _followUpRepo.GetDueBetween(
+            var dueToday = await _repository.FollowUps.GetDueBetween(
                 _employeeId,
                 beginningOfToday,
                 beginningOfTomorrow,
