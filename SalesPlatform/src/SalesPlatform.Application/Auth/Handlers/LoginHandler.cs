@@ -7,13 +7,13 @@ namespace SalesPlatform.Application.Auth.Handlers;
 
 public class LoginHandler(
     ILogger<LoginHandler> logger,
-    IEmployeeRepository employeeRepository,
+    IRepository repository,
     IJwtTokenGenerator jwtGenerator
 ) : ICommandHandler<LoginCommand, string>
 {
     public async Task<string> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
-        var employee = await employeeRepository.GetByEmail(command.Email, cancellationToken);
+        var employee = await repository.Employees.GetByEmail(command.Email, cancellationToken);
         if (employee == null)
         {
             throw new UnauthorizedAccessException("Invalid credentials.");

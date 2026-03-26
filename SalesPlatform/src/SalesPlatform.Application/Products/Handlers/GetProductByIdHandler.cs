@@ -6,7 +6,7 @@ using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Products.Handlers
 {
-    public class GetProductByIdHandler(IProductRepository repo)
+    public class GetProductByIdHandler(IRepository repository)
         : IQueryHandler<GetProductByIdQuery, ProductDto>
     {
         public async Task<ProductDto> Handle(
@@ -15,7 +15,7 @@ namespace SalesPlatform.Application.Products.Handlers
         )
         {
             var product =
-                await repo.GetById(query.Id, cancellationToken)
+                await repository.Products.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Product with Id = {query.Id} not found");
 
             return product.ToDto();

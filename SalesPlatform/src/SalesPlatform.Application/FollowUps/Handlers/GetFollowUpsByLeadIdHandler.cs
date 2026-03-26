@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     public class GetFollowUpsByLeadIdHandler(
         ILogger<GetFollowUpsByLeadIdHandler> logger,
         ICurrentUser currentUser,
-        IFollowUpRepository followUpRepo,
-        ILeadRepository leadRepo
+        IRepository repository
     ) : IQueryHandler<GetFollowUpsByLeadIdQuery, IReadOnlyList<FollowUpDto>>
     {
         public async Task<IReadOnlyList<FollowUpDto>> Handle(
@@ -20,7 +19,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         )
         {
             var lead =
-                await leadRepo.GetById(query.LeadId, cancellationToken)
+                await repository.Leads.GetById(query.LeadId, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {query.LeadId} not found");
 
             FollowUpGuards.EnsureCanViewFollowUpHistoryFor(currentUser, lead.SalesRepId);
@@ -31,7 +30,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 query.LeadId
             );
 
-            return await followUpRepo.GetByLeadId(query.LeadId, cancellationToken);
+            return await repository.FollowUps.GetByLeadId(query.LeadId, cancellationToken);
         }
     }
 }

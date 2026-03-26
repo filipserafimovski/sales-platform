@@ -14,6 +14,8 @@ namespace SalesPlatform.Application.Tests.NoCallList
     public class NoCallListHandlerTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
+
+        private Mock<IRepository> _repo = null!;
         private Mock<INoCallListRepository> _nclRepo = null!;
 
         [SetUp]
@@ -22,7 +24,9 @@ namespace SalesPlatform.Application.Tests.NoCallList
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
+            _repo = new Mock<IRepository>();
             _nclRepo = new Mock<INoCallListRepository>();
+            _repo.SetupGet(x => x.NoCallList).Returns(_nclRepo.Object);
         }
 
         [Test]
@@ -37,7 +41,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
             var handler = new AddNoCallListEntryHandler(
                 new Mock<ILogger<AddNoCallListEntryHandler>>().Object,
                 _currentUser.Object,
-                _nclRepo.Object
+                _repo.Object
             );
 
             var id = await handler.Handle(command, CancellationToken.None);
@@ -52,7 +56,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
 
             var handler = new RemoveNoCallListEntryHandler(
                 new Mock<ILogger<RemoveNoCallListEntryHandler>>().Object,
-                _nclRepo.Object,
+                _repo.Object,
                 _currentUser.Object
             );
             var command = new RemoveNoCallListEntryCommand(101);
@@ -70,7 +74,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
 
             var handler = new CheckContactNoCallHandler(
                 new Mock<ILogger<CheckContactNoCallHandler>>().Object,
-                _nclRepo.Object
+                _repo.Object
             );
             var command = new CheckContactNoCallQuery(5);
 
@@ -87,7 +91,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
 
             var handler = new CheckCompanyNoCallHandler(
                 new Mock<ILogger<CheckCompanyNoCallHandler>>().Object,
-                _nclRepo.Object
+                _repo.Object
             );
             var command = new CheckCompanyNoCallQuery(5);
 

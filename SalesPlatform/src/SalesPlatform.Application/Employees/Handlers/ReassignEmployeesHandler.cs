@@ -9,17 +9,17 @@ namespace SalesPlatform.Application.Employees.Handlers;
 
 public class ReassignEmployeesHandler(
     ILogger<ReassignEmployeesHandler> logger,
-    IEmployeeRepository repo
+    IRepository repository
 ) : ICommandHandler<ReassignEmployeesCommand>
 {
     public async Task Handle(ReassignEmployeesCommand command, CancellationToken cancellationToken)
     {
         var fromManager =
-            await repo.GetById(command.FromManagerId, cancellationToken)
+            await repository.Employees.GetById(command.FromManagerId, cancellationToken)
             ?? throw new NotFoundException($"Manager {command.FromManagerId} not found");
 
         var toManager =
-            await repo.GetById(command.ToManagerId, cancellationToken)
+            await repository.Employees.GetById(command.ToManagerId, cancellationToken)
             ?? throw new NotFoundException($"Manager {command.ToManagerId} not found");
 
         if (fromManager.Role != EmployeeRole.SalesManager)
@@ -32,7 +32,7 @@ public class ReassignEmployeesHandler(
             throw new InvalidOperationException("Target employee is not a manager.");
         }
 
-        var count = await repo.ReassignManager(
+        var count = await repository.Employees.ReassignManager(
             command.FromManagerId,
             command.ToManagerId,
             cancellationToken

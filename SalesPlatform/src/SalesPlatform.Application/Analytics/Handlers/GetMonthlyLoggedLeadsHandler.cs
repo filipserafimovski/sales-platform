@@ -9,8 +9,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetMonthlyLoggedLeadsHandler(
     ILogger<GetMonthlyLoggedLeadsHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo,
-    IEmployeeRepository employeeRepo
+    IRepository repository
 ) : IQueryHandler<GetMonthlyLoggedLeadsQuery, IReadOnlyList<MonthlyLoggedLeads>>
 {
     public async Task<IReadOnlyList<MonthlyLoggedLeads>> Handle(
@@ -23,7 +22,7 @@ public class GetMonthlyLoggedLeadsHandler(
             await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                 currentUser,
                 query.SalesRepId.Value,
-                employeeRepo.IsManagedBy,
+                repository.Employees.IsManagedBy,
                 cancellationToken
             );
         }
@@ -37,7 +36,7 @@ public class GetMonthlyLoggedLeadsHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetMonthlyLoggedLeads(
+        return await repository.Analytics.GetMonthlyLoggedLeads(
             query.StartDate,
             query.EndDate,
             cancellationToken,

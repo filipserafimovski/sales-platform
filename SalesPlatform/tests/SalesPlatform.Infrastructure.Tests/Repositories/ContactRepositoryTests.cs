@@ -12,9 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
 
-        private CompanyRepository _companyRepo = null!;
-        private ContactRepository _contactRepo = null!;
-        private EmployeeRepository _employeeRepo = null!;
+        private Repository _repository = null!;
 
         private long _companyId;
         private long _employeeId;
@@ -25,12 +23,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _companyRepo = new CompanyRepository(_unitOfWork);
-            _contactRepo = new ContactRepository(_unitOfWork);
-            _employeeRepo = new EmployeeRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
 
             // Inserting a company for FK
-            _companyId = await _companyRepo.Create(
+            _companyId = await _repository.Companies.Create(
                 new Company
                 {
                     Name = "Test Company",
@@ -41,7 +37,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             // Inserting an employee for FK (CreatedBy)
-            _employeeId = await _employeeRepo.Create(
+            _employeeId = await _repository.Employees.Create(
                 new Employee()
                 {
                     Name = "Test Employee",
@@ -89,8 +85,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _contactRepo.Create(contact, CancellationToken.None);
-            var fetched = await _contactRepo.GetById(id, CancellationToken.None);
+            var id = await _repository.Contacts.Create(contact, CancellationToken.None);
+            var fetched = await _repository.Contacts.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -104,7 +100,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetByCompanyId_ReturnsAllContacts()
         {
-            await _contactRepo.Create(
+            await _repository.Contacts.Create(
                 new Contact
                 {
                     CompanyId = _companyId,
@@ -116,7 +112,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _contactRepo.Create(
+            await _repository.Contacts.Create(
                 new Contact
                 {
                     CompanyId = _companyId,
@@ -129,7 +125,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var list = await _contactRepo.GetByCompanyId(_companyId, CancellationToken.None);
+            var list = await _repository.Contacts.GetByCompanyId(
+                _companyId,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -142,7 +141,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_Works()
         {
-            var id = await _contactRepo.Create(
+            var id = await _repository.Contacts.Create(
                 new Contact
                 {
                     CompanyId = _companyId,
@@ -155,7 +154,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var fetched = await _contactRepo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Contacts.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Not.Null);
 
             var updatedContact = new Contact()
@@ -166,9 +165,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Phone = "98765",
                 LastContactedOn = DateTime.UtcNow,
             };
-            await _contactRepo.Update(updatedContact, CancellationToken.None);
+            await _repository.Contacts.Update(updatedContact, CancellationToken.None);
 
-            var updatedFetched = await _contactRepo.GetById(id, CancellationToken.None);
+            var updatedFetched = await _repository.Contacts.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -183,7 +182,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_Works()
         {
-            var id = await _contactRepo.Create(
+            var id = await _repository.Contacts.Create(
                 new Contact
                 {
                     CompanyId = _companyId,
@@ -196,9 +195,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _contactRepo.Delete(id, CancellationToken.None);
+            await _repository.Contacts.Delete(id, CancellationToken.None);
 
-            var deleted = await _contactRepo.GetById(id, CancellationToken.None);
+            var deleted = await _repository.Contacts.GetById(id, CancellationToken.None);
 
             Assert.That(deleted, Is.Null);
         }

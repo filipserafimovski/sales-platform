@@ -291,8 +291,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var createOrderHandler = new CreateOrderHandler(
                 NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
-                _repo.Orders,
-                _repo.Leads
+                _repo
             );
 
             var orderId = await createOrderHandler.Handle(
@@ -314,8 +313,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var createOrderHandler = new CreateOrderHandler(
                 NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
-                _repo.Orders,
-                _repo.Leads
+                _repo
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -609,8 +607,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var handler = new CreateOrderHandler(
                 NullLogger<CreateOrderHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
-                _repo.Orders,
-                _repo.Leads
+                _repo
             );
 
             await handler.Handle(new CreateOrderCommand(leadId), CancellationToken.None);
@@ -679,10 +676,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<MarkFollowUpCompletedHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _repo.FollowUps,
-                _repo.Leads,
-                _repo.Contacts,
-                _repo.NoCallList
+                _repo
             );
         }
 

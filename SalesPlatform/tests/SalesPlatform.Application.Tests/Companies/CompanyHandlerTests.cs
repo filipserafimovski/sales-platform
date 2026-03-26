@@ -15,7 +15,10 @@ namespace SalesPlatform.Application.Tests.Companies
     public class CompanyHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
-        private Mock<ICompanyRepository> _repo = null!;
+
+        private Mock<ICompanyRepository> _companyRepo = null!;
+        private Mock<IRepository> _repo = null!;
+
         private CreateCompanyHandler _createHandler = null!;
         private UpdateCompanyHandler _updateHandler = null!;
         private DeleteCompanyHandler _deleteHandler = null!;
@@ -28,7 +31,11 @@ namespace SalesPlatform.Application.Tests.Companies
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
 
-            _repo = new Mock<ICompanyRepository>();
+            _companyRepo = new Mock<ICompanyRepository>();
+
+            _repo = new Mock<IRepository>();
+            _repo.SetupGet(x => x.Companies).Returns(_companyRepo.Object);
+
             _createHandler = new CreateCompanyHandler(
                 new Mock<ILogger<CreateCompanyHandler>>().Object,
                 _currentUser.Object,
@@ -59,14 +66,14 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public async Task CreateCompany_ReturnsId()
         {
-            _repo
+            _companyRepo
                 .Setup(x => x.Create(It.IsAny<Company>(), CancellationToken.None))
                 .ReturnsAsync(42L);
 
             var command = new CreateCompanyCommand("TestCo", CompanyIndustry.Tech);
             var result = await _createHandler.Handle(command, CancellationToken.None);
 
-            _repo.Verify(
+            _companyRepo.Verify(
                 x =>
                     x.Create(
                         It.Is<Company>(c =>
@@ -99,7 +106,7 @@ namespace SalesPlatform.Application.Tests.Companies
                     CreatedAt = DateTime.Now,
                 },
             };
-            _repo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
+            _companyRepo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
 
             var result = await _getAllHandler.Handle(
                 new GetAllCompaniesQuery(),
@@ -116,7 +123,7 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public async Task GetCompanyById_ReturnsCompany()
         {
-            _repo
+            _companyRepo
                 .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
                     new Company()
@@ -143,7 +150,9 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public void UpdateCompany_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Company?)null);
+            _companyRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Company?)null);
 
             var command = new UpdateCompanyCommand(1, "NewName", CompanyIndustry.Other);
 
@@ -155,7 +164,9 @@ namespace SalesPlatform.Application.Tests.Companies
         [Test]
         public void DeleteCompany_ThrowsIfNotFound()
         {
-            _repo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Company?)null);
+            _companyRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync((Company?)null);
 
             var command = new DeleteCompanyCommand(1);
 

@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     public class GetFollowUpsDueTodayHandler(
         ILogger<GetFollowUpsDueTodayHandler> logger,
         ICurrentUser currentUser,
-        IFollowUpRepository followUpRepo
+        IRepository repository
     ) : IQueryHandler<GetFollowUpsDueTodayQuery, IReadOnlyList<FollowUpDto>>
     {
         public async Task<IReadOnlyList<FollowUpDto>> Handle(
@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 beginningOfToday
             );
 
-            var followUps = await followUpRepo.GetDueBetween(
+            var followUps = await repository.FollowUps.GetDueBetween(
                 currentUser.EmployeeId,
                 beginningOfToday,
                 beginningOfTomorrow,

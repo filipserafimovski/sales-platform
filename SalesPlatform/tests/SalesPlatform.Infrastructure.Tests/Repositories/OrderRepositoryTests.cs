@@ -12,11 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
 
-        private OrderRepository _ordersRepo = null!;
-        private CompanyRepository _companiesRepo = null!;
-        private ContactRepository _contactsRepo = null!;
-        private LeadRepository _leadsRepo = null!;
-        private EmployeeRepository _employeesRepo = null!;
+        private Repository _repository = null!;
 
         private long _companyId;
         private long _contactId;
@@ -29,18 +25,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _companiesRepo = new CompanyRepository(_unitOfWork);
-            _contactsRepo = new ContactRepository(_unitOfWork);
-            _leadsRepo = new LeadRepository(_unitOfWork);
-            _employeesRepo = new EmployeeRepository(_unitOfWork);
-            _ordersRepo = new OrderRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
 
-            _companyId = await _companiesRepo.Create(
+            _companyId = await _repository.Companies.Create(
                 new Company { Name = "Order Test Company" },
                 CancellationToken.None
             );
 
-            _salesRepId = await _employeesRepo.Create(
+            _salesRepId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "John Doe",
@@ -52,7 +44,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            _contactId = await _contactsRepo.Create(
+            _contactId = await _repository.Contacts.Create(
                 new Contact
                 {
                     Name = "Alice",
@@ -64,7 +56,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            _leadId = await _leadsRepo.Create(
+            _leadId = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = _contactId,
@@ -109,8 +101,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _ordersRepo.Create(order, CancellationToken.None);
-            var fetched = await _ordersRepo.GetDtoById(id, CancellationToken.None);
+            var id = await _repository.Orders.Create(order, CancellationToken.None);
+            var fetched = await _repository.Orders.GetDtoById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -124,7 +116,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsOrders()
         {
-            await _ordersRepo.Create(
+            await _repository.Orders.Create(
                 new Order
                 {
                     LeadId = _leadId,
@@ -135,7 +127,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _ordersRepo.Create(
+            await _repository.Orders.Create(
                 new Order
                 {
                     LeadId = _leadId,
@@ -146,7 +138,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var orders = await _ordersRepo.GetAll(CancellationToken.None);
+            var orders = await _repository.Orders.GetAll(CancellationToken.None);
 
             Assert.That(orders, Has.Count.EqualTo(2));
         }
@@ -161,8 +153,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _ordersRepo.Create(order, CancellationToken.None);
-            var fetched = await _ordersRepo.GetDtoById(id, CancellationToken.None);
+            var id = await _repository.Orders.Create(order, CancellationToken.None);
+            var fetched = await _repository.Orders.GetDtoById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -172,8 +164,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(fetched.TotalAmount, Is.EqualTo(0));
             });
 
-            await _ordersRepo.UpdateTotalAmount(id, 1500m, CancellationToken.None);
-            var updated = await _ordersRepo.GetById(id, CancellationToken.None);
+            await _repository.Orders.UpdateTotalAmount(id, 1500m, CancellationToken.None);
+            var updated = await _repository.Orders.GetById(id, CancellationToken.None);
 
             Assert.That(updated, Is.Not.Null);
             Assert.That(updated.TotalAmount, Is.EqualTo(1500));
@@ -188,15 +180,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SalesRepId = _salesRepId,
                 CreatedAt = DateTime.UtcNow,
             };
-            var id = await _ordersRepo.Create(order, CancellationToken.None);
+            var id = await _repository.Orders.Create(order, CancellationToken.None);
 
-            var deletedRows = await _ordersRepo.Delete(id, CancellationToken.None);
+            var deletedRows = await _repository.Orders.Delete(id, CancellationToken.None);
             Assert.That(deletedRows, Is.EqualTo(1));
 
-            var fetched = await _ordersRepo.GetById(id, CancellationToken.None);
+            var fetched = await _repository.Orders.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
 
-            var all = await _ordersRepo.GetAll(CancellationToken.None);
+            var all = await _repository.Orders.GetAll(CancellationToken.None);
             Assert.That(all.Any(o => o.Id == id), Is.False);
         }
 
@@ -209,12 +201,18 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SalesRepId = _salesRepId,
                 CreatedAt = DateTime.UtcNow,
             };
-            var id = await _ordersRepo.Create(order, CancellationToken.None);
+            var id = await _repository.Orders.Create(order, CancellationToken.None);
 
-            Assert.That(await _ordersRepo.ExistsForLead(_leadId, CancellationToken.None), Is.True);
+            Assert.That(
+                await _repository.Orders.ExistsForLead(_leadId, CancellationToken.None),
+                Is.True
+            );
 
-            await _ordersRepo.Delete(id, CancellationToken.None);
-            Assert.That(await _ordersRepo.ExistsForLead(_leadId, CancellationToken.None), Is.False);
+            await _repository.Orders.Delete(id, CancellationToken.None);
+            Assert.That(
+                await _repository.Orders.ExistsForLead(_leadId, CancellationToken.None),
+                Is.False
+            );
         }
 
         [Test]
@@ -226,7 +224,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SalesRepId = _salesRepId,
                 CreatedAt = DateTime.UtcNow,
             };
-            var id1 = await _ordersRepo.Create(order1, CancellationToken.None);
+            var id1 = await _repository.Orders.Create(order1, CancellationToken.None);
 
             var order2 = new Order
             {
@@ -234,10 +232,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 SalesRepId = _salesRepId,
                 CreatedAt = DateTime.UtcNow,
             };
-            var id2 = await _ordersRepo.Create(order2, CancellationToken.None);
-            await _ordersRepo.Delete(id2, CancellationToken.None);
+            var id2 = await _repository.Orders.Create(order2, CancellationToken.None);
+            await _repository.Orders.Delete(id2, CancellationToken.None);
 
-            var list = await _ordersRepo.GetBySalesReps([_salesRepId], CancellationToken.None);
+            var list = await _repository.Orders.GetBySalesReps(
+                [_salesRepId],
+                CancellationToken.None
+            );
             Assert.Multiple(() =>
             {
                 Assert.That(list.Any(o => o.Id == id2), Is.False);
@@ -255,11 +256,11 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var id = await _ordersRepo.Create(order, CancellationToken.None);
+            var id = await _repository.Orders.Create(order, CancellationToken.None);
 
-            await _ordersRepo.Delete(id, CancellationToken.None);
+            await _repository.Orders.Delete(id, CancellationToken.None);
 
-            var rows = await _ordersRepo.UpdateTotalAmount(id, 999m, CancellationToken.None);
+            var rows = await _repository.Orders.UpdateTotalAmount(id, 999m, CancellationToken.None);
 
             Assert.That(rows, Is.EqualTo(0));
         }

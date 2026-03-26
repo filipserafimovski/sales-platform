@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class CreateEmployeeHandler(
         ILogger<CreateEmployeeHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository repo
+        IRepository repository
     ) : ICommandHandler<CreateEmployeeCommand, long>
     {
         public async Task<long> Handle(
@@ -37,7 +37,7 @@ namespace SalesPlatform.Application.Employees.Handlers
 
             try
             {
-                var employeeId = await repo.Create(employee, cancellationToken);
+                var employeeId = await repository.Employees.Create(employee, cancellationToken);
 
                 logger.LogInformation("Employee {Email} successfully created", command.Email);
 

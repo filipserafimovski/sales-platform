@@ -11,9 +11,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
     public class GetOrderItemsByOrderIdHandler(
         ILogger<GetOrderItemsByOrderIdHandler> logger,
         ICurrentUser currentUser,
-        IOrderItemRepository orderItemRepo,
-        IOrderRepository orderRepo,
-        IEmployeeRepository employeeRepo
+        IRepository repository
     ) : IQueryHandler<GetOrderItemsByOrderIdQuery, IReadOnlyList<OrderItemDto>>
     {
         public async Task<IReadOnlyList<OrderItemDto>> Handle(
@@ -22,10 +20,15 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         )
         {
             var order =
-                await orderRepo.GetById(query.OrderId, cancellationToken)
+                await repository.Orders.GetById(query.OrderId, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {query.OrderId} not found");
 
-            await OrderGuards.EnsureCanView(currentUser, order, employeeRepo.IsManagedBy);
+            await OrderGuards.EnsureCanView(
+                currentUser,
+                order,
+                repository.Employees.IsManagedBy,
+                cancellationToken
+            );
 
             logger.LogInformation(
                 "Employee {EmployeeId} is fetching orderItems for order {OrderId}",
@@ -33,7 +36,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 query.OrderId
             );
 
-            return await orderItemRepo.GetByOrderId(query.OrderId, cancellationToken);
+            return await repository.OrderItems.GetByOrderId(query.OrderId, cancellationToken);
         }
     }
 }

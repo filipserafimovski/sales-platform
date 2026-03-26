@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class GetAllEmployeesHandler(
         ILogger<GetAllEmployeesHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository repo
+        IRepository repository
     ) : IQueryHandler<GetAllEmployeesQuery, IReadOnlyList<EmployeeDto>>
     {
         public async Task<IReadOnlyList<EmployeeDto>> Handle(
@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Employees.Handlers
                     currentUser.EmployeeId
                 );
 
-                return await repo.GetAll(cancellationToken);
+                return await repository.Employees.GetAll(cancellationToken);
             }
 
             logger.LogInformation(
@@ -35,7 +35,10 @@ namespace SalesPlatform.Application.Employees.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetByManagerId(currentUser.EmployeeId, cancellationToken);
+            return await repository.Employees.GetByManagerId(
+                currentUser.EmployeeId,
+                cancellationToken
+            );
         }
     }
 }

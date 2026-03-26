@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetRevenueByCompanyHandler(
     ILogger<GetRevenueByCompanyHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : IQueryHandler<GetRevenueByCompanyQuery, IReadOnlyList<RevenueByCompany>>
 {
     public async Task<IReadOnlyList<RevenueByCompany>> Handle(
@@ -24,6 +24,10 @@ public class GetRevenueByCompanyHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetRevenueByCompany(query.StartDate, query.EndDate, cancellationToken);
+        return await repository.Analytics.GetRevenueByCompany(
+            query.StartDate,
+            query.EndDate,
+            cancellationToken
+        );
     }
 }

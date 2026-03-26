@@ -16,8 +16,11 @@ namespace SalesPlatform.Application.Tests.Contacts
     public class ContactHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
+
+        private Mock<IRepository> _repo = null!;
         private Mock<IContactRepository> _contactRepo = null!;
         private Mock<ICompanyRepository> _companyRepo = null!;
+
         private CreateContactHandler _createHandler = null!;
         private UpdateContactHandler _updateHandler = null!;
         private DeleteContactHandler _deleteHandler = null!;
@@ -30,34 +33,37 @@ namespace SalesPlatform.Application.Tests.Contacts
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
 
+            _repo = new Mock<IRepository>();
             _contactRepo = new Mock<IContactRepository>();
             _companyRepo = new Mock<ICompanyRepository>();
+
+            _repo.SetupGet(x => x.Contacts).Returns(_contactRepo.Object);
+            _repo.SetupGet(x => x.Companies).Returns(_companyRepo.Object);
+
             _createHandler = new CreateContactHandler(
                 new Mock<ILogger<CreateContactHandler>>().Object,
                 _currentUser.Object,
-                _contactRepo.Object,
-                _companyRepo.Object
+                _repo.Object
             );
             _updateHandler = new UpdateContactHandler(
                 new Mock<ILogger<UpdateContactHandler>>().Object,
                 _currentUser.Object,
-                _contactRepo.Object
+                _repo.Object
             );
             _deleteHandler = new DeleteContactHandler(
                 new Mock<ILogger<DeleteContactHandler>>().Object,
                 _currentUser.Object,
-                _contactRepo.Object
+                _repo.Object
             );
             _getByIdHandler = new GetContactByIdHandler(
                 new Mock<ILogger<GetContactByIdHandler>>().Object,
                 _currentUser.Object,
-                _contactRepo.Object
+                _repo.Object
             );
             _getByCompanyIdHandler = new GetContactsByCompanyIdHandler(
                 new Mock<ILogger<GetContactsByCompanyIdHandler>>().Object,
                 _currentUser.Object,
-                _contactRepo.Object,
-                _companyRepo.Object
+                _repo.Object
             );
         }
 

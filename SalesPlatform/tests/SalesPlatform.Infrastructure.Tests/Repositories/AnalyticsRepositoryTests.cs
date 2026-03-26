@@ -12,15 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
 
-        private AnalyticsRepository _analyticsRepo = null!;
-        private EmployeeRepository _employeeRepo = null!;
-        private CompanyRepository _companyRepo = null!;
-        private ContactRepository _contactRepo = null!;
-        private LeadRepository _leadRepo = null!;
-        private FollowUpRepository _followUpRepo = null!;
-        private OrderRepository _orderRepo = null!;
-        private OrderItemRepository _orderItemRepo = null!;
-        private ProductRepository _productRepo = null!;
+        private Repository _repository = null!;
 
         private long _managerId;
         private long _salesRepId;
@@ -31,18 +23,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _analyticsRepo = new AnalyticsRepository(_factory);
-            _employeeRepo = new EmployeeRepository(_unitOfWork);
-            _companyRepo = new CompanyRepository(_unitOfWork);
-            _contactRepo = new ContactRepository(_unitOfWork);
-            _leadRepo = new LeadRepository(_unitOfWork);
-            _followUpRepo = new FollowUpRepository(_unitOfWork);
-            _orderRepo = new OrderRepository(_unitOfWork);
-            _orderItemRepo = new OrderItemRepository(_unitOfWork);
-            _productRepo = new ProductRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
 
             // Seed employees
-            _managerId = await _employeeRepo.Create(
+            _managerId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Manager",
@@ -53,7 +37,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            _salesRepId = await _employeeRepo.Create(
+            _salesRepId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "Rep",
@@ -65,10 +49,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _employeeRepo.AssignManager(_salesRepId, _managerId, CancellationToken.None);
+            await _repository.Employees.AssignManager(
+                _salesRepId,
+                _managerId,
+                CancellationToken.None
+            );
 
             // Seed company
-            var companyId = await _companyRepo.Create(
+            var companyId = await _repository.Companies.Create(
                 new Company()
                 {
                     Name = "TestCo",
@@ -79,7 +67,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             // Seed contact (reuse 1 across multiple leads for simplicity's sake)
-            var contactId = await _contactRepo.Create(
+            var contactId = await _repository.Contacts.Create(
                 new Contact()
                 {
                     CompanyId = companyId,
@@ -94,7 +82,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             // Seed leads
-            var leadId1 = await _leadRepo.Create(
+            var leadId1 = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contactId,
@@ -103,8 +91,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _leadRepo.UpdateStatus(leadId1, LeadStatus.Won, CancellationToken.None);
-            var leadId2 = await _leadRepo.Create(
+            await _repository.Leads.UpdateStatus(leadId1, LeadStatus.Won, CancellationToken.None);
+            var leadId2 = await _repository.Leads.Create(
                 new Lead
                 {
                     ContactId = contactId,
@@ -113,10 +101,10 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _leadRepo.UpdateStatus(leadId2, LeadStatus.Lost, CancellationToken.None);
+            await _repository.Leads.UpdateStatus(leadId2, LeadStatus.Lost, CancellationToken.None);
 
             // Seed follow-ups
-            await _followUpRepo.Create(
+            await _repository.FollowUps.Create(
                 new FollowUp()
                 {
                     LeadId = leadId1,
@@ -127,7 +115,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _followUpRepo.Create(
+            await _repository.FollowUps.Create(
                 new FollowUp()
                 {
                     LeadId = leadId1,
@@ -138,7 +126,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _followUpRepo.Create(
+            await _repository.FollowUps.Create(
                 new FollowUp()
                 {
                     LeadId = leadId2,
@@ -151,7 +139,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             // Seed product
-            var productId = await _productRepo.Create(
+            var productId = await _repository.Products.Create(
                 new Product()
                 {
                     Name = "Product1",
@@ -163,7 +151,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             // Seed order & item
-            var orderId = await _orderRepo.Create(
+            var orderId = await _repository.Orders.Create(
                 new Order()
                 {
                     SalesRepId = _salesRepId,
@@ -173,7 +161,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _orderItemRepo.Create(
+            await _repository.OrderItems.Create(
                 new OrderItem()
                 {
                     OrderId = orderId,
@@ -183,7 +171,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _orderRepo.UpdateTotalAmount(orderId, 50m, CancellationToken.None);
+            await _repository.Orders.UpdateTotalAmount(orderId, 50m, CancellationToken.None);
         }
 
         [TearDown]
@@ -212,7 +200,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAverageFollowUpsUntilDecision_ReturnsCorrectAverage()
         {
-            var avg = await _analyticsRepo.GetAverageFollowUpsUntilDecision(CancellationToken.None);
+            var avg = await _repository.Analytics.GetAverageFollowUpsUntilDecision(
+                CancellationToken.None
+            );
 
             Assert.That(avg, Is.EqualTo(1.5m).Within(0.01m));
         }
@@ -220,7 +210,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetDailyLoggedLeads_ReturnsCounts()
         {
-            var list = await _analyticsRepo.GetDailyLoggedLeads(
+            var list = await _repository.Analytics.GetDailyLoggedLeads(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
                 CancellationToken.None,
@@ -233,7 +223,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetMonthlyLoggedLeads_ReturnsCounts()
         {
-            var list = await _analyticsRepo.GetMonthlyLoggedLeads(
+            var list = await _repository.Analytics.GetMonthlyLoggedLeads(
                 DateTime.UtcNow.AddMonths(-1),
                 DateTime.UtcNow.AddMonths(1),
                 CancellationToken.None,
@@ -247,7 +237,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetHighestGrossingProducts_ReturnsProductRevenue()
         {
-            var list = await _analyticsRepo.GetHighestGrossingProducts(
+            var list = await _repository.Analytics.GetHighestGrossingProducts(
                 1,
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
@@ -261,7 +251,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetRevenueByCompany_ReturnsRevenue()
         {
-            var list = await _analyticsRepo.GetRevenueByCompany(
+            var list = await _repository.Analytics.GetRevenueByCompany(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
                 CancellationToken.None
@@ -274,7 +264,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetRevenueBySalesRep_ReturnsRevenue()
         {
-            var list = await _analyticsRepo.GetRevenueBySalesRep(
+            var list = await _repository.Analytics.GetRevenueBySalesRep(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
                 CancellationToken.None,
@@ -288,7 +278,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetRevenueBySalesManager_ReturnsRevenue()
         {
-            var list = await _analyticsRepo.GetRevenueBySalesManager(
+            var list = await _repository.Analytics.GetRevenueBySalesManager(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
                 CancellationToken.None,
@@ -302,7 +292,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetRevenueByIndustry_ReturnsRevenue()
         {
-            var list = await _analyticsRepo.GetRevenueByIndustry(
+            var list = await _repository.Analytics.GetRevenueByIndustry(
                 DateTime.UtcNow.AddDays(-1),
                 DateTime.UtcNow.AddDays(1),
                 CancellationToken.None
@@ -321,9 +311,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 {"test": "value"}
                 """;
 
-            await _analyticsRepo.InsertMonthlySummary(year, month, payload, CancellationToken.None);
+            await _repository.Analytics.InsertMonthlySummary(
+                year,
+                month,
+                payload,
+                CancellationToken.None
+            );
 
-            var result = await _analyticsRepo.GetMonthlySummaryPayload(
+            var result = await _repository.Analytics.GetMonthlySummaryPayload(
                 year,
                 month,
                 CancellationToken.None

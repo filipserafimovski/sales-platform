@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetHighestGrossingProductsHandler(
     ILogger<GetHighestGrossingProductsHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : IQueryHandler<GetHighestGrossingProductsQuery, IReadOnlyList<HighestGrossingProduct>>
 {
     public async Task<IReadOnlyList<HighestGrossingProduct>> Handle(
@@ -25,7 +25,7 @@ public class GetHighestGrossingProductsHandler(
             query.Limit
         );
 
-        return await repo.GetHighestGrossingProducts(
+        return await repository.Analytics.GetHighestGrossingProducts(
             query.Limit,
             query.StartDate,
             query.EndDate,

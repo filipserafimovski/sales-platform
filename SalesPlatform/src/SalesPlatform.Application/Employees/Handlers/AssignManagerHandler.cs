@@ -10,14 +10,14 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class AssignManagerHandler(
         ILogger<AssignManagerHandler> logger,
         ICurrentUser currentUser,
-        IEmployeeRepository repo
+        IRepository repository
     ) : ICommandHandler<AssignManagerCommand>
     {
         public async Task Handle(AssignManagerCommand command, CancellationToken cancellationToken)
         {
             EmployeeGuards.EnsureCanUpdate(currentUser);
 
-            var manager = await repo.GetById(command.ManagerId, cancellationToken);
+            var manager = await repository.Employees.GetById(command.ManagerId, cancellationToken);
 
             if (manager == null)
             {
@@ -31,7 +31,7 @@ namespace SalesPlatform.Application.Employees.Handlers
                 );
             }
 
-            var affectedRows = await repo.AssignManager(
+            var affectedRows = await repository.Employees.AssignManager(
                 command.EmployeeId,
                 command.ManagerId,
                 cancellationToken

@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
     public class GetContactByIdHandler(
         ILogger<GetContactByIdHandler> logger,
         ICurrentUser currentUser,
-        IContactRepository repo
+        IRepository repository
     ) : IQueryHandler<GetContactByIdQuery, ContactDto>
     {
         public async Task<ContactDto> Handle(
@@ -20,7 +20,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
         {
             ContactGuards.EnsureCanReadDirectly(currentUser);
 
-            var contact = await repo.GetById(query.Id, cancellationToken);
+            var contact = await repository.Contacts.GetById(query.Id, cancellationToken);
             if (contact == null)
             {
                 throw new NotFoundException($"Contact with Id = {query.Id} not found");
@@ -32,7 +32,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id, cancellationToken)
+            return await repository.Contacts.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Contact with Id = {query.Id} not found");
         }
     }

@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.Leads.Handlers
     public class GetLeadsByContactIdHandler(
         ILogger<GetLeadsByContactIdHandler> logger,
         ICurrentUser currentUser,
-        ILeadRepository leadRepo,
-        IContactRepository contactRepo
+        IRepository repository
     ) : IQueryHandler<GetLeadsByContactIdQuery, IReadOnlyList<LeadDto>>
     {
         public async Task<IReadOnlyList<LeadDto>> Handle(
@@ -21,7 +20,7 @@ namespace SalesPlatform.Application.Leads.Handlers
         {
             LeadGuards.EnsureCanViewByContact(currentUser);
 
-            var contact = await contactRepo.GetById(query.ContactId, cancellationToken);
+            var contact = await repository.Contacts.GetById(query.ContactId, cancellationToken);
             if (contact == null)
             {
                 throw new NotFoundException($"Contact with Id = {query.ContactId} not found");
@@ -33,7 +32,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return await leadRepo.GetByContactId(query.ContactId, cancellationToken);
+            return await repository.Leads.GetByContactId(query.ContactId, cancellationToken);
         }
     }
 }

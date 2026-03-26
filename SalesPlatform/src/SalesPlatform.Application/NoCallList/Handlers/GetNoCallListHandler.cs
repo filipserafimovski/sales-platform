@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers;
 public sealed class GetNoCallListHandler(
     ILogger<CheckContactNoCallHandler> logger,
     ICurrentUser currentUser,
-    INoCallListRepository repo
+    IRepository repository
 ) : IQueryHandler<GetNoCallListQuery, IReadOnlyList<NoCallListEntryDto>>
 {
     public async Task<IReadOnlyList<NoCallListEntryDto>> Handle(
@@ -22,6 +22,6 @@ public sealed class GetNoCallListHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetAll(cancellationToken);
+        return await repository.NoCallList.GetAll(cancellationToken);
     }
 }

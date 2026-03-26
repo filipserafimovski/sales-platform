@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Companies.Handlers
     public class UpdateCompanyHandler(
         ILogger<UpdateCompanyHandler> logger,
         ICurrentUser currentUser,
-        ICompanyRepository repo
+        IRepository repository
     ) : ICommandHandler<UpdateCompanyCommand>
     {
         public async Task Handle(UpdateCompanyCommand command, CancellationToken cancellationToken)
@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.Companies.Handlers
 
             CompanyValidator.Validate(command.Name);
 
-            var existing = await repo.GetByNameAndIndustry(
+            var existing = await repository.Companies.GetByNameAndIndustry(
                 command.Name,
                 command.Industry,
                 cancellationToken
@@ -31,7 +31,7 @@ namespace SalesPlatform.Application.Companies.Handlers
                 );
             }
 
-            var affectedRows = await repo.Update(
+            var affectedRows = await repository.Companies.Update(
                 new Domain.Entities.Company()
                 {
                     Id = command.Id,

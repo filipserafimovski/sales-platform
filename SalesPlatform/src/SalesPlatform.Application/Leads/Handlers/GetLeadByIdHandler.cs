@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Leads.Handlers
     public class GetLeadByIdHandler(
         ILogger<GetLeadByIdHandler> logger,
         ICurrentUser currentUser,
-        ILeadRepository repo
+        IRepository repository
     ) : IQueryHandler<GetLeadByIdQuery, LeadDto>
     {
         public async Task<LeadDto> Handle(
@@ -19,7 +19,7 @@ namespace SalesPlatform.Application.Leads.Handlers
         )
         {
             var lead =
-                await repo.GetById(query.Id, cancellationToken)
+                await repository.Leads.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
 
             LeadGuards.EnsureCanViewLead(currentUser, lead);
@@ -30,7 +30,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repo.GetDtoById(query.Id, cancellationToken)
+            return await repository.Leads.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
         }
     }

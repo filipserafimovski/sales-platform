@@ -10,7 +10,7 @@ namespace SalesPlatform.Application.Products.Handlers
     public class CreateProductHandler(
         ILogger<CreateProductHandler> logger,
         ICurrentUser currentUser,
-        IProductRepository repo
+        IRepository repository
     ) : ICommandHandler<CreateProductCommand, long>
     {
         public async Task<long> Handle(
@@ -30,7 +30,7 @@ namespace SalesPlatform.Application.Products.Handlers
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var productId = await repo.Create(product, cancellationToken);
+            var productId = await repository.Products.Create(product, cancellationToken);
 
             logger.LogInformation(
                 "Employee {EmployeeId} created Product {ProductId}",

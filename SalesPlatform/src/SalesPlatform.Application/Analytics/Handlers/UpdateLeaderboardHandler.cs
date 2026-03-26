@@ -8,14 +8,14 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 
 public class UpdateLeaderboardHandler(
     ILogger<UpdateLeaderboardHandler> logger,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : ICommandHandler<UpdateLeaderboardCommand>
 {
     public async Task Handle(UpdateLeaderboardCommand _, CancellationToken cancellationToken)
     {
         var (start, end) = DateHelpers.GetCurrentQuarter();
 
-        await repo.UpsertQuarterlyLeaderboard(start, end, cancellationToken);
+        await repository.Analytics.UpsertQuarterlyLeaderboard(start, end, cancellationToken);
 
         logger.LogInformation(
             "Quarterly leaderboard updated successfully for period {Start} - {End}",

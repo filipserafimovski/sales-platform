@@ -9,8 +9,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetDailyLoggedLeadsHandler(
     ILogger<GetDailyLoggedLeadsHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo,
-    IEmployeeRepository employeeRepo
+    IRepository repository
 ) : IQueryHandler<GetDailyLoggedLeadsQuery, IReadOnlyList<DailyLoggedLeads>>
 {
     public async Task<IReadOnlyList<DailyLoggedLeads>> Handle(
@@ -23,7 +22,7 @@ public class GetDailyLoggedLeadsHandler(
             await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
                 currentUser,
                 query.SalesRepId.Value,
-                employeeRepo.IsManagedBy,
+                repository.Employees.IsManagedBy,
                 cancellationToken
             );
         }
@@ -37,7 +36,7 @@ public class GetDailyLoggedLeadsHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetDailyLoggedLeads(
+        return await repository.Analytics.GetDailyLoggedLeads(
             query.StartDate,
             query.EndDate,
             cancellationToken,

@@ -13,13 +13,7 @@ public class OrderItemRepositoryTests
     private DbConnectionFactory _factory = null!;
     private UnitOfWork _unitOfWork = null!;
 
-    private OrderItemRepository _orderItemsRepo = null!;
-    private OrderRepository _ordersRepo = null!;
-    private CompanyRepository _companiesRepo = null!;
-    private ContactRepository _contactsRepo = null!;
-    private LeadRepository _leadsRepo = null!;
-    private EmployeeRepository _employeesRepo = null!;
-    private ProductRepository _productsRepo = null!;
+    private Repository _repository = null!;
 
     private long _orderId;
     private long _productId;
@@ -30,20 +24,14 @@ public class OrderItemRepositoryTests
         _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
         _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-        _companiesRepo = new CompanyRepository(_unitOfWork);
-        _contactsRepo = new ContactRepository(_unitOfWork);
-        _leadsRepo = new LeadRepository(_unitOfWork);
-        _employeesRepo = new EmployeeRepository(_unitOfWork);
-        _productsRepo = new ProductRepository(_unitOfWork);
-        _ordersRepo = new OrderRepository(_unitOfWork);
-        _orderItemsRepo = new OrderItemRepository(_unitOfWork);
+        _repository = new Repository(_unitOfWork, _factory);
 
-        var companyId = await _companiesRepo.Create(
+        var companyId = await _repository.Companies.Create(
             new Company { Name = "OrderItem Test Company" },
             CancellationToken.None
         );
 
-        var salesRepId = await _employeesRepo.Create(
+        var salesRepId = await _repository.Employees.Create(
             new Employee
             {
                 Name = "Jane Doe",
@@ -55,7 +43,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        var contactId = await _contactsRepo.Create(
+        var contactId = await _repository.Contacts.Create(
             new Contact
             {
                 CompanyId = companyId,
@@ -67,7 +55,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        var leadId = await _leadsRepo.Create(
+        var leadId = await _repository.Leads.Create(
             new Lead
             {
                 ContactId = contactId,
@@ -78,7 +66,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        _productId = await _productsRepo.Create(
+        _productId = await _repository.Products.Create(
             new Product
             {
                 Name = "Test Product",
@@ -88,7 +76,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        _orderId = await _ordersRepo.Create(
+        _orderId = await _repository.Orders.Create(
             new Order
             {
                 LeadId = leadId,
@@ -126,7 +114,7 @@ public class OrderItemRepositoryTests
     [Test]
     public async Task CreateAndGetByOrderId_Works()
     {
-        await _orderItemsRepo.Create(
+        await _repository.OrderItems.Create(
             new OrderItem
             {
                 OrderId = _orderId,
@@ -139,7 +127,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
+        var items = await _repository.OrderItems.GetByOrderId(_orderId, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
@@ -172,10 +160,10 @@ public class OrderItemRepositoryTests
             CreatedAt = DateTime.UtcNow,
         };
 
-        await _orderItemsRepo.Create(item1, CancellationToken.None);
-        await _orderItemsRepo.Create(item2, CancellationToken.None);
+        await _repository.OrderItems.Create(item1, CancellationToken.None);
+        await _repository.OrderItems.Create(item2, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
+        var items = await _repository.OrderItems.GetByOrderId(_orderId, CancellationToken.None);
 
         var total = OrderTotalCalculator.ComputeTotal(items);
 
@@ -185,7 +173,7 @@ public class OrderItemRepositoryTests
     [Test]
     public async Task DeleteOrderItem_RecomputesTotalCorrectly()
     {
-        var id1 = await _orderItemsRepo.Create(
+        var id1 = await _repository.OrderItems.Create(
             new OrderItem
             {
                 OrderId = _orderId,
@@ -198,7 +186,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        await _orderItemsRepo.Create(
+        await _repository.OrderItems.Create(
             new OrderItem
             {
                 OrderId = _orderId,
@@ -211,9 +199,9 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        await _orderItemsRepo.Delete(id1, CancellationToken.None);
+        await _repository.OrderItems.Delete(id1, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
+        var items = await _repository.OrderItems.GetByOrderId(_orderId, CancellationToken.None);
 
         var total = OrderTotalCalculator.ComputeTotal(items);
 
@@ -223,7 +211,7 @@ public class OrderItemRepositoryTests
     [Test]
     public async Task DeleteByOrderId_RemovesAllItems()
     {
-        await _orderItemsRepo.Create(
+        await _repository.OrderItems.Create(
             new OrderItem
             {
                 OrderId = _orderId,
@@ -236,9 +224,9 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        await _orderItemsRepo.DeleteByOrderId(_orderId, CancellationToken.None);
+        await _repository.OrderItems.DeleteByOrderId(_orderId, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
+        var items = await _repository.OrderItems.GetByOrderId(_orderId, CancellationToken.None);
 
         Assert.That(items, Is.Empty);
     }
@@ -266,10 +254,10 @@ public class OrderItemRepositoryTests
             CreatedAt = DateTime.UtcNow,
         };
 
-        await _orderItemsRepo.Create(second, CancellationToken.None);
-        await _orderItemsRepo.Create(first, CancellationToken.None);
+        await _repository.OrderItems.Create(second, CancellationToken.None);
+        await _repository.OrderItems.Create(first, CancellationToken.None);
 
-        var items = await _orderItemsRepo.GetByOrderId(_orderId, CancellationToken.None);
+        var items = await _repository.OrderItems.GetByOrderId(_orderId, CancellationToken.None);
 
         Assert.Multiple(() =>
         {

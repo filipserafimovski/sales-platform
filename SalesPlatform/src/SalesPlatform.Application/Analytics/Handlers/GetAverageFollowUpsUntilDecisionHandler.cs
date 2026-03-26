@@ -8,7 +8,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public sealed class GetAverageFollowUpsUntilDecisionHandler(
     ILogger<GetAverageFollowUpsUntilDecisionHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : IQueryHandler<GetAverageFollowUpsUntilDecisionQuery, decimal?>
 {
     public async Task<decimal?> Handle(
@@ -23,6 +23,6 @@ public sealed class GetAverageFollowUpsUntilDecisionHandler(
             currentUser.EmployeeId
         );
 
-        return await repo.GetAverageFollowUpsUntilDecision(cancellationToken);
+        return await repository.Analytics.GetAverageFollowUpsUntilDecision(cancellationToken);
     }
 }

@@ -74,29 +74,27 @@ namespace SalesPlatform.Application.Tests.Leads
             _updateHandler = new UpdateLeadStatusHandler(
                 new Mock<ILogger<UpdateLeadStatusHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object
+                _repo.Object
             );
             _deleteHandler = new DeleteLeadHandler(
                 new Mock<ILogger<DeleteLeadHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object
+                _repo.Object
             );
             _getByIdHandler = new GetLeadByIdHandler(
                 new Mock<ILogger<GetLeadByIdHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object
+                _repo.Object
             );
             _getByContactIdHandler = new GetLeadsByContactIdHandler(
                 new Mock<ILogger<GetLeadsByContactIdHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object,
-                _contactRepo.Object
+                _repo.Object
             );
             _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(
                 new Mock<ILogger<GetLeadsBySalesRepIdHandler>>().Object,
                 _currentUser.Object,
-                _leadRepo.Object,
-                _employeeRepo.Object
+                _repo.Object
             );
         }
 

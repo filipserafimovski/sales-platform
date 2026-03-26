@@ -11,7 +11,7 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetStoredMonthlySummaryHandler(
     ILogger<GetStoredMonthlySummaryHandler> logger,
     ICurrentUser currentUser,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : IQueryHandler<GetStoredMonthlySummaryQuery, MonthlySummary>
 {
     public async Task<MonthlySummary> Handle(
@@ -21,7 +21,11 @@ public class GetStoredMonthlySummaryHandler(
     {
         AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
 
-        var json = await repo.GetMonthlySummaryPayload(query.Year, query.Month, cancellationToken);
+        var json = await repository.Analytics.GetMonthlySummaryPayload(
+            query.Year,
+            query.Month,
+            cancellationToken
+        );
 
         if (json == null)
         {

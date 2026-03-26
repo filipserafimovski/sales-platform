@@ -7,7 +7,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers;
 
 public sealed class CheckCompanyNoCallHandler(
     ILogger<CheckCompanyNoCallHandler> logger,
-    INoCallListRepository repo
+    IRepository repository
 ) : IQueryHandler<CheckCompanyNoCallQuery, bool>
 {
     public async Task<bool> Handle(
@@ -20,6 +20,6 @@ public sealed class CheckCompanyNoCallHandler(
             query.CompanyId
         );
 
-        return await repo.IsCompanyBlocked(query.CompanyId, cancellationToken);
+        return await repository.NoCallList.IsCompanyBlocked(query.CompanyId, cancellationToken);
     }
 }

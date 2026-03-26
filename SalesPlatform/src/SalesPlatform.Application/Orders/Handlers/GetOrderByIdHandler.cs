@@ -10,8 +10,7 @@ namespace SalesPlatform.Application.Orders.Handlers
     public class GetOrderByIdHandler(
         ILogger<GetOrderByIdHandler> logger,
         ICurrentUser currentUser,
-        IOrderRepository orderRepo,
-        IEmployeeRepository employeeRepo
+        IRepository repository
     ) : IQueryHandler<GetOrderByIdQuery, OrderDto>
     {
         public async Task<OrderDto> Handle(
@@ -20,13 +19,13 @@ namespace SalesPlatform.Application.Orders.Handlers
         )
         {
             var order =
-                await orderRepo.GetById(query.Id, cancellationToken)
+                await repository.Orders.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {query.Id} not found");
 
             await OrderGuards.EnsureCanView(
                 currentUser,
                 order,
-                employeeRepo.IsManagedBy,
+                repository.Employees.IsManagedBy,
                 cancellationToken
             );
 
@@ -36,7 +35,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            return await orderRepo.GetDtoById(query.Id, cancellationToken)
+            return await repository.Orders.GetDtoById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {query.Id} not found");
         }
     }

@@ -16,6 +16,8 @@ namespace SalesPlatform.Application.Tests.OrderItems
     public class OrderItemHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
+
+        private Mock<IRepository> _repo = null!;
         private Mock<IOrderItemRepository> _orderItemRepo = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
@@ -30,13 +32,20 @@ namespace SalesPlatform.Application.Tests.OrderItems
         public void SetUp()
         {
             _currentUser = new Mock<ICurrentUser>();
+
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(1);
+
+            _repo = new Mock<IRepository>();
             _orderItemRepo = new Mock<IOrderItemRepository>();
             _orderRepo = new Mock<IOrderRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
             _productRepo = new Mock<IProductRepository>();
 
-            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
-            _currentUser.SetupGet(x => x.EmployeeId).Returns(1);
+            _repo.SetupGet(x => x.OrderItems).Returns(_orderItemRepo.Object);
+            _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
+            _repo.SetupGet(x => x.Employees).Returns(_employeeRepo.Object);
+            _repo.SetupGet(x => x.Products).Returns(_productRepo.Object);
 
             _orderItemRepo
                 .Setup(x => x.Create(It.IsAny<OrderItem>(), CancellationToken.None))
@@ -48,36 +57,27 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 new Mock<ILogger<CreateOrderItemHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _orderItemRepo.Object,
-                _orderRepo.Object,
-                _employeeRepo.Object,
-                _productRepo.Object
+                _repo.Object
             );
 
             _getByOrderIdHandler = new GetOrderItemsByOrderIdHandler(
                 new Mock<ILogger<GetOrderItemsByOrderIdHandler>>().Object,
                 _currentUser.Object,
-                _orderItemRepo.Object,
-                _orderRepo.Object,
-                _employeeRepo.Object
+                _repo.Object
             );
 
             _deleteByOrderIdHandler = new DeleteOrderItemsByOrderIdHandler(
                 new Mock<ILogger<DeleteOrderItemsByOrderIdHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _orderItemRepo.Object,
-                _orderRepo.Object,
-                _employeeRepo.Object
+                _repo.Object
             );
 
             _deleteHandler = new DeleteOrderItemHandler(
                 new Mock<ILogger<DeleteOrderItemHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _orderItemRepo.Object,
-                _orderRepo.Object,
-                _employeeRepo.Object
+                _repo.Object
             );
         }
 

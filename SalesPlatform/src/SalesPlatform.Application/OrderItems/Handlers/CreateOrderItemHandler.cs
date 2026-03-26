@@ -15,10 +15,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         ILogger<CreateOrderItemHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
-        IOrderItemRepository orderItemRepo,
-        IOrderRepository orderRepo,
-        IEmployeeRepository employeeRepo,
-        IProductRepository productRepo
+        IRepository repository
     ) : ICommandHandler<CreateOrderItemCommand, long>
     {
         public async Task<long> Handle(
@@ -27,11 +24,11 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         )
         {
             var order =
-                await orderRepo.GetById(command.OrderId, cancellationToken)
+                await repository.Orders.GetById(command.OrderId, cancellationToken)
                 ?? throw new NotFoundException($"Order with Id = {command.OrderId} not found");
 
             var product =
-                await productRepo.GetById(command.ProductId, cancellationToken)
+                await repository.Products.GetById(command.ProductId, cancellationToken)
                 ?? throw new NotFoundException($"Product with Id = {command.ProductId} not found");
 
             Validate(command, product);
@@ -40,14 +37,14 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             await OrderGuards.EnsureCanView(
                 currentUser,
                 order,
-                employeeRepo.IsManagedBy,
+                repository.Employees.IsManagedBy,
                 cancellationToken
             );
 
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var orderItemId = await orderItemRepo.Create(
+                var orderItemId = await repository.OrderItems.Create(
                     new OrderItem
                     {
                         OrderId = command.OrderId,
@@ -60,10 +57,10 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                     cancellationToken
                 );
 
-                await orderRepo.UpdateTotalAmount(
+                await repository.Orders.UpdateTotalAmount(
                     command.OrderId,
                     OrderTotalCalculator.ComputeTotal(
-                        await orderItemRepo.GetByOrderId(command.OrderId, cancellationToken)
+                        await repository.OrderItems.GetByOrderId(command.OrderId, cancellationToken)
                     ),
                     cancellationToken
                 );

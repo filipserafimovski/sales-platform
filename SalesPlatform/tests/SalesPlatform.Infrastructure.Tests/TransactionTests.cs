@@ -13,11 +13,7 @@ namespace SalesPlatform.Infrastructure.Tests
         private DbConnectionFactory _factory = null!;
         private IUnitOfWork _unitOfWork = null!;
 
-        private LeadRepository _leadsRepo = null!;
-        private EmployeeRepository _employeesRepo = null!;
-        private CompanyRepository _companiesRepo = null!;
-        private ContactRepository _contactsRepo = null!;
-        private NoCallListRepository _nclRepo = null!;
+        private Repository _repository = null!;
 
         private long _employeeId;
         private long _companyId;
@@ -28,13 +24,9 @@ namespace SalesPlatform.Infrastructure.Tests
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _leadsRepo = new LeadRepository(_unitOfWork);
-            _employeesRepo = new EmployeeRepository(_unitOfWork);
-            _companiesRepo = new CompanyRepository(_unitOfWork);
-            _contactsRepo = new ContactRepository(_unitOfWork);
-            _nclRepo = new NoCallListRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
 
-            _employeeId = await _employeesRepo.Create(
+            _employeeId = await _repository.Employees.Create(
                 new Employee
                 {
                     Name = "SalesRep Test",
@@ -46,7 +38,7 @@ namespace SalesPlatform.Infrastructure.Tests
                 CancellationToken.None
             );
 
-            _companyId = await _companiesRepo.Create(
+            _companyId = await _repository.Companies.Create(
                 new Company
                 {
                     Name = "Test Company",
@@ -83,7 +75,7 @@ namespace SalesPlatform.Infrastructure.Tests
         {
             await _unitOfWork.BeginTransactionAsync(CancellationToken.None);
 
-            var contactId = await _contactsRepo.Create(
+            var contactId = await _repository.Contacts.Create(
                 new Contact
                 {
                     CompanyId = _companyId,
@@ -96,7 +88,7 @@ namespace SalesPlatform.Infrastructure.Tests
                 CancellationToken.None
             );
 
-            await _nclRepo.AddContactEntry(
+            await _repository.NoCallList.AddContactEntry(
                 contactId,
                 "Lead created",
                 _employeeId,
@@ -110,14 +102,20 @@ namespace SalesPlatform.Infrastructure.Tests
                 Status = LeadStatus.Contacted,
                 CreatedAt = DateTime.UtcNow,
             };
-            var leadId = await _leadsRepo.Create(lead, CancellationToken.None);
+            var leadId = await _repository.Leads.Create(lead, CancellationToken.None);
 
             await _unitOfWork.CommitAsync(CancellationToken.None);
 
             // Verify all were persisted
-            var fetchedLead = await _leadsRepo.GetById(leadId, CancellationToken.None);
-            var fetchedContact = await _contactsRepo.GetById(contactId, CancellationToken.None);
-            var nclEntry = await _nclRepo.GetByContactId(contactId, CancellationToken.None);
+            var fetchedLead = await _repository.Leads.GetById(leadId, CancellationToken.None);
+            var fetchedContact = await _repository.Contacts.GetById(
+                contactId,
+                CancellationToken.None
+            );
+            var nclEntry = await _repository.NoCallList.GetByContactId(
+                contactId,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
@@ -137,7 +135,7 @@ namespace SalesPlatform.Infrastructure.Tests
 
             try
             {
-                contactId = await _contactsRepo.Create(
+                contactId = await _repository.Contacts.Create(
                     new Contact
                     {
                         CompanyId = _companyId,
@@ -159,9 +157,15 @@ namespace SalesPlatform.Infrastructure.Tests
             }
 
             // Verify nothing persisted
-            var fetchedLead = await _leadsRepo.GetById(leadId, CancellationToken.None);
-            var fetchedContact = await _contactsRepo.GetById(contactId, CancellationToken.None);
-            var nclEntry = await _nclRepo.GetByContactId(contactId, CancellationToken.None);
+            var fetchedLead = await _repository.Leads.GetById(leadId, CancellationToken.None);
+            var fetchedContact = await _repository.Contacts.GetById(
+                contactId,
+                CancellationToken.None
+            );
+            var nclEntry = await _repository.NoCallList.GetByContactId(
+                contactId,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {

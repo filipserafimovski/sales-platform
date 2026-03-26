@@ -11,8 +11,7 @@ namespace SalesPlatform.Application.Orders.Handlers
     public class CreateOrderHandler(
         ILogger<CreateOrderHandler> logger,
         ICurrentUser currentUser,
-        IOrderRepository orderRepo,
-        ILeadRepository leadRepo
+        IRepository repository
     ) : ICommandHandler<CreateOrderCommand, long>
     {
         public async Task<long> Handle(
@@ -21,7 +20,7 @@ namespace SalesPlatform.Application.Orders.Handlers
         )
         {
             var lead =
-                await leadRepo.GetById(command.LeadId, cancellationToken)
+                await repository.Leads.GetById(command.LeadId, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {command.LeadId} not found");
 
             if (lead.Status != LeadStatus.Won)
@@ -29,7 +28,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 throw new InvalidOperationException("Orders can only be created for won leads");
             }
 
-            if (await orderRepo.ExistsForLead(lead.Id, cancellationToken))
+            if (await repository.Orders.ExistsForLead(lead.Id, cancellationToken))
             {
                 throw new InvalidOperationException(
                     $"Order already created for lead with Id = {lead.Id}"
@@ -46,7 +45,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 CreatedAt = DateTime.UtcNow,
             };
 
-            var orderId = await orderRepo.Create(order, cancellationToken);
+            var orderId = await repository.Orders.Create(order, cancellationToken);
 
             logger.LogInformation(
                 "Employee {EmployeeId} successfully created order for Lead {LeadId}",

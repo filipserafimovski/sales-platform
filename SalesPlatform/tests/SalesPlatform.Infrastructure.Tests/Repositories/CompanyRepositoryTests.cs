@@ -12,7 +12,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         private DbConnectionFactory _factory = null!;
         private UnitOfWork _unitOfWork = null!;
 
-        private CompanyRepository _repo = null!;
+        private Repository _repository = null!;
 
         [SetUp]
         public async Task SetUp()
@@ -20,7 +20,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _repo = new CompanyRepository(_unitOfWork);
+            _repository = new Repository(_unitOfWork, _factory);
         }
 
         [TearDown]
@@ -39,7 +39,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetAll_ReturnsInsertedCompanies()
         {
-            await _repo.Create(
+            await _repository.Companies.Create(
                 new Company()
                 {
                     Name = "Company A",
@@ -48,7 +48,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _repo.Create(
+            await _repository.Companies.Create(
                 new Company()
                 {
                     Name = "Company B",
@@ -58,7 +58,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var companies = await _repo.GetAll(CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -71,7 +71,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetById_ReturnsCorrectCompany()
         {
-            var id = await _repo.Create(
+            var id = await _repository.Companies.Create(
                 new Company()
                 {
                     Name = "UniqueCo",
@@ -81,7 +81,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var company = await _repo.GetById(id, CancellationToken.None);
+            var company = await _repository.Companies.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -93,7 +93,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Update_ReturnsUpdatedCompany()
         {
-            var id = await _repo.Create(
+            var id = await _repository.Companies.Create(
                 new Company()
                 {
                     Name = "Company X",
@@ -103,7 +103,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var company = await _repo.GetById(id, CancellationToken.None);
+            var company = await _repository.Companies.GetById(id, CancellationToken.None);
             if (company is null)
             {
                 return;
@@ -115,9 +115,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Name = "Company Y",
                 Industry = CompanyIndustry.Retail,
             };
-            await _repo.Update(updatedCompany, CancellationToken.None);
+            await _repository.Companies.Update(updatedCompany, CancellationToken.None);
 
-            company = await _repo.GetById(id, CancellationToken.None);
+            company = await _repository.Companies.GetById(id, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -129,7 +129,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task Delete_DeletesSpecifiedCompany()
         {
-            var id1 = await _repo.Create(
+            var id1 = await _repository.Companies.Create(
                 new Company()
                 {
                     Name = "Company X",
@@ -138,7 +138,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _repo.Create(
+            await _repository.Companies.Create(
                 new Company()
                 {
                     Name = "Company Y",
@@ -148,9 +148,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repo.Delete(id1, CancellationToken.None);
+            await _repository.Companies.Delete(id1, CancellationToken.None);
 
-            var companies = await _repo.GetAll(CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -162,7 +162,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task GetByNameAndIndustry_DeletedCompany_ReturnsNull()
         {
-            await _repo.Create(
+            await _repository.Companies.Create(
                 new Company
                 {
                     Name = "Facebook",
@@ -172,15 +172,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var result = await _repo.GetByNameAndIndustry(
+            var result = await _repository.Companies.GetByNameAndIndustry(
                 "Facebook",
                 CompanyIndustry.Tech,
                 CancellationToken.None
             );
 
-            await _repo.Delete(result!.Id, CancellationToken.None);
+            await _repository.Companies.Delete(result!.Id, CancellationToken.None);
 
-            var resultAfterDeletion = await _repo.GetByNameAndIndustry(
+            var resultAfterDeletion = await _repository.Companies.GetByNameAndIndustry(
                 "Facebook",
                 CompanyIndustry.Tech,
                 CancellationToken.None
