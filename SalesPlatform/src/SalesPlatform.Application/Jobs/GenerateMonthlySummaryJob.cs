@@ -10,7 +10,7 @@ public class GenerateMonthlySummaryJob(
     ILogger<GenerateMonthlySummaryJob> logger,
     IJobMetrics metrics,
     IDispatcher dispatcher,
-    IAnalyticsRepository repo
+    IRepository repository
 ) : IPlainBackgroundJob
 {
     public async Task ExecuteAsync()
@@ -35,7 +35,12 @@ public class GenerateMonthlySummaryJob(
             var payload = JsonSerializer.Serialize(summary);
 
             var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-            await repo.InsertMonthlySummary(lastMonth.Year, lastMonth.Month, payload, cts.Token);
+            await repository.Analytics.InsertMonthlySummary(
+                lastMonth.Year,
+                lastMonth.Month,
+                payload,
+                cts.Token
+            );
 
             metrics.JobSucceeded();
         }
