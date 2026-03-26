@@ -168,6 +168,112 @@ Changes persisted to MySQL (Command) or DTO returned (Query)
 
 ---
 
+## 9. Repository and Connection Strategy
+
+The platform uses two different data access strategies depending on the use case:  
+**transactional domain operations** vs **analytics/reporting operations**.
+
+### Domain Repositories (DDD Aggregates)
+
+Each aggregate has a single repository (e.g., `LeadRepository`, `OrderRepository`, `ProductRepository`) that is used by both **command handlers** and **query handlers**.
+
+These repositories:
+- Operate on domain entities
+- Are scoped per aggregate (DDD style)
+- Use the **Unit of Work** to share a single database connection and transaction
+- Are used for all operations that modify domain state
+- Can also be used for simple queries related to that aggregate
+
+This ensures that:
+- Commands are executed inside a transaction
+- Multiple repository operations can be committed atomically
+- Domain invariants remain consistent
+
+**Pattern:**
+Handler → UnitOfWork → Repository → MySQL
+
+---
+
+### Analytics Repository (Non-Transactional / Reporting)
+
+Analytics and reporting queries use a different approach.
+
+The `AnalyticsRepository`:
+- Uses `IDbConnectionFactory` directly
+- Opens and closes a connection per operation
+- Does **not** use the Unit of Work
+- Executes aggregation queries, reports, and projections
+- Writes to analytics tables (leaderboards, monthly summaries) using independent operations
+
+This is intentional because analytics operations:
+- Are not part of domain transactions
+- Often run as background jobs or scheduled tasks
+- Use heavy aggregation queries that should not share the same transaction as domain writes
+- May read large datasets and should not hold open transactional connections
+
+**Pattern:**
+Handler / Background Job → AnalyticsRepository → MySQL
+
+---
+
+### Why Two Approaches?
+
+This separation prevents long-running analytics queries from:
+- Holding open transactional connections
+- Blocking domain operations
+- Increasing lock contention
+- Slowing down the main application workflow
+
+This design follows a common CQRS approach where:
+- The **write model** uses repositories + Unit of Work
+- The **read/reporting model** uses optimized SQL and independent connections
+
+---
+
+### Example: Monthly Summary Generation and Parallel Queries
+
+The separation between transactional repositories (Unit of Work) and the AnalyticsRepository enabled an important optimization when generating the monthly summary.
+
+The `GetMonthlySummaryHandler` needs to gather multiple independent analytics datasets, for example:
+- Revenue by sales rep
+- Revenue by company
+- Revenue by industry
+- Leaderboard data
+- Average follow-ups
+- Logged leads statistics
+
+These queries are independent and can be executed in parallel to reduce total processing time.
+
+However, MySQL connections (via MySqlConnector) do not support multiple concurrent operations on the same connection. Attempting to run multiple queries in parallel on a shared Unit of Work connection results in errors such as:
+
+> "This MySqlConnection is already in use. See https://mysqlconnector.net/conn-reuse"
+
+If the analytics queries were executed through repositories that shared the Unit of Work connection, the queries would have to run sequentially, significantly slowing down summary generation.
+
+Because the AnalyticsRepository uses an `IDbConnectionFactory` and opens a new connection per operation, the handler can safely run queries in parallel:
+
+```csharp
+var revenueByRepTask = analyticsRepository.GetRevenueBySalesRep(...);
+var revenueByCompanyTask = analyticsRepository.GetRevenueByCompany(...);
+var revenueByIndustryTask = analyticsRepository.GetRevenueByIndustry(...);
+var leaderboardTask = analyticsRepository.GetLeaderboardRows(...);
+var avgFollowUpsTask = analyticsRepository.GetAverageFollowUpsUntilDecision(...);
+
+await Task.WhenAll(
+    revenueByRepTask,
+    revenueByCompanyTask,
+    revenueByIndustryTask,
+    leaderboardTask,
+    avgFollowUpsTask
+);
+```
+
+Each query uses its own connection, allowing true parallel execution without connection conflicts.
+
+This is one of the reasons analytics and reporting queries are separated from the transactional Unit of Work and use a dedicated AnalyticsRepository with its own connection factory.
+
+---
+
 ## Summary
 
 By combining **CQRS**, **vertical slices**, and a **custom dispatcher**, Sales Platform achieves:

@@ -31,7 +31,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             _factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             _unitOfWork = await UnitOfWork.CreateAsync(_factory);
 
-            _analyticsRepo = new AnalyticsRepository(_unitOfWork);
+            _analyticsRepo = new AnalyticsRepository(_factory);
             _employeeRepo = new EmployeeRepository(_unitOfWork);
             _companyRepo = new CompanyRepository(_unitOfWork);
             _contactRepo = new ContactRepository(_unitOfWork);
