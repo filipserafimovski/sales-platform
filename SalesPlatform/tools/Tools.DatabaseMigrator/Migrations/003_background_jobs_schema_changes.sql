@@ -1,4 +1,4 @@
-CREATE TABLE analytics_MonthlySummaries (
+CREATE TABLE IF NOT EXISTS analytics_MonthlySummaries (
     Year INT NOT NULL,
     Month INT NOT NULL,
     GeneratedAt DATETIME NOT NULL,
@@ -6,7 +6,7 @@ CREATE TABLE analytics_MonthlySummaries (
     PRIMARY KEY (Year, Month)
 );
 
-CREATE TABLE analytics_Leaderboard (
+CREATE TABLE IF NOT EXISTS analytics_Leaderboard (
     PeriodStart DATE,
     PeriodEnd DATE,
     EmployeeId BIGINT,
