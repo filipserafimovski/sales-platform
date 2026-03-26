@@ -6,15 +6,7 @@ public static class Program
 {
     public static async Task<int> Main()
     {
-        var testDbConnection = Environment.GetEnvironmentVariable(
-            "SALESPLATFORM_TEST_DB_CONNECTION"
-        );
-
-        var databases = new List<string> { "sales_platform" };
-        if (!string.IsNullOrWhiteSpace(testDbConnection))
-        {
-            databases.Add("sales_platform_test");
-        }
+        var databases = DetermineMigrationTargets();
 
         var migrationsPath = Path.Combine(AppContext.BaseDirectory, "Migrations");
         if (!Directory.Exists(migrationsPath))
@@ -31,13 +23,34 @@ public static class Program
         return 0;
     }
 
+    private static List<string> DetermineMigrationTargets()
+    {
+        var databases = new List<string>();
+
+        var defaultConn = Environment.GetEnvironmentVariable("SALESPLATFORM_DEFAULT_CONNECTION");
+
+        var testConn = Environment.GetEnvironmentVariable("SALESPLATFORM_TEST_DB_CONNECTION");
+
+        if (!string.IsNullOrWhiteSpace(defaultConn))
+        {
+            databases.Add("sales_platform");
+        }
+
+        if (!string.IsNullOrWhiteSpace(testConn))
+        {
+            databases.Add("sales_platform_test");
+        }
+
+        return databases;
+    }
+
     private static async Task MigrateDatabase(string dbName, string migrationsPath)
     {
         Console.WriteLine($"Migrating database: {dbName}");
 
         if (!await DatabaseExists(dbName))
         {
-            await RunFirstMigration(dbName, migrationsPath);
+            await CreateDatabase(dbName);
         }
 
         await using var connection = await OpenConnection(GetConnectionString(dbName));
@@ -57,40 +70,49 @@ public static class Program
         Console.WriteLine($"Database {dbName} migration complete.\n");
     }
 
+    private static async Task CreateDatabase(string dbName)
+    {
+        await using var conn = await OpenConnection(GetServerConnectionString(dbName));
+
+        var sql = $"""
+            CREATE DATABASE IF NOT EXISTS `{dbName}`;
+            """;
+
+        await using var cmd = new MySqlCommand(sql, conn);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
     private static IEnumerable<FileInfo> GetMigrationFiles(string path) =>
         Directory
             .GetFiles(path, "*.sql")
             .Select(f => new FileInfo(f))
-            .OrderBy(f => f.Name, StringComparer.Ordinal);
-
-    private static async Task RunFirstMigration(string dbName, string migrationsPath)
-    {
-        await using var serverConn = await OpenConnection(GetServerConnectionString());
-
-        var firstMigration = GetMigrationFiles(migrationsPath).FirstOrDefault();
-        if (firstMigration == null)
-        {
-            return;
-        }
-
-        await ApplyMigrationInternal(serverConn, dbName, firstMigration, recordMigration: false);
-
-        await using var dbConn = await OpenConnection(GetConnectionString(dbName));
-
-        await EnsureMigrationTableExists(dbConn);
-
-        await using var tx = await dbConn.BeginTransactionAsync();
-        await RecordMigration(dbConn, tx, firstMigration.Name);
-        await tx.CommitAsync();
-
-        Console.WriteLine($"{firstMigration.Name} recorded in schema_Migrations.");
-    }
+            .OrderBy(f => int.Parse(f.Name.Split('_')[0]));
 
     private static async Task<MySqlConnection> OpenConnection(string connStr)
     {
-        var conn = new MySqlConnection(connStr);
-        await conn.OpenAsync();
-        return conn;
+        const int retries = 10;
+        var delay = TimeSpan.FromSeconds(2);
+
+        for (var i = 0; i < retries; i++)
+        {
+            try
+            {
+                var conn = new MySqlConnection(connStr);
+                await conn.OpenAsync();
+                return conn;
+            }
+            catch
+            {
+                if (i == retries - 1)
+                {
+                    throw;
+                }
+                Console.WriteLine("Waiting for MySQL...");
+                await Task.Delay(delay);
+            }
+        }
+
+        throw new Exception("Could not connect to MySQL");
     }
 
     private static string GetConnectionString(string dbName) =>
@@ -107,11 +129,23 @@ public static class Program
             _ => throw new Exception($"Unknown database {dbName}"),
         };
 
-    private static string GetServerConnectionString()
+    private static string GetServerConnectionString(string dbName)
     {
-        var connStr =
-            Environment.GetEnvironmentVariable("SALESPLATFORM_DEFAULT_CONNECTION")
-            ?? throw new Exception("SALESPLATFORM_DEFAULT_CONNECTION not set");
+        var connStr = dbName switch
+        {
+            "sales_platform" => Environment.GetEnvironmentVariable(
+                "SALESPLATFORM_DEFAULT_CONNECTION"
+            ),
+            "sales_platform_test" => Environment.GetEnvironmentVariable(
+                "SALESPLATFORM_TEST_DB_CONNECTION"
+            ),
+            _ => null,
+        };
+
+        if (string.IsNullOrWhiteSpace(connStr))
+        {
+            throw new Exception($"No connection string configured for {dbName}");
+        }
 
         var builder = new MySqlConnectionStringBuilder(connStr) { Database = "" };
 
@@ -120,7 +154,7 @@ public static class Program
 
     private static async Task<bool> DatabaseExists(string dbName)
     {
-        await using var conn = await OpenConnection(GetServerConnectionString());
+        await using var conn = await OpenConnection(GetServerConnectionString(dbName));
 
         var sql = $"""
             SELECT SCHEMA_NAME 

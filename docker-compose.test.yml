@@ -17,7 +17,6 @@ services:
       dockerfile: SalesPlatform/tools/Tools.DatabaseMigrator/Dockerfile
     container_name: salesplatform-migrator
     environment:
-      SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
       SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"
     depends_on:
       mysql:
@@ -43,8 +42,8 @@ services:
     command: >
       bash -c "
       echo 'Running tests...' &&
-      dotnet test SalesPlatform/tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj -m:1 &&
-      dotnet test SalesPlatform/tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj -m:1 &&
+      dotnet test SalesPlatform/tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj &&
+      dotnet test SalesPlatform/tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj &&
       dotnet test SalesPlatform/tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj -m:1 &&
       dotnet test SalesPlatform/tests/SalesPlatform.Integration.Tests/SalesPlatform.Integration.Tests.csproj -m:1
       "

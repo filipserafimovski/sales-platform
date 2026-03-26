@@ -1,9 +1,5 @@
--- Use single database
-CREATE DATABASE IF NOT EXISTS {{DatabaseName}};
-USE {{DatabaseName}};
-
--- 1. Employees table (self-referencing FK applied later)
-CREATE TABLE operations_Employees (
+-- 1. Employees table
+CREATE TABLE IF NOT EXISTS operations_Employees (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     Name VARCHAR(100) NOT NULL,
     Email VARCHAR(255) NOT NULL UNIQUE,
@@ -18,7 +14,7 @@ CREATE TABLE operations_Employees (
 );
 
 -- 2. Companies table
-CREATE TABLE operations_Companies (
+CREATE TABLE IF NOT EXISTS operations_Companies (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     Name VARCHAR(255) NOT NULL,
     Industry TINYINT NOT NULL COMMENT '0=Tech,1=Finance,2=Healthcare,3=Retail,4=Other',
@@ -34,7 +30,7 @@ CREATE INDEX IX_Companies_Industry
 ON operations_Companies (Industry);
 
 -- 3. Products table
-CREATE TABLE operations_Products (
+CREATE TABLE IF NOT EXISTS operations_Products (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     Name VARCHAR(255) NOT NULL,
     Description TEXT NULL,
@@ -48,7 +44,7 @@ CREATE INDEX IX_Products_Name
 ON operations_Products (Name);
 
 -- 4. Contacts table (depends on Companies and Employees)
-CREATE TABLE sales_Contacts (
+CREATE TABLE IF NOT EXISTS sales_Contacts (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     CompanyId BIGINT NOT NULL,
     Name VARCHAR(255) NOT NULL,
@@ -71,7 +67,7 @@ CREATE INDEX IX_Contacts_CreatedBy
 ON sales_Contacts (CreatedBy);
 
 -- 5. Leads table (depends on Contacts and Employees)
-CREATE TABLE sales_Leads (
+CREATE TABLE IF NOT EXISTS sales_Leads (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     ContactId BIGINT NOT NULL,
     SalesRepId BIGINT NOT NULL,
@@ -95,7 +91,7 @@ CREATE INDEX IX_Leads_Status
 ON sales_Leads (Status);
 
 -- 6. FollowUps table (depends on Leads and Employees)
-CREATE TABLE sales_FollowUps (
+CREATE TABLE IF NOT EXISTS sales_FollowUps (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     LeadId BIGINT NOT NULL,
     AssignedTo BIGINT NOT NULL,
@@ -117,7 +113,7 @@ CREATE INDEX IX_FollowUps_AssignedTo_CompletedAt
 ON sales_FollowUps (AssignedTo, CompletedAt);
 
 -- 7. Orders table (depends on Companies and Employees)
-CREATE TABLE operations_Orders (
+CREATE TABLE IF NOT EXISTS operations_Orders (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     LeadId BIGINT NOT NULL,
     SalesRepId BIGINT NOT NULL,
@@ -136,7 +132,7 @@ CREATE INDEX IX_Orders_LeadId
 ON operations_Orders (LeadId);
 
 -- 8. OrderItems table (depends on Orders and Products)
-CREATE TABLE operations_OrderItems (
+CREATE TABLE IF NOT EXISTS operations_OrderItems (
     Id BIGINT NOT NULL AUTO_INCREMENT,
     OrderId BIGINT NOT NULL,
     ProductId BIGINT NOT NULL,
