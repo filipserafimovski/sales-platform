@@ -313,6 +313,33 @@ salesplatform-logs-*
 
 You can now search and filter logs in **Discover**.
 
+To add a field:
+1. Locate it in the left sidebar
+2. Click the **"+" (Add)** button next to the field name
+
+### Why This Matters
+
+This column setup gives you a clean, production-grade log view:
+
+- **EnvironmentName** → Distinguish environments (dev, staging, prod)
+- **Level** → Quickly identify errors and warnings
+- **message** → Main log content
+- **TraceId** → Correlate logs with Jaeger traces
+- **ThreadId** → Useful for debugging concurrency issues
+- **ElapsedMilliseconds** → Spot slow requests instantly
+- **RequestPath** → Identify which endpoint generated the log
+
+This layout allows you to scan logs efficiently during load tests and incidents without opening each individual entry.
+
+### Verify Your Setup
+
+To confirm everything is configured correctly, compare your Kibana view with:
+``
+/docs/observability/screenshots/logs/Kibana Setup.png
+``
+
+Your table should closely match the structure shown in that screenshot.
+
 ---
 
 ## Useful Log Searches
@@ -367,7 +394,7 @@ The `TraceId` is the "glue" that connects a static log entry in Kibana to a visu
 
 1.  **Find an Error in Kibana:** In the **Discover** tab, locate a log with `Level: "Error"`.
 2.  **Copy the TraceId:** Click to expand the log entry and copy the value from the `TraceId` field (e.g., `0b9b315401655a30...`).
-3.  **Search in Jaeger:** * Open Jaeger: `http://localhost:16686`
+3.  **Search in Jaeger:**  Open Jaeger: `http://localhost:16686`
     * Paste the ID into the **"Search by Trace ID"** box in the top-right corner of the search sidebar.
 4.  **Analyze the Span:** Jaeger will show you the exact Gantt chart of that request, highlighting which DB query or internal service call failed or was slow.
 
