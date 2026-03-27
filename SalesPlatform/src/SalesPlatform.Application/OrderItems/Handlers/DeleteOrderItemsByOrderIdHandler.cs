@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.Orders;
@@ -12,7 +14,8 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         ILogger<DeleteOrderItemsByOrderIdHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
-        IRepository repository
+        IRepository repository,
+        ICache cache
     ) : ICommandHandler<DeleteOrderItemsByOrderIdCommand>
     {
         public async Task Handle(
@@ -36,6 +39,15 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             {
                 await repository.OrderItems.DeleteByOrderId(command.OrderId, cancellationToken);
                 await repository.Orders.UpdateTotalAmount(command.OrderId, 0, cancellationToken);
+
+                await unitOfWork.CommitAsync(cancellationToken);
+
+                await HandlerHelpers.InvalidateCachedRevenueCollections(
+                    repository,
+                    cache,
+                    order,
+                    cancellationToken
+                );
 
                 logger.LogInformation(
                     "Employee {EmployeeId} deleted all orderItems on order {OrderId}",

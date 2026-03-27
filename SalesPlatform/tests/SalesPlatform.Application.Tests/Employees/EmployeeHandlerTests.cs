@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.DTOs;
@@ -16,6 +17,8 @@ namespace SalesPlatform.Application.Tests.Employees
     public class EmployeeHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
+
+        private Mock<ICache> _cache = null!;
 
         private Mock<IRepository> _repo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
@@ -35,6 +38,8 @@ namespace SalesPlatform.Application.Tests.Employees
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
 
+            _cache = new Mock<ICache>();
+
             _repo = new Mock<IRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
             _productRepo = new Mock<IProductRepository>();
@@ -45,17 +50,20 @@ namespace SalesPlatform.Application.Tests.Employees
             _createHandler = new CreateEmployeeHandler(
                 new Mock<ILogger<CreateEmployeeHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _updateHandler = new UpdateEmployeeHandler(
                 new Mock<ILogger<UpdateEmployeeHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _deactivateHandler = new DeactivateEmployeeHandler(
                 new Mock<ILogger<DeactivateEmployeeHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _getByIdHandler = new GetEmployeeByIdHandler(
                 new Mock<ILogger<GetEmployeeByIdHandler>>().Object,
@@ -65,12 +73,14 @@ namespace SalesPlatform.Application.Tests.Employees
             _getAllHandler = new GetAllEmployeesHandler(
                 new Mock<ILogger<GetAllEmployeesHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _assignManagerHandler = new AssignManagerHandler(
                 new Mock<ILogger<AssignManagerHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _assignProductHandler = new AssignProductHandler(
                 new Mock<ILogger<AssignProductHandler>>().Object,

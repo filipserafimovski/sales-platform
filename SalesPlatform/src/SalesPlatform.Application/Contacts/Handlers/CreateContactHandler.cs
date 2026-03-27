@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
             }
 
             var company = await HandlerHelpers.GetOrCreateCompany(
-                repository.Companies,
+                repository,
                 command.CompanyName,
                 command.CompanyIndustry,
                 cancellationToken

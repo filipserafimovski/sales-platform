@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Enums;
@@ -9,7 +11,8 @@ namespace SalesPlatform.Application.Employees.Handlers;
 
 public class ReassignEmployeesHandler(
     ILogger<ReassignEmployeesHandler> logger,
-    IRepository repository
+    IRepository repository,
+    ICache cache
 ) : ICommandHandler<ReassignEmployeesCommand>
 {
     public async Task Handle(ReassignEmployeesCommand command, CancellationToken cancellationToken)
@@ -36,6 +39,12 @@ public class ReassignEmployeesHandler(
             command.FromManagerId,
             command.ToManagerId,
             cancellationToken
+        );
+
+        await HandlerHelpers.InvalidateCachedEmployeeCollections(
+            cache,
+            cancellationToken,
+            [command.FromManagerId, command.ToManagerId]
         );
 
         logger.LogInformation(

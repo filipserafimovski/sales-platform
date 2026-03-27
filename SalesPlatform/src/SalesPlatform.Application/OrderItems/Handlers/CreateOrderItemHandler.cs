@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.Orders;
@@ -16,7 +18,8 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         ILogger<CreateOrderItemHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
-        IRepository repository
+        IRepository repository,
+        ICache cache
     ) : ICommandHandler<CreateOrderItemCommand, long>
     {
         public async Task<long> Handle(
@@ -67,6 +70,13 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 );
 
                 await unitOfWork.CommitAsync(cancellationToken);
+
+                await HandlerHelpers.InvalidateCachedRevenueCollections(
+                    repository,
+                    cache,
+                    order,
+                    cancellationToken
+                );
 
                 logger.LogInformation(
                     "Employee {EmployeeId} added OrderItem {OrderItemId} on Order {OrderId}",

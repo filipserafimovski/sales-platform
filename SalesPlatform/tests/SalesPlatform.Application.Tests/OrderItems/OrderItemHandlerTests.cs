@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
@@ -17,6 +18,8 @@ namespace SalesPlatform.Application.Tests.OrderItems
     {
         private Mock<ICurrentUser> _currentUser = null!;
 
+        private Mock<ICache> _cache = null!;
+
         private Mock<IRepository> _repo = null!;
         private Mock<IOrderItemRepository> _orderItemRepo = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
@@ -32,6 +35,8 @@ namespace SalesPlatform.Application.Tests.OrderItems
         public void SetUp()
         {
             _currentUser = new Mock<ICurrentUser>();
+
+            _cache = new Mock<ICache>();
 
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(1);
@@ -57,7 +62,8 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 new Mock<ILogger<CreateOrderItemHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
 
             _getByOrderIdHandler = new GetOrderItemsByOrderIdHandler(
@@ -70,14 +76,16 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 new Mock<ILogger<DeleteOrderItemsByOrderIdHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
 
             _deleteHandler = new DeleteOrderItemHandler(
                 new Mock<ILogger<DeleteOrderItemHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
         }
 
@@ -92,6 +100,10 @@ namespace SalesPlatform.Application.Tests.OrderItems
                     x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
                 )
                 .ReturnsAsync(false);
+
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 2 });
 
             _productRepo
                 .Setup(x => x.GetById(20, CancellationToken.None))
@@ -218,6 +230,10 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
             _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
 
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 2 });
+
             await _deleteByOrderIdHandler.Handle(
                 new DeleteOrderItemsByOrderIdCommand(10),
                 CancellationToken.None
@@ -329,6 +345,10 @@ namespace SalesPlatform.Application.Tests.OrderItems
             _orderItemRepo
                 .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
+
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 2 });
 
             await _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None);
 

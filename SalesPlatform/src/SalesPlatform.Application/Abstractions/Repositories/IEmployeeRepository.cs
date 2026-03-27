@@ -11,7 +11,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<EmployeeDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<Employee?> GetByEmail(string email, CancellationToken cancellationToken);
+        Task<Employee?> GetByEmailWithPassword(string email, CancellationToken cancellationToken);
 
         Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken);
 
@@ -52,5 +52,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             long toManagerId,
             CancellationToken cancellationToken
         );
+
+        Task<Employee?> GetByEmail(string email, CancellationToken cancellationToken);
     }
 }

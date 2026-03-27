@@ -115,7 +115,7 @@ namespace SalesPlatform.Application.Leads.Handlers
             }
 
             var company = await HandlerHelpers.GetOrCreateCompany(
-                repository.Companies,
+                repository,
                 createLeadCommand.CompanyName,
                 createLeadCommand.CompanyIndustry,
                 cancellationToken

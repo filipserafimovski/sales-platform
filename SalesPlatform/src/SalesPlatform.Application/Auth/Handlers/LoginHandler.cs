@@ -14,7 +14,10 @@ public class LoginHandler(
 {
     public async Task<string> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
-        var employee = await repository.Employees.GetByEmail(command.Email, cancellationToken);
+        var employee = await repository.Employees.GetByEmailWithPassword(
+            command.Email,
+            cancellationToken
+        );
         if (employee == null)
         {
             throw new UnauthorizedAccessException("Invalid credentials.");

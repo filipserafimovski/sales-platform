@@ -477,7 +477,8 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
-                _repository
+                _repository,
+                Cache
             );
             await handler.Handle(
                 new ReassignEmployeesCommand(manager1Id, manager2Id),
@@ -519,7 +520,8 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
-                _repository
+                _repository,
+                Cache
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -558,7 +560,8 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
-                _repository
+                _repository,
+                Cache
             );
 
             Assert.ThrowsAsync<InvalidOperationException>(() =>
