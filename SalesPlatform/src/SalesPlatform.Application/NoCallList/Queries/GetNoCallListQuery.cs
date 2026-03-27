@@ -1,4 +1,4 @@
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.NoCallList.DTOs;
 
 namespace SalesPlatform.Application.NoCallList.Queries;

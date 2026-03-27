@@ -1,4 +1,4 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Products.DTOs;
 
 namespace SalesPlatform.Application.Products.Queries

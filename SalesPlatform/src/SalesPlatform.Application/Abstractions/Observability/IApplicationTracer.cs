@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace SalesPlatform.Application.Abstractions;
+namespace SalesPlatform.Application.Abstractions.Observability;
 
 public interface IApplicationTracer
 {

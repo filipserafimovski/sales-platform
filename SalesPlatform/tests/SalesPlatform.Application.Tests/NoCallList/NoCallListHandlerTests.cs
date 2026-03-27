@@ -1,11 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
 using SalesPlatform.Application.NoCallList.Queries;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests.NoCallList

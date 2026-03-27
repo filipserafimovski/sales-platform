@@ -1,10 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.Orders;
 using SalesPlatform.Application.Orders.Helpers;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Discounts;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Validation;

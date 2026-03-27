@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;

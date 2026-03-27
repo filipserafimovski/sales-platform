@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.OrderItems.Queries;
 using SalesPlatform.Domain.Entities;

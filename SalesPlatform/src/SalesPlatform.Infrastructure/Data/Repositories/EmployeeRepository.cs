@@ -1,8 +1,8 @@
 ﻿using System.Data;
 using System.Data.Common;
 using System.Text;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Employees.DTOs;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 

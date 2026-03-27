@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Moq;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Commission.SalesManager;
 using SalesPlatform.Domain.Commission.SalesRep;

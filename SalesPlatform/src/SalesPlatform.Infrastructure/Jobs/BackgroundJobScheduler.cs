@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 using Hangfire;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
 
 namespace SalesPlatform.Infrastructure.Jobs;
 

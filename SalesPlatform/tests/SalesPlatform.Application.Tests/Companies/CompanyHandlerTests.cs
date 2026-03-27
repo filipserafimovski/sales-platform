@@ -1,11 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Companies.Handlers;
 using SalesPlatform.Application.Companies.Queries;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 

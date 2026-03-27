@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Common;
-using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 

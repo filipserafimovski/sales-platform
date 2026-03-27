@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Observability;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Application.Jobs;

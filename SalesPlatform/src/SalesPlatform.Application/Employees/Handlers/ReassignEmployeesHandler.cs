@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Employees.Handlers;

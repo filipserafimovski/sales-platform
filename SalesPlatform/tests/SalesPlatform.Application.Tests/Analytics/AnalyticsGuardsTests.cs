@@ -1,5 +1,5 @@
 using Moq;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Enums;

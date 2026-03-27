@@ -2,7 +2,7 @@ using Hangfire;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using SalesPlatform.Application;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Infrastructure;
 using SalesPlatform.Infrastructure.Identity;
 using SalesPlatform.Infrastructure.Jobs;

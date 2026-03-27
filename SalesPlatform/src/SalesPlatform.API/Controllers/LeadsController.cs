@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.Queries;
-using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.API.Controllers;
 

@@ -1,4 +1,4 @@
-using SalesPlatform.Application.Repositories;
+using SalesPlatform.Application.Abstractions.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 

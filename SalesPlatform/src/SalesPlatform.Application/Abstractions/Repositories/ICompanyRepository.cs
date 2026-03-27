@@ -1,7 +1,7 @@
 ﻿using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
-namespace SalesPlatform.Application.Repositories;
+namespace SalesPlatform.Application.Abstractions.Repositories;
 
 public interface ICompanyRepository
 {

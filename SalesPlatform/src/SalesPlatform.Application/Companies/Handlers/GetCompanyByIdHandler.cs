@@ -1,9 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Companies.Queries;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Companies.Handlers
 {

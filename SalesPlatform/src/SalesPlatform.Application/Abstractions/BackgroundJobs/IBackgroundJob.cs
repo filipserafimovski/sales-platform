@@ -1,4 +1,4 @@
-namespace SalesPlatform.Application.Abstractions;
+namespace SalesPlatform.Application.Abstractions.BackgroundJobs;
 
 /// <summary>
 /// Marker interface for all background jobs.

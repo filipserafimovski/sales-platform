@@ -1,4 +1,6 @@
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Observability;
 using SalesPlatform.Application.Leads.Commands;
 
 namespace SalesPlatform.Application.Jobs;

@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Http;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Identity

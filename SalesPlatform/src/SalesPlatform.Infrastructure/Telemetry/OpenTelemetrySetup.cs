@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Observability;
 using StackExchange.Redis;
 
 namespace SalesPlatform.Infrastructure.Telemetry;

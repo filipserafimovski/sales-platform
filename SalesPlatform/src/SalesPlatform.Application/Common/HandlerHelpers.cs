@@ -1,4 +1,4 @@
-﻿using SalesPlatform.Application.Repositories;
+﻿using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
