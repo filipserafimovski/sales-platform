@@ -1,9 +1,9 @@
 ﻿using System.Data;
 using System.Data.Common;
 using MySqlConnector;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.DTOs;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
 

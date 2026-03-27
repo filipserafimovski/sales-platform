@@ -1,7 +1,10 @@
 using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Application.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -9,7 +12,8 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetRevenueBySalesRepHandler(
     ILogger<GetRevenueBySalesRepHandler> logger,
     ICurrentUser currentUser,
-    IRepository repository
+    IRepository repository,
+    ICache cache
 ) : IQueryHandler<GetRevenueBySalesRepQuery, IReadOnlyList<RevenueBySalesRep>>
 {
     public async Task<IReadOnlyList<RevenueBySalesRep>> Handle(
@@ -36,11 +40,17 @@ public class GetRevenueBySalesRepHandler(
             currentUser.EmployeeId
         );
 
-        return await repository.Analytics.GetRevenueBySalesRep(
-            query.StartDate,
-            query.EndDate,
-            cancellationToken,
-            query.SalesRepId
+        return await cache.GetOrSetAsync(
+            CacheKeys.Analytics.RevenueBySalesRep(query.SalesRepId, query.StartDate, query.EndDate),
+            async () =>
+                await repository.Analytics.GetRevenueBySalesRep(
+                    query.StartDate,
+                    query.EndDate,
+                    cancellationToken,
+                    query.SalesRepId
+                ),
+            TimeSpan.FromHours(1),
+            cancellationToken
         );
     }
 }

@@ -1,14 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Observability;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Application.Jobs;
 
 namespace SalesPlatform.API.Controllers;
 
-[Authorize(Roles = "Admin")]
 [ApiController]
 [Route("api/[controller]")]
 public class EmployeesController(
@@ -17,6 +18,7 @@ public class EmployeesController(
     IJobMetrics metrics
 ) : ControllerBase
 {
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
         [FromBody] CreateEmployeeCommand command,
@@ -27,6 +29,7 @@ public class EmployeesController(
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("{id:long}")]
     public async Task<IActionResult> GetById(long id, CancellationToken cancellationToken)
     {
@@ -34,6 +37,7 @@ public class EmployeesController(
         return Ok(employee);
     }
 
+    [Authorize(Roles = "Admin, SalesManager")]
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
@@ -41,6 +45,7 @@ public class EmployeesController(
         return Ok(employees);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
@@ -48,6 +53,7 @@ public class EmployeesController(
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPatch("{id:long}/assign-manager")]
     public async Task<IActionResult> AssignManager(
         long id,
@@ -59,6 +65,7 @@ public class EmployeesController(
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin, SalesManager")]
     [HttpPatch("{id:long}/assign-product")]
     public async Task<IActionResult> AssignProduct(
         long id,
@@ -70,6 +77,7 @@ public class EmployeesController(
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("reassign")]
     public IActionResult ReassignEmployees([FromBody] ReassignEmployeesRequest request)
     {

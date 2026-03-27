@@ -1,4 +1,4 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Authorization;
 
 namespace SalesPlatform.Application.Products;

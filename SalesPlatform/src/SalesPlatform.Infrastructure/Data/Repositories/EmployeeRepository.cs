@@ -1,8 +1,8 @@
 ﻿using System.Data;
 using System.Data.Common;
 using System.Text;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Employees.DTOs;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -90,10 +90,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         // ========== IMPORTANT ==========
         // Exclusively use for issuing JWTs
         // Will contain the PasswordHash
+        public async Task<Employee?> GetByEmailWithPassword(
+            string email,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, includePassword: true);
+            sql.AppendLine("WHERE e.Email = @email");
+            sql.AppendLine("    AND e.IsActive = 1;");
+
+            await using var cmd = CreateCommand(sql.ToString());
+            cmd.AddParameter("@email", email);
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            return ConstructEmployee(reader, true);
+        }
+
         public async Task<Employee?> GetByEmail(string email, CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
-            AppendEmployeeSelect(sql, true);
+            AppendEmployeeSelect(sql);
             sql.AppendLine("WHERE e.Email = @email");
             sql.AppendLine("    AND e.IsActive = 1;");
 

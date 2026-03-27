@@ -1,6 +1,6 @@
 using System.Data;
 using System.Data.Common;
-using SalesPlatform.Application.Repositories;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
 

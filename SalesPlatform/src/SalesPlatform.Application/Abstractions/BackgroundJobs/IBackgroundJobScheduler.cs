@@ -1,6 +1,6 @@
 using System.Linq.Expressions;
 
-namespace SalesPlatform.Application.Abstractions;
+namespace SalesPlatform.Application.Abstractions.BackgroundJobs;
 
 public interface IBackgroundJobScheduler
 {

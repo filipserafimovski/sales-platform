@@ -1,4 +1,7 @@
-﻿using SalesPlatform.Application.Repositories;
+﻿using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -7,13 +10,17 @@ namespace SalesPlatform.Application.Common
     public static class HandlerHelpers
     {
         public static async Task<Company> GetOrCreateCompany(
-            ICompanyRepository companyRepo,
+            IRepository repository,
             string name,
             CompanyIndustry industry,
             CancellationToken cancellationToken
         )
         {
-            var company = await companyRepo.GetByNameAndIndustry(name, industry, cancellationToken);
+            var company = await repository.Companies.GetByNameAndIndustry(
+                name,
+                industry,
+                cancellationToken
+            );
             if (company != null)
             {
                 return new Company()
@@ -32,9 +39,77 @@ namespace SalesPlatform.Application.Common
                 CreatedAt = DateTime.UtcNow,
             };
 
-            newCompany.Id = await companyRepo.Create(newCompany, cancellationToken);
+            newCompany.Id = await repository.Companies.Create(newCompany, cancellationToken);
 
             return newCompany;
+        }
+
+        public static async Task InvalidateCachedRevenueCollections(
+            IRepository repository,
+            ICache cache,
+            Order order,
+            CancellationToken cancellationToken
+        )
+        {
+            await cache.RemoveAsync(CacheKeys.Analytics.RevenueByCompany(), cancellationToken);
+
+            await cache.RemoveAsync(CacheKeys.Analytics.RevenueByIndustry(), cancellationToken);
+
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueBySalesRepPrefix(null),
+                cancellationToken
+            );
+
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueBySalesManagerPrefix(null),
+                cancellationToken
+            );
+
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueBySalesRepPrefix(order.SalesRepId),
+                cancellationToken
+            );
+
+            var salesRep =
+                await repository.Employees.GetById(order.SalesRepId, cancellationToken)
+                ?? throw new NotFoundException($"Employee with Id = {order.SalesRepId} not found");
+
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueBySalesManagerPrefix(salesRep.ManagerId),
+                cancellationToken
+            );
+        }
+
+        public static async Task InvalidateCachedProductsCollection(
+            ICache cache,
+            CancellationToken cancellationToken
+        )
+        {
+            await cache.RemoveAsync(CacheKeys.Products.GetAll(), cancellationToken);
+        }
+
+        public static async Task InvalidateCachedEmployeeCollections(
+            ICache cache,
+            CancellationToken cancellationToken,
+            IEnumerable<long>? managerIds = null,
+            bool invalidateAllEmployeesCollection = false
+        )
+        {
+            if (invalidateAllEmployeesCollection)
+            {
+                await cache.RemoveAsync(CacheKeys.Employees.GetAll(), cancellationToken);
+            }
+
+            if (managerIds is not null)
+            {
+                foreach (var managerId in managerIds.Distinct())
+                {
+                    await cache.RemoveAsync(
+                        CacheKeys.Employees.GetAllManagedBy(managerId),
+                        cancellationToken
+                    );
+                }
+            }
         }
     }
 }

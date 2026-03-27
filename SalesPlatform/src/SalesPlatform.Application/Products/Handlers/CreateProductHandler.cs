@@ -1,7 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Products.Commands;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Validation;
 
@@ -10,7 +13,8 @@ namespace SalesPlatform.Application.Products.Handlers
     public class CreateProductHandler(
         ILogger<CreateProductHandler> logger,
         ICurrentUser currentUser,
-        IRepository repository
+        IRepository repository,
+        ICache cache
     ) : ICommandHandler<CreateProductCommand, long>
     {
         public async Task<long> Handle(
@@ -31,6 +35,8 @@ namespace SalesPlatform.Application.Products.Handlers
             };
 
             var productId = await repository.Products.Create(product, cancellationToken);
+
+            await HandlerHelpers.InvalidateCachedProductsCollection(cache, cancellationToken);
 
             logger.LogInformation(
                 "Employee {EmployeeId} created Product {ProductId}",

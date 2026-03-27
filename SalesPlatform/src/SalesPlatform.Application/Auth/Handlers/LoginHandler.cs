@@ -1,7 +1,8 @@
 using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Auth.Commands;
-using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Auth.Handlers;
 
@@ -13,7 +14,10 @@ public class LoginHandler(
 {
     public async Task<string> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
-        var employee = await repository.Employees.GetByEmail(command.Email, cancellationToken);
+        var employee = await repository.Employees.GetByEmailWithPassword(
+            command.Email,
+            cancellationToken
+        );
         if (employee == null)
         {
             throw new UnauthorizedAccessException("Invalid credentials.");

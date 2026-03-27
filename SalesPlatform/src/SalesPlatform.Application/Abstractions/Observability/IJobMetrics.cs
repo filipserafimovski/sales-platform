@@ -1,4 +1,4 @@
-namespace SalesPlatform.Application.Abstractions;
+namespace SalesPlatform.Application.Abstractions.Observability;
 
 public interface IJobMetrics
 {

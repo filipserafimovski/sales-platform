@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Observability;
 
 namespace SalesPlatform.Application.Common.CQRS;
 

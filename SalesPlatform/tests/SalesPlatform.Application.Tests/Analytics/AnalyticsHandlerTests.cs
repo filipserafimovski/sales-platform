@@ -1,10 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Moq;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Commission.SalesManager;
 using SalesPlatform.Domain.Commission.SalesRep;
@@ -17,6 +18,8 @@ namespace SalesPlatform.Application.Tests.Analytics
     public class AnalyticsHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
+
+        private Mock<ICache> _cache = null!;
 
         private Mock<IRepository> _repo = null!;
         private Mock<IAnalyticsRepository> _analyticsRepo = null!;
@@ -36,6 +39,9 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _currentUser = new Mock<ICurrentUser>();
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+
+            _cache = new Mock<ICache>();
+
             _analyticsRepo = new Mock<IAnalyticsRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
 
@@ -142,22 +148,26 @@ namespace SalesPlatform.Application.Tests.Analytics
             _revenueByRepHandler = new GetRevenueBySalesRepHandler(
                 new Mock<ILogger<GetRevenueBySalesRepHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _revenueByManagerHandler = new GetRevenueBySalesManagerHandler(
                 new Mock<ILogger<GetRevenueBySalesManagerHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _revenueByCompanyHandler = new GetRevenueByCompanyHandler(
                 new Mock<ILogger<GetRevenueByCompanyHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _revenueByIndustryHandler = new GetRevenueByIndustryHandler(
                 new Mock<ILogger<GetRevenueByIndustryHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _dailyLoggedHandler = new GetDailyLoggedLeadsHandler(
                 new Mock<ILogger<GetDailyLoggedLeadsHandler>>().Object,

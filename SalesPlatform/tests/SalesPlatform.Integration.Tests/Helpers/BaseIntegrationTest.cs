@@ -7,12 +7,14 @@ namespace SalesPlatform.Integration.Tests.Helpers
     {
         protected DbConnectionFactory Factory = null!;
         protected UnitOfWork UnitOfWork = null!;
+        protected NoOpCache Cache = null!;
 
         [SetUp]
         public async Task SetUp()
         {
             Factory = new DbConnectionFactory("SALESPLATFORM_TEST_DB_CONNECTION");
             UnitOfWork = await UnitOfWork.CreateAsync(Factory);
+            Cache = new NoOpCache();
 
             await CleanDatabaseAsync();
         }

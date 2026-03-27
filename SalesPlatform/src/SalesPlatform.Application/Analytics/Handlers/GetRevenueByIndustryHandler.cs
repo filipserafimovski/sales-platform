@@ -1,7 +1,10 @@
 using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Application.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -9,7 +12,8 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetRevenueByIndustryHandler(
     ILogger<GetRevenueByIndustryHandler> logger,
     ICurrentUser currentUser,
-    IRepository repository
+    IRepository repository,
+    ICache cache
 ) : IQueryHandler<GetRevenueByIndustryQuery, IReadOnlyList<RevenueByIndustry>>
 {
     public async Task<IReadOnlyList<RevenueByIndustry>> Handle(
@@ -24,9 +28,15 @@ public class GetRevenueByIndustryHandler(
             currentUser.EmployeeId
         );
 
-        return await repository.Analytics.GetRevenueByIndustry(
-            query.StartDate,
-            query.EndDate,
+        return await cache.GetOrSetAsync(
+            CacheKeys.Analytics.RevenueByIndustry(),
+            async () =>
+                await repository.Analytics.GetRevenueByIndustry(
+                    query.StartDate,
+                    query.EndDate,
+                    cancellationToken
+                ),
+            TimeSpan.FromHours(1),
             cancellationToken
         );
     }

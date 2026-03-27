@@ -1,4 +1,4 @@
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Authorization;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Enums;

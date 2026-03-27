@@ -1,7 +1,7 @@
 ﻿using System.Data.Common;
 using Moq;
-using SalesPlatform.Application.Abstractions;
-using SalesPlatform.Application.Repositories;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Tests

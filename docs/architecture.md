@@ -58,6 +58,35 @@ The platform is **modular and distributed**, composed of several Dockerized serv
   - Persistence and retry support  
   - Scales independently of API and Worker  
 
+## 3.1. Caching Layer
+
+- **Purpose:** Improves performance by storing frequently accessed data in Redis, reducing database load.  
+
+- **What is cached:**  
+  - Revenue analytics (by company, industry, sales rep, sales manager)  
+  - Employee collections (all employees, employees by manager)  
+  - Product collections  
+
+- **Implementation:**  
+  - `ICache` abstraction defines `GetAsync`, `SetAsync`, `RemoveAsync`, and `RemoveByPrefixAsync`.  
+  - `RedisCache` implements `ICache` using `StackExchange.Redis`.  
+  - `CacheKeys` centralizes cache key definitions to avoid collisions.  
+  - `CacheExtensions.GetOrSetAsync` provides:
+    - Fetch-from-cache or compute-and-set semantics
+    - Locking to prevent cache stampede
+    - TTL jitter to avoid thundering herd  
+
+- **Test support:**  
+  - `NoOpCache` allows running unit tests without a live Redis instance.  
+
+- **Integration:**  
+  - Handlers call `GetOrSetAsync` to cache query results.  
+  - Cache invalidation can be implemented via Pub/Sub or direct key deletion.  
+
+- **Benefits:**  
+  - Reduces load on MySQL for expensive queries  
+  - Demonstrates modern caching patterns in a small-scale, demo-friendly system
+
 ---
 
 ## 4. MySQL as System of Record

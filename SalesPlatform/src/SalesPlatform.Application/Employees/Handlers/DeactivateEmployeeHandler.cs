@@ -1,15 +1,19 @@
 ﻿using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
-using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Employees.Handlers
 {
     public class DeactivateEmployeeHandler(
         ILogger<DeactivateEmployeeHandler> logger,
         ICurrentUser currentUser,
-        IRepository repository
+        IRepository repository,
+        ICache cache
     ) : ICommandHandler<DeactivateEmployeeCommand>
     {
         public async Task Handle(
@@ -19,11 +23,27 @@ namespace SalesPlatform.Application.Employees.Handlers
         {
             EmployeeGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repository.Employees.Deactivate(command.Id, cancellationToken);
+            var employee =
+                await repository.Employees.GetById(command.Id, cancellationToken)
+                ?? throw new NotFoundException($"Employee with Id = {command.Id} not found");
+
+            var affectedRows = await repository.Employees.Deactivate(
+                employee.Id,
+                cancellationToken
+            );
             if (affectedRows <= 0)
             {
-                throw new NotFoundException($"Employee with Id = {command.Id} not found");
+                throw new NotFoundException(
+                    $"Employee with Id = {employee.Id} could not be deactivated"
+                );
             }
+
+            await HandlerHelpers.InvalidateCachedEmployeeCollections(
+                cache,
+                cancellationToken,
+                employee.ManagerId is not null ? [employee.ManagerId.Value] : [],
+                true
+            );
 
             logger.LogInformation(
                 "Employee {EmployeeId} deactivated employee {TargetEmployeeId}",

@@ -1,4 +1,4 @@
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Observability;
 
 namespace SalesPlatform.Infrastructure.Telemetry;
 

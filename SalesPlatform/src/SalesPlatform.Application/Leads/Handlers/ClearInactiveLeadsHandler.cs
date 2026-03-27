@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Leads.Commands;
-using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Leads.Handlers;
 

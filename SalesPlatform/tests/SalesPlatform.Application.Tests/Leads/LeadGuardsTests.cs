@@ -1,8 +1,7 @@
 ﻿using Moq;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads;
-using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 

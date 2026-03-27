@@ -1,10 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Products.Commands;
 using SalesPlatform.Application.Products.Handlers;
 using SalesPlatform.Application.Products.Queries;
-using SalesPlatform.Application.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -14,6 +15,8 @@ namespace SalesPlatform.Application.Tests.Products
     public class ProductHandlersTests
     {
         private Mock<ICurrentUser> _currentUser = null!;
+
+        private Mock<ICache> _cache = null!;
 
         private Mock<IRepository> _repo = null!;
         private Mock<IProductRepository> _productRepo = null!;
@@ -29,6 +32,8 @@ namespace SalesPlatform.Application.Tests.Products
         {
             _repo = new Mock<IRepository>();
 
+            _cache = new Mock<ICache>();
+
             _productRepo = new Mock<IProductRepository>();
             _productRepo
                 .Setup(x => x.Create(It.IsAny<Product>(), CancellationToken.None))
@@ -42,20 +47,23 @@ namespace SalesPlatform.Application.Tests.Products
             _createHandler = new CreateProductHandler(
                 new Mock<ILogger<CreateProductHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _updateHandler = new UpdateProductHandler(
                 new Mock<ILogger<UpdateProductHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _deleteHandler = new DeleteProductHandler(
                 new Mock<ILogger<DeleteProductHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
             _getByIdHandler = new GetProductByIdHandler(_repo.Object);
-            _getAllHandler = new GetAllProductsHandler(_repo.Object);
+            _getAllHandler = new GetAllProductsHandler(_repo.Object, _cache.Object);
         }
 
         [Test]

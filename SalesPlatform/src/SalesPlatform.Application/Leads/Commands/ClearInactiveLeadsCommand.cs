@@ -1,4 +1,4 @@
-using SalesPlatform.Application.Abstractions;
+using SalesPlatform.Application.Abstractions.CQRS;
 
 namespace SalesPlatform.Application.Leads.Commands
 {

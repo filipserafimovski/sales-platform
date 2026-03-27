@@ -1,8 +1,8 @@
-﻿using SalesPlatform.Application.Abstractions;
+﻿using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Products.DTOs;
 using SalesPlatform.Application.Products.Queries;
-using SalesPlatform.Application.Repositories;
 
 namespace SalesPlatform.Application.Products.Handlers
 {
