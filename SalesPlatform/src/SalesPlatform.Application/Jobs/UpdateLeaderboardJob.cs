@@ -1,25 +1,17 @@
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.CQRS;
-using SalesPlatform.Application.Abstractions.Observability;
 using SalesPlatform.Application.Analytics.Commands;
+using SalesPlatform.Application.Common.Locking;
 
 namespace SalesPlatform.Application.Jobs;
 
-public class UpdateLeaderboardJob(IDispatcher dispatcher, IJobMetrics metrics) : IPlainBackgroundJob
+public class UpdateLeaderboardJob(IDispatcher dispatcher, IJobExecutor jobExecutor)
+    : IPlainBackgroundJob
 {
-    public async Task ExecuteAsync()
-    {
-        metrics.JobEnqueued();
-
-        try
-        {
-            await dispatcher.Send(new UpdateLeaderboardCommand());
-            metrics.JobSucceeded();
-        }
-        catch
-        {
-            metrics.JobFailed();
-            throw;
-        }
-    }
+    public Task ExecuteAsync() =>
+        jobExecutor.ExecuteAsync(
+            nameof(UpdateLeaderboardJob),
+            DistributedLockKeys.LeaderboardUpdate,
+            ct => dispatcher.Send(new UpdateLeaderboardCommand(), ct)
+        );
 }
