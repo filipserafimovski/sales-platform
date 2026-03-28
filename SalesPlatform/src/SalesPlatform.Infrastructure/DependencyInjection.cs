@@ -4,6 +4,7 @@ using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Locking;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Jobs.Helpers;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 using SalesPlatform.Infrastructure.Identity;
@@ -38,6 +39,8 @@ public static class DependencyInjection
         services.AddSingleton<ICache, RedisCache>();
 
         services.AddSingleton<IDistributedLock, RedisDistributedLock>();
+
+        services.AddScoped<IJobExecutor, JobExecutor>();
 
         return services;
     }
