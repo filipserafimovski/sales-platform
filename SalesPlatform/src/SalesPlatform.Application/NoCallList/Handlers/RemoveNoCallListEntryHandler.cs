@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.NoCallList.Commands;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
@@ -9,7 +11,8 @@ namespace SalesPlatform.Application.NoCallList.Handlers
     public class RemoveNoCallListEntryHandler(
         ILogger<RemoveNoCallListEntryHandler> logger,
         IRepository repository,
-        ICurrentUser currentUser
+        ICurrentUser currentUser,
+        ICache cache
     ) : ICommandHandler<RemoveNoCallListEntryCommand>
     {
         public async Task Handle(
@@ -26,6 +29,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
             );
 
             await repository.NoCallList.RemoveEntry(command.EntryId, cancellationToken);
+            await cache.RemoveAsync(CacheKeys.NoCallList, cancellationToken);
         }
     }
 }

@@ -66,7 +66,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                throw new ContactAlreadyHandledException("Contact is already being handled");
+                throw new ContactAlreadyBlockedException("Contact is already on the No-Call-List.");
             }
         }
 

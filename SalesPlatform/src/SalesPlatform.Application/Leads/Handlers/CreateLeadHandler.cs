@@ -54,7 +54,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                         cancellationToken
                     );
                 }
-                catch (ContactAlreadyHandledException ex)
+                catch (ContactAlreadyBlockedException ex)
                 {
                     throw new InvalidOperationException(ex.Message);
                 }

@@ -7,6 +7,7 @@ using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
 using SalesPlatform.Application.NoCallList.Queries;
 using SalesPlatform.Domain.Enums;
+using SalesPlatform.Infrastructure.Redis;
 
 namespace SalesPlatform.Application.Tests.NoCallList
 {
@@ -41,7 +42,8 @@ namespace SalesPlatform.Application.Tests.NoCallList
             var handler = new AddNoCallListEntryHandler(
                 new Mock<ILogger<AddNoCallListEntryHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                new NoOpCache()
             );
 
             var id = await handler.Handle(command, CancellationToken.None);
@@ -57,7 +59,8 @@ namespace SalesPlatform.Application.Tests.NoCallList
             var handler = new RemoveNoCallListEntryHandler(
                 new Mock<ILogger<RemoveNoCallListEntryHandler>>().Object,
                 _repo.Object,
-                _currentUser.Object
+                _currentUser.Object,
+                new NoOpCache()
             );
             var command = new RemoveNoCallListEntryCommand(101);
 

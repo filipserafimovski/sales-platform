@@ -179,7 +179,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            Assert.ThrowsAsync<ContactAlreadyHandledException>(async () =>
+            Assert.ThrowsAsync<ContactAlreadyBlockedException>(async () =>
                 await _repository.NoCallList.AddContactEntry(
                     contactId: _contactId,
                     reason: "Reason 2",
