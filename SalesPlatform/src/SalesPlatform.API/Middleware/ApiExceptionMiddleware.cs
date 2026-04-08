@@ -2,7 +2,7 @@ using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.API.Middleware;
 
-public class ApiExceptionMiddleware(RequestDelegate next)
+public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMiddleware> logger)
 {
     public async Task Invoke(HttpContext context)
     {
@@ -12,7 +12,13 @@ public class ApiExceptionMiddleware(RequestDelegate next)
         }
         catch (Exception ex)
         {
-            // ToDo: Add logging here
+            logger.LogError(
+                ex,
+                "Error occurred while processing {Method} {Path}",
+                context.Request.Method,
+                context.Request.Path
+            );
+
             await HandleExceptionAsync(context, ex);
         }
     }
