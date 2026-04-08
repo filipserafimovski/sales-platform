@@ -1,5 +1,6 @@
 ﻿using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Authorization;
+using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.Application.NoCallList
 {
@@ -22,7 +23,7 @@ namespace SalesPlatform.Application.NoCallList
             {
                 if (await isContactBlocked(contactId.Value, cancellationToken))
                 {
-                    throw new InvalidOperationException("Contact is on no-call list");
+                    throw new BusinessRuleException("Contact is on no-call list");
                 }
             }
 
@@ -30,7 +31,7 @@ namespace SalesPlatform.Application.NoCallList
             {
                 if (await isCompanyBlocked(companyId.Value, cancellationToken))
                 {
-                    throw new InvalidOperationException("Company is on no-call list");
+                    throw new BusinessRuleException("Company is on no-call list");
                 }
             }
         }

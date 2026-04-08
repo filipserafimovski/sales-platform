@@ -387,7 +387,7 @@ namespace SalesPlatform.Application.Tests.Leads
             _nclRepo.Setup(x => x.IsContactBlocked(101, CancellationToken.None)).ReturnsAsync(true);
             _nclRepo.Setup(x => x.IsCompanyBlocked(50, CancellationToken.None)).ReturnsAsync(false);
 
-            var ex = Assert.ThrowsAsync<InvalidOperationException>(() =>
+            var ex = Assert.ThrowsAsync<BusinessRuleException>(() =>
                 _createHandler.Handle(command, CancellationToken.None)
             );
 

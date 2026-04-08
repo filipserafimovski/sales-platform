@@ -28,6 +28,7 @@ public class ApiExceptionMiddleware(RequestDelegate next)
         {
             case InvalidOperationException:
             case ArgumentException:
+            case ContactAlreadyBlockedException:
                 statusCode = StatusCodes.Status400BadRequest;
                 response = new { error = exception.Message };
                 break;

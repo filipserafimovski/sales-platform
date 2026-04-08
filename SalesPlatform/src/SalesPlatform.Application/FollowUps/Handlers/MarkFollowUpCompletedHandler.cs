@@ -63,9 +63,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                         || string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
                     )
                     {
-                        throw new InvalidOperationException(
-                            "Qualified lead requires a new follow-up"
-                        );
+                        throw new BusinessRuleException("Qualified lead requires a new follow-up");
                     }
 
                     var newFollowUp = new FollowUp

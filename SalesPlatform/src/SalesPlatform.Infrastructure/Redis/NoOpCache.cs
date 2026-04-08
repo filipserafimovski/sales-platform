@@ -1,6 +1,6 @@
 using SalesPlatform.Application.Abstractions.Caching;
 
-namespace SalesPlatform.Integration.Tests.Helpers;
+namespace SalesPlatform.Infrastructure.Redis;
 
 public sealed class NoOpCache : ICache
 {

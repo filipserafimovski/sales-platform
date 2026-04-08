@@ -23,7 +23,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
 
             if (followUp.CompletedAt.HasValue)
             {
-                throw new InvalidOperationException(
+                throw new BusinessRuleException(
                     $"Cannot modify a completed follow-up, Id = {command.Id}."
                 );
             }

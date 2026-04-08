@@ -26,12 +26,12 @@ namespace SalesPlatform.Application.Orders.Handlers
 
             if (lead.Status != LeadStatus.Won)
             {
-                throw new InvalidOperationException("Orders can only be created for won leads");
+                throw new BusinessRuleException("Orders can only be created for won leads");
             }
 
             if (await repository.Orders.ExistsForLead(lead.Id, cancellationToken))
             {
-                throw new InvalidOperationException(
+                throw new BusinessRuleException(
                     $"Order already created for lead with Id = {lead.Id}"
                 );
             }

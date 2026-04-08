@@ -1,4 +1,5 @@
 using SalesPlatform.Infrastructure.Data;
+using SalesPlatform.Infrastructure.Redis;
 
 namespace SalesPlatform.Integration.Tests.Helpers
 {

@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Companies.Handlers
             );
             if (existing != null && existing.Id != command.Id)
             {
-                throw new InvalidOperationException(
+                throw new BusinessRuleException(
                     $"Company '{command.Name}' already exists in industry '{command.Industry}'"
                 );
             }

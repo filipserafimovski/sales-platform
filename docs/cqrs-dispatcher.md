@@ -149,17 +149,24 @@ public async Task<long> Create(Product product, CancellationToken cancellationTo
 
 ## 8. Command / Query Flow
 
-**CQRS Flow Diagram:** `./diagrams/cqrs-flow.png`
+**CQRS Flow Diagram:**
 
-Controller receives HTTP request  
-↓  
-Dispatcher identifies type (Command or Query)  
-↓  
-Handler executes business logic  
-↓  
-Handler calls Repository (handwritten SQL)  
-↓  
-Changes persisted to MySQL (Command) or DTO returned (Query)
+```mermaid
+flowchart TD
+    A[Controller receives HTTP request]
+    B[Dispatcher identifies type]
+
+    A --> B
+
+    B -->|Command| C1[Command Handler]
+    B -->|Query| C2[Query Handler]
+
+    C1 --> D1[Repository (SQL)]
+    D1 --> E1[Persist to MySQL]
+
+    C2 --> D2[Repository (SQL)]
+    D2 --> E2[Return DTO]
+```
 
 **Notes:**  
 - Controllers do **not** call repositories directly  

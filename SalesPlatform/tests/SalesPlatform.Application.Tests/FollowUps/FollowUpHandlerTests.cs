@@ -274,7 +274,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Result: FollowUpCompletionResult.NotReady
             );
 
-            var ex = Assert.ThrowsAsync<InvalidOperationException>(() =>
+            var ex = Assert.ThrowsAsync<BusinessRuleException>(() =>
                 _markCompletedHandler.Handle(commandMissingInfo, CancellationToken.None)
             );
             Assert.That(ex!.Message, Is.EqualTo("Qualified lead requires a new follow-up"));

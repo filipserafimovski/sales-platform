@@ -316,7 +316,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 _repo
             );
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            Assert.ThrowsAsync<BusinessRuleException>(async () =>
                 await createOrderHandler.Handle(
                     new CreateOrderCommand(leadId),
                     CancellationToken.None
@@ -363,7 +363,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            Assert.ThrowsAsync<BusinessRuleException>(async () =>
             {
                 await CreateLead();
             });
@@ -552,7 +552,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             // Missing NewFollowUpDueAt and Notes
             );
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            Assert.ThrowsAsync<BusinessRuleException>(async () =>
             {
                 await markHandler.Handle(command, CancellationToken.None);
             });
@@ -612,7 +612,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
 
             await handler.Handle(new CreateOrderCommand(leadId), CancellationToken.None);
 
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            Assert.ThrowsAsync<BusinessRuleException>(async () =>
                 await handler.Handle(new CreateOrderCommand(leadId), CancellationToken.None)
             );
         }

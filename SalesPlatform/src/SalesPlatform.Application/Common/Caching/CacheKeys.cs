@@ -69,4 +69,6 @@ public static class CacheKeys
 
         public static string GetAllManagedBy(long managerId) => $"employees:managedBy:{managerId}";
     }
+
+    public const string NoCallList = "no-call-list";
 }

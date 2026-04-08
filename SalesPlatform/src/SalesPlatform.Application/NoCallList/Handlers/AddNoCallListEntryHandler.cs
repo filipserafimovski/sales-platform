@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Domain.Validation;
 
@@ -10,7 +12,8 @@ namespace SalesPlatform.Application.NoCallList.Handlers
     public class AddNoCallListEntryHandler(
         ILogger<AddNoCallListEntryHandler> logger,
         ICurrentUser currentUser,
-        IRepository repository
+        IRepository repository,
+        ICache cache
     ) : ICommandHandler<AddNoCallListEntryCommand, long>
     {
         public async Task<long> Handle(
@@ -28,12 +31,16 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                     command.ContactId
                 );
 
-                return await repository.NoCallList.AddContactEntry(
+                var contactEntryId = await repository.NoCallList.AddContactEntry(
                     command.ContactId.Value,
                     command.Reason,
                     currentUser.EmployeeId,
                     cancellationToken
                 );
+
+                await cache.RemoveAsync(CacheKeys.NoCallList, cancellationToken);
+
+                return contactEntryId;
             }
 
             if (!command.CompanyId.HasValue)
@@ -49,12 +56,16 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 command.CompanyId
             );
 
-            return await repository.NoCallList.AddCompanyEntry(
+            var companyEntryId = await repository.NoCallList.AddCompanyEntry(
                 command.CompanyId.Value,
                 command.Reason,
                 currentUser.EmployeeId,
                 cancellationToken
             );
+
+            await cache.RemoveAsync(CacheKeys.NoCallList, cancellationToken);
+
+            return companyEntryId;
         }
     }
 }
