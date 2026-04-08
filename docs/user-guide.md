@@ -30,7 +30,7 @@ The platform supports different types of users with varying permissions:
 4. Update lead status as opportunities progress (e.g., Open → Negotiation → Won/Lost). 
 
 #### 2. Employee & Team Management (Admin / Manager) 
-1. Admins can create, deactivate, or assign employees. 
+1. Admins can create, deactivate, or assign employees under managers. 
 2. Managers can assign a product to their team members. 
 3. Employee reassignment and bulk updates are performed automatically through scheduled background jobs. 
 
@@ -60,4 +60,24 @@ The platform supports different types of users with varying permissions:
 
 --- 
 
-This guide provides the **functional perspective** of the Sales Platform, complementing the technical documentation. Users can understand what they can do without needing to know implementation details.
+## 📎 Additional Notes
+
+This guide focuses on **what users can do** within the system.
+
+Some operations are governed by underlying business constraints such as:
+- Lead lifecycle rules and status transitions
+- No-Call List compliance and cooldown periods
+- Product assignment limitations
+- Discount and commission policies
+- Data access and ownership restrictions
+
+For a complete description of how the system behaves internally, refer to:
+`/docs/business-rules.md`
+
+---
+
+## 🧭 Documentation Overview
+
+- USER_GUIDE.md → Functional usage (this document)
+- BUSINESS_RULES.md → Domain behavior and constraints
+- ARCHITECTURE.md → Technical design and system structure (if available)

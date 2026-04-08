@@ -35,7 +35,11 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 await repository.Products.GetById(command.ProductId, cancellationToken)
                 ?? throw new NotFoundException($"Product with Id = {command.ProductId} not found");
 
-            Validate(command, product);
+            var salesRep =
+                await repository.Employees.GetById(order.SalesRepId, cancellationToken)
+                ?? throw new NotFoundException($"SalesRep with Id = {order.SalesRepId} not found");
+
+            Validate(command, product, salesRep);
 
             // Rationale: if you can view the order, you can create orderItems on it
             await OrderGuards.EnsureCanView(
@@ -101,7 +105,11 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             }
         }
 
-        private static void Validate(CreateOrderItemCommand command, Product product)
+        private static void Validate(
+            CreateOrderItemCommand command,
+            Product product,
+            Employee salesRep
+        )
         {
             OrderItemValidator.Validate(
                 quantity: command.Quantity,
@@ -110,6 +118,14 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             );
 
             DiscountStrategyFactory.Get(command.Quantity).EnsureAllowed(command.DiscountPercent);
+
+            if (command.ProductId != salesRep.CurrentProductId)
+            {
+                throw new BusinessRuleException(
+                    $"SalesRep with Id = {salesRep.Id} cannot sell Product with Id = {command.ProductId}, "
+                        + $"Currently assigned product has Id = {salesRep.CurrentProductId}"
+                );
+            }
         }
     }
 }

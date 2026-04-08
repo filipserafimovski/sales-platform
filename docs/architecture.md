@@ -149,7 +149,19 @@ The platform is **modular and distributed**, composed of several Dockerized serv
 
 - All background jobs are designed to be **idempotent**.  
 - Ensures safe retries in case of failures, service restarts, or duplicated job execution.  
-- Example: Reassigning employees or clearing expired entries can be safely retried without side effects.  
+
+- **Distributed locking (Redis):**  
+  - Each job acquires a **distributed lock in Redis** before execution.  
+  - Prevents multiple workers from processing the same logical task concurrently.  
+  - Provides **defense in depth** alongside idempotency.  
+  - Locks are **time-bound (TTL)** to avoid deadlocks in case of worker crashes or network failures.  
+
+- **Why both idempotency and locking:**  
+  - Idempotency guarantees correctness if a job runs multiple times.  
+  - Distributed locking minimizes the chance of concurrent duplicate execution.  
+  - Together, they ensure both **safety and efficiency** in a distributed environment.  
+
+- Example: Reassigning employees or clearing expired entries can be safely retried without side effects.
 
 ---
 
