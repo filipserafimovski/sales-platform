@@ -152,19 +152,19 @@ public async Task<long> Create(Product product, CancellationToken cancellationTo
 
 ```mermaid
 flowchart TD
-    A[Controller receives HTTP request]
-    B[Dispatcher identifies type]
+    A["Controller receives HTTP request"]
+    B["Dispatcher identifies type"]
 
     A --> B
 
-    B -->|Command| C1[Command Handler]
-    B -->|Query| C2[Query Handler]
+    B -->|Command| C1["Command Handler"]
+    B -->|Query| C2["Query Handler"]
 
-    C1 --> D1[Repository (SQL)]
-    D1 --> E1[Persist to MySQL]
+    C1 --> D1["Repository (SQL)"]
+    D1 --> E1["Persist to MySQL"]
 
-    C2 --> D2[Repository (SQL)]
-    D2 --> E2[Return DTO]
+    C2 --> D2["Repository (SQL)"]
+    D2 --> E2["Return DTO"]
 ```
 
 **Notes:**  
