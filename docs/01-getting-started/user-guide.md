@@ -78,6 +78,6 @@ For a complete description of how the system behaves internally, refer to:
 
 ## 🧭 Documentation Overview
 
-- USER_GUIDE.md → Functional usage (this document)
-- BUSINESS_RULES.md → Domain behavior and constraints
-- ARCHITECTURE.md → Technical design and system structure (if available)
+- `/docs/01-getting-started/user-guide.md` → Functional usage (this document)
+- `/docs/02-architecture/business-rules.md` → Domain behavior and constraints
+- `/docs/02-architecture/architecture-overview.md` → Technical design and system structure (if available)
