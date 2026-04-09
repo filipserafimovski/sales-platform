@@ -2,8 +2,7 @@
 
 This document explains how **Sales Platform** implements **CQRS (Command Query Responsibility Segregation)** combined with a **custom dispatcher**, showing how commands and queries are handled in vertical slices.
 
-Refer to the flow diagram:  
-- CQRS flow: `./diagrams/cqrs-flow.png`  
+Refer to the flow diagram in Section 8.
 
 ---
 
