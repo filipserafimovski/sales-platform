@@ -1,12 +1,12 @@
 # Sales Platform
 
 ![.NET](https://img.shields.io/badge/.NET-10-blue)
-![MySQL](https://img.shields.io/badge/MySQL-Database-orange)
+![MySQL](https://img.shields.io/badge/MySQL-Database-yellow)
 ![Redis](https://img.shields.io/badge/Redis-Cache-red)
 ![Hangfire](https://img.shields.io/badge/Hangfire-Background_Jobs-purple)
 ![Docker](https://img.shields.io/badge/Docker-Containerized-blue)
 ![Prometheus](https://img.shields.io/badge/Prometheus-Metrics-orange)
-![Jaeger](https://img.shields.io/badge/Jaeger-Tracing-blue)
+![Jaeger](https://img.shields.io/badge/Jaeger-Tracing-green)
 
 ---
 
@@ -182,7 +182,7 @@ HTTP Request
 
 This structure keeps business logic isolated per feature and makes the system easier to maintain, test, and extend.
 
-More details are available in `/docs/cqrs-dispatcher.md`.
+More details are available in `/docs/02-architecture/cqrs-dispatcher.md`.
 
 ---
 
@@ -208,7 +208,7 @@ Applications expose `/metrics` endpoints scraped by Prometheus, with dashboards 
 
 OpenTelemetry is used to collect distributed traces across API and Worker services, visualized in Jaeger.
 
-More details are available in `/docs/observability.md`.
+More details are available in `/docs/observability`.
 
 ---
 
@@ -314,7 +314,7 @@ The system was load tested using k6 to simulate concurrent users performing read
 - Bottleneck identified in analytics/reporting pipeline due to heavy database usage and transaction scope contention
 - Maximum throughput observed: ~60 requests/sec
 
-See `/docs/load-testing.md` for full results and analysis.
+See `/docs/performance/load-testing.md` for full results and analysis.
 
 ---
 

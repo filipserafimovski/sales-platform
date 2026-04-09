@@ -3,7 +3,7 @@
 This document explains the engineering decisions behind **Sales Platform**, detailing why multiple services exist, how responsibilities are separated, and why certain architectural patterns were chosen.  
 
 Refer to the system diagram:  
-![System Architecture](./diagrams/system-architecture.png)
+![System Architecture](../diagrams/system-architecture.png)
 
 ---
 
