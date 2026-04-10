@@ -263,7 +263,7 @@ namespace SalesPlatform.Integration.Tests
         [Test]
         public async Task UpdateLeaderboard_PopulatesQuarterlyLeaderboardCorrectly()
         {
-            var (start, _) = DateHelpers.GetCurrentQuarter();
+            var (start, _) = DateTimeHelpers.GetCurrentQuarter();
 
             // Employees
             var employee1 = await _repository.Employees.Create(

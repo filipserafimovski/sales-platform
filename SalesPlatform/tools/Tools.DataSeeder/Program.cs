@@ -1,5 +1,6 @@
 ﻿using Bogus;
 using MySqlConnector;
+using SalesPlatform.Application.Common;
 
 namespace Tools.DataSeeder;
 
@@ -11,6 +12,7 @@ public static class Program
     private const int ContactsCount = 500;
     private const int LeadsCount = 700;
     private const int ProductsCount = 5;
+    private static readonly DateTime Now = DateTime.UtcNow;
 
     private const string Password = "$2a$11$T.iSlkK2ZfG7cuoUD8/nW.qywz5jGWjWEs4a/WHkfdvev2QTAvdHK"; // BCrypt Admin123!
 
@@ -151,7 +153,7 @@ public static class Program
         using var cmd = new MySqlCommand(
             """
             INSERT INTO operations_Employees (Name, Email, PasswordHash, Role, CurrentProductId, CreatedAt)
-            VALUES ('Super Admin', 'admin@company.com', @pwd, 2, @product, @created);
+            VALUES ('Super Admin', 'admin@sales-platform.com', @pwd, 2, @product, @created);
             SELECT LAST_INSERT_ID();
             """,
             connection,
@@ -179,9 +181,14 @@ public static class Program
 
         for (var i = 1; i <= ManagersCount; i++)
         {
+            var managerFullName = faker.Name.FullName();
+            var nameParts = managerFullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var firstName = nameParts[0];
+            var lastName = nameParts[^1];
+
             managerRows.Add([
-                $"Manager {i}",
-                $"manager{i}@company.com",
+                managerFullName,
+                $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
                 Password,
                 1,
                 adminId,
@@ -217,9 +224,14 @@ public static class Program
             var productId = RandomFrom(productIds, faker);
             assignedProducts.Add(productId);
 
+            var repFullName = faker.Name.FullName();
+            var nameParts = repFullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var firstName = nameParts[0];
+            var lastName = nameParts[^1];
+
             salesRepRows.Add([
-                faker.Name.FullName(),
-                $"rep{i}@seed.com",
+                repFullName,
+                $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
                 Password,
                 0,
                 RandomFrom(managerIds, faker),
@@ -256,7 +268,7 @@ public static class Program
         for (var i = 1; i <= ProductsCount; i++)
         {
             productRows.Add([
-                $"Product {i}",
+                $"{faker.Commerce.ProductName()} {i}",
                 faker.Commerce.ProductDescription(),
                 faker.Random.Decimal(50, 1000),
             ]);
@@ -309,10 +321,15 @@ public static class Program
         {
             var createdAt = faker.Date.Between(start, end);
 
+            var contactFullName = faker.Name.FullName();
+            var nameParts = contactFullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var firstName = nameParts[0];
+            var lastName = nameParts[^1];
+
             contactRows.Add([
                 RandomFrom(companyIds, faker),
-                faker.Name.FullName(),
-                $"contact{i}@seed.com",
+                contactFullName,
+                $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@seed.com",
                 faker.Phone.PhoneNumber(),
                 RandomFrom(salesRepIds, faker),
                 createdAt,
@@ -427,7 +444,7 @@ public static class Program
         var lastContactedMap = leads
             .Where(l => l.Status == 1)
             .GroupBy(l => l.ContactId)
-            .ToDictionary(g => g.Key, g => g.Max(x => x.CreatedAt));
+            .ToDictionary(g => g.Key, g => g.Max(x => x.CreatedAt).ClampTo(Now));
 
         UpdateContactLastContacted(connection, transaction, lastContactedMap);
     }
@@ -443,7 +460,6 @@ public static class Program
         var followUpRows = new List<object[]>();
         var lastContactedMap = new Dictionary<long, DateTime>();
         var leadConversionMap = new Dictionary<long, DateTime>();
-        var now = DateTime.UtcNow;
 
         foreach (var lead in leads)
         {
@@ -469,7 +485,7 @@ public static class Program
 
         UpdateLeadStatusesFromConversions(connection, transaction, faker, leadConversionMap);
 
-        UpdateStaleLeads(connection, transaction, leads, lastContactedMap, leadConversionMap, now);
+        UpdateStaleLeads(connection, transaction, leads, lastContactedMap, leadConversionMap);
 
         return leadConversionMap;
     }
@@ -652,7 +668,9 @@ public static class Program
             var completedAt = GenerateCompletedAt(faker, followUpCreatedAt, isLast);
 
             if (completedAt.HasValue)
-                lastCompleted = completedAt.Value;
+            {
+                lastCompleted = completedAt.Value.ClampTo(Now);
+            }
 
             followUpRows.Add(
                 CreateFollowUpRow(lead.Id, salesRepIds, faker, followUpCreatedAt, completedAt)
@@ -680,9 +698,16 @@ public static class Program
     private static DateTime? GenerateCompletedAt(Faker faker, DateTime createdAt, bool isLast)
     {
         if (!isLast)
-            return createdAt.AddHours(faker.Random.Int(1, 72));
+        {
+            return createdAt.AddHours(faker.Random.Int(1, 72)).ClampTo(Now);
+        }
 
-        return faker.Random.Bool(0.6f) ? createdAt.AddHours(faker.Random.Int(1, 72)) : null;
+        if (!faker.Random.Bool(0.6f))
+        {
+            return null;
+        }
+
+        return createdAt.AddHours(faker.Random.Int(1, 72)).ClampTo(Now);
     }
 
     private static object[] CreateFollowUpRow(
@@ -712,7 +737,7 @@ public static class Program
     {
         if (!map.TryGetValue(contactId, out var existing) || createdAt > existing)
         {
-            map[contactId] = createdAt;
+            map[contactId] = createdAt.ClampTo(Now);
         }
     }
 
@@ -773,15 +798,14 @@ public static class Program
         MySqlTransaction transaction,
         List<LeadRow> leads,
         Dictionary<long, DateTime> lastContactedMap,
-        Dictionary<long, DateTime> leadConversionMap,
-        DateTime now
+        Dictionary<long, DateTime> leadConversionMap
     )
     {
         var staleLeads = leads
             .Where(l => !leadConversionMap.ContainsKey(l.Id))
             .Where(l =>
                 lastContactedMap.TryGetValue(l.ContactId, out var lastContact)
-                && (now - lastContact).TotalDays >= 7
+                && (Now - lastContact).TotalDays >= 7
             )
             .Select(l => l.Id)
             .ToList();
@@ -800,9 +824,14 @@ public static class Program
         foreach (var lead in leads)
         {
             if (!leadConversionMap.TryGetValue(lead.Id, out var conversionDate))
+            {
                 continue;
+            }
 
-            var orderCreatedAt = faker.Date.Between(conversionDate, conversionDate.AddDays(3));
+            var orderCreatedAt = faker
+                .Date.Between(conversionDate, conversionDate.AddDays(3))
+                .ClampTo(Now);
+
             var itemCount = faker.Random.Int(1, 5);
 
             orderRows.Add([lead.Id, lead.SalesRepId, 0m, orderCreatedAt]);
@@ -896,7 +925,9 @@ public static class Program
 
             // Skip expired entries (recurring job would've cleaned them up already)
             if (expiresAt < today)
+            {
                 continue;
+            }
 
             if (faker.Random.Bool(0.02f)) // 50:1 contact-to-company ratio on NCL
             {
@@ -975,7 +1006,8 @@ public static class Program
         do
         {
             var contact = RandomFrom(contacts, faker);
-            var createdAt = faker.Date.Between(contact.CreatedAt, end);
+
+            var createdAt = faker.Date.Between(contact.CreatedAt, end).ClampTo(Now);
 
             if (
                 !lastContactMap.TryGetValue(contact.Id, out var lastContact)
