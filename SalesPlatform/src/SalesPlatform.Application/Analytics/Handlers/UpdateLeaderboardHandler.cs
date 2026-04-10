@@ -13,7 +13,7 @@ public class UpdateLeaderboardHandler(
 {
     public async Task Handle(UpdateLeaderboardCommand _, CancellationToken cancellationToken)
     {
-        var (start, end) = DateHelpers.GetCurrentQuarter();
+        var (start, end) = DateTimeHelpers.GetCurrentQuarter();
 
         await repository.Analytics.UpsertQuarterlyLeaderboard(start, end, cancellationToken);
 

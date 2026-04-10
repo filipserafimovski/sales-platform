@@ -1,6 +1,6 @@
 namespace SalesPlatform.Application.Common;
 
-public static class DateHelpers
+public static class DateTimeHelpers
 {
     public static (DateTime start, DateTime end) GetCurrentQuarter()
     {
@@ -11,5 +11,10 @@ public static class DateHelpers
         var end = start.AddMonths(3);
 
         return (start, end);
+    }
+
+    public static DateTime ClampTo(this DateTime value, DateTime max)
+    {
+        return value > max ? max : value;
     }
 }
