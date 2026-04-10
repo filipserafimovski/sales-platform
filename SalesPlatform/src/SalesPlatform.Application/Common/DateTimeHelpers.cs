@@ -12,7 +12,7 @@ public static class DateTimeHelpers
 
         return (start, end);
     }
-    
+
     public static DateTime ClampTo(this DateTime value, DateTime max)
     {
         return value > max ? max : value;
