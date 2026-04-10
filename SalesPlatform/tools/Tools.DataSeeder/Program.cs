@@ -9,8 +9,8 @@ public static class Program
     private const int ManagersCount = 3;
     private const int SalesRepsCount = 30;
     private const int CompaniesCount = 100;
-    private const int ContactsCount = 500;
-    private const int LeadsCount = 700;
+    private const int ContactsCount = 10_000;
+    private const int LeadsCount = 20_000;
     private const int ProductsCount = 5;
     private static readonly DateTime Now = DateTime.UtcNow;
 
@@ -689,8 +689,9 @@ public static class Program
     {
         return lead.Status switch
         {
-            2 or 4 => faker.Random.Int(1, 4),
-            1 or 3 => faker.Random.Int(0, 2),
+            1 => 0,
+            2 or 3 => faker.Random.Int(2, 5),
+            4 => faker.Random.Int(3, 6),
             _ => 1,
         };
     }

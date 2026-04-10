@@ -4,6 +4,7 @@ using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
@@ -184,12 +185,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sb = new StringBuilder();
             AppendFollowUpSelect(sb, true);
-            sb.AppendLine("WHERE f.AssignedTo = @employeeId");
-            sb.AppendLine(" AND f.CompletedAt IS NULL");
-            sb.AppendLine(" AND f.DueAt >= @from");
-            sb.AppendLine(" AND f.DueAt < @to");
-            sb.AppendLine(" AND f.IsDeleted = 0");
-            sb.AppendLine("ORDER BY f.DueAt ASC;");
+            sb.Append(
+                $"""
+                WHERE f.AssignedTo = @employeeId
+                   AND f.CompletedAt IS NULL
+                   AND f.DueAt >= @from
+                   AND f.DueAt < @to
+                   AND f.IsDeleted = 0
+                   AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})
+                ORDER BY f.DueAt ASC;
+                """
+            );
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@employeeId", employeeId);

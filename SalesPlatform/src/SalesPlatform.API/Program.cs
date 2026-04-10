@@ -24,6 +24,17 @@ var redisConnection = builder.Services.AddHangfireServices();
 
 builder.Services.AddTelemetry(serviceName: "salesplatform-api", redisConnection: redisConnection);
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(
+        "AllowFrontend",
+        policy =>
+        {
+            policy.WithOrigins("http://localhost:5173").AllowAnyHeader().AllowAnyMethod();
+        }
+    );
+});
+
 var app = builder.Build();
 
 app.UseMiddleware<SalesPlatform.API.Middleware.ApiExceptionMiddleware>();
@@ -35,6 +46,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHangfireDashboard();
+
+app.UseRouting();
+app.UseCors("AllowFrontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
