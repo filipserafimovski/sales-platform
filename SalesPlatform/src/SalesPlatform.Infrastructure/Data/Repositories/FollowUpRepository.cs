@@ -16,8 +16,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 INSERT INTO sales_FollowUps 
-                    (LeadId, AssignedTo, DueAt, Notes, CreatedAt) 
-                VALUES (@leadId, @assignedTo, @dueAt, @notes, @createdAt);
+                    (LeadId, AssignedTo, DueAt, Notes, CompletedAt, CreatedAt) 
+                VALUES (@leadId, @assignedTo, @dueAt, @notes, @completedAt, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
@@ -26,6 +26,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@assignedTo", followUp.AssignedTo);
             cmd.AddParameter("@dueAt", followUp.DueAt);
             cmd.AddParameter("@notes", followUp.Notes);
+            cmd.AddParameter("@completedAt", followUp.CompletedAt);
             cmd.AddParameter("@createdAt", followUp.CreatedAt);
 
             var result = await cmd.ExecuteScalarAsync(cancellationToken);

@@ -112,6 +112,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                     DueAt = DateTime.UtcNow,
                     Notes = "abc",
                     CreatedAt = DateTime.UtcNow.AddHours(-20),
+                    CompletedAt = DateTime.UtcNow,
                 },
                 CancellationToken.None
             );
@@ -399,6 +400,25 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(result.FileName, Is.EqualTo("report.csv"));
                 Assert.That(result.ErrorMessage, Is.Null);
                 Assert.That(result.CompletedAt, Is.Not.Null);
+            });
+        }
+
+        [Test]
+        public async Task GetActivityReport_ReturnsPitchCloseAndCompletedFollowUpRows()
+        {
+            var list = await _repository.Analytics.GetActivityReport(
+                _salesRepId,
+                DateTime.UtcNow.AddDays(-1),
+                DateTime.UtcNow.AddDays(1),
+                CancellationToken.None
+            );
+
+            Assert.That(list, Has.Count.EqualTo(4));
+            Assert.Multiple(() =>
+            {
+                Assert.That(list.Count(x => x.ActivityType == "Pitch"), Is.EqualTo(2));
+                Assert.That(list.Count(x => x.ActivityType == "Close"), Is.EqualTo(1));
+                Assert.That(list.Count(x => x.ActivityType == "FollowUp"), Is.EqualTo(1));
             });
         }
     }

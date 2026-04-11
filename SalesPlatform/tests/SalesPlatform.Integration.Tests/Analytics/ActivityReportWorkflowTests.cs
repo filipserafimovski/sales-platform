@@ -164,6 +164,7 @@ namespace SalesPlatform.Integration.Tests.Analytics
             Assert.That(csv, Does.Contain("DateTime,ActivityType,LeadName,LeadEmail"));
             Assert.That(csv, Does.Contain("Pitch"));
             Assert.That(csv, Does.Contain("Close"));
+            Assert.That(csv, Does.Contain("FollowUp"));
         }
     }
 }
