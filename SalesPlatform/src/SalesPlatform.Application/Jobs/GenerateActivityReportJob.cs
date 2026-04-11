@@ -8,10 +8,14 @@ namespace SalesPlatform.Application.Jobs;
 public class GenerateActivityReportJob(IDispatcher dispatcher, IJobExecutor jobExecutor)
     : IBackgroundJob
 {
-    public Task ExecuteAsync(long employeeId, DateTime start, DateTime end) =>
+    public Task ExecuteAsync(string reportId, long employeeId, DateTime start, DateTime end) =>
         jobExecutor.ExecuteAsync(
             nameof(GenerateActivityReportJob),
             DistributedLockKeys.ActivityReport(employeeId),
-            ct => dispatcher.Send(new GenerateActivityReportQuery(employeeId, start, end), ct)
+            ct =>
+                dispatcher.Send(
+                    new GenerateActivityReportQuery(reportId, employeeId, start, end),
+                    ct
+                )
         );
 }

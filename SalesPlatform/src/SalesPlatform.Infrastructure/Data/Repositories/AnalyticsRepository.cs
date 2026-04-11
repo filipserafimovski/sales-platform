@@ -572,12 +572,238 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         return list;
     }
 
+    public async Task<IReadOnlyList<QuarterlyLeaderboardEntry>> GetQuarterlyLeaderboard(
+        DateTime periodStart,
+        int limit,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            SELECT
+                l.EmployeeId,
+                e.Name AS EmployeeName,
+                e.Role AS EmployeeRole,
+                e.ManagerId,
+                m.Name AS ManagerName,
+                l.Revenue
+            FROM analytics_Leaderboard l
+            JOIN operations_Employees e ON e.Id = l.EmployeeId
+            LEFT JOIN operations_Employees m ON m.Id = e.ManagerId
+            WHERE l.PeriodStart = @periodStart
+            ORDER BY l.Revenue DESC, l.EmployeeId ASC
+            LIMIT @limit;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@periodStart", periodStart.Date);
+        cmd.AddParameter("@limit", limit);
+
+        var list = new List<QuarterlyLeaderboardEntry>();
+
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
+        var rank = 1;
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            list.Add(
+                new QuarterlyLeaderboardEntry(
+                    reader.GetInt64("EmployeeId"),
+                    reader.GetString("EmployeeName"),
+                    (EmployeeRole)reader.GetInt16("EmployeeRole"),
+                    reader.GetNullableInt64("ManagerId"),
+                    reader.GetNullableString("ManagerName"),
+                    reader.GetDecimal("Revenue"),
+                    rank++
+                )
+            );
+        }
+
+        return list;
+    }
+
+    public async Task CreateActivityReportEntry(
+        string reportId,
+        long employeeId,
+        long requestedBy,
+        DateTime startDate,
+        DateTime endDate,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            INSERT INTO analytics_ActivityReports (
+                ReportId,
+                EmployeeId,
+                RequestedBy,
+                StartDate,
+                EndDate,
+                Status,
+                CreatedAt
+            )
+            VALUES (
+                @reportId,
+                @employeeId,
+                @requestedBy,
+                @startDate,
+                @endDate,
+                @status,
+                @createdAt
+            );
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@reportId", reportId);
+        cmd.AddParameter("@employeeId", employeeId);
+        cmd.AddParameter("@requestedBy", requestedBy);
+        cmd.AddParameter("@startDate", startDate);
+        cmd.AddParameter("@endDate", endDate);
+        cmd.AddParameter("@status", (int)ActivityReportStatus.Queued);
+        cmd.AddParameter("@createdAt", DateTime.UtcNow);
+
+        await ExecuteNonQueryAndClose(cmd, cancellationToken);
+    }
+
+    public async Task MarkActivityReportProcessing(
+        string reportId,
+        CancellationToken cancellationToken
+    )
+    {
+        await UpdateActivityReportStatus(
+            reportId,
+            (int)ActivityReportStatus.Processing,
+            cancellationToken
+        );
+    }
+
+    public async Task MarkActivityReportCompleted(
+        string reportId,
+        string filePath,
+        string fileName,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            UPDATE analytics_ActivityReports
+            SET Status = @status,
+                FilePath = @filePath,
+                FileName = @fileName,
+                ErrorMessage = NULL,
+                CompletedAt = @completedAt
+            WHERE ReportId = @reportId;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@reportId", reportId);
+        cmd.AddParameter("@status", (int)ActivityReportStatus.Completed);
+        cmd.AddParameter("@filePath", filePath);
+        cmd.AddParameter("@fileName", fileName);
+        cmd.AddParameter("@completedAt", DateTime.UtcNow);
+
+        await ExecuteNonQueryAndClose(cmd, cancellationToken);
+    }
+
+    public async Task MarkActivityReportFailed(
+        string reportId,
+        string errorMessage,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            UPDATE analytics_ActivityReports
+            SET Status = @status,
+                ErrorMessage = @errorMessage,
+                CompletedAt = @completedAt
+            WHERE ReportId = @reportId;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@reportId", reportId);
+        cmd.AddParameter("@status", (int)ActivityReportStatus.Failed);
+        cmd.AddParameter("@errorMessage", errorMessage);
+        cmd.AddParameter("@completedAt", DateTime.UtcNow);
+
+        await ExecuteNonQueryAndClose(cmd, cancellationToken);
+    }
+
+    public async Task<ActivityReportRecord?> GetActivityReportById(
+        string reportId,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            SELECT
+                ReportId,
+                EmployeeId,
+                RequestedBy,
+                StartDate,
+                EndDate,
+                Status,
+                FilePath,
+                FileName,
+                ErrorMessage,
+                CreatedAt,
+                CompletedAt
+            FROM analytics_ActivityReports
+            WHERE ReportId = @reportId;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@reportId", reportId);
+
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return null;
+        }
+
+        return new ActivityReportRecord(
+            reader.GetValue(reader.GetOrdinal("ReportId")).ToString()!,
+            reader.GetInt64("EmployeeId"),
+            reader.GetInt64("RequestedBy"),
+            reader.GetDateTime("StartDate"),
+            reader.GetDateTime("EndDate"),
+            (ActivityReportStatus)reader.GetInt16("Status"),
+            reader.GetNullableString("FilePath"),
+            reader.GetNullableString("FileName"),
+            reader.GetNullableString("ErrorMessage"),
+            reader.GetDateTime("CreatedAt"),
+            reader.GetNullableDateTime("CompletedAt")
+        );
+    }
+
     private async Task<DbCommand> CreateCommand(string sql)
     {
         var conn = await dbConnectionFactory.OpenConnectionAsync();
         var cmd = conn.CreateCommand();
         cmd.CommandText = sql;
         return cmd;
+    }
+
+    private async Task UpdateActivityReportStatus(
+        string reportId,
+        int status,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            UPDATE analytics_ActivityReports
+            SET Status = @status,
+                ErrorMessage = NULL
+            WHERE ReportId = @reportId;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@reportId", reportId);
+        cmd.AddParameter("@status", status);
+
+        await ExecuteNonQueryAndClose(cmd, cancellationToken);
     }
 
     private static async Task ExecuteNonQueryAndClose(

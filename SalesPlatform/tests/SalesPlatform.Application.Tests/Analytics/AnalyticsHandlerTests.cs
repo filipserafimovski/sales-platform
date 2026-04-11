@@ -1,11 +1,14 @@
 using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Jobs;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Commission.SalesManager;
 using SalesPlatform.Domain.Commission.SalesRep;
@@ -20,6 +23,7 @@ namespace SalesPlatform.Application.Tests.Analytics
         private Mock<ICurrentUser> _currentUser = null!;
 
         private Mock<ICache> _cache = null!;
+        private Mock<IBackgroundJobScheduler> _scheduler = null!;
 
         private Mock<IRepository> _repo = null!;
         private Mock<IAnalyticsRepository> _analyticsRepo = null!;
@@ -33,6 +37,9 @@ namespace SalesPlatform.Application.Tests.Analytics
         private GetDailyLoggedLeadsHandler _dailyLoggedHandler = null!;
         private GetMonthlyLoggedLeadsHandler _monthlyLoggedHandler = null!;
         private GetAverageFollowUpsUntilDecisionHandler _avgFollowUpsHandler = null!;
+        private GetQuarterlyLeaderboardHandler _quarterlyLeaderboardHandler = null!;
+        private RequestActivityReportHandler _requestActivityReportHandler = null!;
+        private GetActivityReportByIdHandler _getActivityReportByIdHandler = null!;
 
         [SetUp]
         public void SetUp()
@@ -41,6 +48,7 @@ namespace SalesPlatform.Application.Tests.Analytics
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
 
             _cache = new Mock<ICache>();
+            _scheduler = new Mock<IBackgroundJobScheduler>();
 
             _analyticsRepo = new Mock<IAnalyticsRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
@@ -129,6 +137,21 @@ namespace SalesPlatform.Application.Tests.Analytics
                 .Setup(x => x.GetAverageFollowUpsUntilDecision(CancellationToken.None))
                 .ReturnsAsync(2.5m);
 
+            _analyticsRepo
+                .Setup(x =>
+                    x.GetQuarterlyLeaderboard(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<int>(),
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(
+                    new List<QuarterlyLeaderboardEntry>
+                    {
+                        new(2, "Rep", EmployeeRole.SalesRep, 10, "Manager", 5000m, 1),
+                    }
+                );
+
             _employeeRepo
                 .Setup(x =>
                     x.IsManagedBy(It.IsAny<long>(), It.IsAny<long>(), CancellationToken.None)
@@ -181,6 +204,21 @@ namespace SalesPlatform.Application.Tests.Analytics
             );
             _avgFollowUpsHandler = new GetAverageFollowUpsUntilDecisionHandler(
                 new Mock<ILogger<GetAverageFollowUpsUntilDecisionHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _quarterlyLeaderboardHandler = new GetQuarterlyLeaderboardHandler(
+                new Mock<ILogger<GetQuarterlyLeaderboardHandler>>().Object,
+                _repo.Object
+            );
+            _requestActivityReportHandler = new RequestActivityReportHandler(
+                new Mock<ILogger<RequestActivityReportHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object,
+                _scheduler.Object
+            );
+            _getActivityReportByIdHandler = new GetActivityReportByIdHandler(
+                new Mock<ILogger<GetActivityReportByIdHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object
             );
@@ -281,6 +319,124 @@ namespace SalesPlatform.Application.Tests.Analytics
                 CancellationToken.None
             );
             Assert.That(result, Is.EqualTo(2.5m));
+        }
+
+        [Test]
+        public async Task QuarterlyLeaderboard_ReturnsList_ForAnyAuthenticatedUser()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+
+            var result = await _quarterlyLeaderboardHandler.Handle(
+                new GetQuarterlyLeaderboardQuery(DateTime.UtcNow),
+                CancellationToken.None
+            );
+
+            Assert.That(result, Has.Count.EqualTo(1));
+            Assert.Multiple(() =>
+            {
+                Assert.That(result[0].EmployeeName, Is.EqualTo("Rep"));
+                Assert.That(result[0].Revenue, Is.EqualTo(5000m));
+                Assert.That(result[0].Rank, Is.EqualTo(1));
+            });
+        }
+
+        [Test]
+        public async Task RequestActivityReport_CreatesEntry_AndQueuesJob()
+        {
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+
+            var result = await _requestActivityReportHandler.Handle(
+                new RequestActivityReportCommand(2, DateTime.UtcNow.AddDays(-7), DateTime.UtcNow),
+                CancellationToken.None
+            );
+
+            Assert.That(Guid.TryParse(result, out _), Is.True);
+            _analyticsRepo.Verify(
+                x =>
+                    x.CreateActivityReportEntry(
+                        result,
+                        2,
+                        10,
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _scheduler.Verify(
+                x =>
+                    x.Enqueue(
+                        It.IsAny<System.Linq.Expressions.Expression<
+                            Func<GenerateActivityReportJob, Task>
+                        >>()
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public async Task GetActivityReportById_ReturnsReport_WhenAuthorized()
+        {
+            var report = new ActivityReportRecord(
+                "report-1",
+                2,
+                10,
+                DateTime.UtcNow.AddDays(-7),
+                DateTime.UtcNow,
+                ActivityReportStatus.Completed,
+                "/tmp/report.csv",
+                "report.csv",
+                null,
+                DateTime.UtcNow.AddMinutes(-5),
+                DateTime.UtcNow
+            );
+
+            _analyticsRepo
+                .Setup(x => x.GetActivityReportById("report-1", CancellationToken.None))
+                .ReturnsAsync(report);
+
+            var result = await _getActivityReportByIdHandler.Handle(
+                new GetActivityReportByIdQuery("report-1"),
+                CancellationToken.None
+            );
+
+            Assert.That(result, Is.EqualTo(report));
+        }
+
+        [Test]
+        public void GetActivityReportById_Throws_WhenManagerAccessesOtherTeam()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(20, 10, CancellationToken.None))
+                .ReturnsAsync(false);
+
+            _analyticsRepo
+                .Setup(x => x.GetActivityReportById("report-2", CancellationToken.None))
+                .ReturnsAsync(
+                    new ActivityReportRecord(
+                        "report-2",
+                        20,
+                        20,
+                        DateTime.UtcNow.AddDays(-7),
+                        DateTime.UtcNow,
+                        ActivityReportStatus.Queued,
+                        null,
+                        null,
+                        null,
+                        DateTime.UtcNow,
+                        null
+                    )
+                );
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _getActivityReportByIdHandler.Handle(
+                    new GetActivityReportByIdQuery("report-2"),
+                    CancellationToken.None
+                )
+            );
         }
 
         [Test]

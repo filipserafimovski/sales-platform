@@ -1,23 +1,20 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Observability;
+using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Application.Jobs;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Api.Controllers
 {
     [Authorize]
     [ApiController]
     [Route("api/[controller]")]
-    public class AnalyticsController(
-        IDispatcher dispatcher,
-        IBackgroundJobScheduler scheduler,
-        IJobMetrics metrics
-    ) : ControllerBase
+    public class AnalyticsController(IDispatcher dispatcher, IJobMetrics metrics) : ControllerBase
     {
         [HttpGet("highest-grossing-products")]
         public async Task<
@@ -186,20 +183,105 @@ namespace SalesPlatform.Api.Controllers
             return Ok(result);
         }
 
-        [HttpPost("activity-report/{employeeId:long}")]
-        public IActionResult GenerateActivityReport(
-            long employeeId,
-            [FromQuery] DateTime startDate,
-            [FromQuery] DateTime endDate
+        [HttpGet("leaderboard/quarterly")]
+        public async Task<
+            ActionResult<IReadOnlyList<QuarterlyLeaderboardEntry>>
+        > GetQuarterlyLeaderboard(
+            CancellationToken cancellationToken,
+            [FromQuery] DateTime? startDate = null,
+            [FromQuery] int limit = 10
         )
         {
-            scheduler.Enqueue<GenerateActivityReportJob>(job =>
-                job.ExecuteAsync(employeeId, startDate, endDate)
+            var result = await dispatcher.Send(
+                new GetQuarterlyLeaderboardQuery(startDate, limit),
+                cancellationToken
+            );
+
+            return Ok(result);
+        }
+
+        [HttpPost("activity-report/{employeeId:long}")]
+        public async Task<IActionResult> GenerateActivityReport(
+            long employeeId,
+            [FromQuery] DateTime startDate,
+            [FromQuery] DateTime endDate,
+            CancellationToken cancellationToken
+        )
+        {
+            var reportId = await dispatcher.Send(
+                new RequestActivityReportCommand(employeeId, startDate, endDate),
+                cancellationToken
             );
 
             metrics.JobEnqueued();
 
-            return Ok("Activity report generation started.");
+            return Accepted(new { reportId, status = nameof(ActivityReportStatus.Queued) });
+        }
+
+        [HttpGet("activity-report/{reportId}")]
+        public async Task<IActionResult> GetActivityReport(
+            string reportId,
+            CancellationToken cancellationToken
+        )
+        {
+            var report = await dispatcher.Send(
+                new GetActivityReportByIdQuery(reportId),
+                cancellationToken
+            );
+
+            return Ok(ToActivityReportResponse(report));
+        }
+
+        [HttpGet("activity-report/{reportId}/file")]
+        public async Task<IActionResult> DownloadActivityReport(
+            string reportId,
+            CancellationToken cancellationToken
+        )
+        {
+            var report = await dispatcher.Send(
+                new GetActivityReportByIdQuery(reportId),
+                cancellationToken
+            );
+
+            if (report.Status != ActivityReportStatus.Completed)
+            {
+                return Conflict(new { error = "Activity report is not ready yet." });
+            }
+
+            if (
+                string.IsNullOrWhiteSpace(report.FilePath)
+                || !System.IO.File.Exists(report.FilePath)
+            )
+            {
+                throw new NotFoundException($"Activity report file for {reportId} was not found.");
+            }
+
+            var stream = new FileStream(
+                report.FilePath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read
+            );
+            return File(stream, "text/csv", report.FileName);
+        }
+
+        private static object ToActivityReportResponse(ActivityReportRecord report)
+        {
+            return new
+            {
+                reportId = report.ReportId,
+                employeeId = report.EmployeeId,
+                startDate = report.StartDate,
+                endDate = report.EndDate,
+                status = report.Status.ToString(),
+                fileName = report.FileName,
+                completedAt = report.CompletedAt,
+                errorMessage = report.ErrorMessage,
+                downloadUrl = report.Status == ActivityReportStatus.Completed
+                && !string.IsNullOrWhiteSpace(report.FileName)
+                    ? $"/api/analytics/activity-report/{report.ReportId}/file"
+                    : null,
+            };
         }
     }
 }

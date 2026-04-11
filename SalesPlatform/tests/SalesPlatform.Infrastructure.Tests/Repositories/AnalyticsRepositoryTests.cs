@@ -179,6 +179,9 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             var sql = $"""
                     SET FOREIGN_KEY_CHECKS=0;
+                    TRUNCATE TABLE analytics_ActivityReports;
+                    TRUNCATE TABLE analytics_Leaderboard;
+                    TRUNCATE TABLE analytics_MonthlySummaries;
                     TRUNCATE TABLE operations_Companies;
                     TRUNCATE TABLE operations_Employees;
                     TRUNCATE TABLE operations_OrderItems;
@@ -325,6 +328,78 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             Assert.That(result, Is.EqualTo(payload));
+        }
+
+        [Test]
+        public async Task GetQuarterlyLeaderboard_ReturnsRankedRows()
+        {
+            var (start, end) = Application.Common.DateTimeHelpers.GetCurrentQuarter();
+
+            await _repository.Analytics.UpsertQuarterlyLeaderboard(
+                start,
+                end,
+                CancellationToken.None
+            );
+
+            var result = await _repository.Analytics.GetQuarterlyLeaderboard(
+                start,
+                10,
+                CancellationToken.None
+            );
+
+            Assert.That(result, Has.Count.EqualTo(1));
+            Assert.Multiple(() =>
+            {
+                Assert.That(result[0].EmployeeId, Is.EqualTo(_salesRepId));
+                Assert.That(result[0].EmployeeName, Is.EqualTo("Rep"));
+                Assert.That(result[0].ManagerId, Is.EqualTo(_managerId));
+                Assert.That(result[0].ManagerName, Is.EqualTo("Manager"));
+                Assert.That(result[0].Revenue, Is.EqualTo(50m));
+                Assert.That(result[0].Rank, Is.EqualTo(1));
+            });
+        }
+
+        [Test]
+        public async Task ActivityReportEntry_Lifecycle_IsPersisted()
+        {
+            var reportId = Guid.NewGuid().ToString("D");
+            var startDate = DateTime.UtcNow.AddDays(-7);
+            var endDate = DateTime.UtcNow;
+
+            await _repository.Analytics.CreateActivityReportEntry(
+                reportId,
+                _salesRepId,
+                _managerId,
+                startDate,
+                endDate,
+                CancellationToken.None
+            );
+
+            await _repository.Analytics.MarkActivityReportProcessing(
+                reportId,
+                CancellationToken.None
+            );
+            await _repository.Analytics.MarkActivityReportCompleted(
+                reportId,
+                "/tmp/report.csv",
+                "report.csv",
+                CancellationToken.None
+            );
+
+            var result = await _repository.Analytics.GetActivityReportById(
+                reportId,
+                CancellationToken.None
+            );
+
+            Assert.That(result, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                Assert.That(result!.Status, Is.EqualTo(ActivityReportStatus.Completed));
+                Assert.That(result.FilePath, Is.EqualTo("/tmp/report.csv"));
+                Assert.That(result.FileName, Is.EqualTo("report.csv"));
+                Assert.That(result.ErrorMessage, Is.Null);
+                Assert.That(result.CompletedAt, Is.Not.Null);
+            });
         }
     }
 }
