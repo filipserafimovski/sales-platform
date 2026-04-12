@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { ROUTES } from "./constants.js";
 import { renderApp } from "./views.js";
-import { clearSession, loadSession, persistSession, state } from "./state.js";
+import { clearSession, loadSession, persistSession, resetWorkspaceFilters, state } from "./state.js";
 import {
   decodeJwt,
   daysAgo,
@@ -255,6 +255,28 @@ function scopeEmployeeId() {
   return state.filters.workspaceEmployeeId;
 }
 
+function sanitizeWorkspaceScope() {
+  const role = currentUserRole();
+
+  if (role === "SalesRep") {
+    state.filters.workspaceEmployeeId = null;
+    return;
+  }
+
+  const allowedEmployeeIds = new Set(
+    (role === "Admin"
+      ? accessibleEmployees().filter(
+          (employee) => employee.role === "SalesRep" || employee.role === "SalesManager"
+        )
+      : accessibleSalesReps()
+    ).map((employee) => Number(employee.id))
+  );
+
+  if (!allowedEmployeeIds.has(Number(state.filters.workspaceEmployeeId))) {
+    state.filters.workspaceEmployeeId = null;
+  }
+}
+
 async function login(email, password) {
   setLoading(true);
   resetError();
@@ -271,6 +293,7 @@ async function login(email, password) {
     state.session.token = token;
     state.session.user = user;
     state.session.displayName = `Employee #${user.employeeId}`;
+    resetWorkspaceFilters();
     api.setToken(token);
     persistSession();
 
@@ -335,9 +358,7 @@ async function bootstrap() {
 
   syncDisplayNameFallback();
 
-  if (role !== "SalesRep" && !state.filters.workspaceEmployeeId) {
-    state.filters.workspaceEmployeeId = accessibleSalesReps()[0]?.id ?? null;
-  }
+  sanitizeWorkspaceScope();
 }
 
 async function loadDashboardData() {
@@ -357,7 +378,7 @@ async function loadDashboardData() {
       ? optionalRequest(() => api.getHighestGrossingProducts(query), [])
       : Promise.resolve([]),
     role === "Admin"
-      ? optionalRequest(() => api.getRevenueBySalesRep(query), [])
+      ? optionalRequest(() => api.getRevenueBySalesRep(analyticsId ? employeeQuery : query), [])
       : analyticsId
         ? optionalRequest(() => api.getRevenueBySalesRep(employeeQuery), [])
         : Promise.resolve([]),
@@ -372,12 +393,12 @@ async function loadDashboardData() {
     role === "Admin" ? optionalRequest(() => api.getRevenueByCompany(query), []) : Promise.resolve([]),
     role === "Admin" ? optionalRequest(() => api.getRevenueByIndustry(query), []) : Promise.resolve([]),
     role === "Admin"
-      ? optionalRequest(() => api.getDailyLoggedLeads(query), [])
+      ? optionalRequest(() => api.getDailyLoggedLeads(analyticsId ? employeeQuery : query), [])
       : analyticsId
         ? optionalRequest(() => api.getDailyLoggedLeads(employeeQuery), [])
         : Promise.resolve([]),
     role === "Admin"
-      ? optionalRequest(() => api.getMonthlyLoggedLeads(query), [])
+      ? optionalRequest(() => api.getMonthlyLoggedLeads(analyticsId ? employeeQuery : query), [])
       : analyticsId
         ? optionalRequest(() => api.getMonthlyLoggedLeads(employeeQuery), [])
         : Promise.resolve([]),
@@ -983,6 +1004,7 @@ async function handleAction(event) {
   try {
     if (action === "logout") {
       clearSession();
+      resetWorkspaceFilters();
       api.setToken(null);
       Object.assign(state.data, {
         me: null,

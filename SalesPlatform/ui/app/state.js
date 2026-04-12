@@ -63,3 +63,18 @@ export function clearSession() {
   state.session = { token: null, user: null, displayName: null };
   persistSession();
 }
+
+export function resetWorkspaceFilters() {
+  state.filters.workspaceEmployeeId = null;
+  state.filters.noCallSearch = "";
+  state.filters.pages = {
+    dailyLeads: 1,
+    roster: 1,
+    leads: 1,
+    followupsToday: 1,
+    followupsPending: 1,
+    orders: 1,
+    companies: 1,
+    noCall: 1,
+  };
+}
