@@ -231,6 +231,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                  ncl.Reason,
                  ncl.CreatedAt,
                  ncl.CreatedBy,
+                 creator.Email AS CreatedByEmail,
                  ncl.ExpiresAt,
                  con.Name AS ContactName,
                  con.Email AS ContactEmail,
@@ -240,6 +241,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     ON ncl.ContactId = con.Id
                 LEFT JOIN operations_Companies com 
                     ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
+                LEFT JOIN operations_Employees creator
+                    ON creator.Id = ncl.CreatedBy
                 ORDER BY ncl.CreatedAt DESC;
                 """;
 
@@ -282,6 +285,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Reason = reader.GetString("Reason"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
                 CreatedBy = reader.GetInt64("CreatedBy"),
+                CreatedByEmail = reader.GetNullableString("CreatedByEmail") ?? string.Empty,
                 ExpiresAt = reader.GetNullableDateTime("ExpiresAt"),
             };
         }

@@ -1,7 +1,10 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Auth.Commands;
+using SalesPlatform.Application.Employees.DTOs;
+using SalesPlatform.Application.Employees.Queries;
 
 namespace SalesPlatform.API.Controllers;
 
@@ -20,5 +23,23 @@ public class AuthController(IDispatcher dispatcher) : ControllerBase
             cancellationToken
         );
         return Ok(new { token });
+    }
+
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<EmployeeDto>> Me(CancellationToken cancellationToken)
+    {
+        var employee = await dispatcher.Send(new GetCurrentEmployeeQuery(), cancellationToken);
+        return Ok(employee);
+    }
+
+    [Authorize]
+    [HttpGet("me/team")]
+    public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> MyTeam(
+        CancellationToken cancellationToken
+    )
+    {
+        var team = await dispatcher.Send(new GetCurrentTeamQuery(), cancellationToken);
+        return Ok(team);
     }
 }

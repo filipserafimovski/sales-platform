@@ -11,5 +11,6 @@ public class NoCallListEntryDto
     public string Reason { get; init; } = "";
     public DateTime CreatedAt { get; init; }
     public long CreatedBy { get; init; }
+    public string CreatedByEmail { get; init; } = "";
     public DateTime? ExpiresAt { get; init; }
 }

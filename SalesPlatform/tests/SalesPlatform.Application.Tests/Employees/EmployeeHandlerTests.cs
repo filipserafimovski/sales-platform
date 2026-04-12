@@ -29,6 +29,8 @@ namespace SalesPlatform.Application.Tests.Employees
         private DeactivateEmployeeHandler _deactivateHandler = null!;
         private GetEmployeeByIdHandler _getByIdHandler = null!;
         private GetAllEmployeesHandler _getAllHandler = null!;
+        private GetCurrentEmployeeHandler _getCurrentEmployeeHandler = null!;
+        private GetCurrentTeamHandler _getCurrentTeamHandler = null!;
         private AssignManagerHandler _assignManagerHandler = null!;
         private AssignProductHandler _assignProductHandler = null!;
 
@@ -75,6 +77,16 @@ namespace SalesPlatform.Application.Tests.Employees
                 _currentUser.Object,
                 _repo.Object,
                 _cache.Object
+            );
+            _getCurrentEmployeeHandler = new GetCurrentEmployeeHandler(
+                new Mock<ILogger<GetCurrentEmployeeHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getCurrentTeamHandler = new GetCurrentTeamHandler(
+                new Mock<ILogger<GetCurrentTeamHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
             );
             _assignManagerHandler = new AssignManagerHandler(
                 new Mock<ILogger<AssignManagerHandler>>().Object,
@@ -212,6 +224,114 @@ namespace SalesPlatform.Application.Tests.Employees
                 Assert.That(result, Has.Count.EqualTo(2));
                 Assert.That(result.Any(e => e.Name == "Alice"));
             });
+        }
+
+        [Test]
+        public async Task GetCurrentEmployee_ReturnsCurrentEmployee()
+        {
+            _currentUser.Setup(x => x.EmployeeId).Returns(7);
+            _employeeRepo
+                .Setup(x => x.GetDtoById(7, CancellationToken.None))
+                .ReturnsAsync(
+                    new EmployeeDto
+                    {
+                        Id = 7,
+                        Name = "Current User",
+                        Role = EmployeeRole.SalesRep,
+                        Email = "current@test.com",
+                    }
+                );
+
+            var result = await _getCurrentEmployeeHandler.Handle(
+                new GetCurrentEmployeeQuery(),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Id, Is.EqualTo(7));
+                Assert.That(result.Name, Is.EqualTo("Current User"));
+            });
+        }
+
+        [Test]
+        public async Task GetCurrentTeam_AsManager_ReturnsManagedEmployees()
+        {
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.Setup(x => x.EmployeeId).Returns(3);
+            var team = new List<EmployeeDto>
+            {
+                new()
+                {
+                    Id = 11,
+                    Name = "Rep One",
+                    Role = EmployeeRole.SalesRep,
+                },
+                new()
+                {
+                    Id = 12,
+                    Name = "Rep Two",
+                    Role = EmployeeRole.SalesRep,
+                },
+            };
+
+            _employeeRepo
+                .Setup(x => x.GetByManagerId(3, CancellationToken.None))
+                .ReturnsAsync(team);
+
+            var result = await _getCurrentTeamHandler.Handle(
+                new GetCurrentTeamQuery(),
+                CancellationToken.None
+            );
+
+            Assert.That(result.Select(x => x.Id), Is.EquivalentTo(new[] { 11L, 12L }));
+        }
+
+        [Test]
+        public async Task GetCurrentTeam_AsSalesRep_ReturnsPeerTeam()
+        {
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.Setup(x => x.EmployeeId).Returns(8);
+            _employeeRepo
+                .Setup(x => x.GetById(8, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 8,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 2,
+                    }
+                );
+
+            var peers = new List<EmployeeDto>
+            {
+                new()
+                {
+                    Id = 8,
+                    Name = "Rep Self",
+                    Role = EmployeeRole.SalesRep,
+                },
+                new()
+                {
+                    Id = 9,
+                    Name = "Rep Peer",
+                    Role = EmployeeRole.SalesRep,
+                },
+            };
+
+            _employeeRepo
+                .Setup(x => x.GetByManagerId(2, CancellationToken.None))
+                .ReturnsAsync(peers);
+
+            var result = await _getCurrentTeamHandler.Handle(
+                new GetCurrentTeamQuery(),
+                CancellationToken.None
+            );
+
+            Assert.That(
+                result.Select(x => x.Name),
+                Is.EquivalentTo(new[] { "Rep Self", "Rep Peer" })
+            );
         }
 
         [Test]
