@@ -397,6 +397,87 @@ namespace SalesPlatform.Application.Tests.Employees
         }
 
         [Test]
+        public async Task AssignProduct_ManagerCanAssignDirectReport()
+        {
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.Setup(x => x.EmployeeId).Returns(10);
+
+            var employee = new Employee()
+            {
+                Id = 1,
+                Role = EmployeeRole.SalesRep,
+                ManagerId = 10,
+            };
+
+            _employeeRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(employee);
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(1, 10, CancellationToken.None))
+                .ReturnsAsync(true);
+            _employeeRepo
+                .Setup(x => x.AssignProduct(1, 20, CancellationToken.None))
+                .ReturnsAsync(1);
+
+            _productRepo
+                .Setup(x => x.GetById(20, CancellationToken.None))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "Product Test",
+                        Description = "",
+                        Price = 50m,
+                    }
+                );
+
+            await _assignProductHandler.Handle(
+                new AssignProductCommand(1, 20),
+                CancellationToken.None
+            );
+
+            _employeeRepo.Verify(x => x.AssignProduct(1, 20, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public void AssignProduct_ManagerCannotAssignOtherTeamsRep()
+        {
+            _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.Setup(x => x.EmployeeId).Returns(10);
+
+            _employeeRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee()
+                    {
+                        Id = 1,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 22,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(1, 10, CancellationToken.None))
+                .ReturnsAsync(false);
+
+            _productRepo
+                .Setup(x => x.GetById(20, CancellationToken.None))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "Product Test",
+                        Description = "",
+                        Price = 50m,
+                    }
+                );
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _assignProductHandler.Handle(
+                    new AssignProductCommand(1, 20),
+                    CancellationToken.None
+                )
+            );
+        }
+
+        [Test]
         public void AssignProduct_ThrowsIfEmployeeNotFound()
         {
             _employeeRepo

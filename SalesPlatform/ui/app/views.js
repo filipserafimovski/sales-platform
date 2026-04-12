@@ -633,7 +633,7 @@ function renderLeads(viewModel) {
     ${pageHeader(
       "Lead workspace",
       `Operational lead board for ${escapeHtml(viewModel.scopeName)}. Lead creation is primary; contacts are reused server-side when email already exists.`,
-      viewModel.role === "SalesRep"
+      (viewModel.role === "SalesRep" || (viewModel.role === "Admin" && viewModel.repChoices.length))
         ? `<button class="primary-button" data-action="open-modal" data-modal="lead-create">Log lead</button>`
         : ""
     )}
@@ -1122,6 +1122,17 @@ function renderModal(state, viewModel) {
   const closeButton = `<button class="icon-button" data-action="close-modal">Close</button>`;
 
   if (modal.type === "lead-create") {
+    const focusedSalesRep =
+      viewModel.role === "Admin" && viewModel.workspaceEmployee?.role === "SalesRep"
+        ? viewModel.workspaceEmployee
+        : null;
+    const repChoices = viewModel.repChoices
+      .map(
+        (employee) =>
+          `<option value="${employee.id}" ${String(employee.id) === String(viewModel.leadCreateAssigneeId) ? "selected" : ""}>${escapeHtml(employee.name)}</option>`
+      )
+      .join("");
+
     return `
       <div class="modal-backdrop">
         <section class="modal">
@@ -1134,6 +1145,22 @@ function renderModal(state, viewModel) {
               <label><span>Company</span><input name="companyName" required /></label>
               <label><span>Industry</span><select name="companyIndustry">${INDUSTRIES.map((industry) => `<option value="${industry.value}">${industry.label}</option>`).join("")}</select></label>
               <label><span>Status</span><select name="status">${LEAD_STATUS.map((status) => `<option value="${status.value}">${status.label}</option>`).join("")}</select></label>
+              ${viewModel.role === "Admin"
+                ? focusedSalesRep
+                  ? `
+                      <label>
+                        <span>Assigned sales rep</span>
+                        <input value="${escapeHtml(focusedSalesRep.name)}" disabled />
+                        <input type="hidden" name="salesRepId" value="${focusedSalesRep.id}" />
+                      </label>
+                    `
+                  : `
+                      <label>
+                        <span>Assigned sales rep</span>
+                        <select name="salesRepId" required>${repChoices}</select>
+                      </label>
+                    `
+                : ""}
             </div>
             <button type="submit" class="primary-button">Create lead</button>
           </form>

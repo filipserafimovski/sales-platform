@@ -17,7 +17,7 @@ public static class LeadGuards
     {
         switch (user.Role)
         {
-            case EmployeeRole.Admin or EmployeeRole.SalesManager:
+            case EmployeeRole.Admin:
             case EmployeeRole.SalesRep when user.EmployeeId == lead.SalesRepId:
                 return;
             default:
@@ -33,14 +33,14 @@ public static class LeadGuards
 
     public static void EnsureCanViewByContact(ICurrentUser user)
     {
-        AuthorizationGuard.RequireAdminOrManager(user);
+        AuthorizationGuard.RequireAdmin(user);
     }
 
     public static void EnsureCanViewBySalesRep(ICurrentUser user, long salesRepId)
     {
         switch (user.Role)
         {
-            case EmployeeRole.Admin or EmployeeRole.SalesManager:
+            case EmployeeRole.Admin:
             case EmployeeRole.SalesRep when user.EmployeeId == salesRepId:
                 return;
             default:

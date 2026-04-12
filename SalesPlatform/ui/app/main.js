@@ -763,6 +763,12 @@ function buildViewModel() {
     teamEmployees: pagedRoster.items,
     repChoices: accessibleSalesReps(),
     defaultRepId: scopeEmployeeId() || currentUser()?.employeeId || null,
+    leadCreateAssigneeId:
+      role === "SalesRep"
+        ? currentUser()?.employeeId || null
+        : workspaceEmployee?.role === "SalesRep"
+          ? workspaceEmployee.id
+          : accessibleSalesReps()[0]?.id ?? null,
     assignableFollowupEmployees,
     eligibleFollowupLeads,
     scopeName,
@@ -891,6 +897,7 @@ async function handleFormSubmit(event) {
         companyName: formData.get("companyName"),
         companyIndustry: Number(formData.get("companyIndustry")),
         status: Number(formData.get("status")),
+        salesRepId: formData.get("salesRepId") ? Number(formData.get("salesRepId")) : null,
       });
       state.modal = null;
       await loadLeadWorkspace();
@@ -1075,9 +1082,19 @@ async function handleAction(event) {
     }
 
     if (action === "ncl-search") {
+      if (event.type !== "input") return;
+      const selectionStart = element.selectionStart ?? null;
+      const selectionEnd = element.selectionEnd ?? null;
       state.filters.noCallSearch = element.value || "";
       state.filters.pages.noCall = 1;
       render();
+      const nextInput = document.querySelector('[data-action="ncl-search"]');
+      if (nextInput instanceof HTMLInputElement) {
+        nextInput.focus();
+        if (selectionStart != null && selectionEnd != null) {
+          nextInput.setSelectionRange(selectionStart, selectionEnd);
+        }
+      }
       return;
     }
 

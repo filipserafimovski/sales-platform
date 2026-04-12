@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -23,7 +24,17 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 await repository.FollowUps.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {query.Id} not found");
 
-            FollowUpGuards.EnsureCanView(currentUser, followUp);
+            if (
+                currentUser.Role != EmployeeRole.SalesManager
+                || !await repository.Employees.IsManagedBy(
+                    followUp.AssignedTo,
+                    currentUser.EmployeeId,
+                    cancellationToken
+                )
+            )
+            {
+                FollowUpGuards.EnsureCanView(currentUser, followUp);
+            }
 
             logger.LogInformation(
                 "Follow-up {FollowUpId} fetched by {EmployeeId}",

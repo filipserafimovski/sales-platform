@@ -57,6 +57,9 @@ namespace SalesPlatform.Application.Tests.Leads
                 .ReturnsAsync(false);
 
             _employeeRepo = new Mock<IEmployeeRepository>();
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee { Id = 2, Role = EmployeeRole.SalesRep });
 
             _repo = new Mock<IRepository>();
             _repo.Setup(x => x.Leads).Returns(_leadRepo.Object);
@@ -112,7 +115,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 "a@test.com",
                 null,
                 "ACME",
-                CompanyIndustry.Tech
+                CompanyIndustry.Tech,
+                SalesRepId: 2
             );
 
             var result = await _createHandler.Handle(command, CancellationToken.None);
@@ -120,7 +124,7 @@ namespace SalesPlatform.Application.Tests.Leads
             _leadRepo.Verify(
                 x =>
                     x.Create(
-                        It.Is<Lead>(l => l.ContactId == 5 && l.SalesRepId == 100L),
+                        It.Is<Lead>(l => l.ContactId == 5 && l.SalesRepId == 2L),
                         CancellationToken.None
                     ),
                 Times.Once
@@ -242,6 +246,58 @@ namespace SalesPlatform.Application.Tests.Leads
         }
 
         [Test]
+        public async Task GetLeadsBySalesRepId_ManagerCanReadDirectReport()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+
+            var list = new List<LeadDto>
+            {
+                new(1, "", "", "", "Contacted", DateTime.UtcNow, "John Doe"),
+            };
+
+            _leadRepo.Setup(x => x.GetBySalesRepId(2, CancellationToken.None)).ReturnsAsync(list);
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee()
+                    {
+                        Id = 2,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 10,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(2, 10, CancellationToken.None))
+                .ReturnsAsync(true);
+
+            var result = await _getBySalesRepIdHandler.Handle(
+                new GetLeadsBySalesRepIdQuery(2),
+                CancellationToken.None
+            );
+
+            Assert.That(result, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void CreateLead_AdminWithoutSalesRepId_Throws()
+        {
+            _currentUser.Setup(x => x.EmployeeId).Returns(100L);
+
+            var command = new CreateLeadCommand(
+                "Alice",
+                "a@test.com",
+                null,
+                "ACME",
+                CompanyIndustry.Tech
+            );
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+        }
+
+        [Test]
         public async Task CreateLead_WithExistingContact_Succeeds()
         {
             var existingContact = new Contact
@@ -269,7 +325,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 Email: "alice@test.com",
                 Phone: null,
                 CompanyName: "ACME",
-                CompanyIndustry.Tech
+                CompanyIndustry.Tech,
+                SalesRepId: 2
             );
 
             var result = await _createHandler.Handle(command, CancellationToken.None);
@@ -318,7 +375,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 Email: "new@test.com",
                 Phone: "123",
                 CompanyName: "NewCo",
-                CompanyIndustry.Finance
+                CompanyIndustry.Finance,
+                SalesRepId: 2
             );
 
             var result = await _createHandler.Handle(command, CancellationToken.None);
@@ -348,7 +406,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 "blocked@test.com",
                 null,
                 "BlockedCo",
-                CompanyIndustry.Tech
+                CompanyIndustry.Tech,
+                SalesRepId: 2
             );
 
             _contactRepo

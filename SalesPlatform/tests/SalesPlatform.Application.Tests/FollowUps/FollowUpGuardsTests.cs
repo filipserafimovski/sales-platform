@@ -1,6 +1,5 @@
 ﻿using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps;
-using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -43,12 +42,12 @@ public class FollowUpGuardsTests
     }
 
     [Test]
-    public void EnsureCanView_Allows_Manager()
+    public void EnsureCanView_Denies_Manager_Without_Handler_Scoping()
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesManager);
         var followUp = FollowUpAssignedTo(99);
 
-        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanView(user, followUp));
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanView(user, followUp));
     }
 
     [Test]
@@ -73,14 +72,6 @@ public class FollowUpGuardsTests
     public void EnsureCanViewPendingFor_Allows_Admin()
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
-
-        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewPendingFor(user, 10));
-    }
-
-    [Test]
-    public void EnsureCanViewPendingFor_Allows_Manager()
-    {
-        var user = MockHelpers.MockUser(EmployeeRole.SalesManager);
 
         Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewPendingFor(user, 10));
     }
@@ -157,14 +148,6 @@ public class FollowUpGuardsTests
     public void EnsureCanViewHistory_Allows_Admin()
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
-
-        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 999));
-    }
-
-    [Test]
-    public void EnsureCanViewHistory_Allows_SalesManager()
-    {
-        var user = MockHelpers.MockUser(EmployeeRole.SalesManager, 2);
 
         Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanViewFollowUpHistoryFor(user, 999));
     }

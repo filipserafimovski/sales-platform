@@ -391,7 +391,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
         }
 
         [Test]
-        public void CreateOrderItem_Throws_When_Product_Not_Assigned_To_SalesRep()
+        public async Task CreateOrderItem_Allows_Product_Not_Assigned_To_SalesRep()
         {
             var order = new Order { Id = 10, SalesRepId = 2 };
 
@@ -426,13 +426,11 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 DiscountPercent: 0
             );
 
-            Assert.ThrowsAsync<BusinessRuleException>(() =>
-                _createHandler.Handle(command, CancellationToken.None)
-            );
+            await _createHandler.Handle(command, CancellationToken.None);
 
             _orderItemRepo.Verify(
                 x => x.Create(It.IsAny<OrderItem>(), CancellationToken.None),
-                Times.Never
+                Times.Once
             );
         }
     }

@@ -7,6 +7,7 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.NoCallList;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {
@@ -27,6 +28,10 @@ namespace SalesPlatform.Application.Leads.Handlers
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
+                var assignedSalesRepId = await ResolveAssignedSalesRepId(
+                    command,
+                    cancellationToken
+                );
                 var contact = await GetOrCreateContact(command, cancellationToken);
 
                 await NoCallListGuards.EnsureNotBlocked(
@@ -40,7 +45,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 var lead = new Lead
                 {
                     ContactId = contact.Id,
-                    SalesRepId = currentUser.EmployeeId,
+                    SalesRepId = assignedSalesRepId,
                     CreatedAt = DateTime.UtcNow,
                     Status = command.Status,
                 };
@@ -79,6 +84,48 @@ namespace SalesPlatform.Application.Leads.Handlers
 
                 throw;
             }
+        }
+
+        private async Task<long> ResolveAssignedSalesRepId(
+            CreateLeadCommand command,
+            CancellationToken cancellationToken
+        )
+        {
+            if (currentUser.Role == EmployeeRole.SalesRep)
+            {
+                if (
+                    command.SalesRepId.HasValue
+                    && command.SalesRepId.Value != currentUser.EmployeeId
+                )
+                {
+                    throw new ForbiddenException("You cannot assign leads to another sales rep.");
+                }
+
+                return currentUser.EmployeeId;
+            }
+
+            if (!command.SalesRepId.HasValue)
+            {
+                throw new BusinessRuleException("Lead creation requires an assigned sales rep.");
+            }
+
+            var salesRep = await repository.Employees.GetById(
+                command.SalesRepId.Value,
+                cancellationToken
+            );
+            if (salesRep == null)
+            {
+                throw new NotFoundException(
+                    $"SalesRep with Id = {command.SalesRepId.Value} not found"
+                );
+            }
+
+            if (salesRep.Role != EmployeeRole.SalesRep)
+            {
+                throw new BusinessRuleException("Assigned employee must be a sales rep.");
+            }
+
+            return salesRep.Id;
         }
 
         private async Task<Contact> GetOrCreateContact(
