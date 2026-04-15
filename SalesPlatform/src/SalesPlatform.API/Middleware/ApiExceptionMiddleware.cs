@@ -32,6 +32,7 @@ public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMi
 
         switch (exception)
         {
+            case BusinessRuleException:
             case InvalidOperationException:
             case ArgumentException:
             case ContactAlreadyBlockedException:
