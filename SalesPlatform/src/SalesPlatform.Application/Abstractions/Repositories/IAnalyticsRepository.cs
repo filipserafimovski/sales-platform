@@ -83,4 +83,39 @@ public interface IAnalyticsRepository
         DateTime start,
         CancellationToken cancellationToken
     );
+
+    Task<IReadOnlyList<QuarterlyLeaderboardEntry>> GetQuarterlyLeaderboard(
+        DateTime periodStart,
+        int limit,
+        CancellationToken cancellationToken
+    );
+
+    Task CreateActivityReportEntry(
+        string reportId,
+        long employeeId,
+        long requestedBy,
+        DateTime startDate,
+        DateTime endDate,
+        CancellationToken cancellationToken
+    );
+
+    Task MarkActivityReportProcessing(string reportId, CancellationToken cancellationToken);
+
+    Task MarkActivityReportCompleted(
+        string reportId,
+        string filePath,
+        string fileName,
+        CancellationToken cancellationToken
+    );
+
+    Task MarkActivityReportFailed(
+        string reportId,
+        string errorMessage,
+        CancellationToken cancellationToken
+    );
+
+    Task<ActivityReportRecord?> GetActivityReportById(
+        string reportId,
+        CancellationToken cancellationToken
+    );
 }

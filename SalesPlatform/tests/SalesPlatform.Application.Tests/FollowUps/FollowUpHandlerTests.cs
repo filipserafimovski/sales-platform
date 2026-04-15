@@ -106,6 +106,27 @@ namespace SalesPlatform.Application.Tests.FollowUps
                         Id = 10,
                         Status = LeadStatus.Contacted,
                         CreatedAt = DateTime.UtcNow,
+                        SalesRepId = 7,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetById(5, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 5,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 1,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetById(7, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 7,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 1,
                     }
                 );
             var command = new CreateFollowUpCommand(
@@ -132,6 +153,53 @@ namespace SalesPlatform.Application.Tests.FollowUps
             );
 
             Assert.That(result, Is.EqualTo(123L));
+        }
+
+        [Test]
+        public void CreateFollowUp_ThrowsForCrossTeamAssignee()
+        {
+            _leadRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(
+                    new Lead
+                    {
+                        Id = 10,
+                        Status = LeadStatus.Contacted,
+                        CreatedAt = DateTime.UtcNow,
+                        SalesRepId = 7,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetById(5, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 5,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 2,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetById(7, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 7,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 1,
+                    }
+                );
+
+            var command = new CreateFollowUpCommand(
+                LeadId: 10,
+                AssignedTo: 5,
+                DueAt: DateTime.UtcNow.AddDays(2),
+                Notes: "Call back"
+            );
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
         }
 
         [Test]
@@ -244,6 +312,42 @@ namespace SalesPlatform.Application.Tests.FollowUps
         }
 
         [Test]
+        public async Task GetPendingFollowUpsByEmployee_ManagerCanReadDirectReport()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+
+            var list = new List<FollowUpDto>
+            {
+                new() { Id = 1, CompletedAt = null },
+            };
+
+            _followUpRepo
+                .Setup(x => x.GetPendingByAssignedTo(42, CancellationToken.None))
+                .ReturnsAsync(list);
+            _employeeRepo
+                .Setup(x => x.GetById(42, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee()
+                    {
+                        Id = 42,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 10,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(42, 10, CancellationToken.None))
+                .ReturnsAsync(true);
+
+            var result = await _getPendingHandler.Handle(
+                new GetPendingFollowUpsByEmployeeQuery(42),
+                CancellationToken.None
+            );
+
+            Assert.That(result, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public async Task NotReadyFollowUp_Qualified_RequiresNewFollowUp()
         {
             var followUp = new FollowUp
@@ -265,6 +369,17 @@ namespace SalesPlatform.Application.Tests.FollowUps
                         Id = 10,
                         Status = LeadStatus.Contacted,
                         CreatedAt = DateTime.UtcNow,
+                        SalesRepId = 42,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetById(42, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 42,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 10,
                     }
                 );
 
@@ -334,6 +449,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                         Id = 11,
                         Status = LeadStatus.Qualified,
                         CreatedAt = DateTime.UtcNow,
+                        SalesRepId = 42,
                     }
                 );
 

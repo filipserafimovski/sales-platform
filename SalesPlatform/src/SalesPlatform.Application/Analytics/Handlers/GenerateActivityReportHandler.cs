@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 using Microsoft.Extensions.Logging;
-using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
@@ -11,7 +10,6 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 
 public class GenerateActivityReportHandler(
     ILogger<GenerateActivityReportHandler> logger,
-    ICurrentUser currentUser,
     IRepository repository
 ) : IQueryHandler<GenerateActivityReportQuery, string>
 {
@@ -20,40 +18,57 @@ public class GenerateActivityReportHandler(
         CancellationToken cancellationToken
     )
     {
-        await AnalyticsGuards.EnsureCanAccessEmployeeAnalytics(
-            currentUser,
-            query.EmployeeId,
-            repository.Employees.IsManagedBy,
-            cancellationToken
-        );
+        await repository.Analytics.MarkActivityReportProcessing(query.ReportId, cancellationToken);
 
-        if (query.StartDate >= query.EndDate)
+        try
         {
-            throw new ValidationException("Invalid date range.");
+            if (query.StartDate >= query.EndDate)
+            {
+                throw new ValidationException("Invalid date range.");
+            }
+
+            var rows = await repository.Analytics.GetActivityReport(
+                query.EmployeeId,
+                query.StartDate,
+                query.EndDate,
+                cancellationToken
+            );
+
+            var filePath = GetFilePath(query.EmployeeId, query.ReportId);
+            var fileName = Path.GetFileName(filePath);
+
+            await WriteCsv(filePath, rows, cancellationToken);
+
+            await repository.Analytics.MarkActivityReportCompleted(
+                query.ReportId,
+                filePath,
+                fileName,
+                cancellationToken
+            );
+
+            logger.LogInformation(
+                "Activity report {ReportId} generated for employee {EmployeeId} from {Start} to {End}",
+                query.ReportId,
+                query.EmployeeId,
+                query.StartDate,
+                query.EndDate
+            );
+
+            return filePath;
         }
+        catch (Exception ex)
+        {
+            await repository.Analytics.MarkActivityReportFailed(
+                query.ReportId,
+                ex.Message,
+                cancellationToken
+            );
 
-        var rows = await repository.Analytics.GetActivityReport(
-            query.EmployeeId,
-            query.StartDate,
-            query.EndDate,
-            cancellationToken
-        );
-
-        var filePath = GetFilePath(query.EmployeeId);
-
-        await WriteCsv(filePath, rows, cancellationToken);
-
-        logger.LogInformation(
-            "Activity report generated for employee {EmployeeId} from {Start} to {End}",
-            query.EmployeeId,
-            query.StartDate,
-            query.EndDate
-        );
-
-        return filePath;
+            throw;
+        }
     }
 
-    private static string GetFilePath(long employeeId)
+    private static string GetFilePath(long employeeId, string reportId)
     {
         var reportsRoot =
             Environment.GetEnvironmentVariable("SALESPLATFORM_REPORTS_PATH")
@@ -61,7 +76,7 @@ public class GenerateActivityReportHandler(
 
         Directory.CreateDirectory(reportsRoot);
 
-        var fileName = $"activity-report-{employeeId}-{DateTime.UtcNow:HHmmss}.csv";
+        var fileName = $"activity-report-{employeeId}-{reportId}.csv";
 
         var filePath = Path.Combine(reportsRoot, fileName);
         return filePath;
@@ -77,9 +92,9 @@ public class GenerateActivityReportHandler(
 
         sb.AppendLine("DateTime,ActivityType,LeadName,LeadEmail");
 
-        foreach (var r in rows)
+        foreach (var row in rows)
         {
-            sb.AppendLine($"{r.DateTime:O},{r.ActivityType},{r.LeadName},{r.LeadEmail}");
+            sb.AppendLine($"{row.DateTime:O},{row.ActivityType},{row.LeadName},{row.LeadEmail}");
         }
 
         await File.WriteAllTextAsync(path, sb.ToString(), cancellationToken);

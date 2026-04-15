@@ -66,6 +66,12 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                         throw new BusinessRuleException("Qualified lead requires a new follow-up");
                     }
 
+                    await EnsureAssigneeIsAllowed(
+                        lead.SalesRepId,
+                        currentUser.EmployeeId,
+                        cancellationToken
+                    );
+
                     var newFollowUp = new FollowUp
                     {
                         LeadId = followUp.LeadId,
@@ -123,6 +129,39 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 FollowUpCompletionResult.Declined => LeadStatus.Lost,
                 _ => throw new NotImplementedException(),
             };
+        }
+
+        private async Task EnsureAssigneeIsAllowed(
+            long leadSalesRepId,
+            long assignedTo,
+            CancellationToken cancellationToken
+        )
+        {
+            var assignee =
+                await repository.Employees.GetById(assignedTo, cancellationToken)
+                ?? throw new NotFoundException($"Employee with Id = {assignedTo} not found");
+
+            if (assignee.Role != EmployeeRole.SalesRep)
+            {
+                throw new BusinessRuleException("Follow-ups can only be assigned to sales reps.");
+            }
+
+            var leadOwner =
+                await repository.Employees.GetById(leadSalesRepId, cancellationToken)
+                ?? throw new NotFoundException($"SalesRep with Id = {leadSalesRepId} not found");
+
+            var isLeadOwner = assignee.Id == leadOwner.Id;
+            var isTeammate =
+                leadOwner.ManagerId.HasValue
+                && assignee.ManagerId.HasValue
+                && leadOwner.ManagerId.Value == assignee.ManagerId.Value;
+
+            if (!isLeadOwner && !isTeammate)
+            {
+                throw new BusinessRuleException(
+                    "Follow-up assignee must be the lead owner or a teammate."
+                );
+            }
         }
     }
 }

@@ -31,6 +31,8 @@ public class CreateFollowUpHandler(
             throw new InvalidOperationException("Cannot create followUp for closed lead");
         }
 
+        await EnsureAssigneeIsAllowed(lead, command.AssignedTo, cancellationToken);
+
         var followUp = new FollowUp
         {
             LeadId = lead.Id,
@@ -48,5 +50,38 @@ public class CreateFollowUpHandler(
             command.AssignedTo
         );
         return await repository.FollowUps.Create(followUp, cancellationToken);
+    }
+
+    private async Task EnsureAssigneeIsAllowed(
+        Lead lead,
+        long assignedTo,
+        CancellationToken cancellationToken
+    )
+    {
+        var assignee =
+            await repository.Employees.GetById(assignedTo, cancellationToken)
+            ?? throw new NotFoundException($"Employee with Id = {assignedTo} not found");
+
+        if (assignee.Role != EmployeeRole.SalesRep)
+        {
+            throw new BusinessRuleException("Follow-ups can only be assigned to sales reps.");
+        }
+
+        var leadOwner =
+            await repository.Employees.GetById(lead.SalesRepId, cancellationToken)
+            ?? throw new NotFoundException($"SalesRep with Id = {lead.SalesRepId} not found");
+
+        var isLeadOwner = assignee.Id == leadOwner.Id;
+        var isTeammate =
+            leadOwner.ManagerId.HasValue
+            && assignee.ManagerId.HasValue
+            && leadOwner.ManagerId.Value == assignee.ManagerId.Value;
+
+        if (!isLeadOwner && !isTeammate)
+        {
+            throw new BusinessRuleException(
+                "Follow-up assignee must be the lead owner or a teammate."
+            );
+        }
     }
 }

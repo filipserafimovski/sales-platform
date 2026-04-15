@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -23,7 +24,17 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 await repository.Leads.GetById(query.LeadId, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {query.LeadId} not found");
 
-            FollowUpGuards.EnsureCanViewFollowUpHistoryFor(currentUser, lead.SalesRepId);
+            if (
+                currentUser.Role != EmployeeRole.SalesManager
+                || !await repository.Employees.IsManagedBy(
+                    lead.SalesRepId,
+                    currentUser.EmployeeId,
+                    cancellationToken
+                )
+            )
+            {
+                FollowUpGuards.EnsureCanViewFollowUpHistoryFor(currentUser, lead.SalesRepId);
+            }
 
             logger.LogInformation(
                 "{EmployeeId} fetched all follow-ups for lead {LeadId}",

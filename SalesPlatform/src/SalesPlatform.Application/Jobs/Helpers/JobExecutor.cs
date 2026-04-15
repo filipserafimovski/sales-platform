@@ -20,8 +20,6 @@ public class JobExecutor(
         TimeSpan? timeout = null
     )
     {
-        metrics.JobEnqueued();
-
         var effectiveTimeout = timeout ?? DefaultTimeout;
         using var cts = new CancellationTokenSource(effectiveTimeout);
 

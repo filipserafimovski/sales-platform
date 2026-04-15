@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -25,7 +26,17 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 throw new NotFoundException($"Employee with Id = {query.EmployeeId} not found");
             }
 
-            FollowUpGuards.EnsureCanViewPendingFor(currentUser, query.EmployeeId);
+            if (
+                currentUser.Role != EmployeeRole.SalesManager
+                || !await repository.Employees.IsManagedBy(
+                    query.EmployeeId,
+                    currentUser.EmployeeId,
+                    cancellationToken
+                )
+            )
+            {
+                FollowUpGuards.EnsureCanViewPendingFor(currentUser, query.EmployeeId);
+            }
 
             logger.LogInformation(
                 "Employee {CurrentUserId} fetched all pending follow-ups for employee {EmployeeId}",

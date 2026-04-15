@@ -128,7 +128,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 return null;
             }
 
-            return ConstructEmployee(reader, true);
+            return ConstructEmployee(reader);
         }
 
         public async Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken)

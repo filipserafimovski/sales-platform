@@ -17,7 +17,7 @@ public static class FollowUpGuards
     {
         switch (user.Role)
         {
-            case (EmployeeRole.Admin or EmployeeRole.SalesManager):
+            case EmployeeRole.Admin:
             case EmployeeRole.SalesRep when followUp.AssignedTo == user.EmployeeId:
                 return;
             default:
@@ -29,7 +29,7 @@ public static class FollowUpGuards
     {
         switch (user.Role)
         {
-            case (EmployeeRole.Admin or EmployeeRole.SalesManager):
+            case EmployeeRole.Admin:
             case EmployeeRole.SalesRep when followUp.AssignedTo == user.EmployeeId:
                 return;
             default:
@@ -41,7 +41,7 @@ public static class FollowUpGuards
     {
         switch (user.Role)
         {
-            case (EmployeeRole.Admin or EmployeeRole.SalesManager):
+            case EmployeeRole.Admin:
             case EmployeeRole.SalesRep when user.EmployeeId == employeeId:
                 return;
             default:

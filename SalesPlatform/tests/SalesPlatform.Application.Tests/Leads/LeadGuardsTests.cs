@@ -55,23 +55,6 @@ public class LeadGuardsTests
     }
 
     [Test]
-    public void EnsureCanViewLead_Manager_Can_View_Any_Lead()
-    {
-        var user = new Mock<ICurrentUser>();
-        user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
-
-        var lead = new Lead()
-        {
-            Id = 11,
-            Status = LeadStatus.Qualified,
-            CreatedAt = DateTime.UtcNow,
-            SalesRepId = 999,
-        };
-
-        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewLead(user.Object, lead));
-    }
-
-    [Test]
     public void EnsureCanViewLead_SalesRep_Can_View_Own_Lead()
     {
         var user = new Mock<ICurrentUser>();
@@ -117,12 +100,12 @@ public class LeadGuardsTests
     }
 
     [Test]
-    public void EnsureCanViewByContact_Allows_Manager()
+    public void EnsureCanViewByContact_Denies_Manager()
     {
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewByContact(user.Object));
+        Assert.Throws<ForbiddenException>(() => LeadGuards.EnsureCanViewByContact(user.Object));
     }
 
     [Test]
@@ -139,15 +122,6 @@ public class LeadGuardsTests
     {
         var user = new Mock<ICurrentUser>();
         user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
-
-        Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
-    }
-
-    [Test]
-    public void EnsureCanViewBySalesRep_Allows_Manager()
-    {
-        var user = new Mock<ICurrentUser>();
-        user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
         Assert.DoesNotThrow(() => LeadGuards.EnsureCanViewBySalesRep(user.Object, 123));
     }

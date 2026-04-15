@@ -12,6 +12,11 @@ namespace SalesPlatform.Application.Orders
         {
             AuthorizationGuard.RequireRole(user, EmployeeRole.Admin, EmployeeRole.SalesRep);
 
+            if (user.Role == EmployeeRole.Admin)
+            {
+                return;
+            }
+
             if (user.EmployeeId != salesRepId)
             {
                 throw new ForbiddenException("Cannot create order for another rep's lead");

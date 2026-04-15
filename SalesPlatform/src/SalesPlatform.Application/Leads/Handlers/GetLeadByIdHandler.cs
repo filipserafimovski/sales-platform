@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Leads.Queries;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {
@@ -22,6 +23,19 @@ namespace SalesPlatform.Application.Leads.Handlers
             var lead =
                 await repository.Leads.GetById(query.Id, cancellationToken)
                 ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
+
+            if (
+                currentUser.Role == EmployeeRole.SalesManager
+                && await repository.Employees.IsManagedBy(
+                    lead.SalesRepId,
+                    currentUser.EmployeeId,
+                    cancellationToken
+                )
+            )
+            {
+                return await repository.Leads.GetDtoById(query.Id, cancellationToken)
+                    ?? throw new NotFoundException($"Lead with Id = {query.Id} not found");
+            }
 
             LeadGuards.EnsureCanViewLead(currentUser, lead);
 

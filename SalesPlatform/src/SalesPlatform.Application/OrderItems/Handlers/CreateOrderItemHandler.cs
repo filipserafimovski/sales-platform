@@ -39,7 +39,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 await repository.Employees.GetById(order.SalesRepId, cancellationToken)
                 ?? throw new NotFoundException($"SalesRep with Id = {order.SalesRepId} not found");
 
-            Validate(command, product, salesRep);
+            Validate(command, product);
 
             // Rationale: if you can view the order, you can create orderItems on it
             await OrderGuards.EnsureCanView(
@@ -48,6 +48,16 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 repository.Employees.IsManagedBy,
                 cancellationToken
             );
+
+            if (command.ProductId != salesRep.CurrentProductId)
+            {
+                logger.LogWarning(
+                    "SalesRep {SalesRepId} sold product {ProductId} while assigned to product {CurrentProductId}",
+                    salesRep.Id,
+                    command.ProductId,
+                    salesRep.CurrentProductId
+                );
+            }
 
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
@@ -105,11 +115,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             }
         }
 
-        private static void Validate(
-            CreateOrderItemCommand command,
-            Product product,
-            Employee salesRep
-        )
+        private static void Validate(CreateOrderItemCommand command, Product product)
         {
             OrderItemValidator.Validate(
                 quantity: command.Quantity,
@@ -118,14 +124,6 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             );
 
             DiscountStrategyFactory.Get(command.Quantity).EnsureAllowed(command.DiscountPercent);
-
-            if (command.ProductId != salesRep.CurrentProductId)
-            {
-                throw new BusinessRuleException(
-                    $"SalesRep with Id = {salesRep.Id} cannot sell Product with Id = {command.ProductId}, "
-                        + $"Currently assigned product has Id = {salesRep.CurrentProductId}"
-                );
-            }
         }
     }
 }

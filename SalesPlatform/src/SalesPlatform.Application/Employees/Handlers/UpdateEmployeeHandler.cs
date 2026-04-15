@@ -24,7 +24,7 @@ namespace SalesPlatform.Application.Employees.Handlers
             EmployeeValidator.Validate(command.Name, command.Email);
 
             var employee =
-                await repository.Employees.GetByEmail(command.Email, cancellationToken)
+                await repository.Employees.GetById(command.Id, cancellationToken)
                 ?? throw new NotFoundException($"Employee with Id = {command.Id} not found");
 
             var affectedRows = await repository.Employees.Update(

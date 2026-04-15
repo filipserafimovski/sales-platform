@@ -4,6 +4,7 @@ using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Employees.Handlers
 {
@@ -15,12 +16,43 @@ namespace SalesPlatform.Application.Employees.Handlers
     {
         public async Task Handle(AssignProductCommand command, CancellationToken cancellationToken)
         {
-            EmployeeGuards.EnsureCanUpdate(currentUser);
-
             var product = await repository.Products.GetById(command.ProductId, cancellationToken);
             if (product == null)
             {
                 throw new NotFoundException($"Product with Id = {command.ProductId} not found");
+            }
+
+            var employee = await repository.Employees.GetById(
+                command.EmployeeId,
+                cancellationToken
+            );
+            if (employee == null)
+            {
+                throw new NotFoundException($"Employee with Id = {command.EmployeeId} not found");
+            }
+
+            if (employee.Role != EmployeeRole.SalesRep)
+            {
+                throw new BusinessRuleException("Only sales reps can be assigned products.");
+            }
+
+            if (currentUser.Role == EmployeeRole.SalesManager)
+            {
+                var isManaged = await repository.Employees.IsManagedBy(
+                    employee.Id,
+                    currentUser.EmployeeId,
+                    cancellationToken
+                );
+                if (!isManaged)
+                {
+                    throw new ForbiddenException(
+                        "You can only assign products to your direct reports."
+                    );
+                }
+            }
+            else
+            {
+                EmployeeGuards.EnsureCanUpdate(currentUser);
             }
 
             var affectedRows = await repository.Employees.AssignProduct(

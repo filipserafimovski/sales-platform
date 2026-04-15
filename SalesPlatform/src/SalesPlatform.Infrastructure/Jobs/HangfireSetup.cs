@@ -1,8 +1,10 @@
+using System.Net;
 using Hangfire;
 using Hangfire.Dashboard;
 using Hangfire.Redis.StackExchange;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Redis;
 using StackExchange.Redis;
 
@@ -29,12 +31,41 @@ public static class HangfireSetup
     {
         app.UseHangfireDashboard(
             "/hangfire",
-            new DashboardOptions { Authorization = [new HangfireNoAuthFilter()] }
+            new DashboardOptions { Authorization = [new HangfireDashboardAuthorizationFilter()] }
         );
     }
 }
 
-public class HangfireNoAuthFilter : IDashboardAuthorizationFilter
+public sealed class HangfireDashboardAuthorizationFilter : IDashboardAuthorizationFilter
 {
-    public bool Authorize(DashboardContext context) => true;
+    public bool Authorize(DashboardContext context)
+    {
+        var httpContext = context.GetHttpContext();
+        if (IsLocalDevelopmentRequest(httpContext))
+        {
+            return true;
+        }
+
+        var user = httpContext.User;
+
+        return user.Identity?.IsAuthenticated == true && user.IsInRole(nameof(EmployeeRole.Admin));
+    }
+
+    private static bool IsLocalDevelopmentRequest(Microsoft.AspNetCore.Http.HttpContext httpContext)
+    {
+        var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        if (!string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var requestHost = httpContext.Request.Host.Host;
+        if (!string.Equals(requestHost, "localhost", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var remoteIp = httpContext.Connection.RemoteIpAddress;
+        return remoteIp is null || IPAddress.IsLoopback(remoteIp);
+    }
 }

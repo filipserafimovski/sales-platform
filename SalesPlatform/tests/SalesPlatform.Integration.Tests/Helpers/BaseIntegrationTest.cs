@@ -31,6 +31,9 @@ namespace SalesPlatform.Integration.Tests.Helpers
         {
             var sql = $"""
                 SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE analytics_ActivityReports;
+                TRUNCATE TABLE analytics_Leaderboard;
+                TRUNCATE TABLE analytics_MonthlySummaries;
                 TRUNCATE TABLE operations_OrderItems;
                 TRUNCATE TABLE operations_Orders;
                 TRUNCATE TABLE sales_FollowUps;
