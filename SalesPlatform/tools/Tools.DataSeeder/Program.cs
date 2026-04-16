@@ -13,12 +13,38 @@ public static class Program
     private const int LeadsCount = 20_000;
     private const int ProductsCount = 5;
     private static readonly DateTime Now = DateTime.UtcNow;
+    private const string DefaultSeedPassword = "Admin123!";
     private static readonly string AdminEmail = GetSetting(
         "SALESPLATFORM_SEED_ADMIN_EMAIL",
         "admin@sales-platform.test"
     );
-    private static readonly string PasswordHash = BCrypt.Net.BCrypt.HashPassword(
-        GetSetting("SALESPLATFORM_SEED_ADMIN_PASSWORD", "Admin123!")
+    private static readonly string AdminPasswordHash = BCrypt.Net.BCrypt.HashPassword(
+        GetSetting("SALESPLATFORM_SEED_ADMIN_PASSWORD", DefaultSeedPassword)
+    );
+    private static readonly string DefaultEmployeePasswordHash = BCrypt.Net.BCrypt.HashPassword(
+        DefaultSeedPassword
+    );
+    private static readonly string DemoManagerName = GetSetting(
+        "SALESPLATFORM_SEED_MANAGER_NAME",
+        "Demo Manager"
+    );
+    private static readonly string DemoManagerEmail = GetSetting(
+        "SALESPLATFORM_SEED_MANAGER_EMAIL",
+        "manager@sales-platform.test"
+    );
+    private static readonly string DemoManagerPasswordHash = BCrypt.Net.BCrypt.HashPassword(
+        GetSetting("SALESPLATFORM_SEED_MANAGER_PASSWORD", DefaultSeedPassword)
+    );
+    private static readonly string DemoSalesRepName = GetSetting(
+        "SALESPLATFORM_SEED_SALESREP_NAME",
+        "Demo Sales Rep"
+    );
+    private static readonly string DemoSalesRepEmail = GetSetting(
+        "SALESPLATFORM_SEED_SALESREP_EMAIL",
+        "salesrep@sales-platform.test"
+    );
+    private static readonly string DemoSalesRepPasswordHash = BCrypt.Net.BCrypt.HashPassword(
+        GetSetting("SALESPLATFORM_SEED_SALESREP_PASSWORD", DefaultSeedPassword)
     );
 
     private record ContactRow(long Id, DateTime CreatedAt);
@@ -166,7 +192,7 @@ public static class Program
         );
 
         cmd.Parameters.AddWithValue("@email", AdminEmail);
-        cmd.Parameters.AddWithValue("@pwd", PasswordHash);
+        cmd.Parameters.AddWithValue("@pwd", AdminPasswordHash);
         cmd.Parameters.AddWithValue("@product", RandomFrom(productIds, faker));
         cmd.Parameters.AddWithValue("@created", faker.Date.Between(start, end));
 
@@ -184,8 +210,19 @@ public static class Program
     )
     {
         var managerRows = new List<object[]>();
+        var demoManagerCreatedAt = faker.Date.Between(start, end);
 
-        for (var i = 1; i <= ManagersCount; i++)
+        managerRows.Add([
+            DemoManagerName,
+            DemoManagerEmail,
+            DemoManagerPasswordHash,
+            1,
+            adminId,
+            RandomFrom(productIds, faker),
+            demoManagerCreatedAt,
+        ]);
+
+        for (var i = 2; i <= ManagersCount; i++)
         {
             var managerFullName = faker.Name.FullName();
             var nameParts = managerFullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -195,7 +232,7 @@ public static class Program
             managerRows.Add([
                 managerFullName,
                 $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
-                PasswordHash,
+                DefaultEmployeePasswordHash,
                 1,
                 adminId,
                 RandomFrom(productIds, faker),
@@ -224,8 +261,21 @@ public static class Program
     {
         var salesRepRows = new List<object[]>();
         var assignedProducts = new List<long>();
+        var demoManagerId = managerIds.First();
+        var demoSalesRepProductId = RandomFrom(productIds, faker);
 
-        for (var i = 0; i < SalesRepsCount; i++)
+        assignedProducts.Add(demoSalesRepProductId);
+        salesRepRows.Add([
+            DemoSalesRepName,
+            DemoSalesRepEmail,
+            DemoSalesRepPasswordHash,
+            0,
+            demoManagerId,
+            demoSalesRepProductId,
+            faker.Date.Between(start, end),
+        ]);
+
+        for (var i = 1; i < SalesRepsCount; i++)
         {
             var productId = RandomFrom(productIds, faker);
             assignedProducts.Add(productId);
@@ -238,7 +288,7 @@ public static class Program
             salesRepRows.Add([
                 repFullName,
                 $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
-                PasswordHash,
+                DefaultEmployeePasswordHash,
                 0,
                 RandomFrom(managerIds, faker),
                 productId,

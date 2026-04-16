@@ -26,6 +26,8 @@ cp .env.example .env
   - `SALESPLATFORM_REPORTS_PATH` – reports folder
   - `SALESPLATFORM_SEED_ADMIN_EMAIL` – optional local seeded admin email
   - `SALESPLATFORM_SEED_ADMIN_PASSWORD` – optional local seeded admin password
+  - `SALESPLATFORM_SEED_MANAGER_NAME` / `EMAIL` / `PASSWORD` – optional fixed demo manager identity
+  - `SALESPLATFORM_SEED_SALESREP_NAME` / `EMAIL` / `PASSWORD` – optional fixed demo sales rep identity
 
 `.env` is automatically used by `docker compose` to inject environment variables into containers.
 
