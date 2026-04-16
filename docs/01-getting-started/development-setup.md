@@ -33,7 +33,17 @@ cp .env.example .env
 
 ---
 
-## 2. Docker Compose
+## 2. Compose Files
+
+This repository uses different Docker Compose files for different purposes:
+
+- `docker-compose.yml` – local full-stack development
+- `docker-compose.test.yml` – isolated test execution
+- `docker-compose.hetzner.yml` – single-VPS public demo deployment
+
+---
+
+## 3. Docker Compose
 
 Run the platform with:
 
@@ -64,7 +74,7 @@ Persistent storage is configured for:
 
 ---
 
-## 3. Database Migrator
+## 4. Database Migrator
 
 The **migrator service** applies schema changes to the database:
 
@@ -77,7 +87,7 @@ docker compose run --rm migrator
 
 ---
 
-## 4. Data Seeder
+## 5. Data Seeder
 
 The **seeder service** populates the database with demo data:
 
@@ -90,7 +100,7 @@ docker compose run --rm seeder
 
 ---
 
-## 5. Wiping the Database
+## 6. Wiping the Database
 
 To reset the database:
 
@@ -116,7 +126,7 @@ This ensures a clean database and fresh demo data.
 
 ---
 
-## 6. Running Locally vs Docker
+## 7. Running Locally vs Docker
 
 ### Local
 
@@ -178,8 +188,11 @@ That deployment is designed for:
 - `seeder`
 - `redis`
 - `api`
+- `ui`
 - `worker`
 - `orchestrator`
+
+The first seeded admin, manager, and sales rep accounts can be standardized with the `SALESPLATFORM_SEED_*` environment variables so reviewer credentials remain stable across resets.
 
 ### Tests (Containerized)
 

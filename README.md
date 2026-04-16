@@ -230,6 +230,16 @@ Fill in required values:
 
 ---
 
+### Compose Files
+
+This repository uses different Docker Compose files for different purposes:
+
+- `docker-compose.yml` – local full-stack development
+- `docker-compose.test.yml` – isolated test execution
+- `docker-compose.hetzner.yml` – single-VPS public demo deployment
+
+---
+
 ### 2. Start the System
 
 ```bash
@@ -269,10 +279,22 @@ This deployment is intentionally limited to:
 - Seeder
 - Redis
 - API
+- UI
 - Worker
 - Orchestrator
 
-It binds the API to `127.0.0.1:5000` for use behind a reverse proxy and keeps MySQL/Redis off public host ports.
+It binds the API to `127.0.0.1:5000` and the UI to `127.0.0.1:5173` for use behind a reverse proxy and keeps MySQL/Redis off public host ports.
+
+The public-demo stack intentionally excludes the full observability toolchain to keep the VPS footprint small. Prometheus, Grafana, Jaeger, Elasticsearch, Logstash, and Kibana remain part of the local development stack.
+
+For local verification of the stripped-down demo stack:
+
+```bash
+curl -i http://127.0.0.1:5000/health
+curl -i http://127.0.0.1:5173/health
+```
+
+Reviewer/demo accounts are seeded through environment variables so credentials can stay stable across resets without being hardcoded into the repository.
 
 ---
 
@@ -286,7 +308,7 @@ It binds the API to `127.0.0.1:5000` for use behind a reverse proxy and keeps My
 | Jaeger      | http://localhost:16686 |
 | Prometheus  | http://localhost:9090 |
 
-**Note 1:** Grafana and Kibana dashboards must be configured locally after first startup because their data volumes are not committed to the repository. Whatever you configure will be saved in the respective volumes.
+**Note 1:** The table above describes the full local development stack from `docker-compose.yml`. The public-demo Hetzner stack serves the SPA and API behind Nginx instead of exposing the observability tools publicly.
 
 **Note 2:** Any reports you generate will be saved in the reports volume, the contents of which you can browse by mounting the volume on an Alpine container by running:
 ```bash
@@ -302,6 +324,7 @@ The system includes:
 - Database migrator (runs on startup)
 - Idempotent data seeder (runs after migrations)
 - Seeder inserts demo employees, companies, leads, orders, and analytics data
+- The first seeded admin, manager, and sales rep accounts can be standardized through env vars for reviewer demos
 
 If you need to reset the database:
 

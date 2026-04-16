@@ -6,6 +6,8 @@ function formatDate(date) {
 }
 
 const BASE_URL = 'http://localhost:5000';
+const DEMO_EMAIL = __ENV.DEMO_EMAIL || 'admin@sales-platform.test';
+const DEMO_PASSWORD = __ENV.DEMO_PASSWORD || 'Admin123!';
 
 // Read VUs from environment variable
 const LEADS_VUS = __ENV.LEADS_VUS || 20;
@@ -43,8 +45,8 @@ export const options = {
 
 export function setup() {
   const loginRes = http.post(`${BASE_URL}/api/auth/login`, JSON.stringify({
-    email: 'admin@company.com',
-    password: 'Admin123!'
+    email: DEMO_EMAIL,
+    password: DEMO_PASSWORD
   }), {
     headers: { 'Content-Type': 'application/json' },
   });
