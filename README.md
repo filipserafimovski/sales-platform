@@ -86,7 +86,7 @@ The system uses Hangfire for asynchronous and scheduled background processing.
 
 All jobs are designed to be idempotent and safe to retry.
 
-More details are available in `/docs/background-jobs.md`.
+More details are available in `/docs/02-architecture/background-jobs.md`.
 
 ---
 
@@ -208,7 +208,7 @@ Applications expose `/metrics` endpoints scraped by Prometheus, with dashboards 
 
 OpenTelemetry is used to collect distributed traces across API and Worker services, visualized in Jaeger.
 
-More details are available in `/docs/observability`.
+More details are available in `/docs/04-observability/observability.md`.
 
 ---
 
@@ -226,6 +226,7 @@ Fill in required values:
 - JWT signing key
 - Redis connection
 - Reports path
+- Seed admin email/password (optional local overrides)
 
 ---
 
@@ -249,6 +250,29 @@ This starts:
 - Elasticsearch
 - Kibana
 - Jaeger
+
+---
+
+### 2.1. Hetzner / Public Demo Deployment
+
+For a minimal public-demo stack, use the dedicated deployment files instead of the development compose:
+
+```bash
+cp .env.hetzner.example .env.hetzner
+docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
+```
+
+This deployment is intentionally limited to:
+
+- MySQL
+- Migrator
+- Seeder
+- Redis
+- API
+- Worker
+- Orchestrator
+
+It binds the API to `127.0.0.1:5000` for use behind a reverse proxy and keeps MySQL/Redis off public host ports.
 
 ---
 
@@ -282,7 +306,7 @@ The system includes:
 If you need to reset the database:
 
 ```bash
-docker volume rm sales-platform_mysql_data
+docker volume rm salesplatform_mysql_data
 docker compose up --build
 ```
 
@@ -314,7 +338,7 @@ The system was load tested using k6 to simulate concurrent users performing read
 - Bottleneck identified in analytics/reporting pipeline due to heavy database usage and transaction scope contention
 - Maximum throughput observed: ~60 requests/sec
 
-See `/docs/performance/load-testing.md` for full results and analysis.
+See `/docs/05-performance/load-testing.md` for full results and analysis.
 
 ---
 
@@ -343,9 +367,9 @@ Detailed documentation is available in the `/docs` folder:
 
 | Document                 | Description |
 |--------------------------|------------|
-| architecture.md          | System architecture and design decisions |
-| cqrs-dispatcher.md       | CQRS and dispatcher implementation |
-| background-jobs.md       | Background job system |
-| observability.md         | Logging, metrics, tracing |
-| database.md              | Database schema and analytics tables |
-| development-setup.md     | Development environment setup |
+| docs/02-architecture/architecture-overview.md | System architecture and design decisions |
+| docs/02-architecture/cqrs-dispatcher.md | CQRS and dispatcher implementation |
+| docs/02-architecture/background-jobs.md | Background job system |
+| docs/04-observability/observability.md | Logging, metrics, tracing |
+| docs/03-data-model/database.md | Database schema and analytics tables |
+| docs/01-getting-started/development-setup.md | Development environment setup |

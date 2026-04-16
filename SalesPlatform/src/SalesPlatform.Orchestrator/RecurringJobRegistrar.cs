@@ -30,5 +30,11 @@ public static class RecurringJobRegistrar
             job => job.ExecuteAsync(),
             Cron.Daily
         );
+
+        jobs.AddOrUpdate<CleanupActivityReportsJob>(
+            "cleanup-activity-reports",
+            job => job.ExecuteAsync(),
+            Cron.Daily
+        );
     }
 }

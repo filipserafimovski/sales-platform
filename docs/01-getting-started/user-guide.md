@@ -72,7 +72,7 @@ Some operations are governed by underlying business constraints such as:
 - Data access and ownership restrictions
 
 For a complete description of how the system behaves internally, refer to:
-`/docs/business-rules.md`
+`/docs/02-architecture/business-rules.md`
 
 ---
 

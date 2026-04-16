@@ -5,8 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 5173;
-const HOST = "127.0.0.1";
+const PORT = Number(process.env.PORT || 5173);
+const HOST = process.env.HOST || "127.0.0.1";
 
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -44,6 +44,20 @@ function readEnvFile() {
   return values;
 }
 
+function getConfigValue(key, fallback) {
+  const runtimeValue = process.env[key]?.trim();
+  if (runtimeValue) {
+    return runtimeValue;
+  }
+
+  const fileValue = readEnvFile()[key]?.trim();
+  if (fileValue) {
+    return fileValue;
+  }
+
+  return fallback;
+}
+
 async function serveFile(response, filePath) {
   const ext = path.extname(filePath);
   const mimeType = MIME_TYPES[ext] ?? "application/octet-stream";
@@ -57,10 +71,15 @@ const server = createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", `http://${HOST}:${PORT}`);
     const pathname = url.pathname;
 
+    if (pathname === "/health") {
+      response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end("OK");
+      return;
+    }
+
     if (pathname === "/app-config.js") {
-      const env = readEnvFile();
       const config = {
-        apiUrl: env.VITE_API_URL || "http://localhost:5000/api",
+        apiUrl: getConfigValue("VITE_API_URL", "http://localhost:5000/api"),
       };
 
       response.writeHead(200, {

@@ -778,6 +778,127 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         );
     }
 
+    public async Task<int> CountActiveActivityReports(
+        long requestedBy,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            SELECT COUNT(*)
+            FROM analytics_ActivityReports
+            WHERE RequestedBy = @requestedBy
+              AND Status IN (@queued, @processing);
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@requestedBy", requestedBy);
+        cmd.AddParameter("@queued", (int)ActivityReportStatus.Queued);
+        cmd.AddParameter("@processing", (int)ActivityReportStatus.Processing);
+
+        var result = await cmd.ExecuteScalarAsync(cancellationToken);
+
+        try
+        {
+            return Convert.ToInt32(result);
+        }
+        finally
+        {
+            await cmd.Connection!.DisposeAsync();
+        }
+    }
+
+    public async Task<IReadOnlyList<ActivityReportRecord>> GetCompletedActivityReportsBefore(
+        DateTime cutoff,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            SELECT
+                ReportId,
+                EmployeeId,
+                RequestedBy,
+                StartDate,
+                EndDate,
+                Status,
+                FilePath,
+                FileName,
+                ErrorMessage,
+                CreatedAt,
+                CompletedAt
+            FROM analytics_ActivityReports
+            WHERE CompletedAt IS NOT NULL
+              AND CompletedAt < @cutoff
+              AND Status IN (@completed, @failed);
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@cutoff", cutoff);
+        cmd.AddParameter("@completed", (int)ActivityReportStatus.Completed);
+        cmd.AddParameter("@failed", (int)ActivityReportStatus.Failed);
+
+        var reports = new List<ActivityReportRecord>();
+
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            reports.Add(
+                new ActivityReportRecord(
+                    reader.GetString("ReportId"),
+                    reader.GetInt64("EmployeeId"),
+                    reader.GetInt64("RequestedBy"),
+                    reader.GetDateTime("StartDate"),
+                    reader.GetDateTime("EndDate"),
+                    (ActivityReportStatus)reader.GetInt16("Status"),
+                    reader.GetNullableString("FilePath"),
+                    reader.GetNullableString("FileName"),
+                    reader.GetNullableString("ErrorMessage"),
+                    reader.GetDateTime("CreatedAt"),
+                    reader.GetNullableDateTime("CompletedAt")
+                )
+            );
+        }
+
+        return reports;
+    }
+
+    public async Task<int> DeleteActivityReports(
+        IEnumerable<string> reportIds,
+        CancellationToken cancellationToken
+    )
+    {
+        var ids = reportIds.Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return 0;
+        }
+
+        var parameterNames = ids.Select((_, index) => $"@reportId{index}").ToArray();
+        var sql = $"""
+            DELETE
+            FROM analytics_ActivityReports
+            WHERE ReportId IN ({string.Join(", ", parameterNames)});
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        for (var i = 0; i < ids.Length; i++)
+        {
+            cmd.AddParameter(parameterNames[i], ids[i]);
+        }
+
+        try
+        {
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+        finally
+        {
+            await cmd.Connection!.DisposeAsync();
+        }
+    }
+
     private async Task<DbCommand> CreateCommand(string sql)
     {
         var conn = await dbConnectionFactory.OpenConnectionAsync();

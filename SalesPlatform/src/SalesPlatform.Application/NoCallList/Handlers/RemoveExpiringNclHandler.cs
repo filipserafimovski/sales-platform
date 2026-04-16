@@ -16,8 +16,8 @@ public class RemoveExpiringNclHandler(
     public async Task Handle(RemoveExpiringNclCommand _, CancellationToken cancellationToken)
     {
         logger.LogInformation(
-            "Removing No-Call-List entries expiring today - {Date}",
-            DateTime.UtcNow.Date
+            "Removing expired No-Call-List entries as of {Date}",
+            DateTime.UtcNow
         );
 
         await repository.NoCallList.RemoveExpiringToday(cancellationToken);

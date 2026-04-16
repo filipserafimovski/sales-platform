@@ -24,6 +24,8 @@ cp .env.example .env
   - `SALESPLATFORM_JWT_KEY` – JWT signing key
   - `SALESPLATFORM_REDIS` – Redis connection string
   - `SALESPLATFORM_REPORTS_PATH` – reports folder
+  - `SALESPLATFORM_SEED_ADMIN_EMAIL` – optional local seeded admin email
+  - `SALESPLATFORM_SEED_ADMIN_PASSWORD` – optional local seeded admin password
 
 `.env` is automatically used by `docker compose` to inject environment variables into containers.
 
@@ -119,14 +121,14 @@ This ensures a clean database and fresh demo data.
 - Requires installed **.NET SDK**, **MySQL 8**, and **Redis**
 - Run migrations:
 
-```
-dotnet run --project Tools.DatabaseMigrator
+```bash
+dotnet run --project SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj
 ```
 
 - Run seeder:
 
-```
-dotnet run --project Tools.DataSeeder
+```bash
+dotnet run --project SalesPlatform/tools/Tools.DataSeeder/Tools.DataSeeder.csproj
 ```
 
 - **Important:** To run `api`, `worker`, or `orchestrator` locally, you must at least have Redis running. Start it with:
@@ -137,10 +139,10 @@ docker compose up redis
 
 - Then run services:
 
-```
-dotnet run --project SalesPlatform.API
-dotnet run --project SalesPlatform.Worker
-dotnet run --project SalesPlatform.Orchestrator
+```bash
+dotnet run --project SalesPlatform/src/SalesPlatform.API/SalesPlatform.API.csproj
+dotnet run --project SalesPlatform/src/SalesPlatform.Worker/SalesPlatform.Worker.csproj
+dotnet run --project SalesPlatform/src/SalesPlatform.Orchestrator/SalesPlatform.Orchestrator.csproj
 ```
 
 ### Docker
@@ -157,6 +159,25 @@ docker compose up
 ```
 docker compose up --build
 ```
+
+### Public Demo / Hetzner
+
+For a stripped-down public-demo deployment, use the dedicated stack:
+
+```bash
+cp .env.hetzner.example .env.hetzner
+docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
+```
+
+That deployment is designed for:
+
+- `mysql`
+- `migrator`
+- `seeder`
+- `redis`
+- `api`
+- `worker`
+- `orchestrator`
 
 ### Tests (Containerized)
 

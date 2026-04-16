@@ -5,6 +5,8 @@ using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Commands;
+using SalesPlatform.Application.Common;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Jobs;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -31,6 +33,29 @@ public sealed class RequestActivityReportHandler(
         if (command.StartDate >= command.EndDate)
         {
             throw new ValidationException("Invalid date range.");
+        }
+
+        var maxRangeDays = EnvironmentSettings.GetInt("SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS", 31);
+        if ((command.EndDate - command.StartDate).TotalDays > maxRangeDays)
+        {
+            throw new ValidationException(
+                $"Activity reports cannot span more than {maxRangeDays} days."
+            );
+        }
+
+        var maxActiveRequests = EnvironmentSettings.GetInt(
+            "SALESPLATFORM_ACTIVITY_REPORT_MAX_ACTIVE_REQUESTS_PER_USER",
+            3
+        );
+        var activeRequests = await repository.Analytics.CountActiveActivityReports(
+            currentUser.EmployeeId,
+            cancellationToken
+        );
+        if (activeRequests >= maxActiveRequests)
+        {
+            throw new BusinessRuleException(
+                $"You already have {activeRequests} active activity report request(s)."
+            );
         }
 
         var reportId = Guid.NewGuid().ToString("D");

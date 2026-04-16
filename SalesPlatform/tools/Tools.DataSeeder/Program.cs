@@ -13,8 +13,13 @@ public static class Program
     private const int LeadsCount = 20_000;
     private const int ProductsCount = 5;
     private static readonly DateTime Now = DateTime.UtcNow;
-
-    private const string Password = "$2a$11$T.iSlkK2ZfG7cuoUD8/nW.qywz5jGWjWEs4a/WHkfdvev2QTAvdHK"; // BCrypt Admin123!
+    private static readonly string AdminEmail = GetSetting(
+        "SALESPLATFORM_SEED_ADMIN_EMAIL",
+        "admin@sales-platform.test"
+    );
+    private static readonly string PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+        GetSetting("SALESPLATFORM_SEED_ADMIN_PASSWORD", "Admin123!")
+    );
 
     private record ContactRow(long Id, DateTime CreatedAt);
 
@@ -153,14 +158,15 @@ public static class Program
         using var cmd = new MySqlCommand(
             """
             INSERT INTO operations_Employees (Name, Email, PasswordHash, Role, CurrentProductId, CreatedAt)
-            VALUES ('Super Admin', 'admin@sales-platform.com', @pwd, 2, @product, @created);
+            VALUES ('Super Admin', @email, @pwd, 2, @product, @created);
             SELECT LAST_INSERT_ID();
             """,
             connection,
             transaction
         );
 
-        cmd.Parameters.AddWithValue("@pwd", Password);
+        cmd.Parameters.AddWithValue("@email", AdminEmail);
+        cmd.Parameters.AddWithValue("@pwd", PasswordHash);
         cmd.Parameters.AddWithValue("@product", RandomFrom(productIds, faker));
         cmd.Parameters.AddWithValue("@created", faker.Date.Between(start, end));
 
@@ -189,7 +195,7 @@ public static class Program
             managerRows.Add([
                 managerFullName,
                 $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
-                Password,
+                PasswordHash,
                 1,
                 adminId,
                 RandomFrom(productIds, faker),
@@ -232,7 +238,7 @@ public static class Program
             salesRepRows.Add([
                 repFullName,
                 $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
-                Password,
+                PasswordHash,
                 0,
                 RandomFrom(managerIds, faker),
                 productId,
@@ -293,7 +299,7 @@ public static class Program
 
         for (var i = 0; i < CompaniesCount; i++)
         {
-            companyRows.Add([faker.Company.CompanyName(), faker.Random.Int(0, 4)]);
+            companyRows.Add([$"{faker.Company.CompanyName()} {i + 1}", faker.Random.Int(0, 4)]);
         }
 
         return BulkInsert(
@@ -1025,4 +1031,10 @@ public static class Program
     }
 
     #endregion
+
+    private static string GetSetting(string name, string defaultValue)
+    {
+        var value = Environment.GetEnvironmentVariable(name)?.Trim();
+        return string.IsNullOrWhiteSpace(value) ? defaultValue : value;
+    }
 }

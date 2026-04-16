@@ -51,9 +51,15 @@ namespace SalesPlatform.Application.Common
             CancellationToken cancellationToken
         )
         {
-            await cache.RemoveAsync(CacheKeys.Analytics.RevenueByCompany(), cancellationToken);
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueByCompanyPrefix(),
+                cancellationToken
+            );
 
-            await cache.RemoveAsync(CacheKeys.Analytics.RevenueByIndustry(), cancellationToken);
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueByIndustryPrefix(),
+                cancellationToken
+            );
 
             await cache.RemoveByPrefixAsync(
                 CacheKeys.Analytics.RevenueBySalesRepPrefix(null),

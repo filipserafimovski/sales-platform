@@ -967,6 +967,7 @@ async function handleFormSubmit(event) {
         discountPercent: Number(formData.get("discountPercent")),
       });
       state.modal = null;
+      delete state.data.orderItems[orderId];
       await bootstrap();
       await ensureOrderDetail(orderId);
       toast("Order item added.");

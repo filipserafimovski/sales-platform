@@ -1,0 +1,35 @@
+namespace SalesPlatform.Application.Common;
+
+public static class EnvironmentSettings
+{
+    public static int GetInt(string name, int defaultValue, int minValue = 1)
+    {
+        var raw = Environment.GetEnvironmentVariable(name);
+        if (!int.TryParse(raw, out var value))
+        {
+            return defaultValue;
+        }
+
+        return Math.Max(value, minValue);
+    }
+
+    public static string GetString(string name, string defaultValue)
+    {
+        var raw = Environment.GetEnvironmentVariable(name)?.Trim();
+        return string.IsNullOrWhiteSpace(raw) ? defaultValue : raw;
+    }
+
+    public static string[] GetCsv(string name, params string[] defaultValues)
+    {
+        var raw = Environment.GetEnvironmentVariable(name);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return defaultValues;
+        }
+
+        return raw.Split(
+            ',',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
+        );
+    }
+}

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -25,6 +26,18 @@ public class GenerateActivityReportHandler(
             if (query.StartDate >= query.EndDate)
             {
                 throw new ValidationException("Invalid date range.");
+            }
+
+            var maxRangeDays = EnvironmentSettings.GetInt(
+                "SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS",
+                31
+            );
+
+            if ((query.EndDate - query.StartDate).TotalDays > maxRangeDays)
+            {
+                throw new ValidationException(
+                    $"Activity reports cannot span more than {maxRangeDays} days."
+                );
             }
 
             var rows = await repository.Analytics.GetActivityReport(
@@ -94,9 +107,29 @@ public class GenerateActivityReportHandler(
 
         foreach (var row in rows)
         {
-            sb.AppendLine($"{row.DateTime:O},{row.ActivityType},{row.LeadName},{row.LeadEmail}");
+            sb.AppendLine(
+                string.Join(
+                    ',',
+                    EscapeCsv(row.DateTime.ToString("O")),
+                    EscapeCsv(row.ActivityType),
+                    EscapeCsv(row.LeadName),
+                    EscapeCsv(row.LeadEmail)
+                )
+            );
         }
 
         await File.WriteAllTextAsync(path, sb.ToString(), cancellationToken);
+    }
+
+    private static string EscapeCsv(string? value)
+    {
+        var sanitized = value ?? string.Empty;
+        if (sanitized.Length > 0 && "=+-@\t".Contains(sanitized[0]))
+        {
+            sanitized = $"'{sanitized}";
+        }
+
+        sanitized = sanitized.Replace("\"", "\"\"");
+        return $"\"{sanitized}\"";
     }
 }

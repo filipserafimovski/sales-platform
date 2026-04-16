@@ -353,7 +353,7 @@ function renderLogin(state) {
         <form data-form="login" class="stack-form">
           <label>
             <span>Email</span>
-            <input name="email" type="email" placeholder="admin@salesplatform.test" required />
+            <input name="email" type="email" placeholder="admin@sales-platform.test" required />
           </label>
           <label>
             <span>Password</span>

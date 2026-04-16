@@ -10,6 +10,8 @@ public static class DistributedLockKeys
 
     public const string ClearInactiveLeads = "lock:clear-inactive-leads";
 
+    public const string CleanupActivityReports = "lock:cleanup-activity-reports";
+
     public static string ReassignEmployees(long from, long to) =>
         $"lock:reassign-employees:{from}:{to}";
 

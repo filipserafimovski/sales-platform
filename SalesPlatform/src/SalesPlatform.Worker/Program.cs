@@ -3,34 +3,53 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using SalesPlatform.Application;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Infrastructure;
 using SalesPlatform.Infrastructure.Identity;
 using SalesPlatform.Infrastructure.Jobs;
 using SalesPlatform.Infrastructure.Logging;
 using SalesPlatform.Infrastructure.Telemetry;
 
-var builder = Host.CreateDefaultBuilder(args)
-    .ConfigureSalesPlatformLogging(serviceName: "salesplatform-worker")
-    .ConfigureServices(
-        (_, services) =>
-        {
-            services.AddScoped<ICurrentUser, SystemCurrentUser>();
+namespace SalesPlatform.Worker;
 
-            services.AddInfrastructure();
-            services.AddApplication();
-
-            var redisConnection = services.AddHangfireServices();
-            services.AddHangfireServer();
-
-            services.AddTelemetry(
-                serviceName: "salesplatform-worker",
-                redisConnection: redisConnection
-            );
-        }
-    )
-    .ConfigureWebHostDefaults(webBuilder =>
+public static class Program
+{
+    public static Task Main(string[] args)
     {
-        var prometheusPort = Environment.GetEnvironmentVariable("PROMETHEUS_PORT") ?? "9184";
+        SetConsoleTitle();
+
+        var host = CreateHostBuilder(args).Build();
+        return host.RunAsync();
+    }
+
+    private static IHostBuilder CreateHostBuilder(string[] args)
+    {
+        return Host.CreateDefaultBuilder(args)
+            .ConfigureSalesPlatformLogging(serviceName: "salesplatform-worker")
+            .ConfigureServices(ConfigureServices)
+            .ConfigureWebHostDefaults(ConfigureWebHost);
+    }
+
+    private static void ConfigureServices(HostBuilderContext _, IServiceCollection services)
+    {
+        services.AddScoped<ICurrentUser, SystemCurrentUser>();
+
+        services.AddInfrastructure();
+        services.AddApplication();
+        services.AddHealthChecks();
+
+        var redisConnection = services.AddHangfireServices();
+        services.AddHangfireServer();
+
+        services.AddTelemetry(
+            serviceName: "salesplatform-worker",
+            redisConnection: redisConnection
+        );
+    }
+
+    private static void ConfigureWebHost(IWebHostBuilder webBuilder)
+    {
+        var prometheusPort = EnvironmentSettings.GetString("PROMETHEUS_PORT", "9184");
 
         webBuilder
             .Configure(app =>
@@ -38,11 +57,17 @@ var builder = Host.CreateDefaultBuilder(args)
                 app.UseRouting();
                 app.UseEndpoints(endpoints =>
                 {
+                    endpoints.MapHealthChecks("/health");
                     endpoints.MapPrometheusScrapingEndpoint("/metrics");
                 });
             })
             .UseUrls($"http://0.0.0.0:{prometheusPort}");
-    })
-    .Build();
+    }
 
-builder.Run();
+    private static void SetConsoleTitle()
+    {
+#if DEBUG
+        Console.Title = "SalesPlatform.Worker";
+#endif
+    }
+}

@@ -46,17 +46,17 @@ export const state = {
 
 export function loadSession() {
   try {
-    const raw = localStorage.getItem("sales-platform-ui-session");
+    const raw = sessionStorage.getItem("sales-platform-ui-session");
     if (!raw) return;
     const parsed = JSON.parse(raw);
     state.session = parsed;
   } catch {
-    localStorage.removeItem("sales-platform-ui-session");
+    sessionStorage.removeItem("sales-platform-ui-session");
   }
 }
 
 export function persistSession() {
-  localStorage.setItem("sales-platform-ui-session", JSON.stringify(state.session));
+  sessionStorage.setItem("sales-platform-ui-session", JSON.stringify(state.session));
 }
 
 export function clearSession() {

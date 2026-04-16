@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
@@ -7,6 +8,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Jobs;
 using SalesPlatform.Domain.Analytics;
@@ -136,6 +138,9 @@ namespace SalesPlatform.Application.Tests.Analytics
             _analyticsRepo
                 .Setup(x => x.GetAverageFollowUpsUntilDecision(CancellationToken.None))
                 .ReturnsAsync(2.5m);
+            _analyticsRepo
+                .Setup(x => x.CountActiveActivityReports(It.IsAny<long>(), CancellationToken.None))
+                .ReturnsAsync(0);
 
             _analyticsRepo
                 .Setup(x =>
@@ -266,6 +271,15 @@ namespace SalesPlatform.Application.Tests.Analytics
         [Test]
         public async Task RevenueByCompany_ReturnsList()
         {
+            _cache
+                .Setup(x =>
+                    x.GetAsync<IReadOnlyList<RevenueByCompany>>(
+                        It.IsAny<string>(),
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync((IReadOnlyList<RevenueByCompany>?)null);
+
             var result = await _revenueByCompanyHandler.Handle(
                 new GetRevenueByCompanyQuery(DateTime.Today.AddMonths(-1), DateTime.Today),
                 CancellationToken.None
@@ -273,11 +287,31 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             Assert.That(result, Has.Count.EqualTo(1));
             Assert.That(result[0].CompanyName, Is.EqualTo("Contoso"));
+            _cache.Verify(
+                x =>
+                    x.GetAsync<IReadOnlyList<RevenueByCompany>>(
+                        CacheKeys.Analytics.RevenueByCompany(
+                            DateTime.Today.AddMonths(-1),
+                            DateTime.Today
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
         }
 
         [Test]
         public async Task RevenueByIndustry_ReturnsList()
         {
+            _cache
+                .Setup(x =>
+                    x.GetAsync<IReadOnlyList<RevenueByIndustry>>(
+                        It.IsAny<string>(),
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync((IReadOnlyList<RevenueByIndustry>?)null);
+
             var result = await _revenueByIndustryHandler.Handle(
                 new GetRevenueByIndustryQuery(DateTime.Today.AddMonths(-1), DateTime.Today),
                 CancellationToken.None
@@ -285,6 +319,17 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             Assert.That(result, Has.Count.EqualTo(1));
             Assert.That(result[0].Revenue, Is.EqualTo(20000m));
+            _cache.Verify(
+                x =>
+                    x.GetAsync<IReadOnlyList<RevenueByIndustry>>(
+                        CacheKeys.Analytics.RevenueByIndustry(
+                            DateTime.Today.AddMonths(-1),
+                            DateTime.Today
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
         }
 
         [Test]
@@ -373,6 +418,48 @@ namespace SalesPlatform.Application.Tests.Analytics
                     ),
                 Times.Once
             );
+        }
+
+        [Test]
+        public void RequestActivityReport_Throws_WhenRangeExceedsLimit()
+        {
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+
+            var startDate = DateTime.UtcNow.AddDays(-40);
+            var endDate = DateTime.UtcNow;
+
+            var ex = Assert.ThrowsAsync<ValidationException>(() =>
+                _requestActivityReportHandler.Handle(
+                    new RequestActivityReportCommand(2, startDate, endDate),
+                    CancellationToken.None
+                )
+            );
+
+            Assert.That(ex!.Message, Does.Contain("31 days"));
+        }
+
+        [Test]
+        public void RequestActivityReport_Throws_WhenRequesterHasTooManyActiveReports()
+        {
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _analyticsRepo
+                .Setup(x => x.CountActiveActivityReports(10, CancellationToken.None))
+                .ReturnsAsync(3);
+
+            var ex = Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _requestActivityReportHandler.Handle(
+                    new RequestActivityReportCommand(
+                        2,
+                        DateTime.UtcNow.AddDays(-7),
+                        DateTime.UtcNow
+                    ),
+                    CancellationToken.None
+                )
+            );
+
+            Assert.That(ex!.Message, Does.Contain("active activity report"));
         }
 
         [Test]
