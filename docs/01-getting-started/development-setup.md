@@ -181,6 +181,8 @@ cp .env.hetzner.example .env.hetzner
 docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
 ```
 
+For the real VPS deployment, set `VITE_API_URL=/api` in `.env.hetzner` so the browser reaches the API through Nginx instead of trying to call `localhost`.
+
 That deployment is designed for:
 
 - `mysql`

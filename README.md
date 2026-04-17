@@ -31,6 +31,8 @@ Sales Platform models a real-world sales organization with employees, managers, 
 
 This project is designed as a modular distributed backend system, not a simple CRUD application, and focuses on architecture, scalability, and operational visibility.
 
+The architecture is intentionally more structured than a minimal implementation would strictly require for this scope. That tradeoff is deliberate: the project is meant both as a learning vehicle and as a reviewer-facing demonstration of technical breadth across backend design, background processing, observability, and deployment operations.
+
 I created this for multiple reasons:
 - To deepen my understanding of system modelling
 - To demonstrate that I'm capable of designing a production-grade backend architecture
@@ -271,6 +273,8 @@ For a minimal public-demo stack, use the dedicated deployment files instead of t
 cp .env.hetzner.example .env.hetzner
 docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
 ```
+
+For the real VPS deployment, set `VITE_API_URL=/api` in `.env.hetzner` so the browser calls the API through Nginx on the same public origin.
 
 This deployment is intentionally limited to:
 
