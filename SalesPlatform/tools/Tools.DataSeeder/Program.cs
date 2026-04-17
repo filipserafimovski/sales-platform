@@ -6,6 +6,13 @@ namespace Tools.DataSeeder;
 
 public static class Program
 {
+    private const int SalesRepRole = 0;
+    private const int ManagerRole = 1;
+    private const int AdminRole = 2;
+    private const int LeadStatusContacted = 1;
+    private const int LeadStatusQualified = 2;
+    private const int LeadStatusLost = 3;
+    private const int LeadStatusWon = 4;
     private const int ManagersCount = 3;
     private const int SalesRepsCount = 30;
     private const int CompaniesCount = 100;
@@ -185,7 +192,7 @@ public static class Program
         using var cmd = new MySqlCommand(
             """
             INSERT INTO operations_Employees (Name, Email, PasswordHash, Role, CurrentProductId, CreatedAt)
-            VALUES ('Super Admin', @email, @pwd, 2, @product, @created);
+            VALUES ('Super Admin', @email, @pwd, @role, @product, @created);
             SELECT LAST_INSERT_ID();
             """,
             connection,
@@ -194,6 +201,7 @@ public static class Program
 
         cmd.Parameters.AddWithValue("@email", AdminEmail);
         cmd.Parameters.AddWithValue("@pwd", AdminPasswordHash);
+        cmd.Parameters.AddWithValue("@role", AdminRole);
         cmd.Parameters.AddWithValue("@product", RandomFrom(productIds, faker));
         cmd.Parameters.AddWithValue("@created", faker.Date.Between(start, end));
 
@@ -217,7 +225,7 @@ public static class Program
             DemoManagerName,
             DemoManagerEmail,
             DemoManagerPasswordHash,
-            1,
+            ManagerRole,
             adminId,
             RandomFrom(productIds, faker),
             demoManagerCreatedAt,
@@ -234,7 +242,7 @@ public static class Program
                 managerFullName,
                 $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
                 DefaultEmployeePasswordHash,
-                1,
+                ManagerRole,
                 adminId,
                 RandomFrom(productIds, faker),
                 faker.Date.Between(start, end),
@@ -272,7 +280,7 @@ public static class Program
             DemoSalesRepName,
             DemoSalesRepEmail,
             DemoSalesRepPasswordHash,
-            0,
+            SalesRepRole,
             demoManagerId,
             demoSalesRepProductId,
             faker.Date.Between(start, end),
@@ -294,7 +302,7 @@ public static class Program
                 repFullName,
                 $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
                 DefaultEmployeePasswordHash,
-                0,
+                SalesRepRole,
                 managerId,
                 productId,
                 faker.Date.Between(start, end),
@@ -434,18 +442,9 @@ public static class Program
                 continue;
             }
 
-            var (contact, createdAt) = result.Value;
-            int status;
-
-            if (!activeContactIds.Contains(contact.Id) && faker.Random.Bool(0.4f))
-            {
-                status = faker.Random.Bool() ? 1 : 2;
-                activeContactIds.Add(contact.Id);
-            }
-            else
-            {
-                status = faker.Random.Bool() ? 3 : 1;
-            }
+            var (contact, _) = result.Value;
+            var status = PickSeedLeadStatus(contact.Id, activeContactIds, faker);
+            var createdAt = GenerateLeadCreatedAt(contact, status, end, faker);
 
             var assignedRepId = RandomFrom(salesRepIds, faker);
 
@@ -505,7 +504,7 @@ public static class Program
     )
     {
         var lastContactedMap = leads
-            .Where(l => l.Status == 1)
+            .Where(l => l.Status == LeadStatusContacted)
             .GroupBy(l => l.ContactId)
             .ToDictionary(g => g.Key, g => g.Max(x => x.CreatedAt).ClampTo(Now));
 
@@ -728,25 +727,17 @@ public static class Program
             return;
         }
 
-        var lastCompleted = lead.CreatedAt;
-
         for (var i = 0; i < followUpCount; i++)
         {
             var isLast = i == followUpCount - 1;
-
-            var followUpCreatedAt = lastCompleted;
+            var followUpCreatedAt = GenerateFollowUpCreatedAt(lead, faker, i, followUpCount);
             var completedAt = GenerateCompletedAt(lead, faker, followUpCreatedAt, isLast);
-
-            if (completedAt.HasValue)
-            {
-                lastCompleted = completedAt.Value.ClampTo(Now);
-            }
 
             followUpRows.Add(
                 CreateFollowUpRow(lead, faker, salesRepManagerMap, followUpCreatedAt, completedAt)
             );
 
-            UpdateLastContacted(lastContactedMap, lead.ContactId, followUpCreatedAt);
+            UpdateLastContacted(lastContactedMap, lead.ContactId, completedAt ?? followUpCreatedAt);
 
             if (isLast && completedAt.HasValue)
             {
@@ -759,9 +750,10 @@ public static class Program
     {
         return lead.Status switch
         {
-            1 => 0,
-            2 or 3 => faker.Random.Int(2, 5),
-            4 => faker.Random.Int(3, 6),
+            LeadStatusContacted => faker.Random.Int(0, 1),
+            LeadStatusQualified => faker.Random.Int(2, 4),
+            LeadStatusLost => faker.Random.Int(2, 4),
+            LeadStatusWon => faker.Random.Int(3, 5),
             _ => 1,
         };
     }
@@ -773,17 +765,22 @@ public static class Program
         bool isLast
     )
     {
-        if (!isLast)
-        {
-            return createdAt.AddHours(faker.Random.Int(1, 72)).ClampTo(Now);
-        }
-
-        if (lead.Status == 2 && faker.Random.Bool(0.12f))
+        if (lead.Status == LeadStatusQualified && isLast && faker.Random.Bool(0.45f))
         {
             return null;
         }
 
-        return createdAt.AddHours(faker.Random.Int(1, 72)).ClampTo(Now);
+        if (lead.Status == LeadStatusContacted)
+        {
+            return createdAt.AddHours(faker.Random.Int(2, 18)).ClampTo(Now);
+        }
+
+        if (!isLast)
+        {
+            return createdAt.AddHours(faker.Random.Int(4, 48)).ClampTo(Now);
+        }
+
+        return createdAt.AddHours(faker.Random.Int(6, 72)).ClampTo(Now);
     }
 
     private static object[] CreateFollowUpRow(
@@ -835,7 +832,7 @@ public static class Program
 
     private static DateTime GeneratePendingDueAt(LeadRow lead, Faker faker)
     {
-        if (lead.Status != 2)
+        if (lead.Status != LeadStatusQualified)
         {
             return Now.Date.AddDays(1).AddHours(9);
         }
@@ -886,8 +883,8 @@ public static class Program
             }
         }
 
-        ExecuteStatusUpdate(connection, transaction, wonLeads, 4);
-        ExecuteStatusUpdate(connection, transaction, lostLeads, 3);
+        ExecuteStatusUpdate(connection, transaction, wonLeads, LeadStatusWon);
+        ExecuteStatusUpdate(connection, transaction, lostLeads, LeadStatusLost);
     }
 
     private static void ExecuteStatusUpdate(
@@ -928,7 +925,7 @@ public static class Program
             .Select(l => l.Id)
             .ToList();
 
-        ExecuteStatusUpdate(connection, transaction, staleLeads, 3);
+        ExecuteStatusUpdate(connection, transaction, staleLeads, LeadStatusLost);
     }
 
     private static void BuildOrders(
@@ -1073,7 +1070,7 @@ public static class Program
         List<object[]> noCallRows
     )
     {
-        foreach (var lead in leads.Where(x => x.Status == 1))
+        foreach (var lead in leads.Where(x => x.Status == LeadStatusContacted))
         {
             var expiresAt = lead.CreatedAt.AddDays(30);
 
@@ -1183,5 +1180,94 @@ public static class Program
     {
         var value = Environment.GetEnvironmentVariable(name)?.Trim();
         return string.IsNullOrWhiteSpace(value) ? defaultValue : value;
+    }
+
+    private static int PickSeedLeadStatus(long contactId, ISet<long> activeContactIds, Faker faker)
+    {
+        if (!activeContactIds.Contains(contactId) && faker.Random.Bool(0.22f))
+        {
+            activeContactIds.Add(contactId);
+            return faker.Random.Bool(0.58f) ? LeadStatusContacted : LeadStatusQualified;
+        }
+
+        return faker.Random.Bool(0.18f) ? LeadStatusWon : LeadStatusLost;
+    }
+
+    private static DateTime GenerateLeadCreatedAt(
+        ContactRow contact,
+        int status,
+        DateTime end,
+        Faker faker
+    )
+    {
+        var earliest = contact.CreatedAt;
+
+        return status switch
+        {
+            LeadStatusContacted => RandomBetweenSafe(
+                faker,
+                MaxDate(earliest, end.AddDays(-6)),
+                end
+            ),
+            LeadStatusQualified => RandomBetweenSafe(
+                faker,
+                MaxDate(earliest, end.AddDays(-45)),
+                end.AddDays(-4)
+            ),
+            LeadStatusWon => RandomBetweenSafe(faker, earliest, end.AddDays(-10)),
+            LeadStatusLost => RandomBetweenSafe(faker, earliest, end.AddDays(-10)),
+            _ => RandomBetweenSafe(faker, earliest, end),
+        };
+    }
+
+    private static DateTime GenerateFollowUpCreatedAt(
+        LeadRow lead,
+        Faker faker,
+        int index,
+        int totalCount
+    )
+    {
+        if (lead.Status == LeadStatusQualified)
+        {
+            if (index == totalCount - 1)
+            {
+                return RandomBetweenSafe(
+                    faker,
+                    MaxDate(lead.CreatedAt, Now.AddDays(-6)),
+                    MaxDate(lead.CreatedAt, Now.AddHours(-2))
+                );
+            }
+
+            return RandomBetweenSafe(
+                faker,
+                lead.CreatedAt,
+                MaxDate(lead.CreatedAt.AddDays(1), Now.AddDays(-7))
+            );
+        }
+
+        if (lead.Status == LeadStatusContacted)
+        {
+            return RandomBetweenSafe(
+                faker,
+                lead.CreatedAt,
+                MaxDate(lead.CreatedAt.AddHours(2), Now.AddHours(-1))
+            );
+        }
+
+        var closeWindowEnd = lead.CreatedAt.AddDays(21).ClampTo(Now);
+        return RandomBetweenSafe(
+            faker,
+            lead.CreatedAt,
+            MaxDate(lead.CreatedAt.AddHours(6), closeWindowEnd)
+        );
+    }
+
+    private static DateTime MaxDate(DateTime left, DateTime right) => left >= right ? left : right;
+
+    private static DateTime RandomBetweenSafe(Faker faker, DateTime start, DateTime end)
+    {
+        var normalizedEnd = end.ClampTo(Now);
+        var normalizedStart = start.ClampTo(normalizedEnd);
+        return faker.Date.Between(normalizedStart, normalizedEnd).ClampTo(Now);
     }
 }
