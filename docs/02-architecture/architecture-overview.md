@@ -192,4 +192,6 @@ The architecture of Sales Platform is deliberately **modular, and scalable**, de
 - DDD patterns  
 - Observability and monitoring support  
 
-This architecture allows the system to grow, scale, and remain maintainable while showcasing advanced backend engineering patterns.
+This is intentionally more architectural structure than a minimal implementation of the same product scope would strictly require. That tradeoff is deliberate: the project is designed both to deepen practical understanding of backend architecture and to showcase reviewer-visible breadth across distributed processing, operational visibility, and deployment discipline.
+
+In other words, the system is not trying to be the smallest possible solution. It is trying to be a coherent, production-minded solution that makes the tradeoffs visible and explainable.
