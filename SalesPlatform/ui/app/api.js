@@ -1,5 +1,17 @@
 export const apiBaseUrl = window.__APP_CONFIG__?.apiUrl || "http://localhost:5000/api";
 
+function resolveApiUrl(url) {
+  if (!url) {
+    return null;
+  }
+
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  return new URL(url, window.location.origin).toString();
+}
+
 async function request(path, options = {}) {
   const headers = {
     "Content-Type": "application/json",
@@ -247,10 +259,9 @@ export const api = {
   },
 
   getActivityReport(reportId) {
-    const apiRoot = apiBaseUrl.replace(/\/api\/?$/, "/");
     return this.get(`/Analytics/activity-report/${reportId}`).then((result) => ({
       ...result,
-      downloadUrl: result.downloadUrl ? new URL(result.downloadUrl, apiRoot).toString() : null,
+      downloadUrl: resolveApiUrl(result.downloadUrl),
     }));
   },
 
