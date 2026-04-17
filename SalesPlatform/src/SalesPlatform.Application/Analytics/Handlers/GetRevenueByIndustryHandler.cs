@@ -29,7 +29,7 @@ public class GetRevenueByIndustryHandler(
         );
 
         return await cache.GetOrSetAsync(
-            CacheKeys.Analytics.RevenueByIndustry(),
+            CacheKeys.Analytics.RevenueByIndustry(query.StartDate, query.EndDate),
             async () =>
                 await repository.Analytics.GetRevenueByIndustry(
                     query.StartDate,

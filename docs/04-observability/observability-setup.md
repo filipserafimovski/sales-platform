@@ -335,7 +335,7 @@ This layout allows you to scan logs efficiently during load tests and incidents 
 
 To confirm everything is configured correctly, compare your Kibana view with:
 ``
-/docs/observability/screenshots/logs/Kibana Setup.png
+/docs/04-observability/screenshots/logs/Kibana Setup.png
 ``
 
 Your table should closely match the structure shown in that screenshot.

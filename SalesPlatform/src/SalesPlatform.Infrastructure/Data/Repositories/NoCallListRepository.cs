@@ -202,19 +202,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<int> RemoveExpiringToday(CancellationToken cancellationToken)
         {
-            var today = DateTime.Today;
-            var tomorrow = today.AddDays(1);
+            var now = DateTime.UtcNow;
 
             var sql = """
                 DELETE
                 FROM sales_NoCallList
-                WHERE ExpiresAt >= @today
-                AND ExpiresAt < @tomorrow;
+                WHERE ExpiresAt IS NOT NULL
+                    AND ExpiresAt < @now;
                 """;
 
             await using var cmd = CreateCommand(sql);
-            cmd.AddParameter("@today", today);
-            cmd.AddParameter("@tomorrow", tomorrow);
+            cmd.AddParameter("@now", now);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }

@@ -24,12 +24,26 @@ cp .env.example .env
   - `SALESPLATFORM_JWT_KEY` – JWT signing key
   - `SALESPLATFORM_REDIS` – Redis connection string
   - `SALESPLATFORM_REPORTS_PATH` – reports folder
+  - `SALESPLATFORM_SEED_ADMIN_EMAIL` – optional local seeded admin email
+  - `SALESPLATFORM_SEED_ADMIN_PASSWORD` – optional local seeded admin password
+  - `SALESPLATFORM_SEED_MANAGER_NAME` / `EMAIL` / `PASSWORD` – optional fixed demo manager identity
+  - `SALESPLATFORM_SEED_SALESREP_NAME` / `EMAIL` / `PASSWORD` – optional fixed demo sales rep identity
 
 `.env` is automatically used by `docker compose` to inject environment variables into containers.
 
 ---
 
-## 2. Docker Compose
+## 2. Compose Files
+
+This repository uses different Docker Compose files for different purposes:
+
+- `docker-compose.yml` – local full-stack development
+- `docker-compose.test.yml` – isolated test execution
+- `docker-compose.hetzner.yml` – single-VPS public demo deployment
+
+---
+
+## 3. Docker Compose
 
 Run the platform with:
 
@@ -60,7 +74,7 @@ Persistent storage is configured for:
 
 ---
 
-## 3. Database Migrator
+## 4. Database Migrator
 
 The **migrator service** applies schema changes to the database:
 
@@ -73,7 +87,7 @@ docker compose run --rm migrator
 
 ---
 
-## 4. Data Seeder
+## 5. Data Seeder
 
 The **seeder service** populates the database with demo data:
 
@@ -86,7 +100,7 @@ docker compose run --rm seeder
 
 ---
 
-## 5. Wiping the Database
+## 6. Wiping the Database
 
 To reset the database:
 
@@ -112,21 +126,21 @@ This ensures a clean database and fresh demo data.
 
 ---
 
-## 6. Running Locally vs Docker
+## 7. Running Locally vs Docker
 
 ### Local
 
 - Requires installed **.NET SDK**, **MySQL 8**, and **Redis**
 - Run migrations:
 
-```
-dotnet run --project Tools.DatabaseMigrator
+```bash
+dotnet run --project SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj
 ```
 
 - Run seeder:
 
-```
-dotnet run --project Tools.DataSeeder
+```bash
+dotnet run --project SalesPlatform/tools/Tools.DataSeeder/Tools.DataSeeder.csproj
 ```
 
 - **Important:** To run `api`, `worker`, or `orchestrator` locally, you must at least have Redis running. Start it with:
@@ -137,10 +151,10 @@ docker compose up redis
 
 - Then run services:
 
-```
-dotnet run --project SalesPlatform.API
-dotnet run --project SalesPlatform.Worker
-dotnet run --project SalesPlatform.Orchestrator
+```bash
+dotnet run --project SalesPlatform/src/SalesPlatform.API/SalesPlatform.API.csproj
+dotnet run --project SalesPlatform/src/SalesPlatform.Worker/SalesPlatform.Worker.csproj
+dotnet run --project SalesPlatform/src/SalesPlatform.Orchestrator/SalesPlatform.Orchestrator.csproj
 ```
 
 ### Docker
@@ -157,6 +171,30 @@ docker compose up
 ```
 docker compose up --build
 ```
+
+### Public Demo / Hetzner
+
+For a stripped-down public-demo deployment, use the dedicated stack:
+
+```bash
+cp .env.hetzner.example .env.hetzner
+docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
+```
+
+For the real VPS deployment, set `VITE_API_URL=/api` in `.env.hetzner` so the browser reaches the API through Nginx instead of trying to call `localhost`.
+
+That deployment is designed for:
+
+- `mysql`
+- `migrator`
+- `seeder`
+- `redis`
+- `api`
+- `ui`
+- `worker`
+- `orchestrator`
+
+The first seeded admin, manager, and sales rep accounts can be standardized with the `SALESPLATFORM_SEED_*` environment variables so reviewer credentials remain stable across resets.
 
 ### Tests (Containerized)
 

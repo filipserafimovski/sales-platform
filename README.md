@@ -31,6 +31,8 @@ Sales Platform models a real-world sales organization with employees, managers, 
 
 This project is designed as a modular distributed backend system, not a simple CRUD application, and focuses on architecture, scalability, and operational visibility.
 
+The architecture is intentionally more structured than a minimal implementation would strictly require for this scope. That tradeoff is deliberate: the project is meant both as a learning vehicle and as a reviewer-facing demonstration of technical breadth across backend design, background processing, observability, and deployment operations.
+
 I created this for multiple reasons:
 - To deepen my understanding of system modelling
 - To demonstrate that I'm capable of designing a production-grade backend architecture
@@ -86,7 +88,7 @@ The system uses Hangfire for asynchronous and scheduled background processing.
 
 All jobs are designed to be idempotent and safe to retry.
 
-More details are available in `/docs/background-jobs.md`.
+More details are available in `/docs/02-architecture/background-jobs.md`.
 
 ---
 
@@ -208,7 +210,7 @@ Applications expose `/metrics` endpoints scraped by Prometheus, with dashboards 
 
 OpenTelemetry is used to collect distributed traces across API and Worker services, visualized in Jaeger.
 
-More details are available in `/docs/observability`.
+More details are available in `/docs/04-observability/observability.md`.
 
 ---
 
@@ -226,6 +228,17 @@ Fill in required values:
 - JWT signing key
 - Redis connection
 - Reports path
+- Seed admin email/password (optional local overrides)
+
+---
+
+### Compose Files
+
+This repository uses different Docker Compose files for different purposes:
+
+- `docker-compose.yml` – local full-stack development
+- `docker-compose.test.yml` – isolated test execution
+- `docker-compose.hetzner.yml` – single-VPS public demo deployment
 
 ---
 
@@ -252,6 +265,43 @@ This starts:
 
 ---
 
+### 2.1. Hetzner / Public Demo Deployment
+
+For a minimal public-demo stack, use the dedicated deployment files instead of the development compose:
+
+```bash
+cp .env.hetzner.example .env.hetzner
+docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
+```
+
+For the real VPS deployment, set `VITE_API_URL=/api` in `.env.hetzner` so the browser calls the API through Nginx on the same public origin.
+
+This deployment is intentionally limited to:
+
+- MySQL
+- Migrator
+- Seeder
+- Redis
+- API
+- UI
+- Worker
+- Orchestrator
+
+It binds the API to `127.0.0.1:5000` and the UI to `127.0.0.1:5173` for use behind a reverse proxy and keeps MySQL/Redis off public host ports.
+
+The public-demo stack intentionally excludes the full observability toolchain to keep the VPS footprint small. Prometheus, Grafana, Jaeger, Elasticsearch, Logstash, and Kibana remain part of the local development stack.
+
+For local verification of the stripped-down demo stack:
+
+```bash
+curl -i http://127.0.0.1:5000/health
+curl -i http://127.0.0.1:5173/health
+```
+
+Reviewer/demo accounts are seeded through environment variables so credentials can stay stable across resets without being hardcoded into the repository.
+
+---
+
 ### 3. Access Tools
 
 | Tool        | URL |
@@ -262,7 +312,7 @@ This starts:
 | Jaeger      | http://localhost:16686 |
 | Prometheus  | http://localhost:9090 |
 
-**Note 1:** Grafana and Kibana dashboards must be configured locally after first startup because their data volumes are not committed to the repository. Whatever you configure will be saved in the respective volumes.
+**Note 1:** The table above describes the full local development stack from `docker-compose.yml`. The public-demo Hetzner stack serves the SPA and API behind Nginx instead of exposing the observability tools publicly.
 
 **Note 2:** Any reports you generate will be saved in the reports volume, the contents of which you can browse by mounting the volume on an Alpine container by running:
 ```bash
@@ -278,11 +328,12 @@ The system includes:
 - Database migrator (runs on startup)
 - Idempotent data seeder (runs after migrations)
 - Seeder inserts demo employees, companies, leads, orders, and analytics data
+- The first seeded admin, manager, and sales rep accounts can be standardized through env vars for reviewer demos
 
 If you need to reset the database:
 
 ```bash
-docker volume rm sales-platform_mysql_data
+docker volume rm salesplatform_mysql_data
 docker compose up --build
 ```
 
@@ -314,7 +365,7 @@ The system was load tested using k6 to simulate concurrent users performing read
 - Bottleneck identified in analytics/reporting pipeline due to heavy database usage and transaction scope contention
 - Maximum throughput observed: ~60 requests/sec
 
-See `/docs/performance/load-testing.md` for full results and analysis.
+See `/docs/05-performance/load-testing.md` for full results and analysis.
 
 ---
 
@@ -343,9 +394,9 @@ Detailed documentation is available in the `/docs` folder:
 
 | Document                 | Description |
 |--------------------------|------------|
-| architecture.md          | System architecture and design decisions |
-| cqrs-dispatcher.md       | CQRS and dispatcher implementation |
-| background-jobs.md       | Background job system |
-| observability.md         | Logging, metrics, tracing |
-| database.md              | Database schema and analytics tables |
-| development-setup.md     | Development environment setup |
+| docs/02-architecture/architecture-overview.md | System architecture and design decisions |
+| docs/02-architecture/cqrs-dispatcher.md | CQRS and dispatcher implementation |
+| docs/02-architecture/background-jobs.md | Background job system |
+| docs/04-observability/observability.md | Logging, metrics, tracing |
+| docs/03-data-model/database.md | Database schema and analytics tables |
+| docs/01-getting-started/development-setup.md | Development environment setup |

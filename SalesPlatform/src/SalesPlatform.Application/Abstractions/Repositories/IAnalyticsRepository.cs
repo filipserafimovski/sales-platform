@@ -118,4 +118,16 @@ public interface IAnalyticsRepository
         string reportId,
         CancellationToken cancellationToken
     );
+
+    Task<int> CountActiveActivityReports(long requestedBy, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ActivityReportRecord>> GetCompletedActivityReportsBefore(
+        DateTime cutoff,
+        CancellationToken cancellationToken
+    );
+
+    Task<int> DeleteActivityReports(
+        IEnumerable<string> reportIds,
+        CancellationToken cancellationToken
+    );
 }

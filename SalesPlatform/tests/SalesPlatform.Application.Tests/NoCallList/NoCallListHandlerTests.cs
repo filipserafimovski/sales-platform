@@ -2,6 +2,7 @@
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.Handlers;
@@ -101,6 +102,26 @@ namespace SalesPlatform.Application.Tests.NoCallList
             var result = await handler.Handle(command, CancellationToken.None);
 
             Assert.That(result, Is.True);
+        }
+
+        [Test]
+        public async Task RemoveExpiringNcl_RemovesExpiredEntries_AndInvalidatesCache()
+        {
+            var cache = new Mock<Abstractions.Caching.ICache>();
+
+            var handler = new RemoveExpiringNclHandler(
+                new Mock<ILogger<RemoveExpiringNclHandler>>().Object,
+                _repo.Object,
+                cache.Object
+            );
+
+            await handler.Handle(new RemoveExpiringNclCommand(), CancellationToken.None);
+
+            _nclRepo.Verify(x => x.RemoveExpiringToday(CancellationToken.None), Times.Once);
+            cache.Verify(
+                x => x.RemoveAsync(CacheKeys.NoCallList, CancellationToken.None),
+                Times.Once
+            );
         }
     }
 }

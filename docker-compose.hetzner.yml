@@ -1,0 +1,174 @@
+services:
+  mysql:
+    image: mysql:8.0.43
+    container_name: salesplatform-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${SALESPLATFORM_MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${SALESPLATFORM_MYSQL_DATABASE}
+      MYSQL_USER: ${SALESPLATFORM_MYSQL_APP_USER}
+      MYSQL_PASSWORD: ${SALESPLATFORM_MYSQL_APP_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${SALESPLATFORM_MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      retries: 10
+
+  migrator:
+    build:
+      context: .
+      dockerfile: SalesPlatform/tools/Tools.DatabaseMigrator/Dockerfile
+    container_name: salesplatform-migrator
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+    restart: "no"
+
+  seeder:
+    build:
+      context: .
+      dockerfile: SalesPlatform/tools/Tools.DataSeeder/Dockerfile
+    container_name: salesplatform-seeder
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    environment:
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_SEED_ADMIN_EMAIL: ${SALESPLATFORM_SEED_ADMIN_EMAIL}
+      SALESPLATFORM_SEED_ADMIN_PASSWORD: ${SALESPLATFORM_SEED_ADMIN_PASSWORD}
+      SALESPLATFORM_SEED_MANAGER_NAME: ${SALESPLATFORM_SEED_MANAGER_NAME}
+      SALESPLATFORM_SEED_MANAGER_EMAIL: ${SALESPLATFORM_SEED_MANAGER_EMAIL}
+      SALESPLATFORM_SEED_MANAGER_PASSWORD: ${SALESPLATFORM_SEED_MANAGER_PASSWORD}
+      SALESPLATFORM_SEED_SALESREP_NAME: ${SALESPLATFORM_SEED_SALESREP_NAME}
+      SALESPLATFORM_SEED_SALESREP_EMAIL: ${SALESPLATFORM_SEED_SALESREP_EMAIL}
+      SALESPLATFORM_SEED_SALESREP_PASSWORD: ${SALESPLATFORM_SEED_SALESREP_PASSWORD}
+    restart: "no"
+
+  redis:
+    image: redis:7.2.11
+    container_name: salesplatform-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${SALESPLATFORM_REDIS_PASSWORD}"]
+    restart: always
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${SALESPLATFORM_REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: SalesPlatform/src/SalesPlatform.API/Dockerfile
+    container_name: salesplatform-api
+    depends_on:
+      redis:
+        condition: service_healthy
+      seeder:
+        condition: service_completed_successfully
+    restart: always
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_JWT_KEY: ${SALESPLATFORM_JWT_KEY}
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_REPORTS_PATH: /app/reports
+      SALESPLATFORM_CORS_ALLOWED_ORIGINS: ${SALESPLATFORM_CORS_ALLOWED_ORIGINS}
+      SALESPLATFORM_HTTP_RATE_LIMIT_PER_MINUTE: ${SALESPLATFORM_HTTP_RATE_LIMIT_PER_MINUTE}
+      SALESPLATFORM_LOGIN_RATE_LIMIT_PER_MINUTE: ${SALESPLATFORM_LOGIN_RATE_LIMIT_PER_MINUTE}
+      SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS: ${SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS}
+      SALESPLATFORM_ACTIVITY_REPORT_MAX_ACTIVE_REQUESTS_PER_USER: ${SALESPLATFORM_ACTIVITY_REPORT_MAX_ACTIVE_REQUESTS_PER_USER}
+      SALESPLATFORM_REPORT_RETENTION_DAYS: ${SALESPLATFORM_REPORT_RETENTION_DAYS}
+    ports:
+      - "127.0.0.1:5000:8080"
+    volumes:
+      - reports_data:/app/reports
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  ui:
+    build:
+      context: .
+      dockerfile: SalesPlatform/ui/Dockerfile
+    container_name: salesplatform-ui
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: always
+    environment:
+      HOST: 0.0.0.0
+      PORT: 5173
+      VITE_API_URL: ${VITE_API_URL}
+    ports:
+      - "127.0.0.1:5173:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  worker:
+    build:
+      context: .
+      dockerfile: SalesPlatform/src/SalesPlatform.Worker/Dockerfile
+    container_name: salesplatform-worker
+    depends_on:
+      redis:
+        condition: service_healthy
+      seeder:
+        condition: service_completed_successfully
+    restart: always
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_REPORTS_PATH: /app/reports
+      SALESPLATFORM_REPORT_RETENTION_DAYS: ${SALESPLATFORM_REPORT_RETENTION_DAYS}
+      PROMETHEUS_PORT: 9184
+    volumes:
+      - reports_data:/app/reports
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9184/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: SalesPlatform/src/SalesPlatform.Orchestrator/Dockerfile
+    container_name: salesplatform-orchestrator
+    depends_on:
+      redis:
+        condition: service_healthy
+      seeder:
+        condition: service_completed_successfully
+    restart: always
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
+      SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_REPORT_RETENTION_DAYS: ${SALESPLATFORM_REPORT_RETENTION_DAYS}
+      PROMETHEUS_PORT: 9185
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9185/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  mysql_data:
+  redis_data:
+  reports_data:
