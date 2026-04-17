@@ -346,6 +346,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Name = reader.GetString("Name"),
                 Email = reader.GetString("Email"),
                 Role = (EmployeeRole)reader.GetInt16("Role"),
+                ManagerId = reader.GetNullableInt64("ManagerId"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
                 ManagerName = reader.GetNullableString("ManagerName") ?? string.Empty,
                 CurrentProductName = reader.GetNullableString("CurrentProductName") ?? string.Empty,
@@ -365,7 +366,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     e.Name,
                     e.Role,
                     e.Email,
-                    e.CreatedAt
+                    e.CreatedAt,
+                    e.ManagerId
                 """
             );
 

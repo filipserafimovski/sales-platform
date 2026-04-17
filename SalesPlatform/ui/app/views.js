@@ -16,6 +16,8 @@ import {
   initials,
 } from "./formatters.js";
 
+const MAX_COMPANY_CHART_ITEMS = 12;
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -86,6 +88,25 @@ function formatLeadStatusBadge(status) {
           ? "accent"
           : "neutral";
   return badge(label, tone);
+}
+
+function renderLeadStatusOptions(currentStatus) {
+  const current = Number(currentStatus);
+  const allowedTransitions = {
+    1: [1, 2, 3],
+    2: [2, 3, 4],
+    3: [3],
+    4: [4],
+  };
+  const allowed = allowedTransitions[current] || [current];
+
+  return LEAD_STATUS
+    .filter((status) => allowed.includes(status.value))
+    .map(
+      (status) =>
+        `<option value="${status.value}" ${current === status.value ? "selected" : ""}>${status.label}</option>`
+    )
+    .join("");
 }
 
 function renderBarChart(items, labelKey, valueKey, formatter = (value) => value) {
@@ -363,6 +384,10 @@ function renderLogin(state) {
             ${state.loading ? "Entering…" : "Enter workspace"}
           </button>
         </form>
+        <div class="sidebar-note">
+          <strong>Suggested first pass</strong>
+          <p>Start with the admin account, open Team, focus a manager or rep, then review Leads, Follow-Ups, Orders, and Reports.</p>
+        </div>
       </section>
     </main>
   `;
@@ -475,8 +500,13 @@ function renderDashboard(state, viewModel) {
   if (dashboard.canShowGlobalAnalytics) {
     sections.push(
       sectionCard(
-        "Revenue by company",
-        renderBarChart(dashboard.revenueByCompany, "companyName", "revenue", formatMoney)
+        `Top ${MAX_COMPANY_CHART_ITEMS} revenue by company`,
+        renderBarChart(
+          dashboard.revenueByCompany.slice(0, MAX_COMPANY_CHART_ITEMS),
+          "companyName",
+          "revenue",
+          formatMoney
+        )
       )
     );
     sections.push(
@@ -661,12 +691,12 @@ function renderLeads(viewModel) {
                             <label>
                               <span>Status</span>
                               <select data-action="lead-status-change" data-lead-id="${lead.id}">
-                                ${LEAD_STATUS.map((status) => `<option value="${status.value}" ${Number(lead.statusValue) === status.value ? "selected" : ""}>${status.label}</option>`).join("")}
+                                ${renderLeadStatusOptions(lead.statusValue)}
                               </select>
                             </label>
                             <div class="table-actions">
                               <button class="text-button" data-action="open-lead" data-lead-id="${lead.id}">Detail</button>
-                              ${Number(lead.statusValue) !== 4 ? `<button class="text-button" data-action="open-modal" data-modal="followup-create" data-lead-id="${lead.id}">Follow-up</button>` : ""}
+                              ${[1, 2].includes(Number(lead.statusValue)) ? `<button class="text-button" data-action="open-modal" data-modal="followup-create" data-lead-id="${lead.id}">Follow-up</button>` : ""}
                             </div>
                           </article>
                         `
@@ -697,7 +727,7 @@ function renderLeads(viewModel) {
               <td>
                 <div class="table-actions">
                   <button class="text-button" data-action="open-lead" data-lead-id="${lead.id}">Detail</button>
-                  ${Number(lead.statusValue) !== 4 ? `<button class="text-button" data-action="open-modal" data-modal="followup-create" data-lead-id="${lead.id}">Follow-up</button>` : ""}
+                  ${[1, 2].includes(Number(lead.statusValue)) ? `<button class="text-button" data-action="open-modal" data-modal="followup-create" data-lead-id="${lead.id}">Follow-up</button>` : ""}
                 </div>
               </td>
             </tr>
@@ -728,7 +758,7 @@ function renderLeadDrawer(lead, orderItemsByOrder) {
           <label>
             <span>Status</span>
             <select data-action="lead-status-change" data-lead-id="${lead.id}">
-              ${LEAD_STATUS.map((status) => `<option value="${status.value}" ${Number(lead.statusValue) === status.value ? "selected" : ""}>${status.label}</option>`).join("")}
+              ${renderLeadStatusOptions(lead.statusValue)}
             </select>
           </label>
         </section>
@@ -769,7 +799,7 @@ function renderLeadDrawer(lead, orderItemsByOrder) {
                       ${(orderItemsByOrder[relatedOrder.id] || [])
                         .map(
                           (item) => `
-                            <div>${item.quantity} × Product #${item.productId} · ${formatMoney(item.unitPrice)}</div>
+                            <div>${item.quantity} × ${escapeHtml(item.productName || "Unknown product")} · ${formatMoney(item.unitPrice)}</div>
                           `
                         )
                         .join("") || "<div>No order items yet.</div>"}
@@ -807,12 +837,13 @@ function renderFollowUps(viewModel) {
       ${sectionCard(
         "Due today",
         renderTable(
-          ["Contact", "Company", "Due", "Notes", "Actions"],
+          ["Contact", "Company", "Lead owner", "Due", "Notes", "Actions"],
           viewModel.today.map(
             (item) => `
               <tr>
                 <td>${escapeHtml(item.contactName)}</td>
                 <td>${escapeHtml(item.companyName)}</td>
+                <td>${escapeHtml(item.leadOwnerName || "—")}</td>
                 <td>${formatDateTime(item.dueAt)}</td>
                 <td>${escapeHtml(item.notes || "—")}</td>
                 <td>
@@ -830,12 +861,13 @@ function renderFollowUps(viewModel) {
       ${sectionCard(
         "Pending queue",
         renderTable(
-          ["Contact", "Company", "Due", "Status"],
+          ["Contact", "Company", "Lead owner", "Due", "Status"],
           viewModel.pending.map(
             (item) => `
               <tr>
                 <td>${escapeHtml(item.contactName)}</td>
                 <td>${escapeHtml(item.companyName)}</td>
+                <td>${escapeHtml(item.leadOwnerName || "—")}</td>
                 <td>${formatDateTime(item.dueAt)}</td>
                 <td>${item.isOverdue ? badge("Overdue", "danger") : badge("Pending", "accent")}</td>
               </tr>
@@ -945,7 +977,13 @@ function renderProducts(viewModel) {
   }
 
   return `
-    ${pageHeader("Product catalog", "Products are sourced directly from the backend catalog. This workspace also highlights commercial performance.")}
+    ${pageHeader(
+      "Product catalog",
+      "Products are sourced directly from the backend catalog. This workspace also highlights commercial performance.",
+      viewModel.role === "Admin"
+        ? `<button class="primary-button" data-action="open-modal" data-modal="product-create">Create product</button>`
+        : ""
+    )}
     <section class="layout-grid">
       ${sections.join("")}
     </section>
@@ -954,18 +992,21 @@ function renderProducts(viewModel) {
 
 function renderCompanies(viewModel) {
   const canOpenCompany = viewModel.role !== "SalesRep";
+  const companyHeaders = canOpenCompany
+    ? ["Company", "Industry", "Created", "Actions"]
+    : ["Company", "Industry", "Created"];
   const sections = [
     sectionCard(
       "Company directory",
       renderTable(
-        ["Company", "Industry", "Created", "Actions"],
+        companyHeaders,
         viewModel.companies.map(
           (company) => `
             <tr>
               <td>${escapeHtml(company.name)}</td>
               <td>${industryLabel(company.industry)}</td>
               <td>${formatDate(company.createdAt)}</td>
-              <td>${canOpenCompany ? `<button class="text-button" data-action="open-company" data-company-id="${company.id}">Detail</button>` : "—"}</td>
+              ${canOpenCompany ? `<td><button class="text-button" data-action="open-company" data-company-id="${company.id}">Detail</button></td>` : ""}
             </tr>
           `
         )
@@ -976,8 +1017,13 @@ function renderCompanies(viewModel) {
   if (viewModel.role === "Admin") {
     sections.push(
       sectionCard(
-        "Revenue by company",
-        renderBarChart(viewModel.byCompany, "companyName", "revenue", formatMoney)
+        `Top ${MAX_COMPANY_CHART_ITEMS} revenue by company`,
+        renderBarChart(
+          viewModel.byCompany.slice(0, MAX_COMPANY_CHART_ITEMS),
+          "companyName",
+          "revenue",
+          formatMoney
+        )
       )
     );
   }
@@ -987,7 +1033,10 @@ function renderCompanies(viewModel) {
       viewModel.role === "SalesRep" ? "Companies" : "Companies and contacts",
       viewModel.role === "SalesRep"
         ? "Review company records before prospecting or updating lead activity."
-        : "Review account coverage, linked contacts, and closed business at the company level."
+        : "Review account coverage, linked contacts, and closed business at the company level.",
+      viewModel.role === "Admin"
+        ? `<button class="primary-button" data-action="open-modal" data-modal="company-create">Create company</button>`
+        : ""
     )}
     <section class="layout-grid">
       ${sections.join("")}
@@ -1054,7 +1103,7 @@ function renderNoCall(viewModel) {
       "Every entry below is read from the backend no-call list and is available to reps before they prospect.",
       `<label class="control compact">
         <span>Search</span>
-        <input value="${escapeHtml(viewModel.noCallSearch)}" placeholder="Search contact, company, or reason" data-action="ncl-search" />
+        <input value="${escapeHtml(viewModel.noCallSearch)}" placeholder="Search contact, company, or reason" data-action="ncl-search" size="34" />
       </label>`
     )}
     ${sectionCard(
@@ -1272,6 +1321,41 @@ function renderModal(state, viewModel) {
               <label><span>Discount %</span><input name="discountPercent" type="number" min="0" max="20" value="0" required /></label>
             </div>
             <button type="submit" class="primary-button">Add item</button>
+          </form>
+        </section>
+      </div>
+    `;
+  }
+
+  if (modal.type === "product-create") {
+    return `
+      <div class="modal-backdrop">
+        <section class="modal">
+          <div class="drawer-head"><div><p class="eyebrow">Catalog</p><h2>Create product</h2></div>${closeButton}</div>
+          <form data-form="product-create" class="stack-form">
+            <div class="form-grid">
+              <label><span>Name</span><input name="name" required /></label>
+              <label><span>Price</span><input name="price" type="number" min="0.01" step="0.01" required /></label>
+              <label class="wide"><span>Description</span><textarea name="description" rows="4"></textarea></label>
+            </div>
+            <button type="submit" class="primary-button">Create product</button>
+          </form>
+        </section>
+      </div>
+    `;
+  }
+
+  if (modal.type === "company-create") {
+    return `
+      <div class="modal-backdrop">
+        <section class="modal">
+          <div class="drawer-head"><div><p class="eyebrow">Accounts</p><h2>Create company</h2></div>${closeButton}</div>
+          <form data-form="company-create" class="stack-form">
+            <div class="form-grid">
+              <label><span>Name</span><input name="name" required /></label>
+              <label><span>Industry</span><select name="industry">${INDUSTRIES.map((industry) => `<option value="${industry.value}">${industry.label}</option>`).join("")}</select></label>
+            </div>
+            <button type="submit" class="primary-button">Create company</button>
           </form>
         </section>
       </div>

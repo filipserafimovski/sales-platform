@@ -119,6 +119,11 @@ public interface IAnalyticsRepository
         CancellationToken cancellationToken
     );
 
+    Task<IReadOnlyList<ActivityReportRecord>> GetActivityReportsRequestedBy(
+        long requestedBy,
+        CancellationToken cancellationToken
+    );
+
     Task<int> CountActiveActivityReports(long requestedBy, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ActivityReportRecord>> GetCompletedActivityReportsBefore(

@@ -208,6 +208,23 @@ function compareByDateDesc(left, right, field = "createdAt") {
   return new Date(right?.[field] || 0).getTime() - new Date(left?.[field] || 0).getTime();
 }
 
+function compareByDueDateAsc(left, right) {
+  return new Date(left?.dueAt || 0).getTime() - new Date(right?.dueAt || 0).getTime();
+}
+
+function toLocalDateKey(value) {
+  const date = new Date(value);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function dueToday(items) {
+  const today = todayIsoLocal();
+  return items.filter((item) => toLocalDateKey(item.dueAt) === today);
+}
+
 function paginate(items, key) {
   const pageSize = PAGE_SIZES[key];
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
@@ -331,9 +348,10 @@ async function bootstrap() {
     api.getOrders(),
     api.getNoCallList(),
     optionalRequest(() => api.getQuarterlyLeaderboard(), []),
+    optionalRequest(() => api.getActivityReports(), []),
   ];
 
-  const [employees, me, myTeam, products, companies, orders, noCallList, leaderboard] =
+  const [employees, me, myTeam, products, companies, orders, noCallList, leaderboard, reports] =
     await Promise.all(sharedRequests);
 
   state.data.me = me ? normalizeEmployee(me) : null;
@@ -343,6 +361,7 @@ async function bootstrap() {
   state.data.companies = companies;
   state.data.orders = orders;
   state.data.noCallList = noCallList;
+  state.data.reports = Object.fromEntries((reports || []).map((report) => [report.reportId, report]));
   state.data.dashboard = {
     leaderboard,
   };
@@ -412,7 +431,6 @@ async function loadDashboardData() {
         })
       : Promise.resolve(null),
     optionalRequest(() => api.getQuarterlyLeaderboard(), []),
-    optionalRequest(() => api.getFollowUpsToday(), []),
   ];
 
   const [
@@ -426,10 +444,10 @@ async function loadDashboardData() {
     averageFollowUps,
     lastMonthSummary,
     leaderboard,
-    followupsToday,
   ] = await Promise.all(requests);
 
   let focusedEmployeePanel = null;
+  let focusedPendingFollowUps = [];
   const focusedEmployeeId = role === "SalesRep" ? user.employeeId : scopeEmployeeId();
   if (focusedEmployeeId) {
     const [commission, leads, pending] = await Promise.all([
@@ -437,6 +455,7 @@ async function loadDashboardData() {
       optionalRequest(() => api.getLeadsBySalesRep(focusedEmployeeId), []),
       optionalRequest(() => api.getPendingFollowUps(focusedEmployeeId), []),
     ]);
+    focusedPendingFollowUps = [...pending].sort(compareByDueDateAsc);
 
     const employee = employeeMap()[focusedEmployeeId] || {
       name:
@@ -451,7 +470,7 @@ async function loadDashboardData() {
       ...employee,
       commission,
       leadCount: leads.filter((lead) => !["Lost", "Won"].includes(lead.status)).length,
-      pendingFollowUps: pending.length,
+      pendingFollowUps: focusedPendingFollowUps.length,
     };
   }
 
@@ -472,13 +491,16 @@ async function loadDashboardData() {
     monthlyLeads,
     averageFollowUps: averageFollowUps == null ? "—" : Number(averageFollowUps).toFixed(1),
     lastMonthSummary,
-    followupsToday: role === "SalesRep" ? followupsToday : [],
+    followupsToday: role === "SalesRep" ? dueToday(focusedPendingFollowUps) : [],
     employeePanel: focusedEmployeePanel,
     orderCount: state.data.orders.length,
     productCount: state.data.products.length,
     companyCount: state.data.companies.length,
     noCallCount: state.data.noCallList.length,
-    lastMonthRevenue: lastMonthSummary?.totalRevenue || 0,
+    lastMonthRevenue: (lastMonthSummary?.revenueByCompany || []).reduce(
+      (sum, row) => sum + Number(row.revenue || 0),
+      0
+    ),
     canShowGlobalAnalytics: role === "Admin",
     canShowManagerAnalytics: role === "Admin" || role === "SalesManager",
     focusIsSalesRep: scopedEmployee?.role === "SalesRep" || role === "SalesRep",
@@ -505,15 +527,11 @@ async function loadLeadWorkspace() {
 }
 
 async function loadFollowUpWorkspace() {
-  const role = currentUserRole();
-  const today = role === "SalesRep" ? await api.getFollowUpsToday() : [];
-  let pending = [];
   const scopedId = scopeEmployeeId();
-  if (scopedId) {
-    pending = await api.getPendingFollowUps(scopedId);
-  }
-  state.data.followupsToday = [...today].sort((left, right) => new Date(left.dueAt) - new Date(right.dueAt));
-  state.data.pendingFollowups = [...pending].sort((left, right) => new Date(left.dueAt) - new Date(right.dueAt));
+  const pending = scopedId ? await api.getPendingFollowUps(scopedId) : [];
+  const sortedPending = [...pending].sort(compareByDueDateAsc);
+  state.data.followupsToday = dueToday(sortedPending);
+  state.data.pendingFollowups = sortedPending;
 }
 
 async function ensureLeadDetail(leadId) {
@@ -639,7 +657,7 @@ function buildViewModel() {
 
   const reportEntries = Object.values(state.data.reports).map((report) => ({
     ...report,
-    employeeName: employeeMap()[report.employeeId]?.name,
+    employeeName: visibleEmployeeName(report.employeeId),
   }));
 
   const sortedDailyLeads = [...(state.data.dashboard?.dailyLeads || [])].sort(
@@ -671,7 +689,7 @@ function buildViewModel() {
   const workspaceEmployee = workspaceEmployeeRecord();
   const filteredOrders = sortedOrders.filter((order) => {
     if (role === "SalesRep") {
-      return order.salesRepName === (state.session.displayName || currentEmployee?.name);
+      return Number(order.salesRepId) === Number(currentUser()?.employeeId);
     }
 
     if (!scopedId) {
@@ -679,13 +697,13 @@ function buildViewModel() {
     }
 
     if (workspaceEmployee?.role === "SalesRep") {
-      return order.salesRepName === workspaceEmployee.name;
+      return Number(order.salesRepId) === Number(workspaceEmployee.id);
     }
 
     if (workspaceEmployee?.role === "SalesManager") {
       return teamEmployees
-        .filter((employee) => employee.role === "SalesRep" && employee.managerName === workspaceEmployee.name)
-        .some((employee) => employee.name === order.salesRepName);
+        .filter((employee) => employee.role === "SalesRep" && Number(employee.managerId) === Number(workspaceEmployee.id))
+        .some((employee) => Number(employee.id) === Number(order.salesRepId));
     }
 
     return true;
@@ -772,7 +790,7 @@ function buildViewModel() {
     assignableFollowupEmployees,
     eligibleFollowupLeads,
     scopeName,
-    dashboard: state.data.dashboard || {
+    dashboard: {
       leaderboard: [],
       revenueByRep: [],
       revenueByManager: [],
@@ -792,6 +810,7 @@ function buildViewModel() {
       canShowGlobalAnalytics: false,
       canShowManagerAnalytics: false,
       focusIsSalesRep: false,
+      ...(state.data.dashboard || {}),
     },
     groups:
       role === "SalesRep"
@@ -970,7 +989,34 @@ async function handleFormSubmit(event) {
       delete state.data.orderItems[orderId];
       await bootstrap();
       await ensureOrderDetail(orderId);
+      if (state.data.activeLeadId) {
+        delete state.data.leadDetails[String(state.data.activeLeadId)];
+        await ensureLeadDetail(state.data.activeLeadId);
+      }
       toast("Order item added.");
+    }
+
+    if (type === "product-create") {
+      await api.createProduct({
+        name: formData.get("name"),
+        description: formData.get("description") || null,
+        price: Number(formData.get("price")),
+      });
+      state.modal = null;
+      await bootstrap();
+      await loadDashboardData();
+      toast("Product created.");
+    }
+
+    if (type === "company-create") {
+      await api.createCompany({
+        name: formData.get("name"),
+        industry: Number(formData.get("industry")),
+      });
+      state.modal = null;
+      await bootstrap();
+      await loadDashboardData();
+      toast("Company created.");
     }
 
     if (type === "report-request") {

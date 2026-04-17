@@ -404,6 +404,45 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetActivityReportsRequestedBy_ReturnsPersistedReports()
+        {
+            var reportId = Guid.NewGuid().ToString("D");
+            var startDate = DateTime.UtcNow.AddDays(-7);
+            var endDate = DateTime.UtcNow;
+
+            await _repository.Analytics.CreateActivityReportEntry(
+                reportId,
+                _salesRepId,
+                _managerId,
+                startDate,
+                endDate,
+                CancellationToken.None
+            );
+
+            await _repository.Analytics.MarkActivityReportCompleted(
+                reportId,
+                "/tmp/requested-report.csv",
+                "requested-report.csv",
+                CancellationToken.None
+            );
+
+            var reports = await _repository.Analytics.GetActivityReportsRequestedBy(
+                _managerId,
+                CancellationToken.None
+            );
+
+            Assert.That(reports, Has.Count.EqualTo(1));
+            Assert.Multiple(() =>
+            {
+                Assert.That(reports[0].ReportId, Is.EqualTo(reportId));
+                Assert.That(reports[0].RequestedBy, Is.EqualTo(_managerId));
+                Assert.That(reports[0].EmployeeId, Is.EqualTo(_salesRepId));
+                Assert.That(reports[0].Status, Is.EqualTo(ActivityReportStatus.Completed));
+                Assert.That(reports[0].FileName, Is.EqualTo("requested-report.csv"));
+            });
+        }
+
+        [Test]
         public async Task GetActivityReport_ReturnsPitchCloseAndCompletedFollowUpRows()
         {
             var list = await _repository.Analytics.GetActivityReport(

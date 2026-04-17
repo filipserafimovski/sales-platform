@@ -107,7 +107,7 @@ public static class Program
                 timeWindowEnd
             );
 
-            var (salesRepIds, salesRepProductMap) = InsertSalesReps(
+            var (salesRepIds, salesRepProductMap, salesRepManagerMap) = InsertSalesReps(
                 connection,
                 transaction,
                 faker,
@@ -147,7 +147,7 @@ public static class Program
                 transaction,
                 faker,
                 leads,
-                salesRepIds
+                salesRepManagerMap
             );
 
             InsertOrders(
@@ -158,6 +158,7 @@ public static class Program
                 salesRepProductMap,
                 leadConversionMap
             );
+            UpsertCurrentQuarterLeaderboard(connection, transaction);
 
             transaction.Commit();
 
@@ -249,7 +250,7 @@ public static class Program
         );
     }
 
-    private static (List<long>, Dictionary<long, long>) InsertSalesReps(
+    private static (List<long>, Dictionary<long, long>, Dictionary<long, long>) InsertSalesReps(
         MySqlConnection connection,
         MySqlTransaction transaction,
         Faker faker,
@@ -261,10 +262,12 @@ public static class Program
     {
         var salesRepRows = new List<object[]>();
         var assignedProducts = new List<long>();
+        var assignedManagers = new List<long>();
         var demoManagerId = managerIds.First();
         var demoSalesRepProductId = RandomFrom(productIds, faker);
 
         assignedProducts.Add(demoSalesRepProductId);
+        assignedManagers.Add(demoManagerId);
         salesRepRows.Add([
             DemoSalesRepName,
             DemoSalesRepEmail,
@@ -278,7 +281,9 @@ public static class Program
         for (var i = 1; i < SalesRepsCount; i++)
         {
             var productId = RandomFrom(productIds, faker);
+            var managerId = RandomFrom(managerIds, faker);
             assignedProducts.Add(productId);
+            assignedManagers.Add(managerId);
 
             var repFullName = faker.Name.FullName();
             var nameParts = repFullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -290,7 +295,7 @@ public static class Program
                 $"{firstName.ToLower()}.{lastName.ToLower()}.{i}@sales-platform.com",
                 DefaultEmployeePasswordHash,
                 0,
-                RandomFrom(managerIds, faker),
+                managerId,
                 productId,
                 faker.Date.Between(start, end),
             ]);
@@ -305,12 +310,14 @@ public static class Program
         );
 
         var salesRepProductMap = new Dictionary<long, long>();
+        var salesRepManagerMap = new Dictionary<long, long>();
         for (var i = 0; i < salesRepIds.Count; i++)
         {
             salesRepProductMap[salesRepIds[i]] = assignedProducts[i];
+            salesRepManagerMap[salesRepIds[i]] = assignedManagers[i];
         }
 
-        return (salesRepIds, salesRepProductMap);
+        return (salesRepIds, salesRepProductMap, salesRepManagerMap);
     }
 
     private static List<long> InsertProducts(
@@ -510,7 +517,7 @@ public static class Program
         MySqlTransaction transaction,
         Faker faker,
         List<LeadRow> leads,
-        List<long> salesRepIds
+        IReadOnlyDictionary<long, long> salesRepManagerMap
     )
     {
         var followUpRows = new List<object[]>();
@@ -522,7 +529,7 @@ public static class Program
             GenerateFollowUpsForLead(
                 lead,
                 faker,
-                salesRepIds,
+                salesRepManagerMap,
                 followUpRows,
                 lastContactedMap,
                 leadConversionMap
@@ -599,6 +606,13 @@ public static class Program
     {
         var end = DateTime.UtcNow;
         return (end.AddMonths(-6), end);
+    }
+
+    private static (DateTime start, DateTime end) GetQuarterRange(DateTime referenceDate)
+    {
+        var quarter = (referenceDate.Month - 1) / 3;
+        var start = new DateTime(referenceDate.Year, quarter * 3 + 1, 1);
+        return (start, start.AddMonths(3));
     }
 
     private static bool AlreadySeeded(MySqlConnection connection)
@@ -701,7 +715,7 @@ public static class Program
     private static void GenerateFollowUpsForLead(
         LeadRow lead,
         Faker faker,
-        List<long> salesRepIds,
+        IReadOnlyDictionary<long, long> salesRepManagerMap,
         List<object[]> followUpRows,
         Dictionary<long, DateTime> lastContactedMap,
         Dictionary<long, DateTime> leadConversionMap
@@ -721,7 +735,7 @@ public static class Program
             var isLast = i == followUpCount - 1;
 
             var followUpCreatedAt = lastCompleted;
-            var completedAt = GenerateCompletedAt(faker, followUpCreatedAt, isLast);
+            var completedAt = GenerateCompletedAt(lead, faker, followUpCreatedAt, isLast);
 
             if (completedAt.HasValue)
             {
@@ -729,7 +743,7 @@ public static class Program
             }
 
             followUpRows.Add(
-                CreateFollowUpRow(lead.Id, salesRepIds, faker, followUpCreatedAt, completedAt)
+                CreateFollowUpRow(lead, faker, salesRepManagerMap, followUpCreatedAt, completedAt)
             );
 
             UpdateLastContacted(lastContactedMap, lead.ContactId, followUpCreatedAt);
@@ -752,14 +766,19 @@ public static class Program
         };
     }
 
-    private static DateTime? GenerateCompletedAt(Faker faker, DateTime createdAt, bool isLast)
+    private static DateTime? GenerateCompletedAt(
+        LeadRow lead,
+        Faker faker,
+        DateTime createdAt,
+        bool isLast
+    )
     {
         if (!isLast)
         {
             return createdAt.AddHours(faker.Random.Int(1, 72)).ClampTo(Now);
         }
 
-        if (!faker.Random.Bool(0.6f))
+        if (lead.Status == 2 && faker.Random.Bool(0.12f))
         {
             return null;
         }
@@ -768,22 +787,64 @@ public static class Program
     }
 
     private static object[] CreateFollowUpRow(
-        long leadId,
-        List<long> salesRepIds,
+        LeadRow lead,
         Faker faker,
+        IReadOnlyDictionary<long, long> salesRepManagerMap,
         DateTime createdAt,
         DateTime? completedAt
     )
     {
+        var dueAt = completedAt ?? GeneratePendingDueAt(lead, faker);
+        var assignedTo = PickFollowUpAssignee(lead, faker, salesRepManagerMap);
+
         return
         [
-            leadId,
-            RandomFrom(salesRepIds, faker),
-            createdAt.AddDays(2),
+            lead.Id,
+            assignedTo,
+            dueAt,
             faker.Lorem.Sentence(),
             completedAt ?? (object)DBNull.Value,
             createdAt,
         ];
+    }
+
+    private static long PickFollowUpAssignee(
+        LeadRow lead,
+        Faker faker,
+        IReadOnlyDictionary<long, long> salesRepManagerMap
+    )
+    {
+        if (!salesRepManagerMap.TryGetValue(lead.SalesRepId, out var managerId))
+        {
+            return lead.SalesRepId;
+        }
+
+        var teammateIds = salesRepManagerMap
+            .Where(entry => entry.Value == managerId)
+            .Select(entry => entry.Key)
+            .Where(id => id != lead.SalesRepId)
+            .ToList();
+
+        if (teammateIds.Count == 0 || !faker.Random.Bool(0.2f))
+        {
+            return lead.SalesRepId;
+        }
+
+        return RandomFrom(teammateIds, faker);
+    }
+
+    private static DateTime GeneratePendingDueAt(LeadRow lead, Faker faker)
+    {
+        if (lead.Status != 2)
+        {
+            return Now.Date.AddDays(1).AddHours(9);
+        }
+
+        var dayOffset = RandomFrom(new[] { -1, 0, 0, 1, 1, 2, 3 }, faker);
+        var hour = faker.Random.Int(8, 17);
+        var minute = faker.Random.Int(0, 3) * 15;
+
+        return Now.Date.AddDays(dayOffset).AddHours(hour).AddMinutes(minute);
     }
 
     private static void UpdateLastContacted(
@@ -966,6 +1027,42 @@ public static class Program
 
             cmd.ExecuteNonQuery();
         }
+    }
+
+    private static void UpsertCurrentQuarterLeaderboard(
+        MySqlConnection connection,
+        MySqlTransaction transaction
+    )
+    {
+        var (start, end) = GetQuarterRange(Now);
+
+        using var cmd = new MySqlCommand(
+            """
+            INSERT INTO analytics_Leaderboard (
+                PeriodStart,
+                PeriodEnd,
+                EmployeeId,
+                Revenue
+            )
+            SELECT
+                @start,
+                @end,
+                o.SalesRepId,
+                SUM(o.TotalAmount)
+            FROM operations_Orders o
+            WHERE o.CreatedAt >= @start
+              AND o.CreatedAt < @end
+            GROUP BY o.SalesRepId
+            ON DUPLICATE KEY UPDATE
+                Revenue = VALUES(Revenue);
+            """,
+            connection,
+            transaction
+        );
+
+        cmd.Parameters.AddWithValue("@start", start);
+        cmd.Parameters.AddWithValue("@end", end);
+        cmd.ExecuteNonQuery();
     }
 
     private static void BuildNoCallRows(

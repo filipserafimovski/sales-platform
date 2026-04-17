@@ -109,6 +109,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine("WHERE f.AssignedTo = @assignedTo");
             sb.AppendLine(" AND f.CompletedAt IS NULL");
             sb.AppendLine(" AND f.IsDeleted = 0");
+            sb.AppendLine($" AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})");
             sb.AppendLine("ORDER BY f.DueAt ASC;");
 
             await using var cmd = CreateCommand(sb.ToString());
@@ -236,7 +237,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                       con.Name AS ContactName,
                       con.Email,
                       con.Phone,
-                      com.Name AS CompanyName
+                      com.Name AS CompanyName,
+                      l.SalesRepId AS LeadOwnerId,
+                      owner.Name AS LeadOwnerName
                     """
                 );
             }
@@ -250,6 +253,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     INNER JOIN sales_Leads l ON f.LeadId = l.Id
                     INNER JOIN sales_Contacts con ON l.ContactId = con.Id
                     INNER JOIN operations_Companies com ON con.CompanyId = com.Id
+                    INNER JOIN operations_Employees owner ON owner.Id = l.SalesRepId
                     """
                 );
             }
@@ -274,10 +278,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new FollowUpDto
             {
                 Id = reader.GetInt64("Id"),
+                LeadId = reader.GetInt64("LeadId"),
+                AssignedTo = reader.GetInt64("AssignedTo"),
                 ContactName = reader.GetString("ContactName"),
                 Email = reader.GetString("Email"),
                 Phone = reader.GetNullableString("Phone"),
                 CompanyName = reader.GetString("CompanyName"),
+                LeadOwnerId = reader.GetInt64("LeadOwnerId"),
+                LeadOwnerName = reader.GetString("LeadOwnerName"),
                 DueAt = reader.GetDateTime("DueAt"),
                 Notes = reader.GetNullableString("Notes"),
                 CompletedAt = reader.GetNullableDateTime("CompletedAt"),
