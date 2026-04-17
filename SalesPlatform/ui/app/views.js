@@ -775,7 +775,11 @@ function renderLeadDrawer(lead, orderItemsByOrder) {
                         <small>${followup.completedAt ? `Completed ${formatDateTime(followup.completedAt)}` : "Pending"}</small>
                         <div class="table-actions">
                           <button class="text-button" data-action="open-modal" data-modal="followup-edit" data-followup-id="${followup.id}" data-lead-id="${lead.id}">Edit</button>
-                          <button class="text-button" data-action="open-modal" data-modal="followup-complete" data-followup-id="${followup.id}" data-lead-id="${lead.id}">Complete</button>
+                          ${
+                            viewModel.canCompleteFollowUps
+                              ? `<button class="text-button" data-action="open-modal" data-modal="followup-complete" data-followup-id="${followup.id}" data-lead-id="${lead.id}">Complete</button>`
+                              : ""
+                          }
                         </div>
                       </article>
                     `
@@ -849,7 +853,11 @@ function renderFollowUps(viewModel) {
                 <td>
                   <div class="table-actions">
                     <button class="text-button" data-action="open-modal" data-modal="followup-edit" data-followup-id="${item.id}">Edit</button>
-                    <button class="text-button" data-action="open-modal" data-modal="followup-complete" data-followup-id="${item.id}">Complete</button>
+                    ${
+                      viewModel.canCompleteFollowUps
+                        ? `<button class="text-button" data-action="open-modal" data-modal="followup-complete" data-followup-id="${item.id}">Complete</button>`
+                        : ""
+                    }
                   </div>
                 </td>
               </tr>

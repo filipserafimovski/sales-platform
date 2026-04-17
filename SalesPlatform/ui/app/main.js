@@ -13,6 +13,8 @@ import {
 } from "./utils.js";
 
 const app = document.querySelector("#app");
+let toastTimeoutId = null;
+let errorTimeoutId = null;
 const PAGE_SIZES = {
   dailyLeads: 10,
   roster: 8,
@@ -45,7 +47,12 @@ function setLoading(isLoading) {
 
 function toast(message) {
   state.toast = message;
-  setTimeout(() => {
+
+  if (toastTimeoutId) {
+    clearTimeout(toastTimeoutId);
+  }
+
+  toastTimeoutId = setTimeout(() => {
     state.toast = "";
     render();
   }, 2500);
@@ -53,10 +60,24 @@ function toast(message) {
 
 function resetError() {
   state.error = "";
+
+  if (errorTimeoutId) {
+    clearTimeout(errorTimeoutId);
+    errorTimeoutId = null;
+  }
 }
 
 function setError(error) {
   state.error = error instanceof Error ? error.message : String(error);
+
+  if (errorTimeoutId) {
+    clearTimeout(errorTimeoutId);
+  }
+
+  errorTimeoutId = setTimeout(() => {
+    state.error = "";
+    render();
+  }, 6000);
 }
 
 function currentUser() {
@@ -659,6 +680,7 @@ function buildViewModel() {
     ...report,
     employeeName: visibleEmployeeName(report.employeeId),
   }));
+  const canCompleteFollowUps = role === "SalesRep";
 
   const sortedDailyLeads = [...(state.data.dashboard?.dailyLeads || [])].sort(
     (left, right) => new Date(right.date || 0) - new Date(left.date || 0)
@@ -839,6 +861,7 @@ function buildViewModel() {
       ];
       return all.find((item) => item.id === Number(followupId)) || null;
     })(),
+    canCompleteFollowUps,
     orderItems: state.data.orderItems,
     today: pagedToday.items,
     todayPaging: pagedToday,
