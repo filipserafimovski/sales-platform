@@ -778,6 +778,60 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         );
     }
 
+    public async Task<IReadOnlyList<ActivityReportRecord>> GetActivityReportsRequestedBy(
+        long requestedBy,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            SELECT
+                ReportId,
+                EmployeeId,
+                RequestedBy,
+                StartDate,
+                EndDate,
+                Status,
+                FilePath,
+                FileName,
+                ErrorMessage,
+                CreatedAt,
+                CompletedAt
+            FROM analytics_ActivityReports
+            WHERE RequestedBy = @requestedBy
+            ORDER BY CreatedAt DESC;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@requestedBy", requestedBy);
+
+        var reports = new List<ActivityReportRecord>();
+        await using var reader = await cmd.ExecuteReaderAsync(
+            CommandBehavior.CloseConnection,
+            cancellationToken
+        );
+
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            reports.Add(
+                new ActivityReportRecord(
+                    reader.GetValue(reader.GetOrdinal("ReportId")).ToString()!,
+                    reader.GetInt64("EmployeeId"),
+                    reader.GetInt64("RequestedBy"),
+                    reader.GetDateTime("StartDate"),
+                    reader.GetDateTime("EndDate"),
+                    (ActivityReportStatus)reader.GetInt16("Status"),
+                    reader.GetNullableString("FilePath"),
+                    reader.GetNullableString("FileName"),
+                    reader.GetNullableString("ErrorMessage"),
+                    reader.GetDateTime("CreatedAt"),
+                    reader.GetNullableDateTime("CompletedAt")
+                )
+            );
+        }
+
+        return reports;
+    }
+
     public async Task<int> CountActiveActivityReports(
         long requestedBy,
         CancellationToken cancellationToken
@@ -847,7 +901,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         {
             reports.Add(
                 new ActivityReportRecord(
-                    reader.GetString("ReportId"),
+                    reader.GetValue(reader.GetOrdinal("ReportId")).ToString()!,
                     reader.GetInt64("EmployeeId"),
                     reader.GetInt64("RequestedBy"),
                     reader.GetDateTime("StartDate"),

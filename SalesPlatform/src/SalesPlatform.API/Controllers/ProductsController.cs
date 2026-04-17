@@ -12,6 +12,7 @@ namespace SalesPlatform.API.Controllers;
 [Route("api/[controller]")]
 public class ProductsController(IDispatcher dispatcher) : ControllerBase
 {
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
         [FromBody] CreateProductCommand command,
@@ -36,6 +37,7 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
         return Ok(products);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:long}")]
     public async Task<IActionResult> Update(
         long id,
@@ -51,6 +53,7 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {

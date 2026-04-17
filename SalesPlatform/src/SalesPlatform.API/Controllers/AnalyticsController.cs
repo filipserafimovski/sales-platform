@@ -174,11 +174,21 @@ namespace SalesPlatform.Api.Controllers
         {
             var now = DateTime.UtcNow;
             var lastMonth = now.AddMonths(-1);
-
-            var result = await dispatcher.Send(
-                new GetStoredMonthlySummaryQuery(lastMonth.Year, lastMonth.Month),
-                cancellationToken
-            );
+            MonthlySummary result;
+            try
+            {
+                result = await dispatcher.Send(
+                    new GetStoredMonthlySummaryQuery(lastMonth.Year, lastMonth.Month),
+                    cancellationToken
+                );
+            }
+            catch (NotFoundException)
+            {
+                result = await dispatcher.Send(
+                    new GetMonthlySummaryQuery(lastMonth.Year, lastMonth.Month),
+                    cancellationToken
+                );
+            }
 
             return Ok(result);
         }
@@ -230,6 +240,13 @@ namespace SalesPlatform.Api.Controllers
             );
 
             return Ok(ToActivityReportResponse(report));
+        }
+
+        [HttpGet("activity-report")]
+        public async Task<IActionResult> GetMyActivityReports(CancellationToken cancellationToken)
+        {
+            var reports = await dispatcher.Send(new GetMyActivityReportsQuery(), cancellationToken);
+            return Ok(reports.Select(ToActivityReportResponse));
         }
 
         [HttpGet("activity-report/{reportId}/file")]

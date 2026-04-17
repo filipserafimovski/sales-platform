@@ -254,6 +254,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new OrderDto
             {
                 Id = reader.GetInt64("Id"),
+                SalesRepId = reader.GetInt64("SalesRepId"),
                 LeadName = reader.GetString("LeadName"),
                 LeadEmail = reader.GetString("LeadEmail"),
                 SalesRepName = reader.GetString("SalesRepName"),

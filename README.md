@@ -298,7 +298,75 @@ curl -i http://127.0.0.1:5000/health
 curl -i http://127.0.0.1:5173/health
 ```
 
-Reviewer/demo accounts are seeded through environment variables so credentials can stay stable across resets without being hardcoded into the repository.
+Reviewer/demo accounts are seeded through environment variables so credentials stay stable across resets and can still be overridden per deployment if needed.
+
+For the public demo deployment, the standardized reviewer credentials are:
+
+- `admin@sales-platform.test` / `Yr/QbLlz9f3AORTVJJO/Gg==`
+- `manager@sales-platform.test` / `feU+uXri53p+a/D+aFihHA==`
+- `salesrep@sales-platform.test` / `kYZDTNBKhIK8OU/Nt0ykeg==`
+
+### Reviewer Walkthrough
+
+If you are opening the live demo for the first time, use one of the seeded accounts above and follow the role-specific path below.
+
+#### Admin
+
+Use the admin account to review the full breadth of the system.
+
+Suggested path:
+
+1. Open **Overview** to inspect the global analytics, leaderboard, and summary cards.
+2. Open **Team** and use **Focus workspace** on a sales manager, then on a sales rep.
+3. Open **Leads** to inspect pipeline state, ownership, and status transitions.
+4. Open **Follow-Ups** to review pending work, due-today behavior, and teammate delegation.
+5. Open **Orders** to inspect role-scoped revenue and conversion activity.
+6. Open **Reports** to request and retrieve an activity report.
+
+What this demonstrates:
+
+- role-aware access control
+- global vs scoped analytics
+- lead lifecycle and follow-up rules
+- asynchronous background report generation
+
+#### Sales Manager
+
+Use the manager account to review team-scoped behavior.
+
+Suggested path:
+
+1. Open **Overview** to inspect manager-level analytics.
+2. Open **Team** to review direct reports.
+3. Use **Focus workspace** on one of the sales reps.
+4. Open **Leads**, **Follow-Ups**, and **Orders** to inspect direct-report data.
+5. Open **Reports** to request a report for a rep on your team.
+
+What this demonstrates:
+
+- manager-scoped visibility
+- direct-report access boundaries
+- team performance oversight
+- delegated operational workflows
+
+#### Sales Representative
+
+Use the sales rep account to review the day-to-day operational workflow.
+
+Suggested path:
+
+1. Open **Overview** to inspect your current workload and due-today follow-ups.
+2. Open **Leads** to review assigned opportunities.
+3. Create or update a **Follow-Up** on an open lead.
+4. Convert a lead to **Won**, create an **Order**, and add **Order Items**.
+5. Open **Reports** to request your own activity report.
+
+What this demonstrates:
+
+- self-scoped operational access
+- lead progression
+- follow-up-driven workflow
+- order creation and revenue generation
 
 ---
 

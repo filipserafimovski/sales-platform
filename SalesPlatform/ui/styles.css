@@ -366,6 +366,10 @@ textarea:focus {
   min-width: 140px;
 }
 
+.control.compact input {
+  min-width: 280px;
+}
+
 .page-header {
   padding: 8px 4px;
 }

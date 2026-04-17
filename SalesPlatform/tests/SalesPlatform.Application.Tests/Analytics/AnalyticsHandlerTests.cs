@@ -42,6 +42,7 @@ namespace SalesPlatform.Application.Tests.Analytics
         private GetQuarterlyLeaderboardHandler _quarterlyLeaderboardHandler = null!;
         private RequestActivityReportHandler _requestActivityReportHandler = null!;
         private GetActivityReportByIdHandler _getActivityReportByIdHandler = null!;
+        private GetMyActivityReportsHandler _getMyActivityReportsHandler = null!;
 
         [SetUp]
         public void SetUp()
@@ -224,6 +225,11 @@ namespace SalesPlatform.Application.Tests.Analytics
             );
             _getActivityReportByIdHandler = new GetActivityReportByIdHandler(
                 new Mock<ILogger<GetActivityReportByIdHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getMyActivityReportsHandler = new GetMyActivityReportsHandler(
+                new Mock<ILogger<GetMyActivityReportsHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object
             );
@@ -489,6 +495,40 @@ namespace SalesPlatform.Application.Tests.Analytics
             );
 
             Assert.That(result, Is.EqualTo(report));
+        }
+
+        [Test]
+        public async Task GetMyActivityReports_ReturnsReportsRequestedByCurrentUser()
+        {
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+
+            var reports = new List<ActivityReportRecord>
+            {
+                new(
+                    "report-1",
+                    2,
+                    10,
+                    DateTime.UtcNow.AddDays(-7),
+                    DateTime.UtcNow.AddDays(-1),
+                    ActivityReportStatus.Completed,
+                    "/tmp/report-1.csv",
+                    "report-1.csv",
+                    null,
+                    DateTime.UtcNow.AddMinutes(-10),
+                    DateTime.UtcNow.AddMinutes(-5)
+                ),
+            };
+
+            _analyticsRepo
+                .Setup(x => x.GetActivityReportsRequestedBy(10, CancellationToken.None))
+                .ReturnsAsync(reports);
+
+            var result = await _getMyActivityReportsHandler.Handle(
+                new GetMyActivityReportsQuery(),
+                CancellationToken.None
+            );
+
+            Assert.That(result, Is.EqualTo(reports));
         }
 
         [Test]

@@ -113,8 +113,16 @@ export const api = {
     return this.get("/Products");
   },
 
+  createProduct(payload) {
+    return this.post("/Products", payload);
+  },
+
   getCompanies() {
     return this.get("/Companies");
+  },
+
+  createCompany(payload) {
+    return this.post("/Companies", payload);
   },
 
   getContactsByCompany(companyId) {
@@ -232,6 +240,10 @@ export const api = {
   requestActivityReport(employeeId, startDate, endDate) {
     const query = new URLSearchParams({ startDate, endDate }).toString();
     return this.post(`/Analytics/activity-report/${employeeId}?${query}`);
+  },
+
+  getActivityReports() {
+    return this.get("/Analytics/activity-report");
   },
 
   getActivityReport(reportId) {
