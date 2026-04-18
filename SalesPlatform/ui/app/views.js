@@ -736,11 +736,11 @@ function renderLeads(viewModel) {
       )
     )}
     ${renderPager(viewModel.leadPaging, "leads")}
-    ${viewModel.activeLead ? renderLeadDrawer(viewModel.activeLead, viewModel.orderItems) : ""}
+    ${viewModel.activeLead ? renderLeadDrawer(viewModel.activeLead, viewModel.orderItems, viewModel.canCompleteFollowUps) : ""}
   `;
 }
 
-function renderLeadDrawer(lead, orderItemsByOrder) {
+function renderLeadDrawer(lead, orderItemsByOrder, canCompleteFollowUps) {
   const relatedOrder = lead.order;
   return `
     <aside class="drawer">
@@ -776,7 +776,7 @@ function renderLeadDrawer(lead, orderItemsByOrder) {
                         <div class="table-actions">
                           <button class="text-button" data-action="open-modal" data-modal="followup-edit" data-followup-id="${followup.id}" data-lead-id="${lead.id}">Edit</button>
                           ${
-                            viewModel.canCompleteFollowUps
+                            canCompleteFollowUps
                               ? `<button class="text-button" data-action="open-modal" data-modal="followup-complete" data-followup-id="${followup.id}" data-lead-id="${lead.id}">Complete</button>`
                               : ""
                           }
@@ -796,14 +796,20 @@ function renderLeadDrawer(lead, orderItemsByOrder) {
             relatedOrder
               ? `
                   <div class="order-summary">
-                    <strong>Order #${relatedOrder.id}</strong>
-                    <span>${formatMoney(relatedOrder.totalAmount)}</span>
-                    <small>${formatDate(relatedOrder.createdAt)}</small>
-                    <div class="plain-list">
+                    <div class="order-summary-head">
+                      <strong>Order #${relatedOrder.id}</strong>
+                      <span>Total: ${formatMoney(relatedOrder.totalAmount)}</span>
+                      <small>Created on ${formatDate(relatedOrder.createdAt)}</small>
+                    </div>
+                    <div class="plain-list order-item-list">
                       ${(orderItemsByOrder[relatedOrder.id] || [])
                         .map(
                           (item) => `
-                            <div>${item.quantity} × ${escapeHtml(item.productName || "Unknown product")} · ${formatMoney(item.unitPrice)}</div>
+                            <div class="order-item-row">
+                              <strong>${item.quantity} × ${escapeHtml(item.productName || "Unknown product")}</strong>
+                              <span>${formatMoney(item.unitPrice)} each</span>
+                              <small>${item.discountPercent > 0 ? `<span class="discount-pill">${item.discountPercent}% discount</span>` : "No discount"}</small>
+                            </div>
                           `
                         )
                         .join("") || "<div>No order items yet.</div>"}
@@ -872,7 +878,7 @@ function renderFollowUps(viewModel) {
           ["Contact", "Company", "Lead owner", "Due", "Status"],
           viewModel.pending.map(
             (item) => `
-              <tr>
+              <tr class="${item.isOverdue ? "row-overdue" : ""}">
                 <td>${escapeHtml(item.contactName)}</td>
                 <td>${escapeHtml(item.companyName)}</td>
                 <td>${escapeHtml(item.leadOwnerName || "—")}</td>

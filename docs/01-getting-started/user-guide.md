@@ -105,6 +105,104 @@ If you are evaluating the demo for product behavior rather than implementation d
 
 ---
 
+### What Each Workspace Area Is For
+
+Reviewers usually get more out of the demo once they know why each tab exists operationally.
+
+#### Overview
+
+This is the fastest way to understand the state of the business or the currently focused workspace.
+
+- **Admin** uses it to inspect overall revenue, leaderboard movement, company concentration, industry distribution, and broad sales activity.
+- **Sales Manager** uses it to review team-level performance and drill into direct-report output.
+- **Sales Rep** uses it as a personal workload and performance snapshot, especially for due-today follow-ups and recent revenue impact.
+
+The point of this page is not just dashboards for the sake of dashboards. It is meant to show how operational actions taken elsewhere in the system eventually surface as measurable business outcomes.
+
+#### Team
+
+This tab provides organizational visibility.
+
+- **Admin** can review managers and sales reps across the organization, then use **Focus workspace** to pivot the whole UI into a manager or rep context.
+- **Sales Manager** can review only their direct reports.
+- **Sales Rep** does not see this page because they do not manage anyone and should not have organization-wide visibility.
+
+The value here is not editing personnel data. It is quickly understanding who owns what, how the hierarchy is shaped, and how scoped access changes the rest of the workspace.
+
+#### Leads
+
+This is the core sales workflow surface.
+
+- Leads are tracked by status so reps and reviewers can see where opportunities currently sit in the pipeline.
+- The detail drawer is where the workflow becomes more concrete: status transitions, follow-up timeline, conversion readiness, and eventual order creation.
+- Open leads are the ones worth working. Closed leads demonstrate that backend business rules continue to protect the workflow even if the UI tries to do something invalid.
+
+In practical terms, this tab exists so sales reps can move opportunities forward instead of losing them in notes or spreadsheets.
+
+#### Follow-Ups
+
+This tab exists to prevent missed callbacks, forgotten outreach, and revenue leakage caused by poor operational discipline.
+
+- **Due today** gives reps an immediate list of work that should not be missed.
+- **Pending queue** helps them see what is coming and prepare for future outreach.
+- Follow-ups can also be assigned to a teammate under the same manager, which demonstrates delegated execution without breaking ownership boundaries.
+
+This is one of the most important workflow tabs because missed follow-ups directly translate to missed sales opportunities.
+
+#### Orders
+
+Orders are the commercial proof that a lead actually converted.
+
+- Reviewers can inspect who closed the business, when it closed, and how much revenue it produced.
+- Sales reps can use it as an audit trail of their contribution.
+- Managers and admins can use it to understand whether pipeline activity is translating into actual revenue.
+
+The page is intentionally simple: it is there to verify conversion outcomes and revenue contribution, not to simulate a full ERP.
+
+#### Products
+
+Products remain visible even though each sales rep has an assigned selling product.
+
+That is deliberate.
+
+- In a real conversation, a prospect may become more interested in a different product than the one originally being pitched.
+- This tab gives users a quick browse/reference surface for what else the organization sells.
+- Admins can also create products, which demonstrates role-gated administrative capability.
+
+The idea is not that every rep sells everything all the time. The point is that the product catalog is discoverable when a conversation shifts direction.
+
+#### Companies
+
+This tab gives context around where business already exists and where more opportunities may be found.
+
+- Existing company relationships can signal expansion opportunity.
+- If product X was already sold into company Y, there may be other contacts inside that same company worth approaching.
+- Admins can create companies, while other roles mainly use the page for context and lookup.
+
+It is also useful for reviewers because it ties together contacts, leads, and commercial outcomes in a way that feels more operationally grounded than isolated test records.
+
+#### No-Call List
+
+This is the compliance surface.
+
+- It shows contacts or companies that should not be contacted.
+- Search exists so a sales rep can quickly check whether a person or company is blocked before attempting outreach or lead creation.
+- The point is to demonstrate that compliance constraints are part of the workflow, not an afterthought.
+
+Operationally, this tab exists to prevent bad outreach and the downstream compliance problems that come with contacting someone who should be left alone.
+
+#### Reports
+
+This tab demonstrates asynchronous reporting and performance review workflows.
+
+- Activity reports can be requested for a sales rep and later downloaded as CSV once background processing completes.
+- The reports are useful for reviewing outreach activity, follow-up discipline, and closed business over a selected period.
+- From a management perspective, this is the kind of output that supports performance conversations, coaching, and sales mentorship.
+
+From an engineering perspective, it also shows that report generation is not being done synchronously in the request path.
+
+---
+
 ### Notes for Reviewers
 
 This demo is seeded and intended to be reset periodically.
