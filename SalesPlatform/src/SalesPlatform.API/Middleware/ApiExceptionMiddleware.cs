@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using SalesPlatform.Application.Exceptions;
 
 namespace SalesPlatform.API.Middleware;
@@ -35,6 +36,7 @@ public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMi
             case BusinessRuleException:
             case InvalidOperationException:
             case ArgumentException:
+            case ValidationException:
             case ContactAlreadyBlockedException:
                 statusCode = StatusCodes.Status400BadRequest;
                 response = new { error = exception.Message };

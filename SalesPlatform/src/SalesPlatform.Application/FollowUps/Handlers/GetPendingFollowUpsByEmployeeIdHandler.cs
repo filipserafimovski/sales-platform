@@ -20,6 +20,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             CancellationToken cancellationToken
         )
         {
+            var timestamp = DateTime.UtcNow;
             var employee = await repository.Employees.GetById(query.EmployeeId, cancellationToken);
             if (employee == null)
             {
@@ -44,10 +45,17 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 query.EmployeeId
             );
 
-            return await repository.FollowUps.GetPendingByAssignedTo(
+            var followUps = await repository.FollowUps.GetPendingByAssignedTo(
                 query.EmployeeId,
                 cancellationToken
             );
+
+            foreach (var followUp in followUps)
+            {
+                followUp.IsOverdue = followUp.DueAt < timestamp;
+            }
+
+            return followUps;
         }
     }
 }

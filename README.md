@@ -358,6 +358,22 @@ Suggested path:
 1. Open **Overview** to inspect your current workload and due-today follow-ups.
 2. Open **Leads** to review assigned opportunities.
 3. Create or update a **Follow-Up** on an open lead.
+
+### Workspace At A Glance
+
+If you are reviewing the live demo for the first time, these are the main workspace areas and why they exist:
+
+- **Overview**: business and workload snapshot for the current role or focused employee context.
+- **Team**: organizational drilldown; admins see managers and reps, managers see their own team, sales reps do not see it.
+- **Leads**: the main pipeline surface for changing lead status, inspecting detail, scheduling follow-ups, and converting won leads into orders.
+- **Follow-Ups**: prevents missed callbacks and missed sales opportunities by surfacing due-today and pending work.
+- **Orders**: audit trail of conversions and revenue contribution.
+- **Products**: quick product lookup, plus admin-side catalog management.
+- **Companies**: context on where business already exists and where more leads may be worth finding.
+- **No-Call List**: compliance protection for contacts or companies that should not be contacted.
+- **Reports**: asynchronously generated CSV activity reports used for review, oversight, and coaching.
+
+The expanded browser-level explanation lives in [`docs/01-getting-started/user-guide.md`](docs/01-getting-started/user-guide.md).
 4. Convert a lead to **Won**, create an **Order**, and add **Order Items**.
 5. Open **Reports** to request your own activity report.
 

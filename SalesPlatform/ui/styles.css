@@ -456,6 +456,14 @@ textarea:focus {
   overflow: auto;
 }
 
+.table-wrap tbody tr.row-overdue {
+  background: linear-gradient(90deg, rgba(255, 135, 104, 0.12) 0%, rgba(255, 135, 104, 0.04) 100%);
+}
+
+.table-wrap tbody tr.row-overdue td:first-child {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
 .nowrap {
   white-space: nowrap;
 }
@@ -776,6 +784,40 @@ th {
 
 .plain-list {
   gap: 12px;
+}
+
+.order-summary-head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.order-summary-head span {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.order-item-list {
+  padding-left: 16px;
+  border-left: 2px solid rgba(151, 175, 196, 0.12);
+}
+
+.order-item-row {
+  display: grid;
+  gap: 4px;
+}
+
+.order-item-row span {
+  color: var(--muted);
+}
+
+.discount-pill {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 700;
 }
 
 @media (max-width: 1180px) {
