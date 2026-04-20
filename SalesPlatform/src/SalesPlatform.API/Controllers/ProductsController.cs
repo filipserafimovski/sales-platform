@@ -53,6 +53,18 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin,SalesManager")]
+    [HttpPatch("{id:long}/pitch")]
+    public async Task<IActionResult> UpdatePitch(
+        long id,
+        [FromBody] UpdateProductPitchRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        await dispatcher.Send(new UpdateProductPitchCommand(id, request.Pitch), cancellationToken);
+        return NoContent();
+    }
+
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)

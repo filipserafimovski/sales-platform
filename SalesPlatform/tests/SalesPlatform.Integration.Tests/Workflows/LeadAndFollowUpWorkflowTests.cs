@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.FollowUps.Handlers;
@@ -69,7 +70,8 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _repo
+                _repo,
+                new NoOpBackgroundJobScheduler()
             );
 
             var leadId = await createLeadHandler.Handle(
@@ -78,7 +80,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
                     "contact@test.com",
                     "123456",
                     "Test Company",
-                    CompanyIndustry.Tech
+                    CompanyIndustry.Tech,
+                    DateTime.UtcNow.AddDays(1),
+                    "Initial callback"
                 ),
                 CancellationToken.None
             );
@@ -124,21 +128,13 @@ namespace SalesPlatform.Integration.Tests.Workflows
         [Test]
         public async Task CompletingFollowUp_CreatesNewFollowUpWhenQualified()
         {
-            // Step 1: Create lead first
             var leadId = await CreateLead();
+            var existingFollowUps = await _repo.FollowUps.GetByLeadId(
+                leadId,
+                CancellationToken.None
+            );
+            var followUpId = existingFollowUps.Single().Id;
 
-            // Step 2: Create initial follow-up
-            var initialFollowUp = new FollowUp
-            {
-                LeadId = leadId,
-                AssignedTo = _employeeId,
-                DueAt = DateTime.UtcNow.AddDays(1),
-                Notes = "Initial follow-up",
-                CreatedAt = DateTime.UtcNow,
-            };
-            var followUpId = await _repo.FollowUps.Create(initialFollowUp, CancellationToken.None);
-
-            // Step 3: Complete follow-up with NotReady -> Qualified
             var markHandler = CreateMarkFollowUpHandler();
 
             var command = new MarkFollowUpCompletedCommand(
@@ -160,7 +156,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Assert.That(
                     followUps,
                     Has.Count.EqualTo(2),
-                    "A new follow-up should have been created"
+                    "Completing the initial follow-up as not ready should create one next follow-up"
                 );
             });
         }
@@ -518,7 +514,8 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _repo
+                _repo,
+                new NoOpBackgroundJobScheduler()
             );
             var leadId = await createLeadHandler.Handle(
                 new CreateLeadCommand(
@@ -526,7 +523,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
                     "contact@test.com",
                     "123456",
                     "Test Company",
-                    CompanyIndustry.Tech
+                    CompanyIndustry.Tech,
+                    DateTime.UtcNow.AddDays(1),
+                    "Initial callback"
                 ),
                 CancellationToken.None
             );
@@ -666,7 +665,8 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 NullLogger<CreateLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
                 UnitOfWork,
-                _repo
+                _repo,
+                new NoOpBackgroundJobScheduler()
             );
         }
 
@@ -689,7 +689,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
                         "contact@test.com",
                         "123456",
                         "Test Company",
-                        CompanyIndustry.Tech
+                        CompanyIndustry.Tech,
+                        DateTime.UtcNow.AddDays(1),
+                        "Initial callback"
                     ),
                     CancellationToken.None
                 );
@@ -701,5 +703,23 @@ namespace SalesPlatform.Integration.Tests.Workflows
     {
         public long EmployeeId { get; } = employeeId;
         public EmployeeRole Role { get; } = role;
+    }
+
+    public class NoOpBackgroundJobScheduler : IBackgroundJobScheduler
+    {
+        public void Enqueue<TJob>()
+            where TJob : class, IPlainBackgroundJob { }
+
+        public void Schedule<TJob>(TimeSpan delay)
+            where TJob : class, IPlainBackgroundJob { }
+
+        public void Enqueue<TJob>(System.Linq.Expressions.Expression<Func<TJob, Task>> job)
+            where TJob : IBackgroundJob { }
+
+        public void Schedule<TJob>(
+            System.Linq.Expressions.Expression<Func<TJob, Task>> job,
+            TimeSpan delay
+        )
+            where TJob : IBackgroundJob { }
     }
 }

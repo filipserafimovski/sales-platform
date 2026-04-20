@@ -12,6 +12,8 @@ It describes *how the system behaves* from a business perspective, independent o
 - When creating a Lead:
   - If the Contact already exists → it is reused
   - Otherwise → a new Contact is created
+  - An initial Follow-Up must be scheduled immediately
+  - A Lead without a concrete next callback is considered incomplete and is rejected
 
 ### Contact Persistence
 - Contacts are **NOT DELETED IMPLICITLY**, even after the sales lifecycle ends.
@@ -66,6 +68,11 @@ Contacted → Qualified → Won
 ## 📞 Follow-Up Driven Behavior
 
 Follow-Ups are the **primary driver of lead progression**.
+
+### Lead Intake Rule
+- Lead creation is not considered complete unless the first Follow-Up exists
+- The initial callback time is captured during lead logging
+- This ensures new Leads enter the system as actionable work, not as passive records
 
 ### Completion Effects
 Completing a Follow-Up will:

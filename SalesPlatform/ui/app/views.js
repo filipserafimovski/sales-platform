@@ -1208,6 +1208,8 @@ function renderModal(state, viewModel) {
               <label><span>Company</span><input name="companyName" required /></label>
               <label><span>Industry</span><select name="companyIndustry">${INDUSTRIES.map((industry) => `<option value="${industry.value}">${industry.label}</option>`).join("")}</select></label>
               <label><span>Status</span><select name="status">${LEAD_STATUS.map((status) => `<option value="${status.value}">${status.label}</option>`).join("")}</select></label>
+              <label><span>Agreed callback time</span><input name="initialFollowUpDueAt" type="datetime-local" required /></label>
+              <label class="wide"><span>Initial follow-up notes</span><textarea name="initialFollowUpNotes" rows="4" placeholder="Capture what was agreed so this is a real actionable lead."></textarea></label>
               ${viewModel.role === "Admin"
                 ? focusedSalesRep
                   ? `
@@ -1225,7 +1227,7 @@ function renderModal(state, viewModel) {
                     `
                 : ""}
             </div>
-            <button type="submit" class="primary-button">Create lead</button>
+            <button type="submit" class="primary-button">Create lead and first follow-up</button>
           </form>
         </section>
       </div>
@@ -1288,6 +1290,8 @@ function renderModal(state, viewModel) {
   if (modal.type === "followup-complete") {
     const followup = viewModel.editableFollowUp;
     if (!followup) return "";
+    const selectedResult = Number(modal.result ?? 0);
+    const requiresNextFollowUp = selectedResult === 0;
     return `
       <div class="modal-backdrop">
         <section class="modal">
@@ -1296,9 +1300,19 @@ function renderModal(state, viewModel) {
             <input type="hidden" name="followupId" value="${followup.id}" />
             <div class="form-grid">
               <label><span>Completed at</span><input name="completedAt" type="datetime-local" required /></label>
-              <label><span>Result</span><select name="result">${FOLLOWUP_RESULTS.map((result) => `<option value="${result.value}">${result.label}</option>`).join("")}</select></label>
-              <label><span>New follow-up due</span><input name="newFollowUpDueAt" type="datetime-local" /></label>
-              <label class="wide"><span>New follow-up notes</span><textarea name="newFollowUpNotes" rows="4"></textarea></label>
+              <label><span>Result</span><select name="result" data-action="followup-result-change">${FOLLOWUP_RESULTS.map((result) => `<option value="${result.value}" ${selectedResult === Number(result.value) ? "selected" : ""}>${result.label}</option>`).join("")}</select></label>
+              ${
+                requiresNextFollowUp
+                  ? `
+                      <label><span>New follow-up due</span><input name="newFollowUpDueAt" type="datetime-local" required /></label>
+                      <label class="wide"><span>New follow-up notes</span><textarea name="newFollowUpNotes" rows="4" required></textarea></label>
+                    `
+                  : `
+                      <div class="wide">
+                        <p>This result closes the lead. No next follow-up will be created.</p>
+                      </div>
+                    `
+              }
             </div>
             <button type="submit" class="primary-button">Mark completed</button>
           </form>

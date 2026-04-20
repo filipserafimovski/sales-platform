@@ -16,4 +16,6 @@ public static class DistributedLockKeys
         $"lock:reassign-employees:{from}:{to}";
 
     public static string ActivityReport(long employeeId) => $"lock:activity-report:{employeeId}";
+
+    public static string SendLeadInterestEmail(long leadId) => $"lock:lead-interest-email:{leadId}";
 }

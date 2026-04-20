@@ -32,4 +32,25 @@ public static class EnvironmentSettings
             StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries
         );
     }
+
+    public static bool GetBool(string name, bool defaultValue = false)
+    {
+        var raw = Environment.GetEnvironmentVariable(name);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return defaultValue;
+        }
+
+        if (bool.TryParse(raw, out var boolValue))
+        {
+            return boolValue;
+        }
+
+        return raw.Trim() switch
+        {
+            "1" => true,
+            "0" => false,
+            _ => defaultValue,
+        };
+    }
 }

@@ -938,11 +938,16 @@ async function handleFormSubmit(event) {
         phone: formData.get("phone") || null,
         companyName: formData.get("companyName"),
         companyIndustry: Number(formData.get("companyIndustry")),
+        initialFollowUpDueAt: new Date(formData.get("initialFollowUpDueAt")).toISOString(),
+        initialFollowUpNotes: formData.get("initialFollowUpNotes") || null,
         status: Number(formData.get("status")),
         salesRepId: formData.get("salesRepId") ? Number(formData.get("salesRepId")) : null,
       });
       state.modal = null;
       await loadLeadWorkspace();
+      if (scopeEmployeeId()) {
+        await loadFollowUpWorkspace();
+      }
       toast("Lead created.");
     }
 
@@ -977,12 +982,13 @@ async function handleFormSubmit(event) {
 
     if (type === "followup-complete") {
       const id = Number(formData.get("followupId"));
+      const result = Number(formData.get("result"));
       const newDue = formData.get("newFollowUpDueAt");
       await api.completeFollowUp(id, {
         completedAt: new Date(formData.get("completedAt")).toISOString(),
-        result: Number(formData.get("result")),
-        newFollowUpDueAt: newDue ? new Date(newDue).toISOString() : null,
-        newFollowUpNotes: formData.get("newFollowUpNotes") || null,
+        result,
+        newFollowUpDueAt: result === 0 && newDue ? new Date(newDue).toISOString() : null,
+        newFollowUpNotes: result === 0 ? formData.get("newFollowUpNotes") || null : null,
       });
       state.modal = null;
       state.data.leadDetails = {};
@@ -1249,6 +1255,17 @@ async function handleAction(event) {
         leadId: element.dataset.leadId ? Number(element.dataset.leadId) : null,
         followupId: element.dataset.followupId ? Number(element.dataset.followupId) : null,
         orderId: element.dataset.orderId ? Number(element.dataset.orderId) : null,
+        result: element.dataset.modal === "followup-complete" ? 0 : null,
+      };
+      render();
+      return;
+    }
+
+    if (action === "followup-result-change") {
+      if (event.type !== "change") return;
+      state.modal = {
+        ...(state.modal || {}),
+        result: Number(element.value),
       };
       render();
       return;

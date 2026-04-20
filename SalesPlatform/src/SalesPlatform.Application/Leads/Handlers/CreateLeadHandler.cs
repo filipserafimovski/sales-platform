@@ -1,9 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Application.Jobs;
 using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.NoCallList;
 using SalesPlatform.Domain.Entities;
@@ -15,7 +17,8 @@ namespace SalesPlatform.Application.Leads.Handlers
         ILogger<CreateLeadHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
-        IRepository repository
+        IRepository repository,
+        IBackgroundJobScheduler scheduler
     ) : ICommandHandler<CreateLeadCommand, long>
     {
         public async Task<long> Handle(
@@ -24,14 +27,17 @@ namespace SalesPlatform.Application.Leads.Handlers
         )
         {
             LeadGuards.EnsureCanCreate(currentUser);
+            if (command.InitialFollowUpDueAt <= DateTime.UtcNow)
+            {
+                throw new BusinessRuleException(
+                    "Initial follow-up must be scheduled in the future."
+                );
+            }
 
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var assignedSalesRepId = await ResolveAssignedSalesRepId(
-                    command,
-                    cancellationToken
-                );
+                var assignedSalesRep = await ResolveAssignedSalesRep(command, cancellationToken);
                 var contact = await GetOrCreateContact(command, cancellationToken);
 
                 await NoCallListGuards.EnsureNotBlocked(
@@ -45,7 +51,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 var lead = new Lead
                 {
                     ContactId = contact.Id,
-                    SalesRepId = assignedSalesRepId,
+                    SalesRepId = assignedSalesRep.Id,
                     CreatedAt = DateTime.UtcNow,
                     Status = command.Status,
                 };
@@ -65,6 +71,20 @@ namespace SalesPlatform.Application.Leads.Handlers
                 }
 
                 var leadId = await repository.Leads.Create(lead, cancellationToken);
+
+                await repository.FollowUps.Create(
+                    new FollowUp
+                    {
+                        LeadId = leadId,
+                        AssignedTo = assignedSalesRep.Id,
+                        DueAt = command.InitialFollowUpDueAt,
+                        Notes = command.InitialFollowUpNotes,
+                        CompletedAt = null,
+                        CreatedAt = DateTime.UtcNow,
+                    },
+                    cancellationToken
+                );
+
                 logger.LogInformation(
                     "Lead {LeadId} created for contact {ContactId} by employee {EmployeeId}",
                     leadId,
@@ -73,6 +93,14 @@ namespace SalesPlatform.Application.Leads.Handlers
                 );
 
                 await unitOfWork.CommitAsync(cancellationToken);
+
+                await EnqueueLeadEmailIfEnabled(
+                    leadId,
+                    contact,
+                    assignedSalesRep,
+                    command.InitialFollowUpDueAt,
+                    cancellationToken
+                );
 
                 return leadId;
             }
@@ -86,7 +114,7 @@ namespace SalesPlatform.Application.Leads.Handlers
             }
         }
 
-        private async Task<long> ResolveAssignedSalesRepId(
+        private async Task<Employee> ResolveAssignedSalesRep(
             CreateLeadCommand command,
             CancellationToken cancellationToken
         )
@@ -101,7 +129,10 @@ namespace SalesPlatform.Application.Leads.Handlers
                     throw new ForbiddenException("You cannot assign leads to another sales rep.");
                 }
 
-                return currentUser.EmployeeId;
+                return await repository.Employees.GetById(currentUser.EmployeeId, cancellationToken)
+                    ?? throw new NotFoundException(
+                        $"SalesRep with Id = {currentUser.EmployeeId} not found"
+                    );
             }
 
             if (!command.SalesRepId.HasValue)
@@ -125,7 +156,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 throw new BusinessRuleException("Assigned employee must be a sales rep.");
             }
 
-            return salesRep.Id;
+            return salesRep;
         }
 
         private async Task<Contact> GetOrCreateContact(
@@ -186,6 +217,49 @@ namespace SalesPlatform.Application.Leads.Handlers
             );
 
             return newContact;
+        }
+
+        private async Task EnqueueLeadEmailIfEnabled(
+            long leadId,
+            Contact contact,
+            Employee salesRep,
+            DateTime callbackTime,
+            CancellationToken cancellationToken
+        )
+        {
+            if (!EnvironmentSettings.GetBool("SALESPLATFORM_LEAD_EMAILS_ENABLED"))
+            {
+                return;
+            }
+
+            var productName = "product";
+            string? productPitch = null;
+
+            if (salesRep.CurrentProductId.HasValue)
+            {
+                var product = await repository.Products.GetById(
+                    salesRep.CurrentProductId.Value,
+                    cancellationToken
+                );
+
+                if (product != null)
+                {
+                    productName = product.Name;
+                    productPitch = product.Description;
+                }
+            }
+
+            scheduler.Enqueue<SendLeadInterestEmailJob>(job =>
+                job.ExecuteAsync(
+                    leadId,
+                    contact.Email,
+                    contact.Name,
+                    productName,
+                    productPitch,
+                    callbackTime,
+                    salesRep.Name
+                )
+            );
         }
     }
 }

@@ -3,6 +3,7 @@ using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Locking;
+using SalesPlatform.Application.Abstractions.Notifications;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Jobs.Helpers;
 using SalesPlatform.Infrastructure.Data;
@@ -10,6 +11,7 @@ using SalesPlatform.Infrastructure.Data.Repositories;
 using SalesPlatform.Infrastructure.Identity;
 using SalesPlatform.Infrastructure.Jobs;
 using SalesPlatform.Infrastructure.Locking;
+using SalesPlatform.Infrastructure.Notifications;
 using SalesPlatform.Infrastructure.Redis;
 
 namespace SalesPlatform.Infrastructure;
@@ -41,6 +43,7 @@ public static class DependencyInjection
         services.AddSingleton<IDistributedLock, RedisDistributedLock>();
 
         services.AddScoped<IJobExecutor, JobExecutor>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         return services;
     }

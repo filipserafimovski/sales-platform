@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Exceptions;
@@ -23,6 +24,8 @@ namespace SalesPlatform.Application.Tests.Leads
         private Mock<ICompanyRepository> _companyRepo = null!;
         private Mock<INoCallListRepository> _nclRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
+        private Mock<IFollowUpRepository> _followUpRepo = null!;
+        private Mock<IBackgroundJobScheduler> _scheduler = null!;
         private CreateLeadHandler _createHandler = null!;
         private UpdateLeadStatusHandler _updateHandler = null!;
         private DeleteLeadHandler _deleteHandler = null!;
@@ -60,6 +63,11 @@ namespace SalesPlatform.Application.Tests.Leads
             _employeeRepo
                 .Setup(x => x.GetById(2, CancellationToken.None))
                 .ReturnsAsync(new Employee { Id = 2, Role = EmployeeRole.SalesRep });
+            _followUpRepo = new Mock<IFollowUpRepository>();
+            _followUpRepo
+                .Setup(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None))
+                .ReturnsAsync(201L);
+            _scheduler = new Mock<IBackgroundJobScheduler>();
 
             _repo = new Mock<IRepository>();
             _repo.Setup(x => x.Leads).Returns(_leadRepo.Object);
@@ -67,12 +75,14 @@ namespace SalesPlatform.Application.Tests.Leads
             _repo.Setup(x => x.Companies).Returns(_companyRepo.Object);
             _repo.Setup(x => x.NoCallList).Returns(_nclRepo.Object);
             _repo.Setup(x => x.Employees).Returns(_employeeRepo.Object);
+            _repo.Setup(x => x.FollowUps).Returns(_followUpRepo.Object);
 
             _createHandler = new CreateLeadHandler(
                 new Mock<ILogger<CreateLeadHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _repo.Object
+                _repo.Object,
+                _scheduler.Object
             );
             _updateHandler = new UpdateLeadStatusHandler(
                 new Mock<ILogger<UpdateLeadStatusHandler>>().Object,
@@ -116,6 +126,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 null,
                 "ACME",
                 CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback",
                 SalesRepId: 2
             );
 
@@ -125,6 +137,16 @@ namespace SalesPlatform.Application.Tests.Leads
                 x =>
                     x.Create(
                         It.Is<Lead>(l => l.ContactId == 5 && l.SalesRepId == 2L),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _followUpRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<FollowUp>(f =>
+                            f.LeadId == 101L && f.AssignedTo == 2L && f.Notes == "Initial callback"
+                        ),
                         CancellationToken.None
                     ),
                 Times.Once
@@ -289,7 +311,9 @@ namespace SalesPlatform.Application.Tests.Leads
                 "a@test.com",
                 null,
                 "ACME",
-                CompanyIndustry.Tech
+                CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback"
             );
 
             Assert.ThrowsAsync<BusinessRuleException>(() =>
@@ -326,6 +350,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 Phone: null,
                 CompanyName: "ACME",
                 CompanyIndustry.Tech,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
                 SalesRepId: 2
             );
 
@@ -376,6 +402,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 Phone: "123",
                 CompanyName: "NewCo",
                 CompanyIndustry.Finance,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
                 SalesRepId: 2
             );
 
@@ -407,6 +435,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 null,
                 "BlockedCo",
                 CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback",
                 SalesRepId: 2
             );
 
