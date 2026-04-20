@@ -487,9 +487,11 @@ namespace SalesPlatform.Integration.Tests
 
             var reps = await _repository.Employees.GetByManagerId(
                 manager2Id,
+                1,
+                50,
                 CancellationToken.None
             );
-            Assert.That(reps.Select(r => r.Id), Is.EquivalentTo([rep1, rep2]));
+            Assert.That(reps.Items.Select(r => r.Id), Is.EquivalentTo([rep1, rep2]));
         }
 
         [Test]

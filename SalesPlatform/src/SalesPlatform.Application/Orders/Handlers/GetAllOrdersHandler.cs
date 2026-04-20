@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Application.Orders.Queries;
 using SalesPlatform.Domain.Enums;
@@ -12,10 +13,10 @@ namespace SalesPlatform.Application.Orders.Handlers
         ILogger<GetAllOrdersHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetAllOrdersQuery, IReadOnlyList<OrderDto>>
+    ) : IQueryHandler<GetAllOrdersQuery, PagedResult<OrderDto>>
     {
-        public async Task<IReadOnlyList<OrderDto>> Handle(
-            GetAllOrdersQuery _,
+        public async Task<PagedResult<OrderDto>> Handle(
+            GetAllOrdersQuery query,
             CancellationToken cancellationToken
         )
         {
@@ -27,7 +28,11 @@ namespace SalesPlatform.Application.Orders.Handlers
             return currentUser.Role switch
             {
                 // Admin has access to all
-                EmployeeRole.Admin => await repository.Orders.GetAll(cancellationToken),
+                EmployeeRole.Admin => await repository.Orders.GetAll(
+                    query.Page,
+                    query.PageSize,
+                    cancellationToken
+                ),
 
                 // Manager has access to orders created by his managed reps
                 EmployeeRole.SalesManager => await repository.Orders.GetBySalesReps(
@@ -35,12 +40,16 @@ namespace SalesPlatform.Application.Orders.Handlers
                         currentUser.EmployeeId,
                         cancellationToken
                     ),
+                    query.Page,
+                    query.PageSize,
                     cancellationToken
                 ),
 
                 // Sales rep has access to orders he created
                 EmployeeRole.SalesRep => await repository.Orders.GetBySalesReps(
                     [currentUser.EmployeeId],
+                    query.Page,
+                    query.PageSize,
                     cancellationToken
                 ),
 

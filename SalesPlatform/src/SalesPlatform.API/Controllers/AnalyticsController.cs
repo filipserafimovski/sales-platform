@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Observability;
 using SalesPlatform.Application.Analytics.Commands;
@@ -243,10 +245,21 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("activity-report")]
-        public async Task<IActionResult> GetMyActivityReports(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetMyActivityReports(
+            [FromQuery] PagedRequest pagedRequest,
+            CancellationToken cancellationToken
+        )
         {
-            var reports = await dispatcher.Send(new GetMyActivityReportsQuery(), cancellationToken);
-            return Ok(reports.Select(ToActivityReportResponse));
+            var reports = await dispatcher.Send(
+                new GetMyActivityReportsQuery(
+                    pagedRequest.NormalizedPage,
+                    pagedRequest.NormalizedPageSize
+                ),
+                cancellationToken
+            );
+
+            Response.AddPaginationHeaders(reports);
+            return Ok(reports.Items.Select(ToActivityReportResponse));
         }
 
         [HttpGet("activity-report/{reportId}/file")]

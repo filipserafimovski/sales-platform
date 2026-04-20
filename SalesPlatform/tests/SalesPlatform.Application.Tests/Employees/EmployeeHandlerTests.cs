@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Employees.Handlers;
@@ -212,17 +213,20 @@ namespace SalesPlatform.Application.Tests.Employees
                     Role = EmployeeRole.SalesManager,
                 },
             };
-            _employeeRepo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
+            _employeeRepo
+                .Setup(x => x.GetAll(1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<EmployeeDto>(list, 1, 50, list.Count));
 
             var result = await _getAllHandler.Handle(
-                new GetAllEmployeesQuery(),
+                new GetAllEmployeesQuery(1, 50),
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(result, Has.Count.EqualTo(2));
-                Assert.That(result.Any(e => e.Name == "Alice"));
+                Assert.That(result.Items, Has.Count.EqualTo(2));
+                Assert.That(result.TotalCount, Is.EqualTo(2));
+                Assert.That(result.Items.Any(e => e.Name == "Alice"));
             });
         }
 
@@ -276,15 +280,15 @@ namespace SalesPlatform.Application.Tests.Employees
             };
 
             _employeeRepo
-                .Setup(x => x.GetByManagerId(3, CancellationToken.None))
-                .ReturnsAsync(team);
+                .Setup(x => x.GetByManagerId(3, 1, 500, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<EmployeeDto>(team, 1, 500, team.Count));
 
             var result = await _getCurrentTeamHandler.Handle(
-                new GetCurrentTeamQuery(),
+                new GetCurrentTeamQuery(1, 500),
                 CancellationToken.None
             );
 
-            Assert.That(result.Select(x => x.Id), Is.EquivalentTo(new[] { 11L, 12L }));
+            Assert.That(result.Items.Select(x => x.Id), Is.EquivalentTo(new[] { 11L, 12L }));
         }
 
         [Test]
@@ -320,16 +324,16 @@ namespace SalesPlatform.Application.Tests.Employees
             };
 
             _employeeRepo
-                .Setup(x => x.GetByManagerId(2, CancellationToken.None))
-                .ReturnsAsync(peers);
+                .Setup(x => x.GetByManagerId(2, 1, 500, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<EmployeeDto>(peers, 1, 500, peers.Count));
 
             var result = await _getCurrentTeamHandler.Handle(
-                new GetCurrentTeamQuery(),
+                new GetCurrentTeamQuery(1, 500),
                 CancellationToken.None
             );
 
             Assert.That(
-                result.Select(x => x.Name),
+                result.Items.Select(x => x.Name),
                 Is.EquivalentTo(new[] { "Rep Self", "Rep Peer" })
             );
         }

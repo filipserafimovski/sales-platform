@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
@@ -13,9 +14,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ILogger<GetFollowUpsByLeadIdHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetFollowUpsByLeadIdQuery, IReadOnlyList<FollowUpDto>>
+    ) : IQueryHandler<GetFollowUpsByLeadIdQuery, PagedResult<FollowUpDto>>
     {
-        public async Task<IReadOnlyList<FollowUpDto>> Handle(
+        public async Task<PagedResult<FollowUpDto>> Handle(
             GetFollowUpsByLeadIdQuery query,
             CancellationToken cancellationToken
         )
@@ -42,7 +43,12 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 query.LeadId
             );
 
-            return await repository.FollowUps.GetByLeadId(query.LeadId, cancellationToken);
+            return await repository.FollowUps.GetByLeadId(
+                query.LeadId,
+                query.Page,
+                query.PageSize,
+                cancellationToken
+            );
         }
     }
 }

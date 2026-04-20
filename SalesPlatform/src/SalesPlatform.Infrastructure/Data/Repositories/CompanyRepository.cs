@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using System.Data.Common;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -10,17 +11,35 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     : RepositoryBase(unitOfWork),
         ICompanyRepository
 {
-    public async Task<IReadOnlyList<Company>> GetAll(CancellationToken cancellationToken)
+    public async Task<PagedResult<Company>> GetAll(
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken
+    )
     {
-        var sql = """
-            SELECT Id, Name, Industry, CreatedAt
+        var countSql = """
+            SELECT COUNT(*)
             FROM operations_Companies
             WHERE IsDeleted = 0;
             """;
 
+        var sql = """
+            SELECT Id, Name, Industry, CreatedAt
+            FROM operations_Companies
+            WHERE IsDeleted = 0
+            ORDER BY CreatedAt DESC, Id DESC
+            LIMIT @limit OFFSET @offset;
+            """;
+
         var companies = new List<Company>();
+        var offset = (page - 1) * pageSize;
+
+        await using var countCmd = CreateCommand(countSql);
+        var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
         await using var cmd = CreateCommand(sql);
+        cmd.AddParameter("@limit", pageSize);
+        cmd.AddParameter("@offset", offset);
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -28,7 +47,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             companies.Add(ConstructCompany(reader));
         }
 
-        return companies;
+        return new PagedResult<Company>(companies, page, pageSize, totalCount);
     }
 
     public async Task<Company?> GetById(long id, CancellationToken cancellationToken)

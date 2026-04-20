@@ -2,6 +2,7 @@
 using System.Data.Common;
 using MySqlConnector;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.DTOs;
 using SalesPlatform.Domain.Constants;
@@ -217,10 +218,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<IReadOnlyList<NoCallListEntryDto>> GetAll(
+        public async Task<PagedResult<NoCallListEntryDto>> GetAll(
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_NoCallList;
+                """;
+
             var sql = $"""
                 SELECT 
                  ncl.Id,
@@ -241,10 +249,18 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
                 LEFT JOIN operations_Employees creator
                     ON creator.Id = ncl.CreatedBy
-                ORDER BY ncl.CreatedAt DESC;
+                ORDER BY ncl.CreatedAt DESC, ncl.Id DESC
+                LIMIT @limit OFFSET @offset;
                 """;
 
+            var offset = (page - 1) * pageSize;
+
+            await using var countCmd = CreateCommand(countSql);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
             await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
             var results = new List<NoCallListEntryDto>();
@@ -253,7 +269,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 results.Add(ConstructNoCallListEntryDto(reader));
             }
 
-            return results;
+            return new PagedResult<NoCallListEntryDto>(results, page, pageSize, totalCount);
         }
 
         private static NoCallListEntry ConstructNoCallListEntry(DbDataReader reader)

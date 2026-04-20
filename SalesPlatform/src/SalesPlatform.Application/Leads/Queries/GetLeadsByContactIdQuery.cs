@@ -1,7 +1,9 @@
 ﻿using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Leads.DTOs;
 
 namespace SalesPlatform.Application.Leads.Queries
 {
-    public record GetLeadsByContactIdQuery(long ContactId) : IQuery<IReadOnlyList<LeadDto>>;
+    public record GetLeadsByContactIdQuery(long ContactId, int Page, int PageSize)
+        : IQuery<PagedResult<LeadDto>>;
 }

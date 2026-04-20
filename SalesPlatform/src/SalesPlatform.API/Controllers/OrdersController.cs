@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Orders.Commands;
 using SalesPlatform.Application.Orders.DTOs;
@@ -24,11 +26,16 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetAll(
+            [FromQuery] PagedRequest pagedRequest,
             CancellationToken cancellationToken
         )
         {
-            var result = await dispatcher.Send(new GetAllOrdersQuery(), cancellationToken);
-            return Ok(result);
+            var result = await dispatcher.Send(
+                new GetAllOrdersQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+                cancellationToken
+            );
+            Response.AddPaginationHeaders(result);
+            return Ok(result.Items);
         }
 
         [HttpGet("{id:long}")]
@@ -44,14 +51,22 @@ namespace SalesPlatform.Api.Controllers
         [HttpGet("company/{companyId:long}")]
         public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetByCompany(
             long companyId,
+            [FromQuery] PagedRequest pagedRequest,
             CancellationToken cancellationToken
         )
         {
             var result = await dispatcher.Send(
-                new GetOrdersByCompanyIdQuery(companyId),
+                new GetOrdersByCompanyIdQuery(
+                    companyId,
+                    pagedRequest.NormalizedPage,
+                    pagedRequest.NormalizedPageSize
+                ),
                 cancellationToken
             );
-            return Ok(result);
+
+            Response.AddPaginationHeaders(result);
+
+            return Ok(result.Items);
         }
 
         [HttpDelete("{id:long}")]

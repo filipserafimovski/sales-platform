@@ -2,6 +2,7 @@
 using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
@@ -71,19 +72,36 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructLeadEntity(reader);
         }
 
-        public async Task<IReadOnlyList<LeadDto>> GetByContactId(
+        public async Task<PagedResult<LeadDto>> GetByContactId(
             long contactId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_Leads l
+                WHERE l.ContactId = @contactId
+                AND l.IsDeleted = 0;
+                """;
+
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
             sb.AppendLine("WHERE l.ContactId = @contactId");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine("AND l.IsDeleted = 0");
+            sb.AppendLine("ORDER BY l.CreatedAt DESC, l.Id DESC");
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@contactId", contactId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@contactId", contactId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<LeadDto>();
 
@@ -93,22 +111,39 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructLeadDto(reader));
             }
 
-            return list;
+            return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
         }
 
-        public async Task<IReadOnlyList<LeadDto>> GetBySalesRepId(
+        public async Task<PagedResult<LeadDto>> GetBySalesRepId(
             long salesRepId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_Leads l
+                WHERE l.SalesRepId = @salesRepId
+                AND l.IsDeleted = 0;
+                """;
+
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
             sb.AppendLine("WHERE l.SalesRepId = @salesRepId");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine("AND l.IsDeleted = 0");
+            sb.AppendLine("ORDER BY l.CreatedAt DESC, l.Id DESC");
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@salesRepId", salesRepId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@salesRepId", salesRepId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<LeadDto>();
 
@@ -118,7 +153,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructLeadDto(reader));
             }
 
-            return list;
+            return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
         }
 
         public async Task UpdateStatus(

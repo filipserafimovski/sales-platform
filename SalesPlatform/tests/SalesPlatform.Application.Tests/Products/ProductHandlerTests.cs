@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Products.Commands;
 using SalesPlatform.Application.Products.Handlers;
 using SalesPlatform.Application.Products.Queries;
@@ -163,30 +164,37 @@ namespace SalesPlatform.Application.Tests.Products
         public async Task GetAllProducts_ReturnsAll()
         {
             _productRepo
-                .Setup(x => x.GetAll(CancellationToken.None))
-                .ReturnsAsync([
-                    new Product
-                    {
-                        Id = 1,
-                        Name = "A",
-                        Description = "Desc1",
-                        Price = 20m,
-                    },
-                    new Product
-                    {
-                        Id = 2,
-                        Name = "B",
-                        Description = "Desc2",
-                        Price = 30m,
-                    },
-                ]);
+                .Setup(x => x.GetAll(1, 50, CancellationToken.None))
+                .ReturnsAsync(
+                    new PagedResult<Product>(
+                        [
+                            new Product
+                            {
+                                Id = 1,
+                                Name = "A",
+                                Description = "Desc1",
+                                Price = 20m,
+                            },
+                            new Product
+                            {
+                                Id = 2,
+                                Name = "B",
+                                Description = "Desc2",
+                                Price = 30m,
+                            },
+                        ],
+                        1,
+                        50,
+                        2
+                    )
+                );
 
             var result = await _getAllHandler.Handle(
-                new GetAllProductsQuery(),
+                new GetAllProductsQuery(1, 50),
                 CancellationToken.None
             );
 
-            Assert.That(result, Has.Count.EqualTo(2));
+            Assert.That(result.Items, Has.Count.EqualTo(2));
         }
     }
 }

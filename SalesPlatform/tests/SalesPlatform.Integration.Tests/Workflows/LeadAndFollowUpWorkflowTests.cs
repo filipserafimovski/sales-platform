@@ -131,9 +131,11 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var leadId = await CreateLead();
             var existingFollowUps = await _repo.FollowUps.GetByLeadId(
                 leadId,
+                1,
+                50,
                 CancellationToken.None
             );
-            var followUpId = existingFollowUps.Single().Id;
+            var followUpId = existingFollowUps.Items.Single().Id;
 
             var markHandler = CreateMarkFollowUpHandler();
 
@@ -148,13 +150,18 @@ namespace SalesPlatform.Integration.Tests.Workflows
             await markHandler.Handle(command, CancellationToken.None);
 
             var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
-            var followUps = await _repo.FollowUps.GetByLeadId(leadId, CancellationToken.None);
+            var followUps = await _repo.FollowUps.GetByLeadId(
+                leadId,
+                1,
+                50,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
                 Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Qualified));
                 Assert.That(
-                    followUps,
+                    followUps.Items,
                     Has.Count.EqualTo(2),
                     "Completing the initial follow-up as not ready should create one next follow-up"
                 );
@@ -320,8 +327,8 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             // Verify no order was created
-            var orders = await _repo.Orders.GetAll(CancellationToken.None);
-            Assert.That(orders, Is.Empty);
+            var orders = await _repo.Orders.GetAll(1, 50, CancellationToken.None);
+            Assert.That(orders.Items, Is.Empty);
         }
 
         [Test]

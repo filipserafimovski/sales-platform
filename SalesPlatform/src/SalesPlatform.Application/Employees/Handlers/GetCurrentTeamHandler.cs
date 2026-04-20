@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Domain.Enums;
@@ -12,9 +13,9 @@ namespace SalesPlatform.Application.Employees.Handlers
         ILogger<GetCurrentTeamHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetCurrentTeamQuery, IReadOnlyList<EmployeeDto>>
+    ) : IQueryHandler<GetCurrentTeamQuery, PagedResult<EmployeeDto>>
     {
-        public async Task<IReadOnlyList<EmployeeDto>> Handle(
+        public async Task<PagedResult<EmployeeDto>> Handle(
             GetCurrentTeamQuery query,
             CancellationToken cancellationToken
         )
@@ -26,7 +27,11 @@ namespace SalesPlatform.Application.Employees.Handlers
                         "Admin {EmployeeId} fetched their current team",
                         currentUser.EmployeeId
                     );
-                    return await repository.Employees.GetAll(cancellationToken);
+                    return await repository.Employees.GetAll(
+                        query.Page,
+                        query.PageSize,
+                        cancellationToken
+                    );
 
                 case EmployeeRole.SalesManager:
                     logger.LogInformation(
@@ -35,6 +40,8 @@ namespace SalesPlatform.Application.Employees.Handlers
                     );
                     return await repository.Employees.GetByManagerId(
                         currentUser.EmployeeId,
+                        query.Page,
+                        query.PageSize,
                         cancellationToken
                     );
 
@@ -47,7 +54,7 @@ namespace SalesPlatform.Application.Employees.Handlers
 
                     if (employee?.ManagerId is null)
                     {
-                        return [];
+                        return new PagedResult<EmployeeDto>([], query.Page, query.PageSize, 0);
                     }
 
                     logger.LogInformation(
@@ -57,12 +64,14 @@ namespace SalesPlatform.Application.Employees.Handlers
 
                     return await repository.Employees.GetByManagerId(
                         employee.ManagerId.Value,
+                        query.Page,
+                        query.PageSize,
                         cancellationToken
                     );
                 }
 
                 default:
-                    return [];
+                    return new PagedResult<EmployeeDto>([], query.Page, query.PageSize, 0);
             }
         }
     }

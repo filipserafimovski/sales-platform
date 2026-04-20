@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
 {
@@ -8,7 +9,11 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<Product?> GetById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<Product>> GetAll(CancellationToken cancellationToken);
+        Task<PagedResult<Product>> GetAll(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
 
         Task<int> Update(Product product, CancellationToken cancellationToken);
 

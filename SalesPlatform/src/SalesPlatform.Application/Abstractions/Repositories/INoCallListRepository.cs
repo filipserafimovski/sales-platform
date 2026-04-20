@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.NoCallList.DTOs;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.NoCallList.DTOs;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
@@ -37,6 +38,10 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<int> RemoveExpiringToday(CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<NoCallListEntryDto>> GetAll(CancellationToken cancellationToken);
+        Task<PagedResult<NoCallListEntryDto>> GetAll(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
     }
 }

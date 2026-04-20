@@ -28,7 +28,7 @@ public sealed class SmtpEmailSender(ILogger<SmtpEmailSender> logger) : IEmailSen
         );
         var username = Environment.GetEnvironmentVariable("SALESPLATFORM_SMTP_USERNAME")?.Trim();
         var password = Environment.GetEnvironmentVariable("SALESPLATFORM_SMTP_PASSWORD");
-        var enableSsl = EnvironmentSettings.GetBool("SALESPLATFORM_SMTP_ENABLE_SSL", false);
+        var enableSsl = EnvironmentSettings.GetBool("SALESPLATFORM_SMTP_ENABLE_SSL");
 
         using var message = new MailMessage(from, to, subject, body);
         message.IsBodyHtml = false;

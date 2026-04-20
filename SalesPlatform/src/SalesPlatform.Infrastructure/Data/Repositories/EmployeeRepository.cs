@@ -2,6 +2,7 @@
 using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -131,15 +132,33 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader);
         }
 
-        public async Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken)
+        public async Task<PagedResult<EmployeeDto>> GetAll(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM operations_Employees e
+                WHERE e.IsActive = 1;
+                """;
+
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
-            sql.AppendLine("WHERE e.IsActive = 1;");
+            sql.AppendLine("WHERE e.IsActive = 1");
+            sql.AppendLine("ORDER BY e.CreatedAt DESC, e.Id DESC");
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var list = new List<EmployeeDto>();
+            var offset = (page - 1) * pageSize;
+
+            await using var countCmd = CreateCommand(countSql);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             await using var cmd = CreateCommand(sql.ToString());
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
             while (await reader.ReadAsync(cancellationToken))
@@ -147,7 +166,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructEmployeeDto(reader));
             }
 
-            return list;
+            return new PagedResult<EmployeeDto>(list, page, pageSize, totalCount);
         }
 
         public async Task<int> Update(Employee employee, CancellationToken cancellationToken)
@@ -183,20 +202,38 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<IReadOnlyList<EmployeeDto>> GetByManagerId(
+        public async Task<PagedResult<EmployeeDto>> GetByManagerId(
             long managerId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM operations_Employees e
+                WHERE e.ManagerId = @managerId
+                    AND e.IsActive = 1;
+                """;
+
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
             sql.AppendLine("WHERE e.ManagerId = @managerId");
-            sql.AppendLine("    AND e.IsActive = 1;");
+            sql.AppendLine("    AND e.IsActive = 1");
+            sql.AppendLine("ORDER BY e.CreatedAt DESC, e.Id DESC");
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var list = new List<EmployeeDto>();
+            var offset = (page - 1) * pageSize;
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@managerId", managerId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@managerId", managerId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", offset);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
@@ -205,7 +242,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructEmployeeDto(reader));
             }
 
-            return list;
+            return new PagedResult<EmployeeDto>(list, page, pageSize, totalCount);
         }
 
         public async Task<bool> IsManagedBy(

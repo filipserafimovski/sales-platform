@@ -9,6 +9,7 @@ using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Jobs;
 using SalesPlatform.Domain.Analytics;
@@ -520,15 +521,15 @@ namespace SalesPlatform.Application.Tests.Analytics
             };
 
             _analyticsRepo
-                .Setup(x => x.GetActivityReportsRequestedBy(10, CancellationToken.None))
-                .ReturnsAsync(reports);
+                .Setup(x => x.GetActivityReportsRequestedBy(10, 1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<ActivityReportRecord>(reports, 1, 50, reports.Count));
 
             var result = await _getMyActivityReportsHandler.Handle(
-                new GetMyActivityReportsQuery(),
+                new GetMyActivityReportsQuery(1, 50),
                 CancellationToken.None
             );
 
-            Assert.That(result, Is.EqualTo(reports));
+            Assert.That(result.Items, Is.EqualTo(reports));
         }
 
         [Test]

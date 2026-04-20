@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Leads.Queries;
@@ -13,9 +14,9 @@ namespace SalesPlatform.Application.Leads.Handlers
         ILogger<GetLeadsBySalesRepIdHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetLeadsBySalesRepIdQuery, IReadOnlyList<LeadDto>>
+    ) : IQueryHandler<GetLeadsBySalesRepIdQuery, PagedResult<LeadDto>>
     {
-        public async Task<IReadOnlyList<LeadDto>> Handle(
+        public async Task<PagedResult<LeadDto>> Handle(
             GetLeadsBySalesRepIdQuery query,
             CancellationToken cancellationToken
         )
@@ -41,7 +42,12 @@ namespace SalesPlatform.Application.Leads.Handlers
                     currentUser.EmployeeId
                 );
 
-                return await repository.Leads.GetBySalesRepId(query.SalesRepId, cancellationToken);
+                return await repository.Leads.GetBySalesRepId(
+                    query.SalesRepId,
+                    query.Page,
+                    query.PageSize,
+                    cancellationToken
+                );
             }
 
             LeadGuards.EnsureCanViewBySalesRep(currentUser, query.SalesRepId);
@@ -52,7 +58,12 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repository.Leads.GetBySalesRepId(query.SalesRepId, cancellationToken);
+            return await repository.Leads.GetBySalesRepId(
+                query.SalesRepId,
+                query.Page,
+                query.PageSize,
+                cancellationToken
+            );
         }
     }
 }

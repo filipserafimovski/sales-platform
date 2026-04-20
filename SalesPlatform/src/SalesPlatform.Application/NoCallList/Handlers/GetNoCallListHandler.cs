@@ -4,6 +4,7 @@ using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.NoCallList.DTOs;
 using SalesPlatform.Application.NoCallList.Queries;
 
@@ -14,10 +15,10 @@ public sealed class GetNoCallListHandler(
     ICurrentUser currentUser,
     IRepository repository,
     ICache cache
-) : IQueryHandler<GetNoCallListQuery, IReadOnlyList<NoCallListEntryDto>>
+) : IQueryHandler<GetNoCallListQuery, PagedResult<NoCallListEntryDto>>
 {
-    public async Task<IReadOnlyList<NoCallListEntryDto>> Handle(
-        GetNoCallListQuery _,
+    public async Task<PagedResult<NoCallListEntryDto>> Handle(
+        GetNoCallListQuery query,
         CancellationToken cancellationToken
     )
     {
@@ -27,8 +28,9 @@ public sealed class GetNoCallListHandler(
         );
 
         return await cache.GetOrSetAsync(
-            CacheKeys.NoCallList,
-            async () => await repository.NoCallList.GetAll(cancellationToken),
+            $"{CacheKeys.NoCallList}:p:{query.Page}:s:{query.PageSize}",
+            async () =>
+                await repository.NoCallList.GetAll(query.Page, query.PageSize, cancellationToken),
             TimeSpan.FromHours(1),
             cancellationToken
         );

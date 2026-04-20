@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
 
@@ -11,9 +12,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ILogger<GetFollowUpsDueTodayHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetFollowUpsDueTodayQuery, IReadOnlyList<FollowUpDto>>
+    ) : IQueryHandler<GetFollowUpsDueTodayQuery, PagedResult<FollowUpDto>>
     {
-        public async Task<IReadOnlyList<FollowUpDto>> Handle(
+        public async Task<PagedResult<FollowUpDto>> Handle(
             GetFollowUpsDueTodayQuery query,
             CancellationToken cancellationToken
         )
@@ -32,10 +33,12 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 currentUser.EmployeeId,
                 beginningOfToday,
                 beginningOfTomorrow,
+                query.Page,
+                query.PageSize,
                 cancellationToken
             );
 
-            foreach (var followUp in followUps)
+            foreach (var followUp in followUps.Items)
             {
                 followUp.IsOverdue = followUp.DueAt < timestamp;
             }

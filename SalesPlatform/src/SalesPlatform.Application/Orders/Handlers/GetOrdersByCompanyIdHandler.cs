@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Application.Orders.Queries;
@@ -12,9 +13,9 @@ namespace SalesPlatform.Application.Orders.Handlers
         ILogger<GetOrdersByCompanyIdHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetOrdersByCompanyIdQuery, IReadOnlyList<OrderDto>>
+    ) : IQueryHandler<GetOrdersByCompanyIdQuery, PagedResult<OrderDto>>
     {
-        public async Task<IReadOnlyList<OrderDto>> Handle(
+        public async Task<PagedResult<OrderDto>> Handle(
             GetOrdersByCompanyIdQuery query,
             CancellationToken cancellationToken
         )
@@ -33,7 +34,12 @@ namespace SalesPlatform.Application.Orders.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repository.Orders.GetByCompanyId(query.CompanyId, cancellationToken);
+            return await repository.Orders.GetByCompanyId(
+                query.CompanyId,
+                query.Page,
+                query.PageSize,
+                cancellationToken
+            );
         }
     }
 }

@@ -2,6 +2,7 @@
 using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -73,20 +74,36 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructFollowUp(reader);
         }
 
-        public async Task<IReadOnlyList<FollowUpDto>> GetByLeadId(
+        public async Task<PagedResult<FollowUpDto>> GetByLeadId(
             long leadId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_FollowUps f
+                WHERE f.LeadId = @leadId
+                    AND f.IsDeleted = 0;
+                """;
+
             var sb = new StringBuilder();
 
             AppendFollowUpSelect(sb, true);
             sb.AppendLine("WHERE f.LeadId = @leadId");
             sb.AppendLine(" AND f.IsDeleted = 0;");
-            sb.AppendLine("ORDER BY f.DueAt ASC;");
+            sb.AppendLine("ORDER BY f.DueAt ASC, f.Id ASC");
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@leadId", leadId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@leadId", leadId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<FollowUpDto>();
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -95,14 +112,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructFollowUpDto(reader));
             }
 
-            return list;
+            return new PagedResult<FollowUpDto>(list, page, pageSize, totalCount);
         }
 
-        public async Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(
+        public async Task<PagedResult<FollowUpDto>> GetPendingByAssignedTo(
             long employeeId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = $"""
+                SELECT COUNT(*)
+                FROM sales_FollowUps f
+                INNER JOIN sales_Leads l ON f.LeadId = l.Id
+                WHERE f.AssignedTo = @assignedTo
+                    AND f.CompletedAt IS NULL
+                    AND f.IsDeleted = 0
+                    AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won});
+                """;
+
             var sb = new StringBuilder();
 
             AppendFollowUpSelect(sb, true);
@@ -110,10 +139,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine(" AND f.CompletedAt IS NULL");
             sb.AppendLine(" AND f.IsDeleted = 0");
             sb.AppendLine($" AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})");
-            sb.AppendLine("ORDER BY f.DueAt ASC;");
+            sb.AppendLine("ORDER BY f.DueAt ASC, f.Id ASC");
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@assignedTo", employeeId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@assignedTo", employeeId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<FollowUpDto>();
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -122,7 +158,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructFollowUpDto(reader));
             }
 
-            return list;
+            return new PagedResult<FollowUpDto>(list, page, pageSize, totalCount);
         }
 
         public async Task Update(FollowUp followUp, CancellationToken cancellationToken)
@@ -178,13 +214,27 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<IReadOnlyList<FollowUpDto>> GetDueBetween(
+        public async Task<PagedResult<FollowUpDto>> GetDueBetween(
             long employeeId,
             DateTime from,
             DateTime to,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = $"""
+                SELECT COUNT(*)
+                FROM sales_FollowUps f
+                INNER JOIN sales_Leads l ON f.LeadId = l.Id
+                WHERE f.AssignedTo = @employeeId
+                   AND f.CompletedAt IS NULL
+                   AND f.DueAt >= @from
+                   AND f.DueAt < @to
+                   AND f.IsDeleted = 0
+                   AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won});
+                """;
+
             var sb = new StringBuilder();
             AppendFollowUpSelect(sb, true);
             sb.Append(
@@ -195,7 +245,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                    AND f.DueAt < @to
                    AND f.IsDeleted = 0
                    AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})
-                ORDER BY f.DueAt ASC;
+                ORDER BY f.DueAt ASC, f.Id ASC
+                LIMIT @limit OFFSET @offset;
                 """
             );
 
@@ -203,6 +254,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@employeeId", employeeId);
             cmd.AddParameter("@from", from);
             cmd.AddParameter("@to", to);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@employeeId", employeeId);
+            countCmd.AddParameter("@from", from);
+            countCmd.AddParameter("@to", to);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<FollowUpDto>();
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -211,7 +270,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructFollowUpDto(reader));
             }
 
-            return list;
+            return new PagedResult<FollowUpDto>(list, page, pageSize, totalCount);
         }
 
         private static void AppendFollowUpSelect(StringBuilder sb, bool asDto = false)

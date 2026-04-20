@@ -428,17 +428,19 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var reports = await _repository.Analytics.GetActivityReportsRequestedBy(
                 _managerId,
+                1,
+                50,
                 CancellationToken.None
             );
 
-            Assert.That(reports, Has.Count.EqualTo(1));
+            Assert.That(reports.Items, Has.Count.EqualTo(1));
             Assert.Multiple(() =>
             {
-                Assert.That(reports[0].ReportId, Is.EqualTo(reportId));
-                Assert.That(reports[0].RequestedBy, Is.EqualTo(_managerId));
-                Assert.That(reports[0].EmployeeId, Is.EqualTo(_salesRepId));
-                Assert.That(reports[0].Status, Is.EqualTo(ActivityReportStatus.Completed));
-                Assert.That(reports[0].FileName, Is.EqualTo("requested-report.csv"));
+                Assert.That(reports.Items[0].ReportId, Is.EqualTo(reportId));
+                Assert.That(reports.Items[0].RequestedBy, Is.EqualTo(_managerId));
+                Assert.That(reports.Items[0].EmployeeId, Is.EqualTo(_salesRepId));
+                Assert.That(reports.Items[0].Status, Is.EqualTo(ActivityReportStatus.Completed));
+                Assert.That(reports.Items[0].FileName, Is.EqualTo("requested-report.csv"));
             });
         }
 

@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Application.Leads.Queries;
@@ -12,9 +13,9 @@ namespace SalesPlatform.Application.Leads.Handlers
         ILogger<GetLeadsByContactIdHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetLeadsByContactIdQuery, IReadOnlyList<LeadDto>>
+    ) : IQueryHandler<GetLeadsByContactIdQuery, PagedResult<LeadDto>>
     {
-        public async Task<IReadOnlyList<LeadDto>> Handle(
+        public async Task<PagedResult<LeadDto>> Handle(
             GetLeadsByContactIdQuery query,
             CancellationToken cancellationToken
         )
@@ -33,7 +34,12 @@ namespace SalesPlatform.Application.Leads.Handlers
                 currentUser.EmployeeId
             );
 
-            return await repository.Leads.GetByContactId(query.ContactId, cancellationToken);
+            return await repository.Leads.GetByContactId(
+                query.ContactId,
+                query.Page,
+                query.PageSize,
+                cancellationToken
+            );
         }
     }
 }

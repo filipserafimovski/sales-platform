@@ -2,6 +2,7 @@
 using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -82,11 +83,20 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return null;
         }
 
-        public async Task<IReadOnlyList<ContactDto>> GetByCompanyId(
+        public async Task<PagedResult<ContactDto>> GetByCompanyId(
             long companyId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_Contacts con
+                WHERE con.CompanyId = @companyId
+                    AND con.IsDeleted = 0;
+                """;
+
             var sb = new StringBuilder();
             AppendContactSelect(sb, asDto: true);
 
@@ -94,12 +104,19 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """
                 WHERE con.CompanyId = @companyId
                     AND con.IsDeleted = 0
-                ORDER BY con.Name;
+                ORDER BY con.Name, con.Id
+                LIMIT @limit OFFSET @offset;
                 """
             );
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@companyId", companyId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@companyId", companyId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<ContactDto>();
 
@@ -109,7 +126,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructContactDto(reader));
             }
 
-            return list;
+            return new PagedResult<ContactDto>(list, page, pageSize, totalCount);
         }
 
         public async Task<int> Update(Contact contact, CancellationToken cancellationToken)

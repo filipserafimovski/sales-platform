@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.CQRS;
@@ -39,10 +40,19 @@ public class EmployeesController(
 
     [Authorize(Roles = "Admin, SalesManager")]
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] PagedRequest pagedRequest,
+        CancellationToken cancellationToken
+    )
     {
-        var employees = await dispatcher.Send(new GetAllEmployeesQuery(), cancellationToken);
-        return Ok(employees);
+        var employees = await dispatcher.Send(
+            new GetAllEmployeesQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(employees);
+
+        return Ok(employees.Items);
     }
 
     [Authorize(Roles = "Admin")]

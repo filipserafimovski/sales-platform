@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
@@ -13,9 +14,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ILogger<GetPendingFollowUpsByEmployeeIdHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetPendingFollowUpsByEmployeeQuery, IReadOnlyList<FollowUpDto>>
+    ) : IQueryHandler<GetPendingFollowUpsByEmployeeQuery, PagedResult<FollowUpDto>>
     {
-        public async Task<IReadOnlyList<FollowUpDto>> Handle(
+        public async Task<PagedResult<FollowUpDto>> Handle(
             GetPendingFollowUpsByEmployeeQuery query,
             CancellationToken cancellationToken
         )
@@ -47,10 +48,12 @@ namespace SalesPlatform.Application.FollowUps.Handlers
 
             var followUps = await repository.FollowUps.GetPendingByAssignedTo(
                 query.EmployeeId,
+                query.Page,
+                query.PageSize,
                 cancellationToken
             );
 
-            foreach (var followUp in followUps)
+            foreach (var followUp in followUps.Items)
             {
                 followUp.IsOverdue = followUp.DueAt < timestamp;
             }

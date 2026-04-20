@@ -138,9 +138,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var orders = await _repository.Orders.GetAll(CancellationToken.None);
+            var orders = await _repository.Orders.GetAll(1, 50, CancellationToken.None);
 
-            Assert.That(orders, Has.Count.EqualTo(2));
+            Assert.Multiple(() =>
+            {
+                Assert.That(orders.Items, Has.Count.EqualTo(2));
+                Assert.That(orders.TotalCount, Is.EqualTo(2));
+            });
         }
 
         [Test]
@@ -188,8 +192,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var fetched = await _repository.Orders.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
 
-            var all = await _repository.Orders.GetAll(CancellationToken.None);
-            Assert.That(all.Any(o => o.Id == id), Is.False);
+            var all = await _repository.Orders.GetAll(1, 50, CancellationToken.None);
+            Assert.That(all.Items.Any(o => o.Id == id), Is.False);
         }
 
         [Test]
@@ -237,12 +241,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var list = await _repository.Orders.GetBySalesReps(
                 [_salesRepId],
+                1,
+                50,
                 CancellationToken.None
             );
             Assert.Multiple(() =>
             {
-                Assert.That(list.Any(o => o.Id == id2), Is.False);
-                Assert.That(list.Any(o => o.Id == id1), Is.True);
+                Assert.That(list.Items.Any(o => o.Id == id2), Is.False);
+                Assert.That(list.Items.Any(o => o.Id == id1), Is.True);
+                Assert.That(list.TotalCount, Is.EqualTo(1));
             });
         }
 
@@ -263,6 +270,35 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var rows = await _repository.Orders.UpdateTotalAmount(id, 999m, CancellationToken.None);
 
             Assert.That(rows, Is.EqualTo(0));
+        }
+
+        [Test]
+        public async Task GetAll_ReturnsRequestedPageOnly()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await _repository.Orders.Create(
+                    new Order
+                    {
+                        LeadId = _leadId,
+                        SalesRepId = _salesRepId,
+                        TotalAmount = 100 + i,
+                        CreatedAt = DateTime.UtcNow.AddMinutes(i),
+                    },
+                    CancellationToken.None
+                );
+            }
+
+            var page = await _repository.Orders.GetAll(2, 1, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(page.Items, Has.Count.EqualTo(1));
+                Assert.That(page.TotalCount, Is.EqualTo(3));
+                Assert.That(page.Page, Is.EqualTo(2));
+                Assert.That(page.PageSize, Is.EqualTo(1));
+                Assert.That(page.TotalPages, Is.EqualTo(3));
+            });
         }
     }
 }

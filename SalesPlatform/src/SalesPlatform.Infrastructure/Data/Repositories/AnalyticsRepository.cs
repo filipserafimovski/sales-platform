@@ -1,6 +1,7 @@
 using System.Data;
 using System.Data.Common;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
 
@@ -778,11 +779,19 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         );
     }
 
-    public async Task<IReadOnlyList<ActivityReportRecord>> GetActivityReportsRequestedBy(
+    public async Task<PagedResult<ActivityReportRecord>> GetActivityReportsRequestedBy(
         long requestedBy,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken
     )
     {
+        var countSql = """
+            SELECT COUNT(*)
+            FROM analytics_ActivityReports
+            WHERE RequestedBy = @requestedBy;
+            """;
+
         var sql = """
             SELECT
                 ReportId,
@@ -798,11 +807,18 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                 CompletedAt
             FROM analytics_ActivityReports
             WHERE RequestedBy = @requestedBy
-            ORDER BY CreatedAt DESC;
+            ORDER BY CreatedAt DESC, ReportId DESC
+            LIMIT @limit OFFSET @offset;
             """;
 
         await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@requestedBy", requestedBy);
+        cmd.AddParameter("@limit", pageSize);
+        cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+        await using var countCmd = await CreateCommand(countSql);
+        countCmd.AddParameter("@requestedBy", requestedBy);
+        var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
         var reports = new List<ActivityReportRecord>();
         await using var reader = await cmd.ExecuteReaderAsync(
@@ -829,7 +845,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
             );
         }
 
-        return reports;
+        return new PagedResult<ActivityReportRecord>(reports, page, pageSize, totalCount);
     }
 
     public async Task<int> CountActiveActivityReports(

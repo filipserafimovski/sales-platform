@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.NoCallList.Commands;
 using SalesPlatform.Application.NoCallList.DTOs;
@@ -57,10 +59,17 @@ public class NoCallListController(IDispatcher dispatcher) : ControllerBase
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<NoCallListEntryDto>>> GetAll(
+        [FromQuery] PagedRequest pagedRequest,
         CancellationToken cancellationToken
     )
     {
-        var list = await dispatcher.Send(new GetNoCallListQuery(), cancellationToken);
-        return Ok(list);
+        var list = await dispatcher.Send(
+            new GetNoCallListQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(list);
+
+        return Ok(list.Items);
     }
 }

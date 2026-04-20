@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.FollowUps.DTOs;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
@@ -11,13 +12,17 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<FollowUpDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<FollowUpDto>> GetByLeadId(
+        Task<PagedResult<FollowUpDto>> GetByLeadId(
             long leadId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         );
 
-        Task<IReadOnlyList<FollowUpDto>> GetPendingByAssignedTo(
+        Task<PagedResult<FollowUpDto>> GetPendingByAssignedTo(
             long employeeId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         );
 
@@ -27,10 +32,12 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<int> Delete(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<FollowUpDto>> GetDueBetween(
+        Task<PagedResult<FollowUpDto>> GetDueBetween(
             long employeeId,
             DateTime from,
             DateTime to,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         );
     }
