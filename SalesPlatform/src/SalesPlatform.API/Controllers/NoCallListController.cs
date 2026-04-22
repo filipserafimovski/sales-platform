@@ -60,11 +60,16 @@ public class NoCallListController(IDispatcher dispatcher) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<NoCallListEntryDto>>> GetAll(
         [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
         var list = await dispatcher.Send(
-            new GetNoCallListQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+            new GetNoCallListQuery(
+                pagedRequest.NormalizedPage,
+                pagedRequest.NormalizedPageSize,
+                search
+            ),
             cancellationToken
         );
 

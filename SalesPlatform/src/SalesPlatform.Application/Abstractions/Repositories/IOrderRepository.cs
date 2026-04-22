@@ -34,6 +34,13 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
+        Task<PagedResult<OrderDto>> GetByLeadId(
+            long leadId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
+
         Task<int> UpdateTotalAmount(
             long orderId,
             decimal totalAmount,

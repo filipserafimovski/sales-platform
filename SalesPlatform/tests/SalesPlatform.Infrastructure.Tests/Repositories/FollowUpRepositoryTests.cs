@@ -156,6 +156,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 _employeeId,
                 1,
                 50,
+                null,
+                null,
                 CancellationToken.None
             );
 
@@ -164,6 +166,51 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(pendingList.Items.Any(f => f.Id == pendingId));
                 Assert.That(pendingList.Items.All(f => f.CompletedAt == null));
                 Assert.That(pendingList.Items.All(f => f.Id != completedId));
+            });
+        }
+
+        [Test]
+        public async Task GetPendingByAssignedTo_ExcludeDueToday_ExcludesTodayRows()
+        {
+            var todayId = await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.Date.AddHours(10),
+                    Notes = "Today",
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var laterId = await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.Date.AddDays(1).AddHours(10),
+                    Notes = "Tomorrow",
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var result = await _repository.FollowUps.GetPendingByAssignedTo(
+                _employeeId,
+                1,
+                50,
+                DateTime.UtcNow.Date,
+                DateTime.UtcNow.Date.AddDays(1),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items.Any(f => f.Id == todayId), Is.False);
+                Assert.That(result.Items.Any(f => f.Id == laterId), Is.True);
             });
         }
 

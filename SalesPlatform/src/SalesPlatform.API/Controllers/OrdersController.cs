@@ -27,11 +27,20 @@ namespace SalesPlatform.Api.Controllers
         [HttpGet]
         public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetAll(
             [FromQuery] PagedRequest pagedRequest,
+            [FromQuery] long? salesRepId,
+            [FromQuery] long? managerId,
+            [FromQuery] long? leadId,
             CancellationToken cancellationToken
         )
         {
             var result = await dispatcher.Send(
-                new GetAllOrdersQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+                new GetAllOrdersQuery(
+                    pagedRequest.NormalizedPage,
+                    pagedRequest.NormalizedPageSize,
+                    salesRepId,
+                    managerId,
+                    leadId
+                ),
                 cancellationToken
             );
             Response.AddPaginationHeaders(result);

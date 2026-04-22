@@ -221,12 +221,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<PagedResult<NoCallListEntryDto>> GetAll(
             int page,
             int pageSize,
+            string? search,
             CancellationToken cancellationToken
         )
         {
+            var normalizedSearch = string.IsNullOrWhiteSpace(search)
+                ? null
+                : $"%{search.Trim().ToLowerInvariant()}%";
+
             var countSql = """
                 SELECT COUNT(*)
-                FROM sales_NoCallList;
+                FROM sales_NoCallList ncl
+                LEFT JOIN sales_Contacts con
+                    ON ncl.ContactId = con.Id
+                LEFT JOIN operations_Companies com
+                    ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
+                WHERE @search IS NULL
+                    OR LOWER(COALESCE(con.Name, '')) LIKE @search
+                    OR LOWER(COALESCE(con.Email, '')) LIKE @search
+                    OR LOWER(COALESCE(com.Name, '')) LIKE @search
+                    OR LOWER(ncl.Reason) LIKE @search;
                 """;
 
             var sql = $"""
@@ -249,16 +263,23 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
                 LEFT JOIN operations_Employees creator
                     ON creator.Id = ncl.CreatedBy
-                ORDER BY ncl.CreatedAt DESC, ncl.Id DESC
+                WHERE @search IS NULL
+                    OR LOWER(COALESCE(con.Name, '')) LIKE @search
+                    OR LOWER(COALESCE(con.Email, '')) LIKE @search
+                    OR LOWER(COALESCE(com.Name, '')) LIKE @search
+                    OR LOWER(ncl.Reason) LIKE @search
+                ORDER BY COALESCE(con.Name, com.Name, '') ASC, ncl.CreatedAt DESC, ncl.Id DESC
                 LIMIT @limit OFFSET @offset;
                 """;
 
             var offset = (page - 1) * pageSize;
 
             await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@search", normalizedSearch);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             await using var cmd = CreateCommand(sql);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);

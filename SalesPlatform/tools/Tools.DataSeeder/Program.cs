@@ -149,7 +149,7 @@ public static class Program
 
             UpdateContactLastContactedFromLeads(connection, transaction, leads);
 
-            var leadConversionMap = InsertFollowUps(
+            var (leadConversionMap, wonLeadIds) = InsertFollowUps(
                 connection,
                 transaction,
                 faker,
@@ -163,7 +163,8 @@ public static class Program
                 faker,
                 leads,
                 salesRepProductMap,
-                leadConversionMap
+                leadConversionMap,
+                wonLeadIds
             );
             UpsertCurrentQuarterLeaderboard(connection, transaction);
 
@@ -511,7 +512,10 @@ public static class Program
         UpdateContactLastContacted(connection, transaction, lastContactedMap);
     }
 
-    private static Dictionary<long, DateTime> InsertFollowUps(
+    private static (
+        Dictionary<long, DateTime> leadConversionMap,
+        HashSet<long> wonLeadIds
+    ) InsertFollowUps(
         MySqlConnection connection,
         MySqlTransaction transaction,
         Faker faker,
@@ -545,11 +549,16 @@ public static class Program
 
         UpdateContactLastContacted(connection, transaction, lastContactedMap);
 
-        UpdateLeadStatusesFromConversions(connection, transaction, faker, leadConversionMap);
+        var wonLeadIds = UpdateLeadStatusesFromConversions(
+            connection,
+            transaction,
+            faker,
+            leadConversionMap
+        );
 
         UpdateStaleLeads(connection, transaction, leads, lastContactedMap, leadConversionMap);
 
-        return leadConversionMap;
+        return (leadConversionMap, wonLeadIds);
     }
 
     private static void InsertOrders(
@@ -558,13 +567,14 @@ public static class Program
         Faker faker,
         List<LeadRow> leads,
         Dictionary<long, long> salesRepProductMap,
-        Dictionary<long, DateTime> leadConversionMap
+        Dictionary<long, DateTime> leadConversionMap,
+        ISet<long> wonLeadIds
     )
     {
         var orderRows = new List<object[]>();
         var orderInfos = new List<OrderInfo>();
 
-        BuildOrders(leads, leadConversionMap, faker, orderRows, orderInfos);
+        BuildOrders(leads, leadConversionMap, wonLeadIds, faker, orderRows, orderInfos);
 
         var orderIds = BulkInsert(
             connection,
@@ -856,7 +866,7 @@ public static class Program
         }
     }
 
-    private static void UpdateLeadStatusesFromConversions(
+    private static HashSet<long> UpdateLeadStatusesFromConversions(
         MySqlConnection connection,
         MySqlTransaction transaction,
         Faker faker,
@@ -865,7 +875,7 @@ public static class Program
     {
         if (!leadConversionMap.Any())
         {
-            return;
+            return [];
         }
 
         var wonLeads = new List<long>();
@@ -885,6 +895,8 @@ public static class Program
 
         ExecuteStatusUpdate(connection, transaction, wonLeads, LeadStatusWon);
         ExecuteStatusUpdate(connection, transaction, lostLeads, LeadStatusLost);
+
+        return [.. wonLeads];
     }
 
     private static void ExecuteStatusUpdate(
@@ -931,6 +943,7 @@ public static class Program
     private static void BuildOrders(
         List<LeadRow> leads,
         Dictionary<long, DateTime> leadConversionMap,
+        ISet<long> wonLeadIds,
         Faker faker,
         List<object[]> orderRows,
         List<OrderInfo> orderInfos
@@ -938,7 +951,10 @@ public static class Program
     {
         foreach (var lead in leads)
         {
-            if (!leadConversionMap.TryGetValue(lead.Id, out var conversionDate))
+            if (
+                !leadConversionMap.TryGetValue(lead.Id, out var conversionDate)
+                || !wonLeadIds.Contains(lead.Id)
+            )
             {
                 continue;
             }
@@ -974,7 +990,7 @@ public static class Program
             for (var j = 0; j < info.ItemCount; j++)
             {
                 var qty = faker.Random.Int(1, 10);
-                var price = faker.Random.Decimal(50, 500);
+                var price = faker.Random.Decimal(8, 35);
                 var discountPercent = faker.Random.Int(0, 30);
 
                 orderItemRows.Add([orderId, productId, qty, price, discountPercent]);

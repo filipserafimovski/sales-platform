@@ -37,8 +37,10 @@ namespace SalesPlatform.Application.Employees.Handlers
                     if (currentUser.Role is EmployeeRole.Admin)
                     {
                         logger.LogInformation(
-                            "Admin {EmployeeId} retrieved all employees",
-                            currentUser.EmployeeId
+                            "Admin {EmployeeId} retrieved employees page {Page} with page size {PageSize}",
+                            currentUser.EmployeeId,
+                            query.Page,
+                            query.PageSize
                         );
 
                         return await repository.Employees.GetAll(
@@ -49,8 +51,10 @@ namespace SalesPlatform.Application.Employees.Handlers
                     }
 
                     logger.LogInformation(
-                        "Manager {EmployeeId} retrieved his managed employees",
-                        currentUser.EmployeeId
+                        "Manager {EmployeeId} retrieved managed employees page {Page} with page size {PageSize}",
+                        currentUser.EmployeeId,
+                        query.Page,
+                        query.PageSize
                     );
 
                     return await repository.Employees.GetByManagerId(

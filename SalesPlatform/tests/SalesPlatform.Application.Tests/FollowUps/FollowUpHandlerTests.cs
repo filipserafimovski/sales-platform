@@ -24,6 +24,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<IContactRepository> _contactRepo = null!;
         private Mock<INoCallListRepository> _nclRepo = null!;
+        private Mock<IOrderRepository> _orderRepo = null!;
 
         private CreateFollowUpHandler _createHandler = null!;
         private UpdateFollowUpHandler _updateHandler = null!;
@@ -47,16 +48,21 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _employeeRepo = new Mock<IEmployeeRepository>();
             _contactRepo = new Mock<IContactRepository>();
             _nclRepo = new Mock<INoCallListRepository>();
+            _orderRepo = new Mock<IOrderRepository>();
 
             _repo.SetupGet(x => x.FollowUps).Returns(_followUpRepo.Object);
             _repo.SetupGet(x => x.Leads).Returns(_leadRepo.Object);
             _repo.SetupGet(x => x.Employees).Returns(_employeeRepo.Object);
             _repo.SetupGet(x => x.Contacts).Returns(_contactRepo.Object);
             _repo.SetupGet(x => x.NoCallList).Returns(_nclRepo.Object);
+            _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
 
             _followUpRepo
                 .Setup(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None))
                 .ReturnsAsync(123L);
+            _orderRepo
+                .Setup(x => x.Create(It.IsAny<Order>(), CancellationToken.None))
+                .ReturnsAsync(222L);
 
             _createHandler = new CreateFollowUpHandler(
                 new Mock<ILogger<CreateFollowUpHandler>>().Object,
@@ -296,7 +302,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
             };
 
             _followUpRepo
-                .Setup(x => x.GetPendingByAssignedTo(42, 1, 50, CancellationToken.None))
+                .Setup(x => x.GetPendingByAssignedTo(42, 1, 50, null, null, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<FollowUpDto>(list, 1, 50, list.Count));
             _employeeRepo
                 .Setup(x => x.GetById(42, CancellationToken.None))
@@ -326,7 +332,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
             };
 
             _followUpRepo
-                .Setup(x => x.GetPendingByAssignedTo(42, 1, 50, CancellationToken.None))
+                .Setup(x => x.GetPendingByAssignedTo(42, 1, 50, null, null, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<FollowUpDto>(list, 1, 50, list.Count));
             _employeeRepo
                 .Setup(x => x.GetById(42, CancellationToken.None))
@@ -348,6 +354,44 @@ namespace SalesPlatform.Application.Tests.FollowUps
             );
 
             Assert.That(result.Items, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task GetPendingFollowUpsByEmployee_ExcludeDueToday_PassesTodayWindowToRepository()
+        {
+            _followUpRepo
+                .Setup(x =>
+                    x.GetPendingByAssignedTo(
+                        42,
+                        1,
+                        50,
+                        It.IsAny<DateTime?>(),
+                        It.IsAny<DateTime?>(),
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(new PagedResult<FollowUpDto>(new List<FollowUpDto>(), 1, 50, 0));
+            _employeeRepo
+                .Setup(x => x.GetById(42, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 42 });
+
+            await _getPendingHandler.Handle(
+                new GetPendingFollowUpsByEmployeeQuery(42, 1, 50, true),
+                CancellationToken.None
+            );
+
+            _followUpRepo.Verify(
+                x =>
+                    x.GetPendingByAssignedTo(
+                        42,
+                        1,
+                        50,
+                        It.Is<DateTime?>(value => value.HasValue),
+                        It.Is<DateTime?>(value => value.HasValue),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
         }
 
         [Test]
@@ -477,6 +521,17 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _followUpRepo.Verify(
                 x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None),
                 Times.Never
+            );
+
+            _orderRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Order>(order =>
+                            order.LeadId == 11 && order.SalesRepId == 42 && order.TotalAmount == 0
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
             );
         }
 
@@ -685,7 +740,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
 
             _followUpRepo
                 .Setup(x =>
-                    x.GetDueBetween(
+                    x.GetDueBetweenForEmployee(
                         It.IsAny<long>(),
                         It.IsAny<DateTime>(),
                         It.IsAny<DateTime>(),
@@ -703,7 +758,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
             );
 
             var result = await handler.Handle(
-                new GetFollowUpsDueTodayQuery(timestamp, 1, 50),
+                new GetFollowUpsDueTodayQuery(timestamp, 1, 50, _currentUser.Object.EmployeeId),
                 CancellationToken.None
             );
 

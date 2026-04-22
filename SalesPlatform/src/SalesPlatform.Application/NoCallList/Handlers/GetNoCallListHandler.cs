@@ -23,14 +23,22 @@ public sealed class GetNoCallListHandler(
     )
     {
         logger.LogInformation(
-            "Employee {EmployeeId} just retrieved the No-Call-List",
-            currentUser.EmployeeId
+            "Employee {EmployeeId} retrieved no-call list page {Page} with page size {PageSize} and search {Search}",
+            currentUser.EmployeeId,
+            query.Page,
+            query.PageSize,
+            query.Search
         );
 
         return await cache.GetOrSetAsync(
-            $"{CacheKeys.NoCallList}:p:{query.Page}:s:{query.PageSize}",
+            $"{CacheKeys.NoCallList}:p:{query.Page}:s:{query.PageSize}:q:{query.Search?.Trim().ToLowerInvariant() ?? string.Empty}",
             async () =>
-                await repository.NoCallList.GetAll(query.Page, query.PageSize, cancellationToken),
+                await repository.NoCallList.GetAll(
+                    query.Page,
+                    query.PageSize,
+                    query.Search,
+                    cancellationToken
+                ),
             TimeSpan.FromHours(1),
             cancellationToken
         );

@@ -79,6 +79,7 @@ Completing a Follow-Up will:
 - Update the Lead status based on the outcome
 - Update the Contact’s last interaction timestamp
 - Refresh the No-Call List cooldown window
+- Immediately create an Order when the outcome converts the Lead to **Won**
 
 ### Qualification Rule
 - If a Follow-Up results in a **Qualified** Lead:
@@ -89,6 +90,11 @@ Completing a Follow-Up will:
 - Leads in **Won** or **Lost** states:
   - Cannot be modified
   - Cannot receive additional Follow-Ups
+
+### Won Lead Order Rule
+- A Lead can have **at most one Order**
+- Converting a Lead to **Won** enforces Order creation immediately
+- Attempting to create a second Order for the same Lead is rejected
 
 ---
 

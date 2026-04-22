@@ -41,6 +41,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
         Task<PagedResult<NoCallListEntryDto>> GetAll(
             int page,
             int pageSize,
+            string? search,
             CancellationToken cancellationToken
         );
     }

@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -22,15 +23,31 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             var timestamp = query.Timestamp;
             var beginningOfToday = timestamp.Date;
             var beginningOfTomorrow = beginningOfToday.AddDays(1);
+            var employeeId = query.EmployeeId;
+
+            if (
+                currentUser.Role != EmployeeRole.SalesManager
+                || !await repository.Employees.IsManagedBy(
+                    query.EmployeeId,
+                    currentUser.EmployeeId,
+                    cancellationToken
+                )
+            )
+            {
+                FollowUpGuards.EnsureCanViewPendingFor(currentUser, query.EmployeeId);
+            }
 
             logger.LogInformation(
-                "{EmployeeId} fetched all his follow ups due {Date}",
+                "{CurrentUserId} fetched follow-ups due {Date} for employee {EmployeeId} page {Page} with page size {PageSize}",
                 currentUser.EmployeeId,
-                beginningOfToday
+                beginningOfToday,
+                employeeId,
+                query.Page,
+                query.PageSize
             );
 
-            var followUps = await repository.FollowUps.GetDueBetween(
-                currentUser.EmployeeId,
+            var followUps = await repository.FollowUps.GetDueBetweenForEmployee(
+                employeeId,
                 beginningOfToday,
                 beginningOfTomorrow,
                 query.Page,

@@ -23,6 +23,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             long employeeId,
             int page,
             int pageSize,
+            DateTime? excludeFrom,
+            DateTime? excludeTo,
             CancellationToken cancellationToken
         );
 
@@ -33,6 +35,15 @@ namespace SalesPlatform.Application.Abstractions.Repositories
         Task<int> Delete(long id, CancellationToken cancellationToken);
 
         Task<PagedResult<FollowUpDto>> GetDueBetween(
+            long employeeId,
+            DateTime from,
+            DateTime to,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
+
+        Task<PagedResult<FollowUpDto>> GetDueBetweenForEmployee(
             long employeeId,
             DateTime from,
             DateTime to,

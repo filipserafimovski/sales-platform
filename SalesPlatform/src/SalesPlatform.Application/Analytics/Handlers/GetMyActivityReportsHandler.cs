@@ -27,8 +27,10 @@ public sealed class GetMyActivityReportsHandler(
         );
 
         logger.LogInformation(
-            "Employee {EmployeeId} fetched their activity report history",
-            currentUser.EmployeeId
+            "Employee {EmployeeId} fetched activity report history page {Page} with page size {PageSize}",
+            currentUser.EmployeeId,
+            query.Page,
+            query.PageSize
         );
 
         return reports;

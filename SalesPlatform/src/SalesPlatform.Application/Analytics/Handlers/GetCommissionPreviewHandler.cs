@@ -6,6 +6,7 @@ using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Commission.SalesManager;
 using SalesPlatform.Domain.Commission.SalesRep;
+using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -39,6 +40,7 @@ public class GetCommissionPreviewHandler(
 
         decimal totalRevenue;
         decimal commission;
+        decimal commissionRatePercent;
 
         switch (employee.Role)
         {
@@ -47,6 +49,7 @@ public class GetCommissionPreviewHandler(
                 commission = SalesRepCommissionStrategyFactory
                     .Get(totalRevenue)
                     .Calculate(totalRevenue);
+                commissionRatePercent = GetSalesRepRatePercent(totalRevenue);
                 break;
             case EmployeeRole.SalesManager:
                 totalRevenue = await GetSalesManagerRevenue(
@@ -58,6 +61,7 @@ public class GetCommissionPreviewHandler(
                 commission = SalesManagerCommissionStrategyFactory
                     .Get(totalRevenue)
                     .Calculate(totalRevenue);
+                commissionRatePercent = GetSalesManagerRatePercent(totalRevenue);
                 break;
             default:
                 throw new InvalidOperationException(
@@ -71,7 +75,7 @@ public class GetCommissionPreviewHandler(
             currentUser.EmployeeId
         );
 
-        return new CommissionPreview(totalRevenue, commission);
+        return new CommissionPreview(totalRevenue, commission, commissionRatePercent);
     }
 
     private async Task<decimal> GetSalesRepRevenue(
@@ -105,4 +109,34 @@ public class GetCommissionPreviewHandler(
         );
         return result.FirstOrDefault()?.Revenue ?? 0m;
     }
+
+    private static decimal GetSalesRepRatePercent(decimal totalRevenue)
+    {
+        return SalesRepCommissionStrategyFactory.Get(totalRevenue) switch
+        {
+            Tier2SalesRepCommissionStrategy => ToPercent(
+                CommissionConstants.Tier2SalesRepMultiplier
+            ),
+            Tier1SalesRepCommissionStrategy => ToPercent(
+                CommissionConstants.Tier1SalesRepMultiplier
+            ),
+            _ => ToPercent(CommissionConstants.BaseSalesRepMultiplier),
+        };
+    }
+
+    private static decimal GetSalesManagerRatePercent(decimal totalRevenue)
+    {
+        return SalesManagerCommissionStrategyFactory.Get(totalRevenue) switch
+        {
+            Tier2SalesManagerCommissionStrategy => ToPercent(
+                CommissionConstants.Tier2SalesManagerMultiplier
+            ),
+            Tier1SalesManagerCommissionStrategy => ToPercent(
+                CommissionConstants.Tier1SalesManagerMultiplier
+            ),
+            _ => ToPercent(CommissionConstants.BaseSalesManagerMultiplier),
+        };
+    }
+
+    private static decimal ToPercent(decimal multiplier) => multiplier * 100m;
 }

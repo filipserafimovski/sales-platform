@@ -225,7 +225,12 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var noCallList = await _repository.NoCallList.GetAll(1, 50, CancellationToken.None);
+            var noCallList = await _repository.NoCallList.GetAll(
+                1,
+                50,
+                null,
+                CancellationToken.None
+            );
 
             var contactEntry = noCallList.Items.First(n => n.ContactId != null);
             var companyEntry = noCallList.Items.First(n => n.ContactId == null);
@@ -286,7 +291,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var page = await _repository.NoCallList.GetAll(2, 1, CancellationToken.None);
+            var page = await _repository.NoCallList.GetAll(2, 1, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {

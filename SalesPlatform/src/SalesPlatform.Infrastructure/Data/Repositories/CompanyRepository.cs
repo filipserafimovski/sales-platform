@@ -27,7 +27,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             SELECT Id, Name, Industry, CreatedAt
             FROM operations_Companies
             WHERE IsDeleted = 0
-            ORDER BY CreatedAt DESC, Id DESC
+            ORDER BY Name ASC, Id ASC
             LIMIT @limit OFFSET @offset;
             """;
 

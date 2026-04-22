@@ -212,6 +212,47 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new PagedResult<OrderDto>(results, page, pageSize, totalCount);
         }
 
+        public async Task<PagedResult<OrderDto>> GetByLeadId(
+            long leadId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
+        {
+            const string countSql = """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                WHERE o.LeadId = @leadId
+                    AND o.IsDeleted = 0;
+                """;
+
+            var sql = new StringBuilder();
+            AppendOrderSelect(sql, asDto: true);
+            sql.AppendLine("WHERE o.LeadId = @leadId");
+            sql.AppendLine("    AND o.IsDeleted = 0");
+            sql.AppendLine("ORDER BY o.CreatedAt DESC, o.Id DESC");
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+
+            await using var cmd = CreateCommand(sql.ToString());
+            cmd.AddParameter("@leadId", leadId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = CreateCommand(countSql);
+            countCmd.AddParameter("@leadId", leadId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
+            var results = new List<OrderDto>();
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                results.Add(ConstructOrderDto(reader));
+            }
+
+            return new PagedResult<OrderDto>(results, page, pageSize, totalCount);
+        }
+
         public async Task<int> UpdateTotalAmount(
             long orderId,
             decimal totalAmount,

@@ -594,7 +594,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission) = await handler.Handle(
+            var (totalRevenue, commission, commissionRatePercent) = await handler.Handle(
                 new GetCommissionPreviewQuery(2),
                 CancellationToken.None
             );
@@ -606,6 +606,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                     commission,
                     Is.EqualTo(SalesRepCommissionStrategyFactory.Get(5000m).Calculate(5000m))
                 );
+                Assert.That(commissionRatePercent, Is.EqualTo(5m));
             });
         }
 
@@ -636,7 +637,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission) = await handler.Handle(
+            var (totalRevenue, commission, commissionRatePercent) = await handler.Handle(
                 new GetCommissionPreviewQuery(10),
                 CancellationToken.None
             );
@@ -648,6 +649,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                     commission,
                     Is.EqualTo(SalesManagerCommissionStrategyFactory.Get(15000m).Calculate(15000m))
                 );
+                Assert.That(commissionRatePercent, Is.EqualTo(3m));
             });
         }
 
@@ -736,7 +738,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission) = await handler.Handle(
+            var (totalRevenue, commission, commissionRatePercent) = await handler.Handle(
                 new GetCommissionPreviewQuery(15),
                 CancellationToken.None
             );
@@ -748,6 +750,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                     commission,
                     Is.EqualTo(SalesRepCommissionStrategyFactory.Get(7000m).Calculate(7000m))
                 );
+                Assert.That(commissionRatePercent, Is.EqualTo(5m));
             });
         }
     }

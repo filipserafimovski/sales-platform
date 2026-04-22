@@ -303,6 +303,7 @@ namespace SalesPlatform.Api.Controllers
                 employeeId = report.EmployeeId,
                 startDate = report.StartDate,
                 endDate = report.EndDate,
+                createdAt = report.CreatedAt,
                 status = report.Status.ToString(),
                 fileName = report.FileName,
                 completedAt = report.CompletedAt,

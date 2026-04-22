@@ -64,8 +64,8 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Assert.That(companies.Items, Has.Count.EqualTo(2));
                 Assert.That(companies.TotalCount, Is.EqualTo(2));
-                Assert.That(companies.Items.Any(c => c.Name == "Company A"));
-                Assert.That(companies.Items.Any(c => c.Name == "Company B"));
+                Assert.That(companies.Items[0].Name, Is.EqualTo("Company A"));
+                Assert.That(companies.Items[1].Name, Is.EqualTo("Company B"));
             });
         }
 

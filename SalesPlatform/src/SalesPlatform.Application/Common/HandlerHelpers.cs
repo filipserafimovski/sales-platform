@@ -91,7 +91,7 @@ namespace SalesPlatform.Application.Common
             CancellationToken cancellationToken
         )
         {
-            await cache.RemoveAsync(CacheKeys.Products.GetAll(), cancellationToken);
+            await cache.RemoveByPrefixAsync(CacheKeys.Products.GetAll(), cancellationToken);
         }
 
         public static async Task InvalidateCachedEmployeeCollections(

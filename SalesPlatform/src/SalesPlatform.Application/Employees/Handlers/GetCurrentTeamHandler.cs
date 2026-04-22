@@ -24,8 +24,10 @@ namespace SalesPlatform.Application.Employees.Handlers
             {
                 case EmployeeRole.Admin:
                     logger.LogInformation(
-                        "Admin {EmployeeId} fetched their current team",
-                        currentUser.EmployeeId
+                        "Admin {EmployeeId} fetched current team page {Page} with page size {PageSize}",
+                        currentUser.EmployeeId,
+                        query.Page,
+                        query.PageSize
                     );
                     return await repository.Employees.GetAll(
                         query.Page,
@@ -35,8 +37,10 @@ namespace SalesPlatform.Application.Employees.Handlers
 
                 case EmployeeRole.SalesManager:
                     logger.LogInformation(
-                        "Manager {EmployeeId} fetched their managed team",
-                        currentUser.EmployeeId
+                        "Manager {EmployeeId} fetched managed team page {Page} with page size {PageSize}",
+                        currentUser.EmployeeId,
+                        query.Page,
+                        query.PageSize
                     );
                     return await repository.Employees.GetByManagerId(
                         currentUser.EmployeeId,
@@ -58,8 +62,10 @@ namespace SalesPlatform.Application.Employees.Handlers
                     }
 
                     logger.LogInformation(
-                        "SalesRep {EmployeeId} fetched their peer team",
-                        currentUser.EmployeeId
+                        "SalesRep {EmployeeId} fetched peer team page {Page} with page size {PageSize}",
+                        currentUser.EmployeeId,
+                        query.Page,
+                        query.PageSize
                     );
 
                     return await repository.Employees.GetByManagerId(

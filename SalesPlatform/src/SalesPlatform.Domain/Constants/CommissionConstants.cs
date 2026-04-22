@@ -1,6 +1,6 @@
 ﻿namespace SalesPlatform.Domain.Constants
 {
-    internal static class CommissionConstants
+    public static class CommissionConstants
     {
         public const decimal BaseSalesRepMultiplier = 0.05m;
         public const decimal Tier1SalesRepMultiplier = 0.075m;

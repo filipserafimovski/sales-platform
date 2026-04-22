@@ -57,6 +57,7 @@ namespace SalesPlatform.Api.Controllers
         public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetPendingByEmployee(
             long employeeId,
             [FromQuery] PagedRequest pagedRequest,
+            [FromQuery] bool excludeDueToday,
             CancellationToken cancellationToken
         )
         {
@@ -64,7 +65,8 @@ namespace SalesPlatform.Api.Controllers
                 new GetPendingFollowUpsByEmployeeQuery(
                     employeeId,
                     pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize
+                    pagedRequest.NormalizedPageSize,
+                    excludeDueToday
                 ),
                 cancellationToken
             );
@@ -117,6 +119,7 @@ namespace SalesPlatform.Api.Controllers
         [HttpGet("today")]
         public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetFollowUpsDueToday(
             [FromQuery] PagedRequest pagedRequest,
+            [FromQuery] long employeeId,
             CancellationToken cancellationToken
         )
         {
@@ -124,7 +127,8 @@ namespace SalesPlatform.Api.Controllers
                 new GetFollowUpsDueTodayQuery(
                     DateTime.UtcNow,
                     pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize
+                    pagedRequest.NormalizedPageSize,
+                    employeeId
                 ),
                 cancellationToken
             );

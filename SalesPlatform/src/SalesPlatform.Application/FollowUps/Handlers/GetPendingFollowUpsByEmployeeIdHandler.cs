@@ -22,6 +22,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         )
         {
             var timestamp = DateTime.UtcNow;
+            var beginningOfToday = timestamp.Date;
+            var beginningOfTomorrow = beginningOfToday.AddDays(1);
+
             var employee = await repository.Employees.GetById(query.EmployeeId, cancellationToken);
             if (employee == null)
             {
@@ -41,15 +44,19 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             }
 
             logger.LogInformation(
-                "Employee {CurrentUserId} fetched all pending follow-ups for employee {EmployeeId}",
+                "Employee {CurrentUserId} fetched pending follow-ups for employee {EmployeeId} page {Page} with page size {PageSize}",
                 currentUser.EmployeeId,
-                query.EmployeeId
+                query.EmployeeId,
+                query.Page,
+                query.PageSize
             );
 
             var followUps = await repository.FollowUps.GetPendingByAssignedTo(
                 query.EmployeeId,
                 query.Page,
                 query.PageSize,
+                query.ExcludeDueToday ? beginningOfToday : null,
+                query.ExcludeDueToday ? beginningOfTomorrow : null,
                 cancellationToken
             );
 

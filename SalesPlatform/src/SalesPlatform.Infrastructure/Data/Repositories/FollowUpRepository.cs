@@ -119,18 +119,22 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             long employeeId,
             int page,
             int pageSize,
+            DateTime? excludeFrom,
+            DateTime? excludeTo,
             CancellationToken cancellationToken
         )
         {
-            var countSql = $"""
+            var countSql = new StringBuilder(
+                $"""
                 SELECT COUNT(*)
                 FROM sales_FollowUps f
                 INNER JOIN sales_Leads l ON f.LeadId = l.Id
                 WHERE f.AssignedTo = @assignedTo
                     AND f.CompletedAt IS NULL
                     AND f.IsDeleted = 0
-                    AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won});
-                """;
+                    AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})
+                """
+            );
 
             var sb = new StringBuilder();
 
@@ -139,6 +143,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine(" AND f.CompletedAt IS NULL");
             sb.AppendLine(" AND f.IsDeleted = 0");
             sb.AppendLine($" AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})");
+
+            if (excludeFrom.HasValue && excludeTo.HasValue)
+            {
+                sb.AppendLine(" AND (f.DueAt < @excludeFrom OR f.DueAt >= @excludeTo)");
+                countSql.AppendLine(" AND (f.DueAt < @excludeFrom OR f.DueAt >= @excludeTo)");
+            }
+
             sb.AppendLine("ORDER BY f.DueAt ASC, f.Id ASC");
             sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
@@ -147,8 +158,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-            await using var countCmd = CreateCommand(countSql);
+            await using var countCmd = CreateCommand(countSql.ToString());
             countCmd.AddParameter("@assignedTo", employeeId);
+
+            if (excludeFrom.HasValue && excludeTo.HasValue)
+            {
+                cmd.AddParameter("@excludeFrom", excludeFrom.Value);
+                cmd.AddParameter("@excludeTo", excludeTo.Value);
+                countCmd.AddParameter("@excludeFrom", excludeFrom.Value);
+                countCmd.AddParameter("@excludeTo", excludeTo.Value);
+            }
+
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<FollowUpDto>();
@@ -215,6 +235,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         }
 
         public async Task<PagedResult<FollowUpDto>> GetDueBetween(
+            long employeeId,
+            DateTime from,
+            DateTime to,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
+        {
+            return await GetDueBetweenForEmployee(
+                employeeId,
+                from,
+                to,
+                page,
+                pageSize,
+                cancellationToken
+            );
+        }
+
+        public async Task<PagedResult<FollowUpDto>> GetDueBetweenForEmployee(
             long employeeId,
             DateTime from,
             DateTime to,

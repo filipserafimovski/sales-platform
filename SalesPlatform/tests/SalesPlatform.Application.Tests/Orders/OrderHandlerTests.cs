@@ -221,5 +221,35 @@ namespace SalesPlatform.Application.Tests.Orders
 
             Assert.That(result.Items, Has.Count.EqualTo(2));
         }
+
+        [Test]
+        public async Task GetAllOrders_AdminManagerScope_ReturnsManagedRepOrders()
+        {
+            var list = new List<OrderDto>
+            {
+                new() { Id = 7, TotalAmount = 500m },
+            };
+
+            _employeeRepo
+                .Setup(x => x.GetManagedSalesRepIds(9, CancellationToken.None))
+                .ReturnsAsync([3L, 4L]);
+            _orderRepo
+                .Setup(x =>
+                    x.GetBySalesReps(
+                        It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new[] { 3L, 4L })),
+                        1,
+                        25,
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(new PagedResult<OrderDto>(list, 1, 25, list.Count));
+
+            var result = await _getAllHandler.Handle(
+                new GetAllOrdersQuery(1, 25, ManagerId: 9),
+                CancellationToken.None
+            );
+
+            Assert.That(result.Items, Has.Count.EqualTo(1));
+        }
     }
 }
