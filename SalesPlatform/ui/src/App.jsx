@@ -1195,6 +1195,8 @@ function DashboardPage({
           : []),
       ]
     : [];
+  const isManagerScope =
+    currentRole === "SalesManager" || focusEmployee?.role === "SalesManager";
 
   return (
     <Page
