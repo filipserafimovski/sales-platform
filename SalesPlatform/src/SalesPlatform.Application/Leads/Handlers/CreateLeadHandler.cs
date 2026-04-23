@@ -27,12 +27,7 @@ namespace SalesPlatform.Application.Leads.Handlers
         )
         {
             LeadGuards.EnsureCanCreate(currentUser);
-            if (command.InitialFollowUpDueAt <= DateTime.UtcNow)
-            {
-                throw new BusinessRuleException(
-                    "Initial follow-up must be scheduled in the future."
-                );
-            }
+            EnsureInitialFollowUpIsInFuture(command);
 
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
@@ -40,48 +35,13 @@ namespace SalesPlatform.Application.Leads.Handlers
                 var assignedSalesRep = await ResolveAssignedSalesRep(command, cancellationToken);
                 var contact = await GetOrCreateContact(command, cancellationToken);
 
-                await NoCallListGuards.EnsureNotBlocked(
-                    contactId: contact.Id,
-                    companyId: contact.CompanyId,
-                    isContactBlocked: repository.NoCallList.IsContactBlocked,
-                    isCompanyBlocked: repository.NoCallList.IsCompanyBlocked,
-                    cancellationToken
-                );
+                await EnsureContactNotBlocked(contact, cancellationToken);
+                await AddLeadCreatedNoCallEntry(contact.Id, cancellationToken);
 
-                var lead = new Lead
-                {
-                    ContactId = contact.Id,
-                    SalesRepId = assignedSalesRep.Id,
-                    CreatedAt = DateTime.UtcNow,
-                    Status = command.Status,
-                };
-
-                try
-                {
-                    await repository.NoCallList.AddContactEntry(
-                        contact.Id,
-                        reason: "Lead created",
-                        createdBy: currentUser.EmployeeId,
-                        cancellationToken
-                    );
-                }
-                catch (ContactAlreadyBlockedException ex)
-                {
-                    throw new InvalidOperationException(ex.Message);
-                }
-
-                var leadId = await repository.Leads.Create(lead, cancellationToken);
-
-                await repository.FollowUps.Create(
-                    new FollowUp
-                    {
-                        LeadId = leadId,
-                        AssignedTo = assignedSalesRep.Id,
-                        DueAt = command.InitialFollowUpDueAt,
-                        Notes = command.InitialFollowUpNotes,
-                        CompletedAt = null,
-                        CreatedAt = DateTime.UtcNow,
-                    },
+                var leadId = await CreateLeadWithInitialFollowUp(
+                    command,
+                    contact.Id,
+                    assignedSalesRep.Id,
                     cancellationToken
                 );
 
@@ -112,6 +72,32 @@ namespace SalesPlatform.Application.Leads.Handlers
 
                 throw;
             }
+        }
+
+        private static void EnsureInitialFollowUpIsInFuture(CreateLeadCommand command)
+        {
+            if (command.InitialFollowUpDueAt <= DateTime.UtcNow)
+            {
+                throw new BusinessRuleException(
+                    "Initial follow-up must be scheduled in the future."
+                );
+            }
+        }
+
+        private async Task<long> CreateLeadWithInitialFollowUp(
+            CreateLeadCommand command,
+            long contactId,
+            long salesRepId,
+            CancellationToken cancellationToken
+        )
+        {
+            var lead = CreateLead(contactId, salesRepId, command.Status);
+            var leadId = await repository.Leads.Create(lead, cancellationToken);
+            var initialFollowUp = CreateInitialFollowUp(command, leadId, salesRepId);
+
+            await repository.FollowUps.Create(initialFollowUp, cancellationToken);
+
+            return leadId;
         }
 
         private async Task<Employee> ResolveAssignedSalesRep(
@@ -159,6 +145,40 @@ namespace SalesPlatform.Application.Leads.Handlers
             return salesRep;
         }
 
+        private async Task EnsureContactNotBlocked(
+            Contact contact,
+            CancellationToken cancellationToken
+        )
+        {
+            await NoCallListGuards.EnsureNotBlocked(
+                contactId: contact.Id,
+                companyId: contact.CompanyId,
+                isContactBlocked: repository.NoCallList.IsContactBlocked,
+                isCompanyBlocked: repository.NoCallList.IsCompanyBlocked,
+                cancellationToken
+            );
+        }
+
+        private async Task AddLeadCreatedNoCallEntry(
+            long contactId,
+            CancellationToken cancellationToken
+        )
+        {
+            try
+            {
+                await repository.NoCallList.AddContactEntry(
+                    contactId,
+                    reason: "Lead created",
+                    createdBy: currentUser.EmployeeId,
+                    cancellationToken
+                );
+            }
+            catch (ContactAlreadyBlockedException ex)
+            {
+                throw new InvalidOperationException(ex.Message);
+            }
+        }
+
         private async Task<Contact> GetOrCreateContact(
             CreateLeadCommand createLeadCommand,
             CancellationToken cancellationToken
@@ -182,7 +202,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                     cancellationToken
                 );
 
-                return new Contact()
+                return new Contact
                 {
                     Id = contactDto.Id,
                     Name = contactDto.Name,
@@ -199,7 +219,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 cancellationToken
             );
 
-            var newContact = new Contact()
+            var newContact = new Contact
             {
                 CompanyId = company.Id,
                 Name = createLeadCommand.Name,
@@ -217,6 +237,34 @@ namespace SalesPlatform.Application.Leads.Handlers
             );
 
             return newContact;
+        }
+
+        private static Lead CreateLead(long contactId, long salesRepId, LeadStatus status)
+        {
+            return new Lead
+            {
+                ContactId = contactId,
+                SalesRepId = salesRepId,
+                CreatedAt = DateTime.UtcNow,
+                Status = status,
+            };
+        }
+
+        private static FollowUp CreateInitialFollowUp(
+            CreateLeadCommand command,
+            long leadId,
+            long assignedTo
+        )
+        {
+            return new FollowUp
+            {
+                LeadId = leadId,
+                AssignedTo = assignedTo,
+                DueAt = command.InitialFollowUpDueAt,
+                Notes = command.InitialFollowUpNotes,
+                CompletedAt = null,
+                CreatedAt = DateTime.UtcNow,
+            };
         }
 
         private async Task EnqueueLeadEmailIfEnabled(

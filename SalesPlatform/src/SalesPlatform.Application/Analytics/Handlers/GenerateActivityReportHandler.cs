@@ -1,10 +1,8 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Application.Common;
 using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -23,22 +21,7 @@ public class GenerateActivityReportHandler(
 
         try
         {
-            if (query.StartDate >= query.EndDate)
-            {
-                throw new ValidationException("Invalid date range.");
-            }
-
-            var maxRangeDays = EnvironmentSettings.GetInt(
-                "SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS",
-                31
-            );
-
-            if ((query.EndDate - query.StartDate).TotalDays > maxRangeDays)
-            {
-                throw new ValidationException(
-                    $"Activity reports cannot span more than {maxRangeDays} days."
-                );
-            }
+            ActivityReportValidation.ValidateDateRange(query.StartDate, query.EndDate);
 
             var rows = await repository.Analytics.GetActivityReport(
                 query.EmployeeId,

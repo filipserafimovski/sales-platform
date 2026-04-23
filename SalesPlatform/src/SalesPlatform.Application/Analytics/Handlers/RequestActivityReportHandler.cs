@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
@@ -30,18 +29,7 @@ public sealed class RequestActivityReportHandler(
             cancellationToken
         );
 
-        if (command.StartDate >= command.EndDate)
-        {
-            throw new ValidationException("Invalid date range.");
-        }
-
-        var maxRangeDays = EnvironmentSettings.GetInt("SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS", 31);
-        if ((command.EndDate - command.StartDate).TotalDays > maxRangeDays)
-        {
-            throw new ValidationException(
-                $"Activity reports cannot span more than {maxRangeDays} days."
-            );
-        }
+        ActivityReportValidation.ValidateDateRange(command.StartDate, command.EndDate);
 
         var maxActiveRequests = EnvironmentSettings.GetInt(
             "SALESPLATFORM_ACTIVITY_REPORT_MAX_ACTIVE_REQUESTS_PER_USER",

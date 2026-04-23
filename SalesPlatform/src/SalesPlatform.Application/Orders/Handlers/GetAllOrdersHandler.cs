@@ -47,38 +47,14 @@ namespace SalesPlatform.Application.Orders.Handlers
         {
             if (query.LeadId.HasValue)
             {
-                return await repository.Orders.GetByLeadId(
-                    query.LeadId.Value,
-                    query.Page,
-                    query.PageSize,
-                    cancellationToken
-                );
+                return await GetLeadScopedOrders(query, cancellationToken);
             }
 
-            if (query.SalesRepId.HasValue)
-            {
-                return await repository.Orders.GetBySalesReps(
-                    [query.SalesRepId.Value],
-                    query.Page,
-                    query.PageSize,
-                    cancellationToken
-                );
-            }
-
-            if (query.ManagerId.HasValue)
-            {
-                return await repository.Orders.GetBySalesReps(
-                    await repository.Employees.GetManagedSalesRepIds(
-                        query.ManagerId.Value,
-                        cancellationToken
-                    ),
-                    query.Page,
-                    query.PageSize,
-                    cancellationToken
-                );
-            }
-
-            return await repository.Orders.GetAll(query.Page, query.PageSize, cancellationToken);
+            return await GetOrdersForScope(
+                query,
+                () => ResolveAdminSalesRepIds(query, cancellationToken),
+                cancellationToken
+            );
         }
 
         private async Task<PagedResult<OrderDto>> GetManagerOrders(
@@ -88,28 +64,11 @@ namespace SalesPlatform.Application.Orders.Handlers
         {
             if (query.LeadId.HasValue)
             {
-                var orderPage = await repository.Orders.GetByLeadId(
-                    query.LeadId.Value,
-                    query.Page,
-                    query.PageSize,
-                    cancellationToken
-                );
-
-                if (orderPage.Items.Count == 0)
-                {
-                    return orderPage;
-                }
-
-                var order = orderPage.Items[0];
-                await OrderGuards.EnsureCanViewSalesRepScope(
-                    currentUser,
-                    order.SalesRepId,
-                    repository.Employees.IsManagedBy,
+                return await GetLeadScopedOrders(
+                    query,
                     cancellationToken,
-                    "You do not have access to this lead order."
+                    forbiddenMessage: "You do not have access to this lead order."
                 );
-
-                return orderPage;
             }
 
             if (query.ManagerId.HasValue)
@@ -121,31 +80,28 @@ namespace SalesPlatform.Application.Orders.Handlers
                 );
             }
 
-            if (query.SalesRepId.HasValue)
-            {
-                await OrderGuards.EnsureCanViewSalesRepScope(
-                    currentUser,
-                    query.SalesRepId.Value,
-                    repository.Employees.IsManagedBy,
-                    cancellationToken,
-                    "You do not have access to this sales rep scope."
-                );
+            return await GetOrdersForScope(
+                query,
+                async () =>
+                {
+                    if (query.SalesRepId.HasValue)
+                    {
+                        await OrderGuards.EnsureCanViewSalesRepScope(
+                            currentUser,
+                            query.SalesRepId.Value,
+                            repository.Employees.IsManagedBy,
+                            cancellationToken,
+                            "You do not have access to this sales rep scope."
+                        );
 
-                return await repository.Orders.GetBySalesReps(
-                    [query.SalesRepId.Value],
-                    query.Page,
-                    query.PageSize,
-                    cancellationToken
-                );
-            }
+                        return [query.SalesRepId.Value];
+                    }
 
-            return await repository.Orders.GetBySalesReps(
-                await repository.Employees.GetManagedSalesRepIds(
-                    currentUser.EmployeeId,
-                    cancellationToken
-                ),
-                query.Page,
-                query.PageSize,
+                    return await repository.Employees.GetManagedSalesRepIds(
+                        currentUser.EmployeeId,
+                        cancellationToken
+                    );
+                },
                 cancellationToken
             );
         }
@@ -157,24 +113,11 @@ namespace SalesPlatform.Application.Orders.Handlers
         {
             if (query.LeadId.HasValue)
             {
-                var orderPage = await repository.Orders.GetByLeadId(
-                    query.LeadId.Value,
-                    query.Page,
-                    query.PageSize,
-                    cancellationToken
+                return await GetLeadScopedOrders(
+                    query,
+                    cancellationToken,
+                    forbiddenMessage: "You do not have access to this lead order."
                 );
-
-                if (orderPage.Items.Count == 0)
-                {
-                    return orderPage;
-                }
-
-                if (orderPage.Items[0].SalesRepId != currentUser.EmployeeId)
-                {
-                    throw new ForbiddenException("You do not have access to this lead order.");
-                }
-
-                return orderPage;
             }
 
             if (
@@ -185,8 +128,112 @@ namespace SalesPlatform.Application.Orders.Handlers
                 throw new ForbiddenException("You do not have access to this order scope.");
             }
 
+            return await GetOrdersForScope(
+                query,
+                () => Task.FromResult<IReadOnlyList<long>?>([currentUser.EmployeeId]),
+                cancellationToken
+            );
+        }
+
+        private async Task<IReadOnlyList<long>?> ResolveAdminSalesRepIds(
+            GetAllOrdersQuery query,
+            CancellationToken cancellationToken
+        )
+        {
+            if (query.SalesRepId.HasValue)
+            {
+                return [query.SalesRepId.Value];
+            }
+
+            if (query.ManagerId.HasValue)
+            {
+                return await repository.Employees.GetManagedSalesRepIds(
+                    query.ManagerId.Value,
+                    cancellationToken
+                );
+            }
+
+            return null;
+        }
+
+        private async Task<PagedResult<OrderDto>> GetLeadScopedOrders(
+            GetAllOrdersQuery query,
+            CancellationToken cancellationToken,
+            string? forbiddenMessage = null
+        )
+        {
+            var orderPage = await repository.Orders.GetByLeadId(
+                query.LeadId!.Value,
+                query.Page,
+                query.PageSize,
+                cancellationToken
+            );
+
+            if (orderPage.Items.Count == 0)
+            {
+                return orderPage;
+            }
+
+            if (!string.IsNullOrWhiteSpace(forbiddenMessage))
+            {
+                await EnsureCanViewLeadOrder(
+                    orderPage.Items[0],
+                    forbiddenMessage,
+                    cancellationToken
+                );
+            }
+
+            return orderPage;
+        }
+
+        private async Task EnsureCanViewLeadOrder(
+            OrderDto order,
+            string forbiddenMessage,
+            CancellationToken cancellationToken
+        )
+        {
+            if (currentUser.Role == EmployeeRole.SalesRep)
+            {
+                if (order.SalesRepId != currentUser.EmployeeId)
+                {
+                    throw new ForbiddenException(forbiddenMessage);
+                }
+
+                return;
+            }
+
+            await OrderGuards.EnsureCanViewSalesRepScope(
+                currentUser,
+                order.SalesRepId,
+                repository.Employees.IsManagedBy,
+                cancellationToken,
+                forbiddenMessage
+            );
+        }
+
+        private async Task<PagedResult<OrderDto>> GetOrdersForScope(
+            GetAllOrdersQuery query,
+            Func<Task<IReadOnlyList<long>?>> getSalesRepIds,
+            CancellationToken cancellationToken
+        )
+        {
+            if (query.LeadId.HasValue)
+            {
+                throw new InvalidOperationException("Lead scope must be handled separately.");
+            }
+
+            var salesRepIds = await getSalesRepIds();
+            if (salesRepIds is null)
+            {
+                return await repository.Orders.GetAll(
+                    query.Page,
+                    query.PageSize,
+                    cancellationToken
+                );
+            }
+
             return await repository.Orders.GetBySalesReps(
-                [currentUser.EmployeeId],
+                salesRepIds,
                 query.Page,
                 query.PageSize,
                 cancellationToken
