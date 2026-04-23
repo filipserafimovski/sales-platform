@@ -35,8 +35,8 @@ namespace SalesPlatform.Api.Controllers
         {
             var result = await dispatcher.Send(
                 new GetAllOrdersQuery(
-                    pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize,
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize(),
                     salesRepId,
                     managerId,
                     leadId
@@ -67,8 +67,8 @@ namespace SalesPlatform.Api.Controllers
             var result = await dispatcher.Send(
                 new GetOrdersByCompanyIdQuery(
                     companyId,
-                    pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize()
                 ),
                 cancellationToken
             );

@@ -25,7 +25,10 @@ public static class CacheKeys
         public static string RevenueBySalesManagerPrefix(long? managerId) =>
             $"{Base}salesManager:{managerId ?? 0}";
 
-        public static string RevenueBySalesRepPrefix(long? repId) => $"{Base}salesRep:{repId ?? 0}";
+        public static string RevenueBySalesRepPrefix() => $"{Base}salesRep:";
+
+        public static string RevenueBySalesRepPrefix(long? repId, long? managerId = null) =>
+            $"{Base}salesRep:{repId ?? 0}:manager:{managerId ?? 0}";
 
         public static string RevenueBySalesManager(
             long? managerId,
@@ -35,9 +38,10 @@ public static class CacheKeys
 
         public static string RevenueBySalesRep(
             long? repId,
+            long? managerId = null,
             DateTime? startDate = null,
             DateTime? endDate = null
-        ) => BuildDateScopedKey(RevenueBySalesRepPrefix(repId), startDate, endDate);
+        ) => BuildDateScopedKey(RevenueBySalesRepPrefix(repId, managerId), startDate, endDate);
 
         private static string BuildDateScopedKey(
             string prefix,

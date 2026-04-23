@@ -119,7 +119,7 @@ namespace SalesPlatform.Application.Tests.NoCallList
 
             _nclRepo.Verify(x => x.RemoveExpiringToday(CancellationToken.None), Times.Once);
             cache.Verify(
-                x => x.RemoveAsync(CacheKeys.NoCallList, CancellationToken.None),
+                x => x.RemoveByPrefixAsync(CacheKeys.NoCallList, CancellationToken.None),
                 Times.Once
             );
         }

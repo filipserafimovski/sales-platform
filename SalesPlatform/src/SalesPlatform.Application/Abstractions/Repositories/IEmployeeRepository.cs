@@ -17,7 +17,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
         Task<PagedResult<EmployeeDto>> GetAll(
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? search = null
         );
 
         Task<int> Update(Employee employee, CancellationToken cancellationToken);
@@ -28,7 +29,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             long managerId,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? search = null
         );
 
         Task<bool> IsManagedBy(

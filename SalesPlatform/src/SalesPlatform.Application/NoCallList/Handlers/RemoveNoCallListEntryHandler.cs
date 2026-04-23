@@ -29,7 +29,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
             );
 
             await repository.NoCallList.RemoveEntry(command.EntryId, cancellationToken);
-            await cache.RemoveAsync(CacheKeys.NoCallList, cancellationToken);
+            await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
         }
     }
 }

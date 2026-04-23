@@ -38,7 +38,10 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
     )
     {
         var products = await dispatcher.Send(
-            new GetAllProductsQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+            new GetAllProductsQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
             cancellationToken
         );
 

@@ -44,8 +44,8 @@ namespace SalesPlatform.Api.Controllers
             var list = await dispatcher.Send(
                 new GetFollowUpsByLeadIdQuery(
                     leadId,
-                    pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize()
                 ),
                 cancellationToken
             );
@@ -64,8 +64,8 @@ namespace SalesPlatform.Api.Controllers
             var list = await dispatcher.Send(
                 new GetPendingFollowUpsByEmployeeQuery(
                     employeeId,
-                    pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize,
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize(),
                     excludeDueToday
                 ),
                 cancellationToken
@@ -126,8 +126,8 @@ namespace SalesPlatform.Api.Controllers
             var result = await dispatcher.Send(
                 new GetFollowUpsDueTodayQuery(
                     DateTime.UtcNow,
-                    pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize,
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize(),
                     employeeId
                 ),
                 cancellationToken

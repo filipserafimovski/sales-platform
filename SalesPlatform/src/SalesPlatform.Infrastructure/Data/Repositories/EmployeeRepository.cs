@@ -135,28 +135,41 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<PagedResult<EmployeeDto>> GetAll(
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? search = null
         )
         {
-            var countSql = """
+            var countSql = new StringBuilder(
+                """
                 SELECT COUNT(*)
                 FROM operations_Employees e
-                WHERE e.IsActive = 1;
-                """;
+                WHERE e.IsActive = 1
+                """
+            );
 
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
             sql.AppendLine("WHERE e.IsActive = 1");
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                countSql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
+                sql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
+            }
+
+            countSql.AppendLine(";");
             sql.AppendLine("ORDER BY e.CreatedAt DESC, e.Id DESC");
             sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
 
-            await using var countCmd = CreateCommand(countSql);
+            await using var countCmd = CreateCommand(countSql.ToString());
+            AddSearchParameter(countCmd, search);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             await using var cmd = CreateCommand(sql.ToString());
+            AddSearchParameter(cmd, search);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -206,32 +219,45 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             long managerId,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? search = null
         )
         {
-            var countSql = """
+            var countSql = new StringBuilder(
+                """
                 SELECT COUNT(*)
                 FROM operations_Employees e
                 WHERE e.ManagerId = @managerId
-                    AND e.IsActive = 1;
-                """;
+                    AND e.IsActive = 1
+                """
+            );
 
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
             sql.AppendLine("WHERE e.ManagerId = @managerId");
             sql.AppendLine("    AND e.IsActive = 1");
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                countSql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
+                sql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
+            }
+
+            countSql.AppendLine(";");
             sql.AppendLine("ORDER BY e.CreatedAt DESC, e.Id DESC");
             sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
 
-            await using var countCmd = CreateCommand(countSql);
+            await using var countCmd = CreateCommand(countSql.ToString());
             countCmd.AddParameter("@managerId", managerId);
+            AddSearchParameter(countCmd, search);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             await using var cmd = CreateCommand(sql.ToString());
             cmd.AddParameter("@managerId", managerId);
+            AddSearchParameter(cmd, search);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
 
@@ -358,6 +384,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@toManagerId", toManagerId);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private static void AddSearchParameter(DbCommand command, string? search)
+        {
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                command.AddParameter("@search", $"%{search.Trim()}%");
+            }
         }
 
         private static Employee ConstructEmployee(DbDataReader reader, bool withPassword = false)

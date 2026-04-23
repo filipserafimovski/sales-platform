@@ -27,8 +27,8 @@ namespace SalesPlatform.Application.Employees.Handlers
 
             var cacheKey =
                 currentUser.Role is EmployeeRole.Admin
-                    ? $"{CacheKeys.Employees.GetAll()}:p:{query.Page}:s:{query.PageSize}"
-                    : $"{CacheKeys.Employees.GetAllManagedBy(currentUser.EmployeeId)}:p:{query.Page}:s:{query.PageSize}";
+                    ? $"{CacheKeys.Employees.GetAll()}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}"
+                    : $"{CacheKeys.Employees.GetAllManagedBy(currentUser.EmployeeId)}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}";
 
             return await cache.GetOrSetAsync(
                 cacheKey,
@@ -46,7 +46,8 @@ namespace SalesPlatform.Application.Employees.Handlers
                         return await repository.Employees.GetAll(
                             query.Page,
                             query.PageSize,
-                            cancellationToken
+                            cancellationToken,
+                            query.Search
                         );
                     }
 
@@ -61,7 +62,8 @@ namespace SalesPlatform.Application.Employees.Handlers
                         currentUser.EmployeeId,
                         query.Page,
                         query.PageSize,
-                        cancellationToken
+                        cancellationToken,
+                        query.Search
                     );
                 },
                 TimeSpan.FromDays(30),

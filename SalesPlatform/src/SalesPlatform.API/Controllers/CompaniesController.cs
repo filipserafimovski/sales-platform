@@ -38,7 +38,10 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     )
     {
         var companies = await dispatcher.Send(
-            new GetAllCompaniesQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+            new GetAllCompaniesQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
             cancellationToken
         );
 

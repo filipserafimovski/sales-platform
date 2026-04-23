@@ -171,6 +171,36 @@ function normalizeEmployee(employee) {
   };
 }
 
+async function loadAllPagedItems(fetchPage, params = {}, pageSize = 50) {
+  const firstPage = await fetchPage({ ...params, page: 1, pageSize });
+  const items = [...(firstPage.items || [])];
+
+  for (let page = 2; page <= Number(firstPage.totalPages || 1); page += 1) {
+    const nextPage = await fetchPage({ ...params, page, pageSize });
+    items.push(...(nextPage.items || []));
+  }
+
+  return items;
+}
+
+async function loadAllPages(fetchPage, params = {}, pageSize = 50) {
+  const items = await loadAllPagedItems(fetchPage, params, pageSize);
+  return items.map(normalizeEmployee).filter(Boolean);
+}
+
+function compactEmployee(employee) {
+  if (!employee) {
+    return null;
+  }
+
+  return {
+    id: employee.id,
+    managerId: employee.managerId,
+    name: employee.name,
+    role: normalizeRole(employee.role),
+  };
+}
+
 function formatIndustry(value) {
   return industries.find((item) => item.value === Number(value))?.label || String(value || "Unknown");
 }
@@ -207,30 +237,24 @@ function useToast() {
   };
 }
 
-function useBootstrap(session, setSession, workspace, setWorkspace) {
+function useBootstrap(session, setSession) {
   const api = useMemo(() => createApi(session?.token || null), [session?.token]);
   const [refreshTick, setRefreshTick] = useState(0);
   const [state, setState] = useState({
-    employees: [],
     employeesLoading: false,
     me: null,
-    myTeam: [],
     ready: false,
   });
 
   const sessionToken = session?.token || null;
   const sessionUserId = session?.user?.employeeId || null;
-  const sessionUserRole = session?.user?.role || null;
   const sessionDisplayName = session?.displayName || null;
-  const focusedEmployeeId = workspace.focusEmployeeId || null;
 
   useEffect(() => {
-    if (!sessionToken || !sessionUserId || !sessionUserRole) {
+    if (!sessionToken || !sessionUserId) {
       setState({
-        employees: [],
         employeesLoading: false,
         me: null,
-        myTeam: [],
         ready: false,
       });
       return;
@@ -239,40 +263,19 @@ function useBootstrap(session, setSession, workspace, setWorkspace) {
     let active = true;
     setState((current) => ({ ...current, employeesLoading: true }));
 
-    Promise.all([
-      api.getMe().catch(() => null),
-      api.getMyTeam({ page: 1, pageSize: 1000 }).catch(() => ({
-        items: [],
-        page: 1,
-        pageSize: 1000,
-        totalCount: 0,
-        totalPages: 1,
-      })),
-      sessionUserRole === "SalesRep"
-        ? Promise.resolve({
-            items: [],
-            page: 1,
-            pageSize: 1000,
-            totalCount: 0,
-            totalPages: 1,
-          })
-        : api.getEmployees({ page: 1, pageSize: 1000 }),
-    ])
-      .then(([me, myTeamPage, employeesPage]) => {
+    api
+      .getMe()
+      .then((me) => {
         if (!active) {
           return;
         }
 
         const normalizedMe = normalizeEmployee(me);
-        const employees = (employeesPage.items || []).map(normalizeEmployee).filter(Boolean);
-        const myTeam = (myTeamPage.items || []).map(normalizeEmployee).filter(Boolean);
         const nextDisplayName = normalizedMe?.name || sessionDisplayName || `Employee #${sessionUserId}`;
 
         setState({
-          employees,
           employeesLoading: false,
           me: normalizedMe,
-          myTeam,
           ready: true,
         });
 
@@ -289,19 +292,6 @@ function useBootstrap(session, setSession, workspace, setWorkspace) {
           saveStoredJson(sessionKey, next);
           return next;
         });
-
-        const visibleFocusIds = new Set(
-          (sessionUserRole === "Admin"
-            ? employees.filter((item) => item.role === "SalesRep" || item.role === "SalesManager")
-            : employees.filter((item) => item.role === "SalesRep")
-          ).map((item) => Number(item.id))
-        );
-
-        if (focusedEmployeeId && !visibleFocusIds.has(Number(focusedEmployeeId))) {
-          const nextWorkspace = { ...workspace, focusEmployeeId: null };
-          setWorkspace(nextWorkspace);
-          saveStoredJson(workspaceKey, nextWorkspace);
-        }
       })
       .catch(() => {
         if (!active) {
@@ -317,15 +307,11 @@ function useBootstrap(session, setSession, workspace, setWorkspace) {
     };
   }, [
     api,
-    focusedEmployeeId,
     refreshTick,
     sessionDisplayName,
     sessionToken,
     sessionUserId,
-    sessionUserRole,
     setSession,
-    setWorkspace,
-    workspace,
   ]);
 
   return {
@@ -340,10 +326,10 @@ function useBootstrap(session, setSession, workspace, setWorkspace) {
 function App() {
   const [session, setSession] = useState(() => loadStoredJson(sessionKey, null));
   const [workspace, setWorkspace] = useState(() =>
-    loadStoredJson(workspaceKey, { dashboardRange: 30, focusEmployeeId: null })
+    loadStoredJson(workspaceKey, { dashboardRange: 30, focusEmployee: null, focusEmployeeId: null })
   );
   const toast = useToast();
-  const bootstrap = useBootstrap(session, setSession, workspace, setWorkspace);
+  const bootstrap = useBootstrap(session, setSession);
 
   const context = useMemo(
     () => ({
@@ -427,6 +413,7 @@ function LoginPage({ context }) {
       });
       context.setWorkspace({
         dashboardRange: 30,
+        focusEmployee: null,
         focusEmployeeId: null,
       });
     } catch (currentError) {
@@ -536,28 +523,16 @@ function AuthenticatedApp({ context }) {
     context.session.displayName ||
     `Employee #${context.session.user.employeeId}`;
 
-  const accessibleEmployees = useMemo(() => {
-    if (currentRole === "SalesRep") {
-      return [];
-    }
-
-    if (currentRole === "Admin") {
-      return context.employees.filter(
-        (item) => item.role === "SalesRep" || item.role === "SalesManager"
-      );
-    }
-
-    return context.employees.filter((item) => item.role === "SalesRep");
-  }, [context.employees, currentRole]);
-
   const focusedEmployee =
-    accessibleEmployees.find((item) => Number(item.id) === Number(context.workspace.focusEmployeeId)) ||
-    null;
+    context.workspace.focusEmployee &&
+    Number(context.workspace.focusEmployee.id) === Number(context.workspace.focusEmployeeId)
+      ? normalizeEmployee(context.workspace.focusEmployee)
+      : null;
   const workspaceEmployee = focusedEmployee || context.me || null;
 
   function onLogout() {
     context.setSession(null);
-    context.setWorkspace({ dashboardRange: 30, focusEmployeeId: null });
+    context.setWorkspace({ dashboardRange: 30, focusEmployee: null, focusEmployeeId: null });
     startTransition(() => navigate("/dashboard"));
   }
 
@@ -643,10 +618,8 @@ function AuthenticatedApp({ context }) {
                   api={context.api}
                   currentRole={currentRole}
                   currentUser={context.session.user}
-                  employees={context.employees}
                   me={context.me}
                   focusEmployee={focusedEmployee}
-                  focusOptions={accessibleEmployees}
                   toast={context.toast}
                   workspace={context.workspace}
                   setWorkspace={context.setWorkspace}
@@ -659,13 +632,10 @@ function AuthenticatedApp({ context }) {
                 <TeamPage
                   api={context.api}
                   currentRole={currentRole}
-                  employees={context.employees}
-                  loading={context.employeesLoading}
                   me={context.me}
                   focusEmployee={focusedEmployee}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
-                  refreshBootstrap={context.refresh}
                 />
               }
             />
@@ -676,11 +646,8 @@ function AuthenticatedApp({ context }) {
                   api={context.api}
                   currentRole={currentRole}
                   currentUser={context.session.user}
-                  employees={context.employees}
                   me={context.me}
-                  myTeam={context.myTeam}
                   focusEmployee={focusedEmployee}
-                  focusOptions={accessibleEmployees}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
                 />
@@ -693,11 +660,8 @@ function AuthenticatedApp({ context }) {
                   api={context.api}
                   currentRole={currentRole}
                   currentUser={context.session.user}
-                  employees={context.employees}
                   me={context.me}
-                  myTeam={context.myTeam}
                   focusEmployee={focusedEmployee}
-                  focusOptions={accessibleEmployees}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
                 />
@@ -709,10 +673,8 @@ function AuthenticatedApp({ context }) {
                 <OrdersPage
                   api={context.api}
                   currentRole={currentRole}
-                  employees={context.employees}
                   me={context.me}
                   focusEmployee={focusedEmployee}
-                  focusOptions={accessibleEmployees}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
                 />
@@ -737,11 +699,8 @@ function AuthenticatedApp({ context }) {
                   api={context.api}
                   currentRole={currentRole}
                   currentUser={context.session.user}
-                  employees={context.employees}
                   me={context.me}
-                  myTeam={context.myTeam}
                   focusEmployee={focusedEmployee}
-                  focusOptions={accessibleEmployees}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
                 />
@@ -787,33 +746,257 @@ function StatsGrid({ items }) {
   );
 }
 
-function FocusToolbar({ focusEmployee, focusOptions, setWorkspace }) {
-  if (!focusOptions?.length) {
+function FocusToolbar({ api, currentRole, focusEmployee, setWorkspace }) {
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const [state, setState] = useState({ data: null, error: "", loading: false });
+
+  useEffect(() => {
+    if (!open || currentRole === "SalesRep") {
+      return undefined;
+    }
+
+    let active = true;
+    setState((current) => ({ ...current, loading: true }));
+
+    api
+      .getEmployees({ page, pageSize: 8, search: deferredSearch })
+      .then((data) => {
+        if (!active) {
+          return;
+        }
+
+        const items = (data.items || [])
+          .map(normalizeEmployee)
+          .filter(Boolean)
+          .filter((employee) =>
+            currentRole === "Admin"
+              ? employee.role === "SalesRep" || employee.role === "SalesManager"
+              : employee.role === "SalesRep"
+          );
+
+        setState({ data: { ...data, items }, error: "", loading: false });
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        setState({
+          data: null,
+          error: error instanceof Error ? error.message : String(error),
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, currentRole, deferredSearch, open, page]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [deferredSearch]);
+
+  if (currentRole === "SalesRep") {
     return null;
   }
 
+  function chooseEmployee(employee) {
+    setWorkspace((current) => ({
+      ...current,
+      focusEmployee: compactEmployee(employee),
+      focusEmployeeId: employee ? Number(employee.id) : null,
+    }));
+    setOpen(false);
+  }
+
   return (
-    <label className="min-w-[220px]">
+    <div className="min-w-[220px]">
       <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
         Focus employee
       </span>
-      <SelectField
-        value={focusEmployee?.id || ""}
-        onChange={(event) =>
-          setWorkspace((current) => ({
-            ...current,
-            focusEmployeeId: event.target.value ? Number(event.target.value) : null,
-          }))
-        }
+      <Button
+        className="h-11 w-full justify-between rounded-2xl border border-white/10 bg-[var(--field)] px-4 text-left font-normal shadow-none"
+        type="button"
+        variant="outline"
+        onClick={() => setOpen(true)}
       >
-        <option value="">My workspace</option>
-        {focusOptions.map((employee) => (
-          <option key={employee.id} value={employee.id}>
-            {employee.name} · {formatRole(employee.role)}
-          </option>
-        ))}
-      </SelectField>
-    </label>
+        <span>{focusEmployee?.name || "My workspace"}</span>
+        <span className="text-xs text-[var(--muted-foreground)]">
+          {focusEmployee ? formatRole(focusEmployee.role) : "Default"}
+        </span>
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="w-[min(92vw,560px)]">
+          <DialogHeader>
+            <DialogTitle>Focus employee</DialogTitle>
+            <DialogDescription>
+              Select the employee context for this workspace.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              autoFocus
+              placeholder="Search by name or email"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+            <button
+              className="w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left text-sm text-white transition hover:border-white/18 hover:bg-white/[0.06]"
+              type="button"
+              onClick={() => chooseEmployee(null)}
+            >
+              My workspace
+            </button>
+            <DataShell loading={state.loading} skeleton={<Skeleton className="h-48" />}>
+              {state.error ? (
+                <p className="text-sm text-[var(--danger)]">{state.error}</p>
+              ) : state.data?.items?.length ? (
+                <div className="space-y-2">
+                  {state.data.items.map((employee) => (
+                    <button
+                      key={employee.id}
+                      className="w-full rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-left transition hover:border-white/18 hover:bg-white/[0.06]"
+                      type="button"
+                      onClick={() => chooseEmployee(employee)}
+                    >
+                      <p className="font-medium text-white">{employee.name}</p>
+                      <p className="text-sm text-[var(--muted-foreground)]">
+                        {formatRole(employee.role)} · {employee.email}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-[var(--muted-foreground)]">
+                  No accessible employees matched this search.
+                </p>
+              )}
+            </DataShell>
+            <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function EmployeeSearchField({
+  api,
+  allowedRoles,
+  currentRole,
+  label = "Employee",
+  onSelect,
+  selectedEmployee,
+}) {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
+  const [state, setState] = useState({ data: null, error: "", loading: true });
+
+  useEffect(() => {
+    if (currentRole === "SalesRep") {
+      return undefined;
+    }
+
+    let active = true;
+    setState((current) => ({ ...current, loading: true }));
+
+    api
+      .getEmployees({ page, pageSize: 8, search: deferredSearch })
+      .then((data) => {
+        if (!active) {
+          return;
+        }
+
+        const items = (data.items || [])
+          .map(normalizeEmployee)
+          .filter(Boolean)
+          .filter((employee) => allowedRoles.includes(employee.role));
+
+        setState({ data: { ...data, items }, error: "", loading: false });
+
+        if (!selectedEmployee && items.length) {
+          onSelect(compactEmployee(items[0]));
+        }
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        setState({
+          data: null,
+          error: error instanceof Error ? error.message : String(error),
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [allowedRoles, api, deferredSearch, onSelect, page, selectedEmployee]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [deferredSearch]);
+
+  if (currentRole === "SalesRep") {
+    return (
+      <Field label={label}>
+        <Input value={selectedEmployee?.name || ""} readOnly />
+      </Field>
+    );
+  }
+
+  return (
+    <Field label={label}>
+      <div className="space-y-3">
+        <Input
+          placeholder="Search by name or email"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {selectedEmployee ? (
+          <div className="rounded-2xl border border-[color:rgba(26,105,255,0.42)] bg-[color:rgba(26,105,255,0.14)] px-4 py-3 text-sm shadow-[0_16px_34px_rgba(26,105,255,0.16)]">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--accent-soft)]">
+              Selected for report
+            </p>
+            <p className="mt-1 font-medium text-white">{selectedEmployee.name}</p>
+            <p className="text-[var(--accent-soft)]">{formatRole(selectedEmployee.role)}</p>
+          </div>
+        ) : null}
+        <DataShell loading={state.loading} skeleton={<Skeleton className="h-36" />}>
+          {state.error ? (
+            <p className="text-sm text-[var(--danger)]">{state.error}</p>
+          ) : state.data?.items?.length ? (
+            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+              {state.data.items.map((employee) => (
+                <button
+                  key={employee.id}
+                  className="w-full rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-left transition hover:border-white/18 hover:bg-white/[0.06]"
+                  type="button"
+                  onClick={() => onSelect(compactEmployee(employee))}
+                >
+                  <p className="font-medium text-white">{employee.name}</p>
+                  <p className="text-sm text-[var(--muted-foreground)]">
+                    {formatRole(employee.role)} · {employee.email}
+                  </p>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-[var(--muted-foreground)]">
+              No matching employees were returned.
+            </p>
+          )}
+        </DataShell>
+        <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+      </div>
+    </Field>
   );
 }
 
@@ -841,6 +1024,7 @@ function Pager({ page, setPage, totalPages }) {
       <Button
         variant="ghost"
         size="sm"
+        type="button"
         onClick={() => setPage((current) => Math.max(1, current - 1))}
         disabled={page <= 1}
       >
@@ -853,6 +1037,7 @@ function Pager({ page, setPage, totalPages }) {
       <Button
         variant="ghost"
         size="sm"
+        type="button"
         onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
         disabled={page >= totalPages}
       >
@@ -921,10 +1106,8 @@ function DashboardPage({
   api,
   currentRole,
   currentUser,
-  employees,
   me,
   focusEmployee,
-  focusOptions,
   toast,
   workspace,
   setWorkspace,
@@ -932,17 +1115,6 @@ function DashboardPage({
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [repRevenuePage, setRepRevenuePage] = useState(1);
   const [leadTrendPage, setLeadTrendPage] = useState(1);
-  const managedSalesReps = useMemo(
-    () =>
-      currentRole === "SalesManager"
-        ? employees.filter(
-            (item) =>
-              item.role === "SalesRep" &&
-              Number(item.managerId) === Number(currentUser.employeeId)
-          )
-        : [],
-    [currentRole, currentUser.employeeId, employees]
-  );
 
   useEffect(() => {
     let active = true;
@@ -972,13 +1144,9 @@ function DashboardPage({
         return api.getRevenueBySalesRep({ ...commonRange, salesRepId: focusedSalesRepId }).catch(() => []);
       }
 
-      const rows = await Promise.all(
-        managedSalesReps.map((rep) =>
-          api.getRevenueBySalesRep({ ...commonRange, salesRepId: rep.id }).catch(() => [])
-        )
-      );
-
-      return rows.flat();
+      return api
+        .getRevenueBySalesRep({ ...commonRange, managerId: currentUser.employeeId })
+        .catch(() => []);
     }
 
     async function getManagerDailyLeads() {
@@ -990,23 +1158,9 @@ function DashboardPage({
         return api.getDailyLoggedLeads({ ...commonRange, salesRepId: focusedSalesRepId }).catch(() => []);
       }
 
-      const rows = await Promise.all(
-        managedSalesReps.map((rep) =>
-          api.getDailyLoggedLeads({ ...commonRange, salesRepId: rep.id }).catch(() => [])
-        )
-      );
-
-      const totalsByDate = new Map();
-
-      rows.flat().forEach((row) => {
-        const key = row.date;
-        const currentCount = totalsByDate.get(key) || 0;
-        totalsByDate.set(key, currentCount + Number(row.count || 0));
-      });
-
-      return Array.from(totalsByDate.entries())
-        .map(([date, count]) => ({ date, count }))
-        .sort((left, right) => new Date(right.date || 0) - new Date(left.date || 0));
+      return api
+        .getDailyLoggedLeads({ ...commonRange, managerId: currentUser.employeeId })
+        .catch(() => []);
     }
 
     Promise.all([
@@ -1055,10 +1209,16 @@ function DashboardPage({
         ? api.getLeadsBySalesRep(focusedSalesRepId, { page: 1, pageSize: 1 }).catch(() => null)
         : Promise.resolve(null),
       focusedSalesRepId
-        ? api.getPendingFollowUps(focusedSalesRepId, { page: 1, pageSize: 100 }).catch(() => null)
+        ? api.getPendingFollowUps(focusedSalesRepId, { page: 1, pageSize: 1 }).catch(() => null)
         : Promise.resolve(null),
-      currentRole === "SalesRep"
-        ? api.getFollowUpsToday({ page: 1, pageSize: 6 }).catch(() => null)
+      focusedSalesRepId || currentRole === "SalesRep"
+        ? api
+            .getFollowUpsToday({
+              employeeId: focusedSalesRepId || currentUser.employeeId,
+              page: 1,
+              pageSize: 6,
+            })
+            .catch(() => null)
         : Promise.resolve(null),
     ])
       .then(
@@ -1086,12 +1246,7 @@ function DashboardPage({
             return;
           }
 
-          const employeeNameById = Object.fromEntries(employees.map((item) => [item.id, item.name]));
-          const employeeRoleByName = Object.fromEntries(employees.map((item) => [item.name, item.role]));
-          const focusedPending = [...(pendingPage?.items || [])].sort(compareDueAsc);
-          const dueToday = currentRole === "SalesRep"
-            ? followupsTodayPage?.items || []
-            : focusedPending.filter((item) => toLocalDateKey(item.dueAt) === todayLocalKey()).slice(0, 6);
+          const dueToday = followupsTodayPage?.items || [];
 
           setState({
             data: {
@@ -1118,7 +1273,6 @@ function DashboardPage({
                   entry.employeeRole ||
                   entry.role ||
                   entry.employeeType ||
-                  employeeRoleByName[entry.employeeName] ||
                   null,
               })),
               monthlyLeads,
@@ -1130,11 +1284,11 @@ function DashboardPage({
               revenueByIndustry,
               revenueByManager: (revenueByManager || []).map((row) => ({
                 ...row,
-                label: employeeNameById[row.salesManagerId] || `Manager #${row.salesManagerId}`,
+                label: row.salesManagerName || `Manager #${row.salesManagerId}`,
               })),
               revenueByRep: (revenueByRep || []).map((row) => ({
                 ...row,
-                label: employeeNameById[row.salesRepId] || `Rep #${row.salesRepId}`,
+                label: row.salesRepName || `Rep #${row.salesRepId}`,
               })),
             },
             error: "",
@@ -1161,9 +1315,7 @@ function DashboardPage({
     api,
     currentRole,
     currentUser.employeeId,
-    employees,
     focusEmployee,
-    managedSalesReps,
     me?.name,
     workspace.dashboardRange,
   ]);
@@ -1205,8 +1357,9 @@ function DashboardPage({
       action={
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <FocusToolbar
+            api={api}
+            currentRole={currentRole}
             focusEmployee={focusEmployee}
-            focusOptions={focusOptions}
             setWorkspace={setWorkspace}
           />
           <label className="min-w-[180px]">
@@ -1467,31 +1620,58 @@ function DashboardPage({
 function TeamPage({
   api,
   currentRole,
-  employees,
-  loading,
   me,
   focusEmployee,
   setWorkspace,
   toast,
-  refreshBootstrap,
 }) {
+  const [state, setState] = useState({ employees: [], error: "", loading: true });
   const [savingId, setSavingId] = useState(null);
   const [products, setProducts] = useState([]);
   const [assignedProductNames, setAssignedProductNames] = useState({});
+  const [refreshTick, setRefreshTick] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
+    let active = true;
+    setState((current) => ({ ...current, loading: true }));
+
+    loadAllPages(api.getEmployees)
+      .then((employees) => {
+        if (!active) {
+          return;
+        }
+
+        setState({ employees, error: "", loading: false });
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        setState({
+          employees: [],
+          error: error instanceof Error ? error.message : String(error),
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, refreshTick]);
+
+  useEffect(() => {
     if (currentRole === "Admin") {
-      api
-        .getProducts({ page: 1, pageSize: 100 })
-        .then((result) => setProducts(result.items || []))
+      loadAllPagedItems(api.getProducts)
+        .then((items) => setProducts(items || []))
         .catch(() => setProducts([]));
     }
   }, [api, currentRole]);
 
   const grouped = useMemo(() => {
-    const reps = employees.filter((item) => item.role === "SalesRep");
-    const managers = employees.filter((item) => item.role === "SalesManager");
+    const reps = state.employees.filter((item) => item.role === "SalesRep");
+    const managers = state.employees.filter((item) => item.role === "SalesManager");
 
     if (currentRole === "Admin") {
       const buckets = managers.map((manager) => ({
@@ -1509,7 +1689,7 @@ function TeamPage({
     }
 
     return [{ manager: me || null, members: reps }].filter((group) => group.members.length);
-  }, [currentRole, employees, me]);
+  }, [currentRole, me, state.employees]);
 
   return (
     <Page
@@ -1517,9 +1697,12 @@ function TeamPage({
       description="Reporting lines and coverage"
     >
       <DataShell
-        loading={loading}
+        loading={state.loading}
         skeleton={<Skeleton className="h-[420px]" />}
       >
+        {state.error ? (
+          <EmptyState title="Team unavailable" description={state.error} />
+        ) : (
         <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
           <Card>
             <CardHeader>
@@ -1545,6 +1728,7 @@ function TeamPage({
                           onClick={() => {
                             setWorkspace((current) => ({
                               ...current,
+                              focusEmployee: compactEmployee(group.manager),
                               focusEmployeeId: group.manager.id,
                             }));
                             navigate("/dashboard");
@@ -1583,14 +1767,14 @@ function TeamPage({
                                   const selectedProduct =
                                     products.find((item) => Number(item.id) === productId) || null;
 
-                                  setSavingId(member.id);
+                            setSavingId(member.id);
                                   try {
                                     await api.assignEmployeeProduct(member.id, productId);
                                     setAssignedProductNames((current) => ({
                                       ...current,
                                       [member.id]: selectedProduct?.name || current[member.id],
                                     }));
-                                    refreshBootstrap();
+                                    setRefreshTick((current) => current + 1);
                                     toast.show("Current product updated.");
                                   } catch (error) {
                                     toast.show(
@@ -1635,6 +1819,7 @@ function TeamPage({
                                     onClick={() => {
                                       setWorkspace((current) => ({
                                         ...current,
+                                        focusEmployee: compactEmployee(member),
                                         focusEmployeeId: member.id,
                                       }));
                                       navigate("/dashboard");
@@ -1651,6 +1836,7 @@ function TeamPage({
                                 onClick={() => {
                                   setWorkspace((current) => ({
                                     ...current,
+                                    focusEmployee: compactEmployee(member),
                                     focusEmployeeId: member.id,
                                   }));
                                   navigate("/dashboard");
@@ -1679,15 +1865,15 @@ function TeamPage({
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-[var(--muted-foreground)]">
               <FocusToolbar
+                api={api}
+                currentRole={currentRole}
                 focusEmployee={focusEmployee}
-                focusOptions={employees.filter(
-                  (item) => item.role === "SalesManager" || item.role === "SalesRep"
-                )}
                 setWorkspace={setWorkspace}
               />
             </CardContent>
           </Card>
         </div>
+        )}
       </DataShell>
     </Page>
   );
@@ -1709,20 +1895,45 @@ function LeadsPage({
   api,
   currentRole,
   currentUser,
-  employees,
   me,
-  myTeam,
   focusEmployee,
-  focusOptions,
   setWorkspace,
   toast,
 }) {
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ data: null, error: "", loading: true });
+  const [employeeState, setEmployeeState] = useState({ employees: [], myTeam: [] });
   const [activeLead, setActiveLead] = useState(null);
   const [modal, setModal] = useState(null);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
+  const employees = employeeState.employees;
+  const myTeam = employeeState.myTeam;
   const repChoices = currentRole === "SalesRep" ? [] : employees.filter((item) => item.role === "SalesRep");
+
+  useEffect(() => {
+    let active = true;
+
+    const loader =
+      currentRole === "SalesRep"
+        ? loadAllPages(api.getMyTeam).then((myTeam) => ({ employees: [], myTeam }))
+        : loadAllPages(api.getEmployees).then((employees) => ({ employees, myTeam: [] }));
+
+    loader
+      .then((nextState) => {
+        if (active) {
+          setEmployeeState(nextState);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setEmployeeState({ employees: [], myTeam: [] });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, currentRole]);
 
   useEffect(() => {
     setPage(1);
@@ -1849,8 +2060,9 @@ function LeadsPage({
       action={
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <FocusToolbar
+            api={api}
+            currentRole={currentRole}
             focusEmployee={focusEmployee}
-            focusOptions={focusOptions}
             setWorkspace={setWorkspace}
           />
           {currentRole === "SalesRep" || currentRole === "Admin" ? (
@@ -2537,9 +2749,7 @@ function FollowUpsPage({
   currentRole,
   currentUser,
   me,
-  myTeam,
   focusEmployee,
-  focusOptions,
   setWorkspace,
   toast,
 }) {
@@ -2548,7 +2758,32 @@ function FollowUpsPage({
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [modal, setModal] = useState(null);
   const [eligibleLeads, setEligibleLeads] = useState([]);
+  const [myTeam, setMyTeam] = useState([]);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
+
+  useEffect(() => {
+    if (currentRole !== "SalesRep") {
+      setMyTeam([]);
+      return undefined;
+    }
+
+    let active = true;
+    loadAllPages(api.getMyTeam)
+      .then((items) => {
+        if (active) {
+          setMyTeam(items);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setMyTeam([]);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, currentRole]);
 
   useEffect(() => {
     setPendingPage(1);
@@ -2561,14 +2796,12 @@ function FollowUpsPage({
       return;
     }
 
-    api
-      .getLeadsBySalesRep(scope.employeeId || currentUser.employeeId, {
-        page: 1,
-        pageSize: 100,
-      })
+    loadAllPagedItems((params) =>
+      api.getLeadsBySalesRep(scope.employeeId || currentUser.employeeId, params)
+    )
       .then((result) =>
         setEligibleLeads(
-          (result.items || []).filter(
+          result.filter(
             (item) => item.status === "Contacted" || item.status === "Qualified"
           )
         )
@@ -2638,8 +2871,9 @@ function FollowUpsPage({
       action={
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <FocusToolbar
+            api={api}
+            currentRole={currentRole}
             focusEmployee={focusEmployee}
-            focusOptions={focusOptions}
             setWorkspace={setWorkspace}
           />
           {currentRole === "SalesRep" ? (
@@ -2789,7 +3023,7 @@ function FollowUpsPage({
   );
 }
 
-function OrdersPage({ api, currentRole, employees, me, focusEmployee, focusOptions, setWorkspace, toast }) {
+function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }) {
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeOrder, setActiveOrder] = useState(null);
@@ -2854,8 +3088,9 @@ function OrdersPage({ api, currentRole, employees, me, focusEmployee, focusOptio
       description={focusEmployee?.name || "Accessible order history"}
       action={
         <FocusToolbar
+          api={api}
+          currentRole={currentRole}
           focusEmployee={focusEmployee}
-          focusOptions={focusOptions}
           setWorkspace={setWorkspace}
         />
       }
@@ -2985,7 +3220,9 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
       return;
     }
 
-    api.getProducts({ page: 1, pageSize: 100 }).then((result) => setProducts(result.items || [])).catch(() => setProducts([]));
+    loadAllPagedItems(api.getProducts)
+      .then((items) => setProducts(items || []))
+      .catch(() => setProducts([]));
   }, [api, modal]);
 
   return (
@@ -3632,41 +3869,42 @@ function ReportsPage({
   api,
   currentRole,
   currentUser,
-  employees,
   me,
-  myTeam,
   focusEmployee,
-  focusOptions,
   setWorkspace,
   toast,
 }) {
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ data: null, error: "", loading: true });
+  const [reportEmployee, setReportEmployee] = useState(null);
   const [modal, setModal] = useState(false);
   const [saving, setSaving] = useState(false);
-
-  const reportChoices =
-    currentRole === "SalesRep"
-      ? [{ id: currentUser.employeeId, name: me?.name || `Employee #${currentUser.employeeId}` }]
-      : currentRole === "SalesManager"
-        ? employees.filter((item) => item.role === "SalesRep")
-        : focusEmployee?.role === "SalesRep"
-          ? [focusEmployee]
-          : employees.filter((item) => item.role === "SalesRep" || item.role === "SalesManager");
-
-  const reportEmployeeOptions = (reportChoices.length ? reportChoices : focusOptions || []).filter(
-    (item, index, collection) => collection.findIndex((candidate) => candidate.id === item.id) === index
+  const reportAllowedRoles = useMemo(
+    () => (currentRole === "Admin" ? ["SalesRep", "SalesManager"] : ["SalesRep"]),
+    [currentRole]
   );
 
-  const nameById = useMemo(
-    () =>
-      Object.fromEntries(
-        [...employees, ...myTeam, ...(me ? [me] : [])]
-          .filter(Boolean)
-          .map((item) => [item.id, item.name])
-      ),
-    [employees, me, myTeam]
-  );
+  useEffect(() => {
+    if (!modal) {
+      return;
+    }
+
+    if (currentRole === "SalesRep") {
+      setReportEmployee({
+        id: currentUser.employeeId,
+        name: me?.name || `Employee #${currentUser.employeeId}`,
+        role: "SalesRep",
+      });
+      return;
+    }
+
+    if (focusEmployee?.role === "SalesRep") {
+      setReportEmployee(compactEmployee(focusEmployee));
+      return;
+    }
+
+    setReportEmployee(null);
+  }, [currentRole, currentUser.employeeId, focusEmployee, me?.name, modal]);
 
   async function loadReports(currentPage = page) {
     const data = await api.getActivityReports({ page: currentPage, pageSize: 12 });
@@ -3710,8 +3948,9 @@ function ReportsPage({
       action={
         <div className="flex flex-col gap-3 md:flex-row md:items-end">
           <FocusToolbar
+            api={api}
+            currentRole={currentRole}
             focusEmployee={focusEmployee}
-            focusOptions={focusOptions}
             setWorkspace={setWorkspace}
           />
           <Button onClick={() => setModal(true)}>
@@ -3736,7 +3975,7 @@ function ReportsPage({
                   style={{ gridTemplateColumns: "1fr 1.2fr 0.8fr 0.8fr 1fr" }}
                 >
                   <div className="text-white">
-                    {nameById[report.employeeId] || `Employee #${report.employeeId}`}
+                    {report.employeeName || `Employee #${report.employeeId}`}
                   </div>
                   <div className="text-[var(--muted-foreground)]">
                     {formatDate(report.startDate)} – {formatDate(report.endDate)}
@@ -3813,8 +4052,12 @@ function ReportsPage({
               const formData = new FormData(event.currentTarget);
               setSaving(true);
               try {
+                if (!reportEmployee?.id) {
+                  throw new Error("Select an employee before queueing the report.");
+                }
+
                 await api.requestActivityReport(
-                  Number(formData.get("employeeId")),
+                  Number(reportEmployee.id),
                   startOfDayIso(formData.get("startDate")),
                   endOfDayIso(formData.get("endDate"))
                 );
@@ -3829,22 +4072,13 @@ function ReportsPage({
               }
             }}
           >
-            <Field label="Employee">
-              <SelectField
-                defaultValue={
-                  currentRole === "SalesManager" && focusEmployee?.role === "SalesRep"
-                    ? focusEmployee.id
-                    : reportEmployeeOptions[0]?.id || ""
-                }
-                name="employeeId"
-              >
-                {reportEmployeeOptions.map((employee) => (
-                  <option key={employee.id} value={employee.id}>
-                    {employee.name}
-                  </option>
-                ))}
-              </SelectField>
-            </Field>
+            <EmployeeSearchField
+              api={api}
+              allowedRoles={reportAllowedRoles}
+              currentRole={currentRole}
+              onSelect={setReportEmployee}
+              selectedEmployee={reportEmployee}
+            />
             <Field label="Start date">
               <Input defaultValue={todayInputValue()} name="startDate" required type="date" />
             </Field>
@@ -3855,7 +4089,7 @@ function ReportsPage({
               <Button variant="ghost" type="button" onClick={() => setModal(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" disabled={saving || !reportEmployee?.id}>
                 {saving ? "Queueing..." : "Queue report"}
               </Button>
             </div>

@@ -41,12 +41,16 @@ public class EmployeesController(
     [Authorize(Roles = "Admin, SalesManager")]
     [HttpGet]
     public async Task<IActionResult> GetAll(
-        [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] EmployeeListRequest request,
         CancellationToken cancellationToken
     )
     {
         var employees = await dispatcher.Send(
-            new GetAllEmployeesQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+            new GetAllEmployeesQuery(
+                request.GetNormalizedPage(),
+                request.GetNormalizedPageSize(),
+                request.GetNormalizedSearch()
+            ),
             cancellationToken
         );
 

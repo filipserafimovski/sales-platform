@@ -21,6 +21,6 @@ public class RemoveExpiringNclHandler(
         );
 
         await repository.NoCallList.RemoveExpiringToday(cancellationToken);
-        await cache.RemoveAsync(CacheKeys.NoCallList, cancellationToken);
+        await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
     }
 }

@@ -46,6 +46,7 @@ public class ActivityReportMaintenanceHandlerTests
         var expiredReport = new ActivityReportRecord(
             "report-1",
             1,
+            null,
             1,
             DateTime.UtcNow.AddDays(-10),
             DateTime.UtcNow.AddDays(-9),

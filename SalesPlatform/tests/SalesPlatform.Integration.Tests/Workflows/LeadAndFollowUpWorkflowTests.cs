@@ -169,7 +169,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
-        public async Task CompletingFollowUp_Bought_UpdatesLeadToWon()
+        public async Task CompletingFollowUp_Bought_UpdatesLeadToWon_AndCreatesOrder()
         {
             // Lead + initial follow-up
             var leadId = await CreateLead();
@@ -187,19 +187,37 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             var markHandler = CreateMarkFollowUpHandler();
+            var completedAt = DateTime.UtcNow;
 
             await markHandler.Handle(
                 new MarkFollowUpCompletedCommand(
                     followUpId,
-                    DateTime.UtcNow,
+                    completedAt,
                     FollowUpCompletionResult.Bought
                 ),
                 CancellationToken.None
             );
 
             var lead = await _repo.Leads.GetById(leadId, CancellationToken.None);
+            var orders = await _repo.Orders.GetByLeadId(leadId, 1, 50, CancellationToken.None);
+            var createdOrder = await _repo.Orders.GetById(
+                orders.Items.Single().Id,
+                CancellationToken.None
+            );
 
-            Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Won));
+            Assert.Multiple(() =>
+            {
+                Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Won));
+                Assert.That(orders.Items, Has.Count.EqualTo(1));
+                Assert.That(createdOrder, Is.Not.Null);
+                Assert.That(createdOrder!.LeadId, Is.EqualTo(leadId));
+                Assert.That(createdOrder.SalesRepId, Is.EqualTo(_employeeId));
+                Assert.That(createdOrder.TotalAmount, Is.EqualTo(0m));
+                Assert.That(
+                    createdOrder.CreatedAt,
+                    Is.EqualTo(completedAt).Within(TimeSpan.FromSeconds(1))
+                );
+            });
         }
 
         [Test]

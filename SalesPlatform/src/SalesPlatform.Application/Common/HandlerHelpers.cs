@@ -62,7 +62,7 @@ namespace SalesPlatform.Application.Common
             );
 
             await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesRepPrefix(null),
+                CacheKeys.Analytics.RevenueBySalesRepPrefix(),
                 cancellationToken
             );
 
@@ -103,14 +103,14 @@ namespace SalesPlatform.Application.Common
         {
             if (invalidateAllEmployeesCollection)
             {
-                await cache.RemoveAsync(CacheKeys.Employees.GetAll(), cancellationToken);
+                await cache.RemoveByPrefixAsync(CacheKeys.Employees.GetAll(), cancellationToken);
             }
 
             if (managerIds is not null)
             {
                 foreach (var managerId in managerIds.Distinct())
                 {
-                    await cache.RemoveAsync(
+                    await cache.RemoveByPrefixAsync(
                         CacheKeys.Employees.GetAllManagedBy(managerId),
                         cancellationToken
                     );

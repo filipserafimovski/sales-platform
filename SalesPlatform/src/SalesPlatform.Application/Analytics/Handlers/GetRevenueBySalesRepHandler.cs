@@ -5,7 +5,9 @@ using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Analytics;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 
@@ -30,6 +32,19 @@ public class GetRevenueBySalesRepHandler(
                 cancellationToken
             );
         }
+        else if (query.ManagerId is not null)
+        {
+            if (
+                currentUser.Role is not EmployeeRole.Admin
+                && (
+                    currentUser.Role is not EmployeeRole.SalesManager
+                    || currentUser.EmployeeId != query.ManagerId.Value
+                )
+            )
+            {
+                throw new ForbiddenException("Insufficient role.");
+            }
+        }
         else
         {
             AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
@@ -41,13 +56,19 @@ public class GetRevenueBySalesRepHandler(
         );
 
         return await cache.GetOrSetAsync(
-            CacheKeys.Analytics.RevenueBySalesRep(query.SalesRepId, query.StartDate, query.EndDate),
+            CacheKeys.Analytics.RevenueBySalesRep(
+                query.SalesRepId,
+                query.ManagerId,
+                query.StartDate,
+                query.EndDate
+            ),
             async () =>
                 await repository.Analytics.GetRevenueBySalesRep(
                     query.StartDate,
                     query.EndDate,
                     cancellationToken,
-                    query.SalesRepId
+                    query.SalesRepId,
+                    query.ManagerId
                 ),
             TimeSpan.FromHours(1),
             cancellationToken

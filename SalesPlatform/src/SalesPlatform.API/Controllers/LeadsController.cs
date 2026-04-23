@@ -58,8 +58,8 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
         var leads = await dispatcher.Send(
             new GetLeadsByContactIdQuery(
                 contactId,
-                pagedRequest.NormalizedPage,
-                pagedRequest.NormalizedPageSize
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
             ),
             cancellationToken
         );
@@ -79,8 +79,8 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
         var leads = await dispatcher.Send(
             new GetLeadsBySalesRepIdQuery(
                 employeeId,
-                pagedRequest.NormalizedPage,
-                pagedRequest.NormalizedPageSize
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
             ),
             cancellationToken
         );

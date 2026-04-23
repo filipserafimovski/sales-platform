@@ -4,5 +4,6 @@ using SalesPlatform.Application.Employees.DTOs;
 
 namespace SalesPlatform.Application.Employees.Queries
 {
-    public record GetAllEmployeesQuery(int Page, int PageSize) : IQuery<PagedResult<EmployeeDto>>;
+    public record GetAllEmployeesQuery(int Page, int PageSize, string? Search = null)
+        : IQuery<PagedResult<EmployeeDto>>;
 }

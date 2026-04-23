@@ -16,7 +16,8 @@ public interface IAnalyticsRepository
         DateTime startDate,
         DateTime endDate,
         CancellationToken cancellationToken,
-        long? salesRepId = null
+        long? salesRepId = null,
+        long? managerId = null
     );
 
     Task<IReadOnlyList<RevenueBySalesManager>> GetRevenueBySalesManager(
@@ -42,7 +43,8 @@ public interface IAnalyticsRepository
         DateTime startDate,
         DateTime endDate,
         CancellationToken cancellationToken,
-        long? salesRepId = null
+        long? salesRepId = null,
+        long? managerId = null
     );
 
     Task<IReadOnlyList<MonthlyLoggedLeads>> GetMonthlyLoggedLeads(

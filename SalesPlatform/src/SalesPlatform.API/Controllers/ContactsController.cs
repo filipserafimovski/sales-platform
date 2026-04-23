@@ -40,8 +40,8 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
         var contacts = await dispatcher.Send(
             new GetContactsByCompanyIdQuery(
                 companyId,
-                pagedRequest.NormalizedPage,
-                pagedRequest.NormalizedPageSize
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
             ),
             cancellationToken
         );

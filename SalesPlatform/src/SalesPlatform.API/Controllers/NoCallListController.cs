@@ -66,8 +66,8 @@ public class NoCallListController(IDispatcher dispatcher) : ControllerBase
     {
         var list = await dispatcher.Send(
             new GetNoCallListQuery(
-                pagedRequest.NormalizedPage,
-                pagedRequest.NormalizedPageSize,
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize(),
                 search
             ),
             cancellationToken

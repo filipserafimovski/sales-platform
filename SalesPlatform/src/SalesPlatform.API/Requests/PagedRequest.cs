@@ -9,7 +9,7 @@ public sealed class PagedRequest
     public int Page { get; init; } = DefaultPage;
     public int PageSize { get; init; } = DefaultPageSize;
 
-    public int NormalizedPage => Math.Max(Page, DefaultPage);
+    public int GetNormalizedPage() => Math.Max(Page, DefaultPage);
 
-    public int NormalizedPageSize => Math.Clamp(PageSize, 1, MaxPageSize);
+    public int GetNormalizedPageSize() => Math.Clamp(PageSize, 1, MaxPageSize);
 }

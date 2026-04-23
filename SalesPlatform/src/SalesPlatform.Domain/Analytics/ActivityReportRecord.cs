@@ -5,6 +5,7 @@ namespace SalesPlatform.Domain.Analytics;
 public sealed record ActivityReportRecord(
     string ReportId,
     long EmployeeId,
+    string? EmployeeName,
     long RequestedBy,
     DateTime StartDate,
     DateTime EndDate,

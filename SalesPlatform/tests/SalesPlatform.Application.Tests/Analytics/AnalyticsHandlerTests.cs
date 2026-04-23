@@ -475,6 +475,7 @@ namespace SalesPlatform.Application.Tests.Analytics
             var report = new ActivityReportRecord(
                 "report-1",
                 2,
+                null,
                 10,
                 DateTime.UtcNow.AddDays(-7),
                 DateTime.UtcNow,
@@ -508,6 +509,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 new(
                     "report-1",
                     2,
+                    null,
                     10,
                     DateTime.UtcNow.AddDays(-7),
                     DateTime.UtcNow.AddDays(-1),
@@ -547,6 +549,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                     new ActivityReportRecord(
                         "report-2",
                         20,
+                        null,
                         20,
                         DateTime.UtcNow.AddDays(-7),
                         DateTime.UtcNow,
@@ -572,15 +575,12 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
+            var expectedStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            var expectedEnd = expectedStart.AddMonths(1);
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetRevenueBySalesRep(
-                        It.IsAny<DateTime>(),
-                        It.IsAny<DateTime>(),
-                        CancellationToken.None,
-                        2
-                    )
+                    x.GetRevenueBySalesRep(expectedStart, expectedEnd, CancellationToken.None, 2)
                 )
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(2, 5000m) });
 
@@ -622,12 +622,14 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            var expectedStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            var expectedEnd = expectedStart.AddMonths(1);
 
             _analyticsRepo
                 .Setup(x =>
                     x.GetRevenueBySalesManager(
-                        It.IsAny<DateTime>(),
-                        It.IsAny<DateTime>(),
+                        expectedStart,
+                        expectedEnd,
                         CancellationToken.None,
                         10
                     )
@@ -730,6 +732,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            var expectedStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            var expectedEnd = expectedStart.AddMonths(1);
 
             _employeeRepo
                 .Setup(x => x.GetById(15, CancellationToken.None))
@@ -737,12 +741,7 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetRevenueBySalesRep(
-                        It.IsAny<DateTime>(),
-                        It.IsAny<DateTime>(),
-                        CancellationToken.None,
-                        15
-                    )
+                    x.GetRevenueBySalesRep(expectedStart, expectedEnd, CancellationToken.None, 15)
                 )
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(15, 7000m) });
 

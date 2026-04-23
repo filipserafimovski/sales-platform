@@ -38,7 +38,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                     cancellationToken
                 );
 
-                await cache.RemoveAsync(CacheKeys.NoCallList, cancellationToken);
+                await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
 
                 return contactEntryId;
             }
@@ -63,7 +63,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 cancellationToken
             );
 
-            await cache.RemoveAsync(CacheKeys.NoCallList, cancellationToken);
+            await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
 
             return companyEntryId;
         }

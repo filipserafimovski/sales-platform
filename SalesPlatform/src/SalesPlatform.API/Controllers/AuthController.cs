@@ -44,7 +44,10 @@ public class AuthController(IDispatcher dispatcher) : ControllerBase
     )
     {
         var team = await dispatcher.Send(
-            new GetCurrentTeamQuery(pagedRequest.NormalizedPage, pagedRequest.NormalizedPageSize),
+            new GetCurrentTeamQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
             cancellationToken
         );
 

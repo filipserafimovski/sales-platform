@@ -43,13 +43,15 @@ namespace SalesPlatform.Api.Controllers
             CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
-            [FromQuery] long? salesRepId = null
+            [FromQuery] long? salesRepId = null,
+            [FromQuery] long? managerId = null
         )
         {
             var query = new GetRevenueBySalesRepQuery(
                 startDate ?? DateTime.UtcNow.AddMonths(-1),
                 endDate ?? DateTime.UtcNow,
-                salesRepId
+                salesRepId,
+                managerId
             );
 
             var result = await dispatcher.Send(query, cancellationToken);
@@ -113,13 +115,15 @@ namespace SalesPlatform.Api.Controllers
             CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
-            [FromQuery] long? salesRepId = null
+            [FromQuery] long? salesRepId = null,
+            [FromQuery] long? managerId = null
         )
         {
             var query = new GetDailyLoggedLeadsQuery(
                 startDate ?? DateTime.UtcNow.AddMonths(-1),
                 endDate ?? DateTime.UtcNow,
-                salesRepId
+                salesRepId,
+                managerId
             );
 
             var result = await dispatcher.Send(query, cancellationToken);
@@ -252,8 +256,8 @@ namespace SalesPlatform.Api.Controllers
         {
             var reports = await dispatcher.Send(
                 new GetMyActivityReportsQuery(
-                    pagedRequest.NormalizedPage,
-                    pagedRequest.NormalizedPageSize
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize()
                 ),
                 cancellationToken
             );
@@ -301,6 +305,7 @@ namespace SalesPlatform.Api.Controllers
             {
                 reportId = report.ReportId,
                 employeeId = report.EmployeeId,
+                employeeName = report.EmployeeName,
                 startDate = report.StartDate,
                 endDate = report.EndDate,
                 createdAt = report.CreatedAt,

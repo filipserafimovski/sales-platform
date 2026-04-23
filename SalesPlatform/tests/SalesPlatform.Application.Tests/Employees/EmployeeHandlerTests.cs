@@ -98,7 +98,8 @@ namespace SalesPlatform.Application.Tests.Employees
             _assignProductHandler = new AssignProductHandler(
                 new Mock<ILogger<AssignProductHandler>>().Object,
                 _currentUser.Object,
-                _repo.Object
+                _repo.Object,
+                _cache.Object
             );
         }
 

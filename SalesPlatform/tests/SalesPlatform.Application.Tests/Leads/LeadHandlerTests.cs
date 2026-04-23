@@ -495,6 +495,51 @@ namespace SalesPlatform.Application.Tests.Leads
         }
 
         [Test]
+        public void CreateLead_ThrowsIfCompanyOnNoCallList()
+        {
+            var contact = new Contact
+            {
+                Id = 101,
+                Name = "Alice",
+                Email = "blocked-company@test.com",
+                CompanyId = 50,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            _contactRepo
+                .Setup(x => x.GetByEmail("blocked-company@test.com", CancellationToken.None))
+                .ReturnsAsync(contact);
+
+            _nclRepo
+                .Setup(x => x.IsContactBlocked(101, CancellationToken.None))
+                .ReturnsAsync(false);
+            _nclRepo.Setup(x => x.IsCompanyBlocked(50, CancellationToken.None)).ReturnsAsync(true);
+
+            var command = new CreateLeadCommand(
+                "Alice",
+                "blocked-company@test.com",
+                null,
+                "BlockedCo",
+                CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback",
+                SalesRepId: 2
+            );
+
+            var ex = Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(ex!.Message, Is.EqualTo("Company is on no-call list"));
+
+            _leadRepo.Verify(x => x.Create(It.IsAny<Lead>(), CancellationToken.None), Times.Never);
+            _followUpRepo.Verify(
+                x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None),
+                Times.Never
+            );
+        }
+
+        [Test]
         [TestCase(LeadStatus.Contacted, LeadStatus.Qualified)]
         [TestCase(LeadStatus.Contacted, LeadStatus.Lost)]
         [TestCase(LeadStatus.Qualified, LeadStatus.Won)]

@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Enums;
@@ -11,7 +13,8 @@ namespace SalesPlatform.Application.Employees.Handlers
     public class AssignProductHandler(
         ILogger<AssignProductHandler> logger,
         ICurrentUser currentUser,
-        IRepository repository
+        IRepository repository,
+        ICache cache
     ) : ICommandHandler<AssignProductCommand>
     {
         public async Task Handle(AssignProductCommand command, CancellationToken cancellationToken)
@@ -64,6 +67,13 @@ namespace SalesPlatform.Application.Employees.Handlers
             {
                 throw new NotFoundException($"Employee with Id = {command.EmployeeId} not found");
             }
+
+            await HandlerHelpers.InvalidateCachedEmployeeCollections(
+                cache,
+                cancellationToken,
+                employee.ManagerId is not null ? [employee.ManagerId.Value] : [],
+                true
+            );
 
             logger.LogInformation(
                 "Assigned product {ProductId} to employee {EmployeeId}",
