@@ -118,14 +118,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             long salesRepId,
             int page,
             int pageSize,
+            string? search,
             CancellationToken cancellationToken
         )
         {
+            var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
+
             var countSql = """
                 SELECT COUNT(*)
                 FROM sales_Leads l
+                JOIN sales_Contacts c ON c.Id = l.ContactId
+                JOIN operations_Companies co ON co.Id = c.CompanyId
                 WHERE l.SalesRepId = @salesRepId
-                AND l.IsDeleted = 0;
+                AND l.IsDeleted = 0
+                AND (
+                    @search IS NULL
+                    OR c.Name LIKE @search
+                    OR c.Email LIKE @search
+                    OR co.Name LIKE @search
+                );
                 """;
 
             var sb = new StringBuilder();
@@ -133,16 +144,24 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             AppendLeadSelect(sb, asDto: true);
             sb.AppendLine("WHERE l.SalesRepId = @salesRepId");
             sb.AppendLine("AND l.IsDeleted = 0");
+            sb.AppendLine("AND (");
+            sb.AppendLine("    @search IS NULL");
+            sb.AppendLine("    OR con.Name LIKE @search");
+            sb.AppendLine("    OR con.Email LIKE @search");
+            sb.AppendLine("    OR com.Name LIKE @search");
+            sb.AppendLine(")");
             sb.AppendLine("ORDER BY l.CreatedAt DESC, l.Id DESC");
             sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = CreateCommand(sb.ToString());
             cmd.AddParameter("@salesRepId", salesRepId);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
             await using var countCmd = CreateCommand(countSql);
             countCmd.AddParameter("@salesRepId", salesRepId);
+            countCmd.AddParameter("@search", normalizedSearch);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<LeadDto>();

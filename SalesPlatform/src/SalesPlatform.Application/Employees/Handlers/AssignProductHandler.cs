@@ -39,24 +39,12 @@ namespace SalesPlatform.Application.Employees.Handlers
                 throw new BusinessRuleException("Only sales reps can be assigned products.");
             }
 
-            if (currentUser.Role == EmployeeRole.SalesManager)
-            {
-                var isManaged = await repository.Employees.IsManagedBy(
-                    employee.Id,
-                    currentUser.EmployeeId,
-                    cancellationToken
-                );
-                if (!isManaged)
-                {
-                    throw new ForbiddenException(
-                        "You can only assign products to your direct reports."
-                    );
-                }
-            }
-            else
-            {
-                EmployeeGuards.EnsureCanUpdate(currentUser);
-            }
+            await EmployeeGuards.EnsureCanAssignProduct(
+                currentUser,
+                employee,
+                repository.Employees.IsManagedBy,
+                cancellationToken
+            );
 
             var affectedRows = await repository.Employees.AssignProduct(
                 command.EmployeeId,

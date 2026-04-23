@@ -24,6 +24,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             long salesRepId,
             int page,
             int pageSize,
+            string? search,
             CancellationToken cancellationToken
         );
 

@@ -50,6 +50,28 @@ namespace SalesPlatform.Application.Employees
             AuthorizationGuard.RequireAdmin(user);
         }
 
+        public static async Task EnsureCanAssignProduct(
+            ICurrentUser user,
+            Employee employee,
+            Func<long, long, CancellationToken, Task<bool>> isManagedByDelegate,
+            CancellationToken cancellationToken
+        )
+        {
+            if (user.Role is EmployeeRole.SalesManager)
+            {
+                if (await isManagedByDelegate(employee.Id, user.EmployeeId, cancellationToken))
+                {
+                    return;
+                }
+
+                throw new ForbiddenException(
+                    "You can only assign products to your direct reports."
+                );
+            }
+
+            EnsureCanUpdate(user);
+        }
+
         public static void EnsureCanDelete(ICurrentUser user)
         {
             AuthorizationGuard.RequireAdmin(user);

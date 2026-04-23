@@ -255,7 +255,7 @@ namespace SalesPlatform.Application.Tests.Leads
             };
 
             _leadRepo
-                .Setup(x => x.GetBySalesRepId(2, 1, 50, CancellationToken.None))
+                .Setup(x => x.GetBySalesRepId(2, 1, 50, null, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
             _employeeRepo
                 .Setup(x => x.GetById(2, CancellationToken.None))
@@ -286,7 +286,7 @@ namespace SalesPlatform.Application.Tests.Leads
             };
 
             _leadRepo
-                .Setup(x => x.GetBySalesRepId(2, 1, 50, CancellationToken.None))
+                .Setup(x => x.GetBySalesRepId(2, 1, 50, null, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
             _employeeRepo
                 .Setup(x => x.GetById(2, CancellationToken.None))
@@ -308,6 +308,33 @@ namespace SalesPlatform.Application.Tests.Leads
             );
 
             Assert.That(result.Items, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task GetLeadsBySalesRepId_PassesSearchToRepository()
+        {
+            var list = new List<LeadDto>
+            {
+                new(1, "Alice", "alice@test.com", "Acme", "Contacted", DateTime.UtcNow, "John Doe"),
+            };
+
+            _leadRepo
+                .Setup(x => x.GetBySalesRepId(2, 1, 50, "Acme", CancellationToken.None))
+                .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 2 });
+
+            var result = await _getBySalesRepIdHandler.Handle(
+                new GetLeadsBySalesRepIdQuery(2, 1, 50, "Acme"),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items, Has.Count.EqualTo(1));
+                Assert.That(result.Items[0].CompanyName, Is.EqualTo("Acme"));
+            });
         }
 
         [Test]

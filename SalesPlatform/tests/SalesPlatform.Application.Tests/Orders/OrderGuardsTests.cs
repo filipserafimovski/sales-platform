@@ -112,5 +112,53 @@ namespace SalesPlatform.Application.Tests.Orders
 
             Assert.Throws<ForbiddenException>(() => OrderGuards.EnsureCanViewByCompany(manager));
         }
+
+        [Test]
+        public void ViewSalesRepScope_Allows_Manager_When_Managed() =>
+            Assert.DoesNotThrowAsync(async () =>
+                await OrderGuards.EnsureCanViewSalesRepScope(
+                    User(EmployeeRole.SalesManager, 10),
+                    20,
+                    (_, _, _) => Task.FromResult(true),
+                    CancellationToken.None,
+                    "Denied."
+                )
+            );
+
+        [Test]
+        public void ViewSalesRepScope_Denies_Manager_When_NotManaged() =>
+            Assert.ThrowsAsync<ForbiddenException>(async () =>
+                await OrderGuards.EnsureCanViewSalesRepScope(
+                    User(EmployeeRole.SalesManager, 10),
+                    20,
+                    (_, _, _) => Task.FromResult(false),
+                    CancellationToken.None,
+                    "Denied."
+                )
+            );
+
+        [Test]
+        public void ViewManagerScope_Allows_Manager_Self()
+        {
+            Assert.DoesNotThrow(() =>
+                OrderGuards.EnsureCanViewManagerScope(
+                    User(EmployeeRole.SalesManager, 10),
+                    10,
+                    "Denied."
+                )
+            );
+        }
+
+        [Test]
+        public void ViewManagerScope_Denies_Other_Manager()
+        {
+            Assert.Throws<ForbiddenException>(() =>
+                OrderGuards.EnsureCanViewManagerScope(
+                    User(EmployeeRole.SalesManager, 10),
+                    20,
+                    "Denied."
+                )
+            );
+        }
     }
 }

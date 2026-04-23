@@ -3,9 +3,7 @@ using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
-using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Analytics;
-using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 
@@ -31,16 +29,10 @@ public class GetDailyLoggedLeadsHandler(
         }
         else if (query.ManagerId is not null)
         {
-            if (
-                currentUser.Role is not EmployeeRole.Admin
-                && (
-                    currentUser.Role is not EmployeeRole.SalesManager
-                    || currentUser.EmployeeId != query.ManagerId.Value
-                )
-            )
-            {
-                throw new ForbiddenException("Insufficient role.");
-            }
+            AnalyticsGuards.EnsureCanAccessManagerScopedAnalytics(
+                currentUser,
+                query.ManagerId.Value
+            );
         }
         else
         {

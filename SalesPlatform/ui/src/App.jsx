@@ -123,6 +123,15 @@ function formatPercent(value) {
   return `${number % 1 === 0 ? number.toFixed(0) : number.toFixed(1)}%`;
 }
 
+function formatMoneyFixed(value) {
+  return new Intl.NumberFormat("en-US", {
+    currency: "USD",
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+    style: "currency",
+  }).format(Number(value || 0));
+}
+
 function getCommissionProgress(commission) {
   const revenue = Number(commission?.totalRevenue || 0);
   const currentThreshold = Number(commission?.currentThreshold || 0);
@@ -199,6 +208,28 @@ function compactEmployee(employee) {
     name: employee.name,
     role: normalizeRole(employee.role),
   };
+}
+
+function getLeaderboardRankStyle(rank) {
+  return (
+    {
+      1: {
+        badge: "border-amber-300/40 bg-amber-400/15 text-amber-100 shadow-[0_0_30px_rgba(251,191,36,0.15)]",
+        row: "border-amber-300/25 bg-amber-400/[0.08]",
+      },
+      2: {
+        badge: "border-cyan-100/55 bg-cyan-100/18 text-cyan-50 shadow-[0_0_34px_rgba(224,242,254,0.18)]",
+        row: "border-cyan-100/30 bg-cyan-100/[0.09]",
+      },
+      3: {
+        badge: "border-orange-300/35 bg-orange-500/12 text-orange-100 shadow-[0_0_30px_rgba(249,115,22,0.12)]",
+        row: "border-orange-300/20 bg-orange-500/[0.06]",
+      },
+    }[Number(rank)] || {
+      badge: "border-white/8 bg-white/6 text-white",
+      row: "border-white/8 bg-white/[0.03]",
+    }
+  );
 }
 
 function formatIndustry(value) {
@@ -1014,16 +1045,21 @@ function EmptyState({ action, description, title }) {
   );
 }
 
-function Pager({ page, setPage, totalPages }) {
+function Pager({ page, setPage, totalPages, compact = false, className = "" }) {
   if (!totalPages || totalPages <= 1) {
     return null;
   }
 
   return (
-    <div className="flex items-center justify-between rounded-[24px] border border-white/8 bg-white/[0.03] px-4 py-3 text-sm text-[var(--muted-foreground)]">
+    <div
+      className={`flex items-center justify-between rounded-[24px] border border-white/8 bg-white/[0.03] text-sm text-[var(--muted-foreground)] ${
+        compact ? "h-11 gap-2 px-3 text-xs" : "px-4 py-3"
+      } ${className}`}
+    >
       <Button
         variant="ghost"
         size="sm"
+        className={compact ? "h-8 px-2" : ""}
         type="button"
         onClick={() => setPage((current) => Math.max(1, current - 1))}
         disabled={page <= 1}
@@ -1031,12 +1067,13 @@ function Pager({ page, setPage, totalPages }) {
         <ChevronLeft className="h-4 w-4" />
         Previous
       </Button>
-      <span>
+      <span className="whitespace-nowrap">
         Page {page} of {totalPages}
       </span>
       <Button
         variant="ghost"
         size="sm"
+        className={compact ? "h-8 px-2" : ""}
         type="button"
         onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
         disabled={page >= totalPages}
@@ -1420,25 +1457,29 @@ function DashboardPage({
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {(state.data.leaderboard || []).length ? (
-                    state.data.leaderboard.map((entry) => (
-                      <div
-                        key={`${entry.rank}-${entry.employeeName}`}
-                        className="flex items-center gap-4 rounded-[22px] border border-white/8 bg-white/[0.03] px-4 py-3"
-                      >
-                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/6 text-sm font-semibold text-white">
-                          {entry.rank}
+                    state.data.leaderboard.map((entry) => {
+                      const rankStyle = getLeaderboardRankStyle(entry.rank);
+
+                      return (
+                        <div
+                          key={`${entry.rank}-${entry.employeeName}`}
+                          className={`flex items-center gap-4 rounded-[22px] border px-4 py-3 ${rankStyle.row}`}
+                        >
+                          <div className={`flex h-11 w-11 items-center justify-center rounded-full border text-sm font-semibold ${rankStyle.badge}`}>
+                            #{entry.rank}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium text-white">{entry.employeeName}</p>
+                            <p className="truncate text-sm text-[var(--muted-foreground)]">
+                              {entry.managerName ? `Managed by ${entry.managerName}` : ""}
+                            </p>
+                          </div>
+                          <div className="text-right text-sm font-semibold text-white">
+                            {formatMoneyFixed(entry.revenue)}
+                          </div>
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium text-white">{entry.employeeName}</p>
-                          <p className="truncate text-sm text-[var(--muted-foreground)]">
-                            {entry.managerName ? `Managed by ${entry.managerName}` : ""}
-                          </p>
-                        </div>
-                        <div className="text-right text-sm font-semibold text-white">
-                          {formatMoney(entry.revenue)}
-                        </div>
-                      </div>
-                    ))
+                      );
+                    })
                   ) : (
                     <p className="text-sm text-[var(--muted-foreground)]">
                       No leaderboard rows returned.
@@ -1900,7 +1941,10 @@ function LeadsPage({
   setWorkspace,
   toast,
 }) {
+  const leadsPageSize = 8;
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [employeeState, setEmployeeState] = useState({ employees: [], myTeam: [] });
   const [activeLead, setActiveLead] = useState(null);
@@ -1941,16 +1985,24 @@ function LeadsPage({
   }, [scope.employeeId]);
 
   useEffect(() => {
+    setPage(1);
+  }, [deferredSearch]);
+
+  useEffect(() => {
     if (!scope.valid) {
       setState({ data: null, error: "", loading: false });
       return;
     }
 
     let active = true;
-    setState({ data: null, error: "", loading: true });
+    setState((current) => ({ ...current, error: "", loading: true }));
 
     api
-      .getLeadsBySalesRep(scope.employeeId, { page, pageSize: 16 })
+      .getLeadsBySalesRep(scope.employeeId, {
+        page,
+        pageSize: leadsPageSize,
+        search: deferredSearch.trim() || null,
+      })
       .then((data) => {
         if (!active) {
           return;
@@ -1963,17 +2015,17 @@ function LeadsPage({
           return;
         }
 
-        setState({
-          data: null,
+        setState((current) => ({
+          ...current,
           error: error instanceof Error ? error.message : String(error),
           loading: false,
-        });
+        }));
       });
 
     return () => {
       active = false;
     };
-  }, [api, page, scope.employeeId, scope.valid]);
+  }, [api, deferredSearch, page, scope.employeeId, scope.valid]);
 
   const activeLeadDetail = activeLead?.detail || null;
 
@@ -2057,23 +2109,44 @@ function LeadsPage({
     <Page
       title="Lead workspace"
       description={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
-      action={
-        <div className="flex flex-col gap-3 md:flex-row md:items-end">
-          <FocusToolbar
-            api={api}
-            currentRole={currentRole}
-            focusEmployee={focusEmployee}
-            setWorkspace={setWorkspace}
-          />
-          {currentRole === "SalesRep" || currentRole === "Admin" ? (
+    >
+      <div className="grid gap-2 xl:grid-cols-4 xl:items-end">
+        <div className="xl:col-start-1">
+          {scope.valid && (currentRole === "SalesRep" || currentRole === "Admin") ? (
             <Button onClick={() => setModal({ type: "create-lead" })}>
               <Plus className="h-4 w-4" />
               Log lead
             </Button>
           ) : null}
         </div>
-      }
-    >
+        <div className="flex justify-center xl:col-span-2">
+          {scope.valid ? (
+            <div className="flex w-full max-w-[700px] items-end justify-center gap-3">
+              <Input
+                className="h-11 w-[460px] text-sm"
+                placeholder="Search leads by contact, email, or company"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              <Pager
+                page={page}
+                setPage={setPage}
+                totalPages={state.data?.totalPages || 1}
+                compact
+                className="h-11 w-[280px]"
+              />
+            </div>
+          ) : null}
+        </div>
+        <div className="flex items-center justify-start xl:justify-end xl:col-start-4">
+          <FocusToolbar
+            api={api}
+            currentRole={currentRole}
+            focusEmployee={focusEmployee}
+            setWorkspace={setWorkspace}
+          />
+        </div>
+      </div>
       {!scope.valid ? (
         <EmptyState
           title="Choose a sales rep first"
@@ -2082,9 +2155,9 @@ function LeadsPage({
       ) : state.error ? (
         <EmptyState title="Lead workspace unavailable" description={state.error} />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3">
           <DataShell
-            loading={state.loading}
+            loading={state.loading && !state.data}
             skeleton={
               <div className="space-y-5">
                 <div className="kanban-grid">
@@ -2125,6 +2198,9 @@ function LeadsPage({
                           <p className="mt-2 text-xs text-[var(--muted-foreground)]">
                             {lead.contactEmail} · {lead.salesRepName}
                           </p>
+                          <span className="mt-3 inline-flex rounded-full border border-white/10 px-3 py-1 text-xs font-medium text-white">
+                            Details
+                          </span>
                         </button>
                       ))
                     ) : (
@@ -2136,209 +2212,179 @@ function LeadsPage({
                 </Card>
               ))}
             </div>
-            <TableCard
-              title="Lead register"
-              description="Same operational list in a denser table format."
-            >
-              <RowTable
-                columns={["Lead", "Company", "Owner", "Status", "Created", "Actions"]}
-                template="1.4fr 1fr 1fr 0.8fr 0.9fr 0.7fr"
-                rows={items.map((lead) => (
-                  <div
-                    key={lead.id}
-                    className="table-row"
-                    style={{ gridTemplateColumns: "1.4fr 1fr 1fr 0.8fr 0.9fr 0.7fr" }}
-                  >
-                    <div>
-                      <p className="font-medium text-white">{lead.contactName}</p>
-                      <p className="text-sm text-[var(--muted-foreground)]">{lead.contactEmail}</p>
-                    </div>
-                    <div className="text-white">{lead.companyName}</div>
-                    <div className="text-[var(--muted-foreground)]">{lead.salesRepName}</div>
-                    <div>
-                      <StatusBadge status={leadStatuses.find((item) => item.label === lead.status)?.value || lead.status} />
-                    </div>
-                    <div className="text-[var(--muted-foreground)]">{formatDate(lead.createdAt)}</div>
-                    <div>
-                      <Button variant="ghost" size="sm" onClick={() => openLead(lead)}>
-                        Detail
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              />
-              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
-            </TableCard>
           </DataShell>
-          {activeLeadDetail ? (
-            <Card>
-              <CardHeader>
-                <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                  <div>
-                    <CardDescription>Lead detail</CardDescription>
-                    <CardTitle>{activeLeadDetail.contactName}</CardTitle>
-                    <CardDescription>
+          <Dialog open={Boolean(activeLeadDetail)} onOpenChange={(open) => !open && setActiveLead(null)}>
+            <DialogContent className="max-h-[90vh] !w-[min(94vw,1180px)] overflow-y-auto">
+              {activeLeadDetail ? (
+                <>
+                  <DialogHeader>
+                    <DialogDescription>Lead detail</DialogDescription>
+                    <DialogTitle>{activeLeadDetail.contactName}</DialogTitle>
+                    <DialogDescription>
                       {activeLeadDetail.companyName} · {activeLeadDetail.contactEmail}
-                    </CardDescription>
-                  </div>
-                  <Button variant="ghost" onClick={() => setActiveLead(null)}>
-                    Close detail
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-                  <Card className="bg-white/[0.03]">
-                    <CardContent className="space-y-4 p-5">
-                      {currentRole !== "SalesManager" ? (
-                        <div>
-                        <p className="mb-2 text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                          Status control
-                        </p>
-                        <SelectField
-                          value={String(
-                            leadStatuses.find((item) => item.label === activeLeadDetail.status)?.value || 1
-                          )}
-                          onChange={async (event) => {
-                            try {
-                              await api.updateLeadStatus(activeLeadDetail.id, Number(event.target.value));
-                              toast.show("Lead status updated.");
-                              const refreshed = await api.getLeadsBySalesRep(scope.employeeId, { page, pageSize: 16 });
-                              setState({ data: refreshed, error: "", loading: false });
-                              const updatedLead =
-                                (refreshed.items || []).find((item) => item.id === activeLead.base.id) ||
-                                activeLead.base;
-                              await openLead(updatedLead);
-                            } catch (error) {
-                              toast.show(error instanceof Error ? error.message : String(error), "danger");
-                            }
-                          }}
-                        >
-                          {allowedLeadStatuses.map((status) => (
-                            <option key={status.value} value={status.value}>
-                              {status.label}
-                            </option>
-                          ))}
-                        </SelectField>
-                      </div>
-                      ) : null}
-                      {currentRole !== "SalesManager" && ["Contacted", "Qualified"].includes(activeLeadDetail.status) ? (
-                        <Button variant="outline" onClick={() => setModal({ type: "create-followup", leadId: activeLeadDetail.id })}>
-                          Schedule follow-up
-                        </Button>
-                      ) : null}
-                      {activeLeadDetail.status === "Won" && !activeLeadDetail.order ? (
-                        <Button
-                          onClick={async () => {
-                            try {
-                              const orderId = await api.createOrder(activeLeadDetail.id);
-                              toast.show("Order created.");
-                              await openLead(activeLead.base);
-                              setModal({ type: "create-order-item", orderId });
-                            } catch (error) {
-                              toast.show(error instanceof Error ? error.message : String(error), "danger");
-                            }
-                          }}
-                        >
-                          Create order
-                        </Button>
-                      ) : !activeLeadDetail.order ? (
-                        <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.02] p-4 text-sm text-[var(--muted-foreground)]">
-                          Orders are available only after the lead is marked as won.
-                        </div>
-                      ) : null}
-                      {activeLeadDetail.order ? (
-                        <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
-                          <p className="font-medium text-white">Order #{activeLeadDetail.order.id}</p>
-                          <p className="text-sm text-[var(--muted-foreground)]">
-                            Total {formatMoney(activeLeadDetail.order.totalAmount)}
-                          </p>
-                          <div className="mt-3 space-y-2 text-sm text-[var(--muted-foreground)]">
-                            {activeLeadDetail.orderItems.length ? (
-                              activeLeadDetail.orderItems.map((item) => (
-                                <div key={item.id}>
-                                  {item.quantity} × {item.productName || `Product #${item.productId}`} ·{" "}
-                                  {formatMoney(item.unitPrice)}
-                                  {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
-                                </div>
-                              ))
-                            ) : (
-                              <div>No order items yet.</div>
-                            )}
-                          </div>
-                          <div className="mt-4">
-                            <Button
-                              variant="subtle"
-                              onClick={() =>
-                                setModal({
-                                  type: "create-order-item",
-                                  orderId: activeLeadDetail.order.id,
-                                })
-                              }
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-5">
+                    <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+                      <Card className="bg-white/[0.03]">
+                        <CardContent className="space-y-4 p-5">
+                          {currentRole !== "SalesManager" ? (
+                            <div>
+                            <p className="mb-2 text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
+                              Status control
+                            </p>
+                            <SelectField
+                              value={String(
+                                leadStatuses.find((item) => item.label === activeLeadDetail.status)?.value || 1
+                              )}
+                              onChange={async (event) => {
+                                try {
+                                  await api.updateLeadStatus(activeLeadDetail.id, Number(event.target.value));
+                                  toast.show("Lead status updated.");
+                                  const refreshed = await api.getLeadsBySalesRep(scope.employeeId, {
+                                    page,
+                                    pageSize: leadsPageSize,
+                                    search: deferredSearch.trim() || null,
+                                  });
+                                  setState({ data: refreshed, error: "", loading: false });
+                                  const updatedLead =
+                                    (refreshed.items || []).find((item) => item.id === activeLead.base.id) ||
+                                    activeLead.base;
+                                  await openLead(updatedLead);
+                                } catch (error) {
+                                  toast.show(error instanceof Error ? error.message : String(error), "danger");
+                                }
+                              }}
                             >
-                              Add order item
-                            </Button>
+                              {allowedLeadStatuses.map((status) => (
+                                <option key={status.value} value={status.value}>
+                                  {status.label}
+                                </option>
+                              ))}
+                            </SelectField>
                           </div>
-                        </div>
-                      ) : null}
-                    </CardContent>
-                  </Card>
-                  <TableCard
-                    title="Follow-up timeline"
-                  >
-                    {(activeLeadDetail.followups || []).length ? (
-                      <div className="space-y-3">
-                        {activeLeadDetail.followups.map((followup) => (
-                          <div
-                            key={followup.id}
-                            className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4"
-                          >
-                            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                              <div>
-                                <p className="font-medium text-white">
-                                  {formatDateTime(followup.dueAt)}
-                                </p>
-                                <p className="text-sm text-[var(--muted-foreground)]">
-                                  {followup.notes || "No notes"}
-                                </p>
-                                <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-                                  {followup.completedAt
-                                    ? `Completed ${formatDateTime(followup.completedAt)}`
-                                    : "Pending"}
-                                </p>
+                          ) : null}
+                          {currentRole !== "SalesManager" && ["Contacted", "Qualified"].includes(activeLeadDetail.status) ? (
+                            <Button variant="outline" onClick={() => setModal({ type: "create-followup", leadId: activeLeadDetail.id })}>
+                              Schedule follow-up
+                            </Button>
+                          ) : null}
+                          {activeLeadDetail.status === "Won" && !activeLeadDetail.order ? (
+                            <Button
+                              onClick={async () => {
+                                try {
+                                  const orderId = await api.createOrder(activeLeadDetail.id);
+                                  toast.show("Order created.");
+                                  await openLead(activeLead.base);
+                                  setModal({ type: "create-order-item", orderId });
+                                } catch (error) {
+                                  toast.show(error instanceof Error ? error.message : String(error), "danger");
+                                }
+                              }}
+                            >
+                              Create order
+                            </Button>
+                          ) : !activeLeadDetail.order ? (
+                            <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.02] p-4 text-sm text-[var(--muted-foreground)]">
+                              Orders are available only after the lead is marked as won.
+                            </div>
+                          ) : null}
+                          {activeLeadDetail.order ? (
+                            <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
+                              <p className="font-medium text-white">Order #{activeLeadDetail.order.id}</p>
+                              <p className="text-sm text-[var(--muted-foreground)]">
+                                Total {formatMoney(activeLeadDetail.order.totalAmount)}
+                              </p>
+                              <div className="mt-3 space-y-2 text-sm text-[var(--muted-foreground)]">
+                                {activeLeadDetail.orderItems.length ? (
+                                  activeLeadDetail.orderItems.map((item) => (
+                                    <div key={item.id}>
+                                      {item.quantity} × {item.productName || `Product #${item.productId}`} ·{" "}
+                                      {formatMoney(item.unitPrice)}
+                                      {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
+                                    </div>
+                                  ))
+                                ) : (
+                                  <div>No order items yet.</div>
+                                )}
                               </div>
-                              <div className="flex gap-2">
-                                {!followup.completedAt ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setModal({ type: "edit-followup", followup })}
-                                  >
-                                    Edit
-                                  </Button>
-                                ) : null}
-                                {currentRole === "SalesRep" && !followup.completedAt ? (
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setModal({ type: "complete-followup", followup })}
-                                  >
-                                    Complete
-                                  </Button>
-                                ) : null}
+                              <div className="mt-4">
+                                <Button
+                                  variant="subtle"
+                                  onClick={() =>
+                                    setModal({
+                                      type: "create-order-item",
+                                      orderId: activeLeadDetail.order.id,
+                                    })
+                                  }
+                                >
+                                  Add order item
+                                </Button>
                               </div>
                             </div>
+                          ) : null}
+                        </CardContent>
+                      </Card>
+                      <TableCard
+                        title="Follow-up timeline"
+                      >
+                        {(activeLeadDetail.followups || []).length ? (
+                          <div className="space-y-3">
+                            {activeLeadDetail.followups.map((followup) => (
+                              <div
+                                key={followup.id}
+                                className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4"
+                              >
+                                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                                  <div>
+                                    <p className="font-medium text-white">
+                                      {formatDateTime(followup.dueAt)}
+                                    </p>
+                                    <p className="text-sm text-[var(--muted-foreground)]">
+                                      {followup.notes || "No notes"}
+                                    </p>
+                                    <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                                      {followup.completedAt
+                                        ? `Completed ${formatDateTime(followup.completedAt)}`
+                                        : "Pending"}
+                                    </p>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    {!followup.completedAt && !["Won", "Lost"].includes(activeLeadDetail.status) ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setModal({ type: "edit-followup", followup })}
+                                      >
+                                        Edit
+                                      </Button>
+                                    ) : null}
+                                    {currentRole === "SalesRep" &&
+                                    !followup.completedAt &&
+                                    !["Won", "Lost"].includes(activeLeadDetail.status) ? (
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setModal({ type: "complete-followup", followup })}
+                                      >
+                                        Complete
+                                      </Button>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-[var(--muted-foreground)]">No follow-ups returned.</p>
-                    )}
-                  </TableCard>
-                </div>
-              </CardContent>
-            </Card>
-          ) : null}
+                        ) : (
+                          <p className="text-sm text-[var(--muted-foreground)]">No follow-ups returned.</p>
+                        )}
+                      </TableCard>
+                    </div>
+                  </div>
+                </>
+              ) : null}
+            </DialogContent>
+          </Dialog>
         </div>
       )}
       <LeadDialogs
@@ -2354,7 +2400,11 @@ function LeadsPage({
         toast={toast}
         onRefresh={async () => {
           if (scope.valid) {
-            const data = await api.getLeadsBySalesRep(scope.employeeId, { page, pageSize: 16 });
+            const data = await api.getLeadsBySalesRep(scope.employeeId, {
+              page,
+              pageSize: leadsPageSize,
+              search: deferredSearch.trim() || null,
+            });
             setState({ data, error: "", loading: false });
             if (activeLead) {
               await openLead(activeLead.base);
@@ -3115,11 +3165,11 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
                     <p className="text-sm text-[var(--muted-foreground)]">{order.leadEmail}</p>
                   </div>
                   <div className="text-[var(--muted-foreground)]">{order.salesRepName}</div>
-                  <div className="text-white">{formatMoney(order.totalAmount)}</div>
+                  <div className="text-white">{formatMoneyFixed(order.totalAmount)}</div>
                   <div className="text-[var(--muted-foreground)]">{formatDate(order.createdAt)}</div>
                   <div>
                     <Button variant="ghost" size="sm" onClick={() => openOrder(order)}>
-                      Detail
+                      Details
                     </Button>
                   </div>
                 </div>
@@ -3129,63 +3179,60 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
           </DataShell>
         </TableCard>
       )}
-      {activeOrder ? (
-        <Card className="mt-5">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div>
-                <CardDescription>Order detail</CardDescription>
-                <CardTitle>Order #{activeOrder.summary.id}</CardTitle>
-                <CardDescription>
+      <Dialog open={Boolean(activeOrder)} onOpenChange={(open) => !open && setActiveOrder(null)}>
+        <DialogContent className="max-h-[90vh] !w-[min(94vw,980px)] overflow-y-auto">
+          {activeOrder ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>Order detail</DialogDescription>
+                <DialogTitle>Order #{activeOrder.summary.id}</DialogTitle>
+                <DialogDescription>
                   {activeOrder.summary.leadName} · {activeOrder.summary.salesRepName}
-                </CardDescription>
-              </div>
-              <Button variant="ghost" onClick={() => setActiveOrder(null)}>
-                Close detail
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-            <Card className="bg-white/[0.03]">
-              <CardContent className="space-y-3 p-5 text-sm text-[var(--muted-foreground)]">
-                <p>Total: <span className="text-white">{formatMoney(activeOrder.summary.totalAmount)}</span></p>
-                <p>Created: {formatDateTime(activeOrder.summary.createdAt)}</p>
-                <p>Lead email: {activeOrder.summary.leadEmail}</p>
-              </CardContent>
-            </Card>
-            <TableCard
-              title="Order items"
-              action={
-                <Button onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}>
-                  <Plus className="h-4 w-4" />
-                  Add line item
-                </Button>
-              }
-            >
-              {activeOrder.items.length ? (
-                <div className="space-y-3">
-                  {activeOrder.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-[22px] border border-white/8 bg-white/[0.03] p-4"
-                    >
-                      <p className="font-medium text-white">
-                        {item.quantity} × {item.productName || `Product #${item.productId}`}
-                      </p>
-                      <p className="text-sm text-[var(--muted-foreground)]">
-                        {formatMoney(item.unitPrice)} each
-                        {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
-                      </p>
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
+                <Card className="bg-white/[0.03]">
+                  <CardContent className="space-y-3 p-5 text-sm text-[var(--muted-foreground)]">
+                    <p>Total: <span className="text-white">{formatMoney(activeOrder.summary.totalAmount)}</span></p>
+                    <p>Created: {formatDateTime(activeOrder.summary.createdAt)}</p>
+                    <p>Lead email: {activeOrder.summary.leadEmail}</p>
+                  </CardContent>
+                </Card>
+                <TableCard
+                  title="Order items"
+                  action={
+                    <Button onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}>
+                      <Plus className="h-4 w-4" />
+                      Add line item
+                    </Button>
+                  }
+                >
+                  {activeOrder.items.length ? (
+                    <div className="space-y-3">
+                      {activeOrder.items.map((item) => (
+                        <div
+                          key={item.id}
+                          className="rounded-[22px] border border-white/8 bg-white/[0.03] p-4"
+                        >
+                          <p className="font-medium text-white">
+                            {item.quantity} × {item.productName || `Product #${item.productId}`}
+                          </p>
+                          <p className="text-sm text-[var(--muted-foreground)]">
+                            {formatMoney(item.unitPrice)} each
+                            {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
+                          </p>
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-[var(--muted-foreground)]">No line items returned.</p>
-              )}
-            </TableCard>
-          </CardContent>
-        </Card>
-      ) : null}
+                  ) : (
+                    <p className="text-sm text-[var(--muted-foreground)]">No line items returned.</p>
+                  )}
+                </TableCard>
+              </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <OrderItemDialog
         api={api}
         modal={modal}
@@ -3198,11 +3245,30 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
             api.getOrderById(activeOrder.summary.id),
             api.getOrderItemsByOrder(activeOrder.summary.id),
           ]);
-          setActiveOrder((current) => ({
+          setState((current) => ({
             ...current,
-            detail,
-            items,
+            data: current.data
+              ? {
+                  ...current.data,
+                  items: (current.data.items || []).map((order) =>
+                    order.id === detail.id ? { ...order, ...detail } : order
+                  ),
+                }
+              : current.data,
           }));
+          setActiveOrder((current) =>
+            current
+              ? {
+                  ...current,
+                  detail,
+                  items,
+                  summary: {
+                    ...current.summary,
+                    ...detail,
+                  },
+                }
+              : current
+          );
         }}
         setModal={setModal}
         toast={toast}

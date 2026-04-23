@@ -101,37 +101,35 @@ namespace SalesPlatform.Application.Orders.Handlers
                 }
 
                 var order = orderPage.Items[0];
-                var isManaged = await repository.Employees.IsManagedBy(
+                await OrderGuards.EnsureCanViewSalesRepScope(
+                    currentUser,
                     order.SalesRepId,
-                    currentUser.EmployeeId,
-                    cancellationToken
+                    repository.Employees.IsManagedBy,
+                    cancellationToken,
+                    "You do not have access to this lead order."
                 );
-
-                if (!isManaged)
-                {
-                    throw new ForbiddenException("You do not have access to this lead order.");
-                }
 
                 return orderPage;
             }
 
-            if (query.ManagerId.HasValue && query.ManagerId.Value != currentUser.EmployeeId)
+            if (query.ManagerId.HasValue)
             {
-                throw new ForbiddenException("You do not have access to this manager scope.");
+                OrderGuards.EnsureCanViewManagerScope(
+                    currentUser,
+                    query.ManagerId.Value,
+                    "You do not have access to this manager scope."
+                );
             }
 
             if (query.SalesRepId.HasValue)
             {
-                var isManaged = await repository.Employees.IsManagedBy(
+                await OrderGuards.EnsureCanViewSalesRepScope(
+                    currentUser,
                     query.SalesRepId.Value,
-                    currentUser.EmployeeId,
-                    cancellationToken
+                    repository.Employees.IsManagedBy,
+                    cancellationToken,
+                    "You do not have access to this sales rep scope."
                 );
-
-                if (!isManaged)
-                {
-                    throw new ForbiddenException("You do not have access to this sales rep scope.");
-                }
 
                 return await repository.Orders.GetBySalesReps(
                     [query.SalesRepId.Value],

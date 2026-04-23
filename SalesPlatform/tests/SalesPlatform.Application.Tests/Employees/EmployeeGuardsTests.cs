@@ -106,6 +106,50 @@ namespace SalesPlatform.Application.Tests.Employees
         }
 
         [Test]
+        public async Task EnsureCanAssignProduct_Admin_IsAllowed()
+        {
+            _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+
+            await EmployeeGuards.EnsureCanAssignProduct(
+                _user.Object,
+                _employee,
+                (_, _, _) => Task.FromResult(false),
+                CancellationToken.None
+            );
+        }
+
+        [Test]
+        public async Task EnsureCanAssignProduct_Manager_CanAssignDirectReport()
+        {
+            _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _user.SetupGet(x => x.EmployeeId).Returns(5);
+
+            await EmployeeGuards.EnsureCanAssignProduct(
+                _user.Object,
+                _employee,
+                (employeeId, managerId, _) =>
+                    Task.FromResult(employeeId == _employee.Id && managerId == 5),
+                CancellationToken.None
+            );
+        }
+
+        [Test]
+        public void EnsureCanAssignProduct_Manager_CannotAssignUnmanagedEmployee()
+        {
+            _user.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _user.SetupGet(x => x.EmployeeId).Returns(99);
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                EmployeeGuards.EnsureCanAssignProduct(
+                    _user.Object,
+                    _employee,
+                    (_, _, _) => Task.FromResult(false),
+                    CancellationToken.None
+                )
+            );
+        }
+
+        [Test]
         public void EnsureCanDelete_Admin_IsAllowed()
         {
             _user.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);

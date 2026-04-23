@@ -73,6 +73,7 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
     public async Task<IActionResult> GetBySalesRep(
         long employeeId,
         [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
@@ -80,7 +81,8 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
             new GetLeadsBySalesRepIdQuery(
                 employeeId,
                 pagedRequest.GetNormalizedPage(),
-                pagedRequest.GetNormalizedPageSize()
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
             ),
             cancellationToken
         );

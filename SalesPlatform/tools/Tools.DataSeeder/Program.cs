@@ -342,7 +342,7 @@ public static class Program
             productRows.Add([
                 $"{faker.Commerce.ProductName()} {i}",
                 faker.Commerce.ProductDescription(),
-                faker.Random.Decimal(50, 1000),
+                faker.Random.Decimal(8, 35),
             ]);
         }
 
@@ -552,7 +552,7 @@ public static class Program
         var wonLeadIds = UpdateLeadStatusesFromConversions(
             connection,
             transaction,
-            faker,
+            leads,
             leadConversionMap
         );
 
@@ -749,7 +749,7 @@ public static class Program
 
             UpdateLastContacted(lastContactedMap, lead.ContactId, completedAt ?? followUpCreatedAt);
 
-            if (isLast && completedAt.HasValue)
+            if (isLast && completedAt.HasValue && lead.Status is LeadStatusWon or LeadStatusLost)
             {
                 leadConversionMap[lead.Id] = completedAt.Value;
             }
@@ -761,7 +761,7 @@ public static class Program
         return lead.Status switch
         {
             LeadStatusContacted => faker.Random.Int(0, 1),
-            LeadStatusQualified => faker.Random.Int(2, 4),
+            LeadStatusQualified => faker.Random.Int(1, 3),
             LeadStatusLost => faker.Random.Int(2, 4),
             LeadStatusWon => faker.Random.Int(3, 5),
             _ => 1,
@@ -775,14 +775,14 @@ public static class Program
         bool isLast
     )
     {
-        if (lead.Status == LeadStatusQualified && isLast && faker.Random.Bool(0.45f))
-        {
-            return null;
-        }
-
         if (lead.Status == LeadStatusContacted)
         {
-            return createdAt.AddHours(faker.Random.Int(2, 18)).ClampTo(Now);
+            return isLast ? null : createdAt.AddHours(faker.Random.Int(2, 18)).ClampTo(Now);
+        }
+
+        if (lead.Status == LeadStatusQualified && isLast && faker.Random.Bool(0.55f))
+        {
+            return null;
         }
 
         if (!isLast)
@@ -844,10 +844,11 @@ public static class Program
     {
         if (lead.Status != LeadStatusQualified)
         {
-            return Now.Date.AddDays(1).AddHours(9);
+            var offset = RandomFrom(new[] { 1, 1, 2, 3, 5, 7 }, faker);
+            return Now.Date.AddDays(offset).AddHours(9);
         }
 
-        var dayOffset = RandomFrom(new[] { -1, 0, 0, 1, 1, 2, 3 }, faker);
+        var dayOffset = RandomFrom(new[] { -3, -1, 0, 1, 2, 3, 5, 7, 10, 14 }, faker);
         var hour = faker.Random.Int(8, 17);
         var minute = faker.Random.Int(0, 3) * 15;
 
@@ -869,7 +870,7 @@ public static class Program
     private static HashSet<long> UpdateLeadStatusesFromConversions(
         MySqlConnection connection,
         MySqlTransaction transaction,
-        Faker faker,
+        List<LeadRow> leads,
         Dictionary<long, DateTime> leadConversionMap
     )
     {
@@ -878,20 +879,15 @@ public static class Program
             return [];
         }
 
-        var wonLeads = new List<long>();
-        var lostLeads = new List<long>();
-
-        foreach (var leadId in leadConversionMap.Keys)
-        {
-            if (faker.Random.Bool(0.3f))
-            {
-                wonLeads.Add(leadId);
-            }
-            else
-            {
-                lostLeads.Add(leadId);
-            }
-        }
+        var convertedLeadIds = leadConversionMap.Keys.ToHashSet();
+        var wonLeads = leads
+            .Where(lead => convertedLeadIds.Contains(lead.Id) && lead.Status == LeadStatusWon)
+            .Select(lead => lead.Id)
+            .ToList();
+        var lostLeads = leads
+            .Where(lead => convertedLeadIds.Contains(lead.Id) && lead.Status == LeadStatusLost)
+            .Select(lead => lead.Id)
+            .ToList();
 
         ExecuteStatusUpdate(connection, transaction, wonLeads, LeadStatusWon);
         ExecuteStatusUpdate(connection, transaction, lostLeads, LeadStatusLost);
@@ -1200,13 +1196,13 @@ public static class Program
 
     private static int PickSeedLeadStatus(long contactId, ISet<long> activeContactIds, Faker faker)
     {
-        if (!activeContactIds.Contains(contactId) && faker.Random.Bool(0.22f))
+        if (!activeContactIds.Contains(contactId) && faker.Random.Bool(0.45f))
         {
             activeContactIds.Add(contactId);
-            return faker.Random.Bool(0.58f) ? LeadStatusContacted : LeadStatusQualified;
+            return faker.Random.Bool(0.45f) ? LeadStatusContacted : LeadStatusQualified;
         }
 
-        return faker.Random.Bool(0.18f) ? LeadStatusWon : LeadStatusLost;
+        return faker.Random.Bool(0.3f) ? LeadStatusWon : LeadStatusLost;
     }
 
     private static DateTime GenerateLeadCreatedAt(
@@ -1222,13 +1218,13 @@ public static class Program
         {
             LeadStatusContacted => RandomBetweenSafe(
                 faker,
-                MaxDate(earliest, end.AddDays(-6)),
+                MaxDate(earliest, end.AddDays(-21)),
                 end
             ),
             LeadStatusQualified => RandomBetweenSafe(
                 faker,
-                MaxDate(earliest, end.AddDays(-45)),
-                end.AddDays(-4)
+                MaxDate(earliest, end.AddDays(-30)),
+                end.AddDays(-1)
             ),
             LeadStatusWon => RandomBetweenSafe(faker, earliest, end.AddDays(-10)),
             LeadStatusLost => RandomBetweenSafe(faker, earliest, end.AddDays(-10)),
