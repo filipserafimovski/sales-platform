@@ -64,7 +64,13 @@ textarea {
 
 .app-shell {
   min-height: 100vh;
-  padding: 20px;
+  padding: 12px;
+}
+
+@media (min-width: 768px) {
+  .app-shell {
+    padding: 20px;
+  }
 }
 
 .table-grid {

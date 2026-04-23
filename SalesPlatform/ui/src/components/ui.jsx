@@ -6,7 +6,7 @@ import { forwardRef } from "react";
 import { cn } from "../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-full text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50",
   {
     defaultVariants: {
       size: "default",
@@ -40,7 +40,7 @@ export function Card({ className, ...props }) {
   return (
     <div
       className={cn(
-        "rounded-[28px] border border-white/10 bg-[var(--panel)] shadow-[0_24px_60px_rgba(4,9,24,0.28)]",
+        "min-w-0 rounded-[28px] border border-white/10 bg-[var(--panel)] shadow-[0_24px_60px_rgba(4,9,24,0.28)]",
         className
       )}
       {...props}
@@ -66,7 +66,7 @@ export function CardDescription({ className, ...props }) {
 }
 
 export function CardContent({ className, ...props }) {
-  return <div className={cn("px-6 py-6", className)} {...props} />;
+  return <div className={cn("min-w-0 px-6 py-6", className)} {...props} />;
 }
 
 const inputClassName =
@@ -184,7 +184,7 @@ export function DialogDescription({ className, ...props }) {
 export function SectionHeading({ eyebrow, title, description, action }) {
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2">
         {eyebrow ? (
           <p className="text-[11px] uppercase tracking-[0.24em] text-[var(--muted-foreground)]">
             {eyebrow}
@@ -195,7 +195,7 @@ export function SectionHeading({ eyebrow, title, description, action }) {
         </h1>
         {description ? <p className="max-w-3xl text-sm text-[var(--muted-foreground)]">{description}</p> : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="min-w-0 md:shrink-0">{action}</div> : null}
     </div>
   );
 }

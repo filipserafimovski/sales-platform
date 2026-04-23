@@ -548,6 +548,7 @@ function LoginPage({ context }) {
 
 function AuthenticatedApp({ context }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const currentRole = normalizeRole(context.session.user.role);
   const currentName =
     context.me?.name ||
@@ -570,7 +571,7 @@ function AuthenticatedApp({ context }) {
   return (
     <div className="app-shell">
       <div className="grid min-h-[calc(100vh-40px)] gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="sticky top-5 self-start">
+        <aside className="hidden self-start lg:sticky lg:top-5 lg:block">
           <Card className="overflow-hidden">
             <CardContent className="p-5">
               <div className="mb-6 flex items-center gap-3">
@@ -621,21 +622,50 @@ function AuthenticatedApp({ context }) {
           </Card>
         </aside>
         <main className="min-w-0">
-          <div className="mb-5 flex flex-col gap-4 rounded-[30px] border border-white/8 bg-[color:rgba(7,15,27,0.78)] px-5 py-4 shadow-[0_20px_60px_rgba(0,0,0,0.24)] md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/8 text-sm font-semibold text-white">
+          <div className="mb-4 overflow-x-auto rounded-[24px] border border-white/8 bg-[color:rgba(7,15,27,0.9)] px-3 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.24)] lg:hidden">
+            <nav className="flex min-w-max items-center gap-2">
+              {navItems
+                .filter((item) => !item.roles || item.roles.includes(currentRole))
+                .map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    item.path === "/dashboard"
+                      ? location.pathname === "/" || location.pathname === "/dashboard"
+                      : location.pathname.startsWith(item.path);
+
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      className={cn(
+                        "flex items-center gap-2 rounded-2xl px-3 py-2 text-sm whitespace-nowrap transition",
+                        isActive
+                          ? "bg-[var(--accent)] text-white shadow-[0_18px_36px_rgba(26,105,255,0.28)]"
+                          : "bg-white/[0.03] text-[var(--muted-foreground)] hover:bg-white/[0.06] hover:text-white"
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+            </nav>
+          </div>
+          <div className="mb-5 flex flex-col gap-3 rounded-[24px] border border-white/8 bg-[color:rgba(7,15,27,0.9)] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.24)] md:flex-row md:items-center md:justify-between md:px-5 md:py-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/8 text-sm font-semibold text-white md:h-12 md:w-12">
                 {initials(currentName)}
               </div>
-              <div>
-                <p className="text-sm font-semibold text-white">{currentName}</p>
-                <p className="text-sm text-[var(--muted-foreground)]">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-white">{currentName}</p>
+                <p className="truncate text-sm text-[var(--muted-foreground)]">
                   {formatRole(currentRole)}
                   {focusedEmployee?.name ? ` · Focus ${focusedEmployee.name}` : ""}
                 </p>
               </div>
             </div>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center">
-              <Button variant="outline" onClick={onLogout}>
+            <div className="flex md:flex-row md:items-center">
+              <Button className="w-full md:w-auto" variant="outline" onClick={onLogout}>
                 Log out
               </Button>
             </div>
@@ -845,7 +875,7 @@ function FocusToolbar({ api, currentRole, focusEmployee, setWorkspace }) {
   }
 
   return (
-    <div className="min-w-[220px]">
+    <div className="w-full md:min-w-[220px]">
       <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
         Focus employee
       </span>
@@ -1087,33 +1117,37 @@ function Pager({ page, setPage, totalPages, compact = false, className = "" }) {
 
 function TableCard({ children, description, title, action }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="space-y-1">
             <CardTitle>{title}</CardTitle>
             {description ? <CardDescription>{description}</CardDescription> : null}
           </div>
-          {action}
+          {action ? <div className="min-w-0 md:shrink-0">{action}</div> : null}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      <CardContent className="min-w-0 space-y-4">{children}</CardContent>
     </Card>
   );
 }
 
 function RowTable({ columns, rows, template }) {
+  const minWidth = `${Math.max(columns.length * 140, 640)}px`;
+
   return (
-    <div className="table-grid">
-      <div
-        className="table-row table-head"
-        style={{ gridTemplateColumns: template || `repeat(${columns.length}, minmax(0, 1fr))` }}
-      >
-        {columns.map((column) => (
-          <div key={column}>{column}</div>
-        ))}
+    <div className="overflow-x-auto rounded-[24px]">
+      <div className="table-grid min-w-full" style={{ minWidth }}>
+        <div
+          className="table-row table-head"
+          style={{ gridTemplateColumns: template || `repeat(${columns.length}, minmax(0, 1fr))` }}
+        >
+          {columns.map((column) => (
+            <div key={column}>{column}</div>
+          ))}
+        </div>
+        {rows.length ? rows : <div className="table-row text-sm text-[var(--muted-foreground)]">No rows returned.</div>}
       </div>
-      {rows.length ? rows : <div className="table-row text-sm text-[var(--muted-foreground)]">No rows returned.</div>}
     </div>
   );
 }
@@ -1399,7 +1433,7 @@ function DashboardPage({
             focusEmployee={focusEmployee}
             setWorkspace={setWorkspace}
           />
-          <label className="min-w-[180px]">
+          <label className="w-full md:min-w-[180px]">
             <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
               Time window
             </span>
@@ -4189,22 +4223,22 @@ function ChartCard({ description, items, labelKey, title, valueKey }) {
   const max = Math.max(...items.map((item) => Number(item[valueKey] || 0)), 1);
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="min-w-0 space-y-4">
         {items.length ? (
           items.map((item) => {
             const value = Number(item[valueKey] || 0);
             const width = `${Math.max((value / max) * 100, 4)}%`;
 
             return (
-              <div key={`${item[labelKey]}-${value}`} className="space-y-2">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="truncate text-sm font-medium text-white">{item[labelKey]}</p>
-                  <p className="text-sm text-[var(--muted-foreground)]">{formatMoney(value)}</p>
+              <div key={`${item[labelKey]}-${value}`} className="min-w-0 space-y-2">
+                <div className="flex min-w-0 items-center justify-between gap-3">
+                  <p className="min-w-0 truncate text-sm font-medium text-white">{item[labelKey]}</p>
+                  <p className="shrink-0 text-sm text-[var(--muted-foreground)]">{formatMoney(value)}</p>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/6">
                   <div
@@ -4251,13 +4285,13 @@ function PieChartCard({ items, labelKey, title, valueKey }) {
   });
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>
-      <CardContent className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center">
+      <CardContent className="grid min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center">
         <div className="mx-auto">
-          <svg viewBox="0 0 42 42" className="h-52 w-52 -rotate-90">
+          <svg viewBox="0 0 42 42" className="h-40 w-40 -rotate-90 sm:h-52 sm:w-52">
             <circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
             {slices.map((slice) => (
               <circle
@@ -4274,18 +4308,18 @@ function PieChartCard({ items, labelKey, title, valueKey }) {
             ))}
           </svg>
         </div>
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           {slices.length ? (
             slices.map((slice) => (
               <div
                 key={slice.label}
-                className="flex items-center justify-between gap-3 rounded-[20px] border border-white/8 bg-white/[0.03] px-4 py-3"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-[20px] border border-white/8 bg-white/[0.03] px-4 py-3"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <span className="h-3 w-3 rounded-full" style={{ backgroundColor: slice.color }} />
-                  <span className="text-sm font-medium text-white">{slice.label}</span>
+                  <span className="truncate text-sm font-medium text-white">{slice.label}</span>
                 </div>
-                <div className="text-sm text-[var(--muted-foreground)]">{formatMoney(slice.value)}</div>
+                <div className="shrink-0 text-sm text-[var(--muted-foreground)]">{formatMoney(slice.value)}</div>
               </div>
             ))
           ) : (
