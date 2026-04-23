@@ -100,9 +100,12 @@ Completing a Follow-Up will:
 
 ## 📦 Product Assignment Constraint
 
-- Each Sales Representative is assigned **exactly one Product** at any given time
-- All Leads and Orders created by that Sales Representative:
-  - Must be associated with that Product
+- A Sales Representative can have a **current product assignment**
+- That assignment guides the default product context for outreach and selling workflows
+- Orders remain an audit record of what was actually sold at the time of purchase
+- Order Items store their own `UnitPrice` so historical orders are not rewritten when Product pricing changes later
+- The backend does **not** enforce that every created Order Item must match the Sales Representative's current product assignment
+- Leads are owned by a Sales Representative, but Leads themselves are not persisted with a Product association in the current domain model
 
 ---
 

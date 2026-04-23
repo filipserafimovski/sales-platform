@@ -15,5 +15,7 @@
 
         public const decimal Tier1SalesManagerThreshold = 50_000m;
         public const decimal Tier2SalesManagerThreshold = 100_000m;
+
+        public static decimal MultiplierToPercent(decimal multiplier) => multiplier * 100m;
     }
 }

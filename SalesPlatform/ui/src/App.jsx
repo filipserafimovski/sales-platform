@@ -97,18 +97,6 @@ const reportStatusLabels = {
   Queued: "Queued",
 };
 
-const salesRepCommissionBrackets = [
-  { ratePercent: 5, threshold: 0 },
-  { ratePercent: 7.5, threshold: 10000 },
-  { ratePercent: 10, threshold: 20000 },
-];
-
-const salesManagerCommissionBrackets = [
-  { ratePercent: 3, threshold: 0 },
-  { ratePercent: 5, threshold: 50000 },
-  { ratePercent: 7, threshold: 100000 },
-];
-
 const navItems = [
   { icon: LayoutDashboard, label: "Overview", path: "/dashboard" },
   { icon: Users, label: "Team", path: "/team", roles: ["Admin", "SalesManager"] },
@@ -135,22 +123,20 @@ function formatPercent(value) {
   return `${number % 1 === 0 ? number.toFixed(0) : number.toFixed(1)}%`;
 }
 
-function getCommissionProgress(commission, isManagerScope) {
+function getCommissionProgress(commission) {
   const revenue = Number(commission?.totalRevenue || 0);
-  const brackets = isManagerScope ? salesManagerCommissionBrackets : salesRepCommissionBrackets;
-  const currentIndex = Math.max(
-    0,
-    brackets.reduce(
-      (match, bracket, index) => (revenue >= bracket.threshold ? index : match),
-      0
-    )
-  );
-  const currentBracket = brackets[currentIndex];
-  const nextBracket = brackets[currentIndex + 1] || null;
+  const currentThreshold = Number(commission?.currentThreshold || 0);
+  const currentRatePercent = Number(commission?.commissionRatePercent || 0);
+  const nextThreshold =
+    commission?.nextThreshold == null ? null : Number(commission.nextThreshold);
+  const nextRatePercent =
+    commission?.nextCommissionRatePercent == null
+      ? null
+      : Number(commission.nextCommissionRatePercent);
 
-  if (!nextBracket) {
+  if (nextThreshold == null || nextRatePercent == null) {
     return {
-      currentRatePercent: Number(commission?.commissionRatePercent || currentBracket.ratePercent),
+      currentRatePercent,
       nextRatePercent: null,
       nextThreshold: null,
       progressPercent: 100,
@@ -158,15 +144,15 @@ function getCommissionProgress(commission, isManagerScope) {
     };
   }
 
-  const span = nextBracket.threshold - currentBracket.threshold;
-  const progressed = Math.max(0, revenue - currentBracket.threshold);
+  const span = nextThreshold - currentThreshold;
+  const progressed = Math.max(0, revenue - currentThreshold);
 
   return {
-    currentRatePercent: Number(commission?.commissionRatePercent || currentBracket.ratePercent),
-    nextRatePercent: nextBracket.ratePercent,
-    nextThreshold: nextBracket.threshold,
+    currentRatePercent,
+    nextRatePercent,
+    nextThreshold,
     progressPercent: span <= 0 ? 100 : Math.max(0, Math.min(100, (progressed / span) * 100)),
-    remainingRevenue: Math.max(0, nextBracket.threshold - revenue),
+    remainingRevenue: Math.max(0, nextThreshold - revenue),
   };
 }
 
@@ -1187,9 +1173,7 @@ function DashboardPage({
     setLeadTrendPage(1);
   }, [focusEmployee?.id, workspace.dashboardRange, currentRole]);
 
-  const isManagerScope =
-    currentRole === "SalesManager" || focusEmployee?.role === "SalesManager";
-  const commissionProgress = getCommissionProgress(state.data?.commission, isManagerScope);
+  const commissionProgress = getCommissionProgress(state.data?.commission);
 
   const stats = state.data
     ? [

@@ -594,10 +594,14 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission, commissionRatePercent) = await handler.Handle(
-                new GetCommissionPreviewQuery(2),
-                CancellationToken.None
-            );
+            var (
+                totalRevenue,
+                commission,
+                commissionRatePercent,
+                currentThreshold,
+                nextThreshold,
+                nextCommissionRatePercent
+            ) = await handler.Handle(new GetCommissionPreviewQuery(2), CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -607,6 +611,9 @@ namespace SalesPlatform.Application.Tests.Analytics
                     Is.EqualTo(SalesRepCommissionStrategyFactory.Get(5000m).Calculate(5000m))
                 );
                 Assert.That(commissionRatePercent, Is.EqualTo(5m));
+                Assert.That(currentThreshold, Is.EqualTo(0m));
+                Assert.That(nextThreshold, Is.EqualTo(10_000m));
+                Assert.That(nextCommissionRatePercent, Is.EqualTo(7.5m));
             });
         }
 
@@ -637,10 +644,14 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission, commissionRatePercent) = await handler.Handle(
-                new GetCommissionPreviewQuery(10),
-                CancellationToken.None
-            );
+            var (
+                totalRevenue,
+                commission,
+                commissionRatePercent,
+                currentThreshold,
+                nextThreshold,
+                nextCommissionRatePercent
+            ) = await handler.Handle(new GetCommissionPreviewQuery(10), CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -650,6 +661,9 @@ namespace SalesPlatform.Application.Tests.Analytics
                     Is.EqualTo(SalesManagerCommissionStrategyFactory.Get(15000m).Calculate(15000m))
                 );
                 Assert.That(commissionRatePercent, Is.EqualTo(3m));
+                Assert.That(currentThreshold, Is.EqualTo(0m));
+                Assert.That(nextThreshold, Is.EqualTo(50_000m));
+                Assert.That(nextCommissionRatePercent, Is.EqualTo(5m));
             });
         }
 
@@ -738,10 +752,14 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission, commissionRatePercent) = await handler.Handle(
-                new GetCommissionPreviewQuery(15),
-                CancellationToken.None
-            );
+            var (
+                totalRevenue,
+                commission,
+                commissionRatePercent,
+                currentThreshold,
+                nextThreshold,
+                nextCommissionRatePercent
+            ) = await handler.Handle(new GetCommissionPreviewQuery(15), CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -751,6 +769,9 @@ namespace SalesPlatform.Application.Tests.Analytics
                     Is.EqualTo(SalesRepCommissionStrategyFactory.Get(7000m).Calculate(7000m))
                 );
                 Assert.That(commissionRatePercent, Is.EqualTo(5m));
+                Assert.That(currentThreshold, Is.EqualTo(0m));
+                Assert.That(nextThreshold, Is.EqualTo(10_000m));
+                Assert.That(nextCommissionRatePercent, Is.EqualTo(7.5m));
             });
         }
     }
