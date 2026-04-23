@@ -58,13 +58,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var companies = await _repository.Companies.GetAll(CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(1, 50, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
-                Assert.That(companies, Has.Count.EqualTo(2));
-                Assert.That(companies.Any(c => c.Name == "Company A"));
-                Assert.That(companies.Any(c => c.Name == "Company B"));
+                Assert.That(companies.Items, Has.Count.EqualTo(2));
+                Assert.That(companies.TotalCount, Is.EqualTo(2));
+                Assert.That(companies.Items[0].Name, Is.EqualTo("Company A"));
+                Assert.That(companies.Items[1].Name, Is.EqualTo("Company B"));
             });
         }
 
@@ -150,12 +151,13 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await _repository.Companies.Delete(id1, CancellationToken.None);
 
-            var companies = await _repository.Companies.GetAll(CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(1, 50, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
-                Assert.That(companies, Has.Count.EqualTo(1));
-                Assert.That(companies[0].Name, Is.EqualTo("Company Y"));
+                Assert.That(companies.Items, Has.Count.EqualTo(1));
+                Assert.That(companies.TotalCount, Is.EqualTo(1));
+                Assert.That(companies.Items[0].Name, Is.EqualTo("Company Y"));
             });
         }
 
@@ -190,6 +192,34 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Assert.That(result, Is.Not.Null);
                 Assert.That(resultAfterDeletion, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task GetAll_ReturnsRequestedPageOnly()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await _repository.Companies.Create(
+                    new Company
+                    {
+                        Name = $"Company {i}",
+                        Industry = CompanyIndustry.Tech,
+                        CreatedAt = DateTime.UtcNow.AddMinutes(i),
+                    },
+                    CancellationToken.None
+                );
+            }
+
+            var page = await _repository.Companies.GetAll(2, 1, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(page.Items, Has.Count.EqualTo(1));
+                Assert.That(page.TotalCount, Is.EqualTo(3));
+                Assert.That(page.Page, Is.EqualTo(2));
+                Assert.That(page.PageSize, Is.EqualTo(1));
+                Assert.That(page.TotalPages, Is.EqualTo(3));
             });
         }
     }

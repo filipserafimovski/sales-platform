@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SalesPlatform.API.Extensions;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Auth.Commands;
@@ -38,10 +39,19 @@ public class AuthController(IDispatcher dispatcher) : ControllerBase
     [Authorize]
     [HttpGet("me/team")]
     public async Task<ActionResult<IReadOnlyList<EmployeeDto>>> MyTeam(
+        [FromQuery] PagedRequest pagedRequest,
         CancellationToken cancellationToken
     )
     {
-        var team = await dispatcher.Send(new GetCurrentTeamQuery(), cancellationToken);
-        return Ok(team);
+        var team = await dispatcher.Send(
+            new GetCurrentTeamQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(team);
+        return Ok(team.Items);
     }
 }

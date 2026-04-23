@@ -61,5 +61,42 @@ namespace SalesPlatform.Application.Orders
         {
             AuthorizationGuard.RequireAdmin(user);
         }
+
+        public static async Task EnsureCanViewSalesRepScope(
+            ICurrentUser user,
+            long salesRepId,
+            Func<long, long, CancellationToken, Task<bool>> isManagedByManager,
+            CancellationToken cancellationToken,
+            string forbiddenMessage
+        )
+        {
+            switch (user.Role)
+            {
+                case EmployeeRole.Admin:
+                case EmployeeRole.SalesRep when user.EmployeeId == salesRepId:
+                    return;
+                case EmployeeRole.SalesManager
+                    when await isManagedByManager(salesRepId, user.EmployeeId, cancellationToken):
+                    return;
+                default:
+                    throw new ForbiddenException(forbiddenMessage);
+            }
+        }
+
+        public static void EnsureCanViewManagerScope(
+            ICurrentUser user,
+            long managerId,
+            string forbiddenMessage
+        )
+        {
+            switch (user.Role)
+            {
+                case EmployeeRole.Admin:
+                case EmployeeRole.SalesManager when user.EmployeeId == managerId:
+                    return;
+                default:
+                    throw new ForbiddenException(forbiddenMessage);
+            }
+        }
     }
 }

@@ -90,13 +90,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var list = await _repository.Employees.GetAll(CancellationToken.None);
+            var list = await _repository.Employees.GetAll(1, 50, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
-                Assert.That(list, Has.Count.EqualTo(2));
-                Assert.That(list.Any(e => e.Name == "Emp1"));
-                Assert.That(list.Any(e => e.Name == "Emp2"));
+                Assert.That(list.Items, Has.Count.EqualTo(2));
+                Assert.That(list.TotalCount, Is.EqualTo(2));
+                Assert.That(list.Items.Any(e => e.Name == "Emp1"));
+                Assert.That(list.Items.Any(e => e.Name == "Emp2"));
             });
         }
 
@@ -248,6 +249,36 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var affected = await _repository.Employees.Update(employee, CancellationToken.None);
 
             Assert.That(affected, Is.EqualTo(0), "Inactive employee should not be updated.");
+        }
+
+        [Test]
+        public async Task GetAll_ReturnsRequestedPageOnly()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await _repository.Employees.Create(
+                    new Employee
+                    {
+                        Name = $"Emp{i}",
+                        Role = EmployeeRole.SalesRep,
+                        Email = $"emp{i}@test.com",
+                        PasswordHash = string.Empty,
+                        CreatedAt = DateTime.UtcNow.AddMinutes(i),
+                    },
+                    CancellationToken.None
+                );
+            }
+
+            var page = await _repository.Employees.GetAll(2, 1, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(page.Items, Has.Count.EqualTo(1));
+                Assert.That(page.TotalCount, Is.EqualTo(3));
+                Assert.That(page.Page, Is.EqualTo(2));
+                Assert.That(page.PageSize, Is.EqualTo(1));
+                Assert.That(page.TotalPages, Is.EqualTo(3));
+            });
         }
     }
 }

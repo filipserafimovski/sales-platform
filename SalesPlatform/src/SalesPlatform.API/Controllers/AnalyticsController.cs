@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Observability;
 using SalesPlatform.Application.Analytics.Commands;
@@ -41,13 +43,15 @@ namespace SalesPlatform.Api.Controllers
             CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
-            [FromQuery] long? salesRepId = null
+            [FromQuery] long? salesRepId = null,
+            [FromQuery] long? managerId = null
         )
         {
             var query = new GetRevenueBySalesRepQuery(
                 startDate ?? DateTime.UtcNow.AddMonths(-1),
                 endDate ?? DateTime.UtcNow,
-                salesRepId
+                salesRepId,
+                managerId
             );
 
             var result = await dispatcher.Send(query, cancellationToken);
@@ -111,13 +115,15 @@ namespace SalesPlatform.Api.Controllers
             CancellationToken cancellationToken,
             [FromQuery] DateTime? startDate = null,
             [FromQuery] DateTime? endDate = null,
-            [FromQuery] long? salesRepId = null
+            [FromQuery] long? salesRepId = null,
+            [FromQuery] long? managerId = null
         )
         {
             var query = new GetDailyLoggedLeadsQuery(
                 startDate ?? DateTime.UtcNow.AddMonths(-1),
                 endDate ?? DateTime.UtcNow,
-                salesRepId
+                salesRepId,
+                managerId
             );
 
             var result = await dispatcher.Send(query, cancellationToken);
@@ -243,10 +249,21 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpGet("activity-report")]
-        public async Task<IActionResult> GetMyActivityReports(CancellationToken cancellationToken)
+        public async Task<IActionResult> GetMyActivityReports(
+            [FromQuery] PagedRequest pagedRequest,
+            CancellationToken cancellationToken
+        )
         {
-            var reports = await dispatcher.Send(new GetMyActivityReportsQuery(), cancellationToken);
-            return Ok(reports.Select(ToActivityReportResponse));
+            var reports = await dispatcher.Send(
+                new GetMyActivityReportsQuery(
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize()
+                ),
+                cancellationToken
+            );
+
+            Response.AddPaginationHeaders(reports);
+            return Ok(reports.Items.Select(ToActivityReportResponse));
         }
 
         [HttpGet("activity-report/{reportId}/file")]
@@ -288,8 +305,10 @@ namespace SalesPlatform.Api.Controllers
             {
                 reportId = report.ReportId,
                 employeeId = report.EmployeeId,
+                employeeName = report.EmployeeName,
                 startDate = report.StartDate,
                 endDate = report.EndDate,
+                createdAt = report.CreatedAt,
                 status = report.Status.ToString(),
                 fileName = report.FileName,
                 completedAt = report.CompletedAt,

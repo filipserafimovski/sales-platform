@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.FollowUps.Commands;
@@ -36,29 +37,41 @@ namespace SalesPlatform.Api.Controllers
         [HttpGet("lead/{leadId:long}")]
         public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetByLead(
             long leadId,
+            [FromQuery] PagedRequest pagedRequest,
             CancellationToken cancellationToken
         )
         {
             var list = await dispatcher.Send(
-                new GetFollowUpsByLeadIdQuery(leadId),
+                new GetFollowUpsByLeadIdQuery(
+                    leadId,
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize()
+                ),
                 cancellationToken
             );
-
-            return Ok(list);
+            Response.AddPaginationHeaders(list);
+            return Ok(list.Items);
         }
 
         [HttpGet("pending/{employeeId:long}")]
         public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetPendingByEmployee(
             long employeeId,
+            [FromQuery] PagedRequest pagedRequest,
+            [FromQuery] bool excludeDueToday,
             CancellationToken cancellationToken
         )
         {
             var list = await dispatcher.Send(
-                new GetPendingFollowUpsByEmployeeQuery(employeeId),
+                new GetPendingFollowUpsByEmployeeQuery(
+                    employeeId,
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize(),
+                    excludeDueToday
+                ),
                 cancellationToken
             );
-
-            return Ok(list);
+            Response.AddPaginationHeaders(list);
+            return Ok(list.Items);
         }
 
         [HttpPut("{id:long}")]
@@ -105,14 +118,24 @@ namespace SalesPlatform.Api.Controllers
 
         [HttpGet("today")]
         public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetFollowUpsDueToday(
+            [FromQuery] PagedRequest pagedRequest,
+            [FromQuery] long employeeId,
             CancellationToken cancellationToken
         )
         {
             var result = await dispatcher.Send(
-                new GetFollowUpsDueTodayQuery(DateTime.UtcNow),
+                new GetFollowUpsDueTodayQuery(
+                    DateTime.UtcNow,
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize(),
+                    employeeId
+                ),
                 cancellationToken
             );
-            return Ok(result);
+
+            Response.AddPaginationHeaders(result);
+
+            return Ok(result.Items);
         }
     }
 }

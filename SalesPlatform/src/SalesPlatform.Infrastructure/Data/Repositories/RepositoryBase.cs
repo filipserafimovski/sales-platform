@@ -5,16 +5,18 @@ namespace SalesPlatform.Infrastructure.Data.Repositories;
 
 public abstract class RepositoryBase(IUnitOfWork unitOfWork)
 {
-    private readonly IUnitOfWork _unitOfWork = unitOfWork;
-
-    protected DbCommand CreateCommand(string sql)
+    protected async Task<DbCommand> CreateCommand(
+        string sql,
+        CancellationToken cancellationToken = default
+    )
     {
-        var cmd = _unitOfWork.Connection.CreateCommand();
+        var connection = await unitOfWork.GetOpenConnectionAsync(cancellationToken);
+        var cmd = connection.CreateCommand();
         cmd.CommandText = sql;
 
-        if (_unitOfWork.Transaction is not null)
+        if (unitOfWork.Transaction is not null)
         {
-            cmd.Transaction = _unitOfWork.Transaction;
+            cmd.Transaction = unitOfWork.Transaction;
         }
         return cmd;
     }

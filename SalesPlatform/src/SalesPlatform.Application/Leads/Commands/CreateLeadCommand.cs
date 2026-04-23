@@ -9,6 +9,8 @@ namespace SalesPlatform.Application.Leads.Commands
         string? Phone,
         string CompanyName,
         CompanyIndustry CompanyIndustry,
+        DateTime InitialFollowUpDueAt,
+        string? InitialFollowUpNotes,
         LeadStatus Status = LeadStatus.Contacted,
         long? SalesRepId = null
     ) : ICommand<long>;

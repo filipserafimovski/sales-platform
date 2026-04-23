@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Contacts.Commands;
@@ -32,14 +33,22 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
     [HttpGet("company/{companyId:long}")]
     public async Task<IActionResult> GetByCompanyId(
         long companyId,
+        [FromQuery] PagedRequest pagedRequest,
         CancellationToken cancellationToken
     )
     {
         var contacts = await dispatcher.Send(
-            new GetContactsByCompanyIdQuery(companyId),
+            new GetContactsByCompanyIdQuery(
+                companyId,
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
             cancellationToken
         );
-        return Ok(contacts);
+
+        Response.AddPaginationHeaders(contacts);
+
+        return Ok(contacts.Items);
     }
 
     [HttpPut("{id:long}")]

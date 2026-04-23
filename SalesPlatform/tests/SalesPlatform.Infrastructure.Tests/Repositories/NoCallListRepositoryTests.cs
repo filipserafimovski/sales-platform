@@ -225,14 +225,20 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var noCallList = await _repository.NoCallList.GetAll(CancellationToken.None);
+            var noCallList = await _repository.NoCallList.GetAll(
+                1,
+                50,
+                null,
+                CancellationToken.None
+            );
 
-            var contactEntry = noCallList.First(n => n.ContactId != null);
-            var companyEntry = noCallList.First(n => n.ContactId == null);
+            var contactEntry = noCallList.Items.First(n => n.ContactId != null);
+            var companyEntry = noCallList.Items.First(n => n.ContactId == null);
 
             Assert.Multiple(() =>
             {
-                Assert.That(noCallList, Has.Count.EqualTo(2));
+                Assert.That(noCallList.Items, Has.Count.EqualTo(2));
+                Assert.That(noCallList.TotalCount, Is.EqualTo(2));
 
                 Assert.That(contactEntry.Id, Is.EqualTo(contactEntryId));
                 Assert.That(contactEntry.ContactId, Is.EqualTo(_contactId));
@@ -253,6 +259,47 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(companyEntry.Reason, Is.EqualTo("Hostile behavior"));
                 Assert.That(companyEntry.CreatedBy, Is.EqualTo(_employeeId));
                 Assert.That(companyEntry.ExpiresAt, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task GetAll_ReturnsRequestedPageOnly()
+        {
+            await _repository.NoCallList.AddContactEntry(
+                contactId: _contactId,
+                reason: "Reason 1",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+
+            var secondContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Second Contact",
+                    Email = "second@email.com",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(1),
+                },
+                CancellationToken.None
+            );
+
+            await _repository.NoCallList.AddContactEntry(
+                contactId: secondContactId,
+                reason: "Reason 2",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+
+            var page = await _repository.NoCallList.GetAll(2, 1, null, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(page.Items, Has.Count.EqualTo(1));
+                Assert.That(page.TotalCount, Is.EqualTo(2));
+                Assert.That(page.Page, Is.EqualTo(2));
+                Assert.That(page.PageSize, Is.EqualTo(1));
+                Assert.That(page.TotalPages, Is.EqualTo(2));
             });
         }
     }

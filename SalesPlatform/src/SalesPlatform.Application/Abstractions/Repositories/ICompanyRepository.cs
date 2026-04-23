@@ -1,11 +1,12 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Abstractions.Repositories;
 
 public interface ICompanyRepository
 {
-    Task<IReadOnlyList<Company>> GetAll(CancellationToken cancellationToken);
+    Task<PagedResult<Company>> GetAll(int page, int pageSize, CancellationToken cancellationToken);
 
     Task<Company?> GetById(long id, CancellationToken cancellationToken);
 

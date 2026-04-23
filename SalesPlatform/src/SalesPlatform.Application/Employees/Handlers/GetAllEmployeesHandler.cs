@@ -4,6 +4,7 @@ using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Employees.Queries;
 using SalesPlatform.Domain.Enums;
@@ -15,9 +16,9 @@ namespace SalesPlatform.Application.Employees.Handlers
         ICurrentUser currentUser,
         IRepository repository,
         ICache cache
-    ) : IQueryHandler<GetAllEmployeesQuery, IReadOnlyList<EmployeeDto>>
+    ) : IQueryHandler<GetAllEmployeesQuery, PagedResult<EmployeeDto>>
     {
-        public async Task<IReadOnlyList<EmployeeDto>> Handle(
+        public async Task<PagedResult<EmployeeDto>> Handle(
             GetAllEmployeesQuery query,
             CancellationToken cancellationToken
         )
@@ -26,8 +27,8 @@ namespace SalesPlatform.Application.Employees.Handlers
 
             var cacheKey =
                 currentUser.Role is EmployeeRole.Admin
-                    ? CacheKeys.Employees.GetAll()
-                    : CacheKeys.Employees.GetAllManagedBy(currentUser.EmployeeId);
+                    ? $"{CacheKeys.Employees.GetAll()}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}"
+                    : $"{CacheKeys.Employees.GetAllManagedBy(currentUser.EmployeeId)}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}";
 
             return await cache.GetOrSetAsync(
                 cacheKey,
@@ -36,21 +37,33 @@ namespace SalesPlatform.Application.Employees.Handlers
                     if (currentUser.Role is EmployeeRole.Admin)
                     {
                         logger.LogInformation(
-                            "Admin {EmployeeId} retrieved all employees",
-                            currentUser.EmployeeId
+                            "Admin {EmployeeId} retrieved employees page {Page} with page size {PageSize}",
+                            currentUser.EmployeeId,
+                            query.Page,
+                            query.PageSize
                         );
 
-                        return await repository.Employees.GetAll(cancellationToken);
+                        return await repository.Employees.GetAll(
+                            query.Page,
+                            query.PageSize,
+                            cancellationToken,
+                            query.Search
+                        );
                     }
 
                     logger.LogInformation(
-                        "Manager {EmployeeId} retrieved his managed employees",
-                        currentUser.EmployeeId
+                        "Manager {EmployeeId} retrieved managed employees page {Page} with page size {PageSize}",
+                        currentUser.EmployeeId,
+                        query.Page,
+                        query.PageSize
                     );
 
                     return await repository.Employees.GetByManagerId(
                         currentUser.EmployeeId,
-                        cancellationToken
+                        query.Page,
+                        query.PageSize,
+                        cancellationToken,
+                        query.Search
                     );
                 },
                 TimeSpan.FromDays(30),

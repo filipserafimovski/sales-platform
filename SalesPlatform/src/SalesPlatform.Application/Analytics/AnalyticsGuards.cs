@@ -31,6 +31,19 @@ public static class AnalyticsGuards
         }
     }
 
+    public static void EnsureCanAccessManagerScopedAnalytics(ICurrentUser user, long managerId)
+    {
+        switch (user.Role)
+        {
+            case EmployeeRole.Admin:
+            case EmployeeRole.SalesManager when user.EmployeeId == managerId:
+                return;
+            case EmployeeRole.SalesRep:
+            default:
+                throw new ForbiddenException("Insufficient role.");
+        }
+    }
+
     // Sales rep analytics:
     // Admin -> unrestricted
     // SalesManager -> only reps belonging to them

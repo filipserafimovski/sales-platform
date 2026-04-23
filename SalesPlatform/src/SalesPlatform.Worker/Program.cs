@@ -38,13 +38,10 @@ public static class Program
         services.AddApplication();
         services.AddHealthChecks();
 
-        var redisConnection = services.AddHangfireServices();
+        services.AddHangfireServices();
         services.AddHangfireServer();
 
-        services.AddTelemetry(
-            serviceName: "salesplatform-worker",
-            redisConnection: redisConnection
-        );
+        services.AddTelemetry(serviceName: "salesplatform-worker");
     }
 
     private static void ConfigureWebHost(IWebHostBuilder webBuilder)

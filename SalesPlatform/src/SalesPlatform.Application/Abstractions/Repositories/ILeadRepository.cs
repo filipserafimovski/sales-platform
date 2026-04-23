@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Leads.DTOs;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -12,13 +13,18 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<LeadDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<LeadDto>> GetByContactId(
+        Task<PagedResult<LeadDto>> GetByContactId(
             long contactId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         );
 
-        Task<IReadOnlyList<LeadDto>> GetBySalesRepId(
+        Task<PagedResult<LeadDto>> GetBySalesRepId(
             long salesRepId,
+            int page,
+            int pageSize,
+            string? search,
             CancellationToken cancellationToken
         );
 

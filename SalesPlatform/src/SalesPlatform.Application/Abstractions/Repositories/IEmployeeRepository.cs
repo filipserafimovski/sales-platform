@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Employees.DTOs;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
@@ -13,15 +14,23 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<Employee?> GetByEmailWithPassword(string email, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<EmployeeDto>> GetAll(CancellationToken cancellationToken);
+        Task<PagedResult<EmployeeDto>> GetAll(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken,
+            string? search = null
+        );
 
         Task<int> Update(Employee employee, CancellationToken cancellationToken);
 
         Task<int> Deactivate(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<EmployeeDto>> GetByManagerId(
+        Task<PagedResult<EmployeeDto>> GetByManagerId(
             long managerId,
-            CancellationToken cancellationToken
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken,
+            string? search = null
         );
 
         Task<bool> IsManagedBy(

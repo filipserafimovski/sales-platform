@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Contacts.DTOs;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
@@ -11,8 +12,10 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<ContactDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<ContactDto>> GetByCompanyId(
+        Task<PagedResult<ContactDto>> GetByCompanyId(
             long companyId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         );
 

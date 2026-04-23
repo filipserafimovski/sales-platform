@@ -25,6 +25,24 @@ public static class FollowUpGuards
         }
     }
 
+    public static async Task EnsureCanView(
+        ICurrentUser user,
+        FollowUp followUp,
+        Func<long, long, CancellationToken, Task<bool>> isManagedByDelegate,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            user.Role == EmployeeRole.SalesManager
+            && await isManagedByDelegate(followUp.AssignedTo, user.EmployeeId, cancellationToken)
+        )
+        {
+            return;
+        }
+
+        EnsureCanView(user, followUp);
+    }
+
     public static void EnsureCanUpdate(ICurrentUser user, FollowUp followUp)
     {
         switch (user.Role)
@@ -35,6 +53,24 @@ public static class FollowUpGuards
             default:
                 throw new ForbiddenException("You do not have access to this follow-up.");
         }
+    }
+
+    public static async Task EnsureCanUpdate(
+        ICurrentUser user,
+        FollowUp followUp,
+        Func<long, long, CancellationToken, Task<bool>> isManagedByDelegate,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            user.Role == EmployeeRole.SalesManager
+            && await isManagedByDelegate(followUp.AssignedTo, user.EmployeeId, cancellationToken)
+        )
+        {
+            return;
+        }
+
+        EnsureCanUpdate(user, followUp);
     }
 
     public static void EnsureCanViewPendingFor(ICurrentUser user, long employeeId)
@@ -51,10 +87,38 @@ public static class FollowUpGuards
         }
     }
 
+    public static async Task EnsureCanViewPendingFor(
+        ICurrentUser user,
+        long employeeId,
+        Func<long, long, CancellationToken, Task<bool>> isManagedByDelegate,
+        CancellationToken cancellationToken
+    )
+    {
+        if (
+            user.Role == EmployeeRole.SalesManager
+            && await isManagedByDelegate(employeeId, user.EmployeeId, cancellationToken)
+        )
+        {
+            return;
+        }
+
+        EnsureCanViewPendingFor(user, employeeId);
+    }
+
     public static void EnsureCanViewFollowUpHistoryFor(ICurrentUser user, long employeeId)
     {
         // Same logic, avoid duplication
         EnsureCanViewPendingFor(user, employeeId);
+    }
+
+    public static async Task EnsureCanViewFollowUpHistoryFor(
+        ICurrentUser user,
+        long employeeId,
+        Func<long, long, CancellationToken, Task<bool>> isManagedByDelegate,
+        CancellationToken cancellationToken
+    )
+    {
+        await EnsureCanViewPendingFor(user, employeeId, isManagedByDelegate, cancellationToken);
     }
 
     public static void EnsureCanComplete(ICurrentUser user, FollowUp followUp)

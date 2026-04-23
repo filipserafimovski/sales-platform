@@ -2,6 +2,7 @@
 using System.Data.Common;
 using MySqlConnector;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.DTOs;
 using SalesPlatform.Domain.Constants;
@@ -26,7 +27,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@companyId", companyId);
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
@@ -49,7 +50,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@contactId", contactId);
             cmd.AddParameter("@reason", reason);
             cmd.AddParameter("@createdBy", createdBy);
@@ -81,7 +82,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE CompanyId = @companyId;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@companyId", companyId);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -104,7 +105,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE ContactId = @contactId;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@contactId", contactId);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -124,7 +125,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE Id = @id;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -143,7 +144,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@contactId", contactId);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -168,7 +169,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@companyId", companyId);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -193,7 +194,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                  AND ExpiresAt IS NOT NULL;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@contactId", contactId);
             cmd.AddParameter("@expiresAt", expiresAt);
 
@@ -211,16 +212,37 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND ExpiresAt < @now;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@now", now);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<IReadOnlyList<NoCallListEntryDto>> GetAll(
+        public async Task<PagedResult<NoCallListEntryDto>> GetAll(
+            int page,
+            int pageSize,
+            string? search,
             CancellationToken cancellationToken
         )
         {
+            var normalizedSearch = string.IsNullOrWhiteSpace(search)
+                ? null
+                : $"%{search.Trim().ToLowerInvariant()}%";
+
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_NoCallList ncl
+                LEFT JOIN sales_Contacts con
+                    ON ncl.ContactId = con.Id
+                LEFT JOIN operations_Companies com
+                    ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
+                WHERE @search IS NULL
+                    OR LOWER(COALESCE(con.Name, '')) LIKE @search
+                    OR LOWER(COALESCE(con.Email, '')) LIKE @search
+                    OR LOWER(COALESCE(com.Name, '')) LIKE @search
+                    OR LOWER(ncl.Reason) LIKE @search;
+                """;
+
             var sql = $"""
                 SELECT 
                  ncl.Id,
@@ -241,10 +263,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
                 LEFT JOIN operations_Employees creator
                     ON creator.Id = ncl.CreatedBy
-                ORDER BY ncl.CreatedAt DESC;
+                WHERE @search IS NULL
+                    OR LOWER(COALESCE(con.Name, '')) LIKE @search
+                    OR LOWER(COALESCE(con.Email, '')) LIKE @search
+                    OR LOWER(COALESCE(com.Name, '')) LIKE @search
+                    OR LOWER(ncl.Reason) LIKE @search
+                ORDER BY COALESCE(con.Name, com.Name, '') ASC, ncl.CreatedAt DESC, ncl.Id DESC
+                LIMIT @limit OFFSET @offset;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            var offset = (page - 1) * pageSize;
+
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@search", normalizedSearch);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@search", normalizedSearch);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
             var results = new List<NoCallListEntryDto>();
@@ -253,7 +290,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 results.Add(ConstructNoCallListEntryDto(reader));
             }
 
-            return results;
+            return new PagedResult<NoCallListEntryDto>(results, page, pageSize, totalCount);
         }
 
         private static NoCallListEntry ConstructNoCallListEntry(DbDataReader reader)

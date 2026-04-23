@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Companies.Commands;
@@ -31,10 +32,21 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] PagedRequest pagedRequest,
+        CancellationToken cancellationToken
+    )
     {
-        var companies = await dispatcher.Send(new GetAllCompaniesQuery(), cancellationToken);
-        return Ok(companies);
+        var companies = await dispatcher.Send(
+            new GetAllCompaniesQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(companies);
+        return Ok(companies.Items);
     }
 
     [Authorize(Roles = "Admin")]

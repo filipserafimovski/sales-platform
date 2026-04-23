@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Application.Orders.DTOs;
+﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
@@ -7,21 +8,36 @@ namespace SalesPlatform.Application.Abstractions.Repositories
     {
         Task<long> Create(Order order, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<OrderDto>> GetAll(CancellationToken cancellationToken);
+        Task<PagedResult<OrderDto>> GetAll(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
 
         Task<Order?> GetById(long id, CancellationToken cancellationToken);
 
         Task<OrderDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<OrderDto>> GetByCompanyId(
+        Task<PagedResult<OrderDto>> GetByCompanyId(
             long companyId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         );
 
         Task<int> Delete(long id, CancellationToken cancellationToken);
 
-        Task<IReadOnlyList<OrderDto>> GetBySalesReps(
+        Task<PagedResult<OrderDto>> GetBySalesReps(
             IReadOnlyList<long> salesRepIds,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
+
+        Task<PagedResult<OrderDto>> GetByLeadId(
+            long leadId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         );
 

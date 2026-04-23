@@ -25,25 +25,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var followUp =
-                    await repository.FollowUps.GetById(command.Id, cancellationToken)
-                    ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
-
-                if (followUp.CompletedAt.HasValue)
-                {
-                    throw new InvalidOperationException(
-                        $"Follow-up {command.Id} already completed"
-                    );
-                }
-
-                var lead =
-                    await repository.Leads.GetById(followUp.LeadId, cancellationToken)
-                    ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");
-
-                if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
-                {
-                    throw new InvalidOperationException("Lead already closed");
-                }
+                var followUp = await GetActiveFollowUp(command.Id, cancellationToken);
+                var lead = await GetOpenLead(followUp.LeadId, cancellationToken);
+                var newStatus = GetStatusFromCompletionResult(command.Result);
 
                 FollowUpGuards.EnsureCanComplete(currentUser, followUp);
 
@@ -53,50 +37,24 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                     cancellationToken
                 );
 
-                // Update lead status based on followUp result
-                var newStatus = GetStatusFromCompletionResult(command.Result);
-
-                if (newStatus == LeadStatus.Qualified)
-                {
-                    if (
-                        !command.NewFollowUpDueAt.HasValue
-                        || string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
-                    )
-                    {
-                        throw new BusinessRuleException("Qualified lead requires a new follow-up");
-                    }
-
-                    await EnsureAssigneeIsAllowed(
-                        lead.SalesRepId,
-                        currentUser.EmployeeId,
-                        cancellationToken
-                    );
-
-                    var newFollowUp = new FollowUp
-                    {
-                        LeadId = followUp.LeadId,
-                        AssignedTo = currentUser.EmployeeId,
-                        DueAt = command.NewFollowUpDueAt.Value,
-                        Notes = command.NewFollowUpNotes,
-                        CreatedAt = command.CompletedAt,
-                    };
-
-                    await repository.FollowUps.Create(newFollowUp, cancellationToken);
-                }
+                await CreateNextFollowUpIfRequired(
+                    command,
+                    followUp,
+                    lead,
+                    newStatus,
+                    cancellationToken
+                );
 
                 await repository.Leads.UpdateStatus(followUp.LeadId, newStatus, cancellationToken);
 
-                await repository.Contacts.UpdateLastContactedOn(
-                    lead.ContactId,
+                await CreateOrderIfLeadWasWon(
+                    lead,
+                    newStatus,
                     command.CompletedAt,
                     cancellationToken
                 );
 
-                await repository.NoCallList.UpdateExpiresAt(
-                    lead.ContactId,
-                    command.CompletedAt.AddDays(LeadConstants.ContactCooldownDays),
-                    cancellationToken
-                );
+                await UpdateContactCooldown(lead.ContactId, command.CompletedAt, cancellationToken);
 
                 await unitOfWork.CommitAsync(cancellationToken);
 
@@ -118,6 +76,124 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 await unitOfWork.RollbackAsync();
                 throw;
             }
+        }
+
+        private async Task<FollowUp> GetActiveFollowUp(
+            long followUpId,
+            CancellationToken cancellationToken
+        )
+        {
+            var followUp =
+                await repository.FollowUps.GetById(followUpId, cancellationToken)
+                ?? throw new NotFoundException($"FollowUp with Id = {followUpId} not found");
+
+            if (followUp.CompletedAt.HasValue)
+            {
+                throw new InvalidOperationException($"Follow-up {followUpId} already completed");
+            }
+
+            return followUp;
+        }
+
+        private async Task<Lead> GetOpenLead(long leadId, CancellationToken cancellationToken)
+        {
+            var lead =
+                await repository.Leads.GetById(leadId, cancellationToken)
+                ?? throw new NotFoundException($"Lead with Id = {leadId} not found");
+
+            if (lead.Status is LeadStatus.Won or LeadStatus.Lost)
+            {
+                throw new InvalidOperationException("Lead already closed");
+            }
+
+            return lead;
+        }
+
+        private async Task CreateNextFollowUpIfRequired(
+            MarkFollowUpCompletedCommand command,
+            FollowUp followUp,
+            Lead lead,
+            LeadStatus newStatus,
+            CancellationToken cancellationToken
+        )
+        {
+            if (newStatus != LeadStatus.Qualified)
+            {
+                return;
+            }
+
+            if (
+                !command.NewFollowUpDueAt.HasValue
+                || string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
+            )
+            {
+                throw new BusinessRuleException("Qualified lead requires a new follow-up");
+            }
+
+            await EnsureAssigneeIsAllowed(
+                lead.SalesRepId,
+                currentUser.EmployeeId,
+                cancellationToken
+            );
+
+            var newFollowUp = new FollowUp
+            {
+                LeadId = followUp.LeadId,
+                AssignedTo = currentUser.EmployeeId,
+                DueAt = command.NewFollowUpDueAt.Value,
+                Notes = command.NewFollowUpNotes,
+                CreatedAt = command.CompletedAt,
+            };
+
+            await repository.FollowUps.Create(newFollowUp, cancellationToken);
+        }
+
+        private async Task CreateOrderIfLeadWasWon(
+            Lead lead,
+            LeadStatus newStatus,
+            DateTime completedAt,
+            CancellationToken cancellationToken
+        )
+        {
+            if (newStatus != LeadStatus.Won)
+            {
+                return;
+            }
+
+            if (await repository.Orders.ExistsForLead(lead.Id, cancellationToken))
+            {
+                return;
+            }
+
+            await repository.Orders.Create(
+                new Order
+                {
+                    LeadId = lead.Id,
+                    SalesRepId = lead.SalesRepId,
+                    TotalAmount = 0,
+                    CreatedAt = completedAt,
+                },
+                cancellationToken
+            );
+        }
+
+        private async Task UpdateContactCooldown(
+            long contactId,
+            DateTime completedAt,
+            CancellationToken cancellationToken
+        )
+        {
+            await repository.Contacts.UpdateLastContactedOn(
+                contactId,
+                completedAt,
+                cancellationToken
+            );
+
+            await repository.NoCallList.UpdateExpiresAt(
+                contactId,
+                completedAt.AddDays(LeadConstants.ContactCooldownDays),
+                cancellationToken
+            );
         }
 
         private static LeadStatus GetStatusFromCompletionResult(FollowUpCompletionResult result)

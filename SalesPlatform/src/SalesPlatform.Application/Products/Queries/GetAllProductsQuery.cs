@@ -1,7 +1,8 @@
 ﻿using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Products.DTOs;
 
 namespace SalesPlatform.Application.Products.Queries
 {
-    public record GetAllProductsQuery() : IQuery<IReadOnlyList<ProductDto>>;
+    public record GetAllProductsQuery(int Page, int PageSize) : IQuery<PagedResult<ProductDto>>;
 }

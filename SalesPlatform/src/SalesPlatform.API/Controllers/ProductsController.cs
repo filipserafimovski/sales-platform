@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Products.Commands;
@@ -31,10 +32,22 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] PagedRequest pagedRequest,
+        CancellationToken cancellationToken
+    )
     {
-        var products = await dispatcher.Send(new GetAllProductsQuery(), cancellationToken);
-        return Ok(products);
+        var products = await dispatcher.Send(
+            new GetAllProductsQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(products);
+
+        return Ok(products.Items);
     }
 
     [Authorize(Roles = "Admin")]
@@ -50,6 +63,18 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
             cancellationToken
         );
 
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin,SalesManager")]
+    [HttpPatch("{id:long}/pitch")]
+    public async Task<IActionResult> UpdatePitch(
+        long id,
+        [FromBody] UpdateProductPitchRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        await dispatcher.Send(new UpdateProductPitchCommand(id, request.Pitch), cancellationToken);
         return NoContent();
     }
 

@@ -5,10 +5,12 @@ using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Jobs;
 using SalesPlatform.Domain.Analytics;
@@ -43,6 +45,7 @@ namespace SalesPlatform.Application.Tests.Analytics
         private RequestActivityReportHandler _requestActivityReportHandler = null!;
         private GetActivityReportByIdHandler _getActivityReportByIdHandler = null!;
         private GetMyActivityReportsHandler _getMyActivityReportsHandler = null!;
+        private ActivityReportOptions _activityReportOptions = null!;
 
         [SetUp]
         public void SetUp()
@@ -52,6 +55,13 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _cache = new Mock<ICache>();
             _scheduler = new Mock<IBackgroundJobScheduler>();
+            _activityReportOptions = new ActivityReportOptions
+            {
+                ReportsPath = Path.Combine(Path.GetTempPath(), "salesplatform-test-reports"),
+                MaxRangeDays = 31,
+                MaxActiveRequestsPerUser = 3,
+                RetentionDays = 7,
+            };
 
             _analyticsRepo = new Mock<IAnalyticsRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
@@ -221,7 +231,8 @@ namespace SalesPlatform.Application.Tests.Analytics
                 new Mock<ILogger<RequestActivityReportHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object,
-                _scheduler.Object
+                _scheduler.Object,
+                _activityReportOptions
             );
             _getActivityReportByIdHandler = new GetActivityReportByIdHandler(
                 new Mock<ILogger<GetActivityReportByIdHandler>>().Object,
@@ -474,6 +485,7 @@ namespace SalesPlatform.Application.Tests.Analytics
             var report = new ActivityReportRecord(
                 "report-1",
                 2,
+                null,
                 10,
                 DateTime.UtcNow.AddDays(-7),
                 DateTime.UtcNow,
@@ -507,6 +519,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 new(
                     "report-1",
                     2,
+                    null,
                     10,
                     DateTime.UtcNow.AddDays(-7),
                     DateTime.UtcNow.AddDays(-1),
@@ -520,15 +533,15 @@ namespace SalesPlatform.Application.Tests.Analytics
             };
 
             _analyticsRepo
-                .Setup(x => x.GetActivityReportsRequestedBy(10, CancellationToken.None))
-                .ReturnsAsync(reports);
+                .Setup(x => x.GetActivityReportsRequestedBy(10, 1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<ActivityReportRecord>(reports, 1, 50, reports.Count));
 
             var result = await _getMyActivityReportsHandler.Handle(
-                new GetMyActivityReportsQuery(),
+                new GetMyActivityReportsQuery(1, 50),
                 CancellationToken.None
             );
 
-            Assert.That(result, Is.EqualTo(reports));
+            Assert.That(result.Items, Is.EqualTo(reports));
         }
 
         [Test]
@@ -546,6 +559,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                     new ActivityReportRecord(
                         "report-2",
                         20,
+                        null,
                         20,
                         DateTime.UtcNow.AddDays(-7),
                         DateTime.UtcNow,
@@ -571,15 +585,12 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
+            var expectedStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            var expectedEnd = expectedStart.AddMonths(1);
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetRevenueBySalesRep(
-                        It.IsAny<DateTime>(),
-                        It.IsAny<DateTime>(),
-                        CancellationToken.None,
-                        2
-                    )
+                    x.GetRevenueBySalesRep(expectedStart, expectedEnd, CancellationToken.None, 2)
                 )
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(2, 5000m) });
 
@@ -593,10 +604,14 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission) = await handler.Handle(
-                new GetCommissionPreviewQuery(2),
-                CancellationToken.None
-            );
+            var (
+                totalRevenue,
+                commission,
+                commissionRatePercent,
+                currentThreshold,
+                nextThreshold,
+                nextCommissionRatePercent
+            ) = await handler.Handle(new GetCommissionPreviewQuery(2), CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -605,6 +620,10 @@ namespace SalesPlatform.Application.Tests.Analytics
                     commission,
                     Is.EqualTo(SalesRepCommissionStrategyFactory.Get(5000m).Calculate(5000m))
                 );
+                Assert.That(commissionRatePercent, Is.EqualTo(5m));
+                Assert.That(currentThreshold, Is.EqualTo(0m));
+                Assert.That(nextThreshold, Is.EqualTo(10_000m));
+                Assert.That(nextCommissionRatePercent, Is.EqualTo(7.5m));
             });
         }
 
@@ -613,12 +632,14 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            var expectedStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            var expectedEnd = expectedStart.AddMonths(1);
 
             _analyticsRepo
                 .Setup(x =>
                     x.GetRevenueBySalesManager(
-                        It.IsAny<DateTime>(),
-                        It.IsAny<DateTime>(),
+                        expectedStart,
+                        expectedEnd,
                         CancellationToken.None,
                         10
                     )
@@ -635,10 +656,14 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission) = await handler.Handle(
-                new GetCommissionPreviewQuery(10),
-                CancellationToken.None
-            );
+            var (
+                totalRevenue,
+                commission,
+                commissionRatePercent,
+                currentThreshold,
+                nextThreshold,
+                nextCommissionRatePercent
+            ) = await handler.Handle(new GetCommissionPreviewQuery(10), CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -647,6 +672,10 @@ namespace SalesPlatform.Application.Tests.Analytics
                     commission,
                     Is.EqualTo(SalesManagerCommissionStrategyFactory.Get(15000m).Calculate(15000m))
                 );
+                Assert.That(commissionRatePercent, Is.EqualTo(3m));
+                Assert.That(currentThreshold, Is.EqualTo(0m));
+                Assert.That(nextThreshold, Is.EqualTo(50_000m));
+                Assert.That(nextCommissionRatePercent, Is.EqualTo(5m));
             });
         }
 
@@ -713,6 +742,8 @@ namespace SalesPlatform.Application.Tests.Analytics
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
+            var expectedStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+            var expectedEnd = expectedStart.AddMonths(1);
 
             _employeeRepo
                 .Setup(x => x.GetById(15, CancellationToken.None))
@@ -720,12 +751,7 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _analyticsRepo
                 .Setup(x =>
-                    x.GetRevenueBySalesRep(
-                        It.IsAny<DateTime>(),
-                        It.IsAny<DateTime>(),
-                        CancellationToken.None,
-                        15
-                    )
+                    x.GetRevenueBySalesRep(expectedStart, expectedEnd, CancellationToken.None, 15)
                 )
                 .ReturnsAsync(new List<RevenueBySalesRep> { new(15, 7000m) });
 
@@ -735,10 +761,14 @@ namespace SalesPlatform.Application.Tests.Analytics
                 _repo.Object
             );
 
-            var (totalRevenue, commission) = await handler.Handle(
-                new GetCommissionPreviewQuery(15),
-                CancellationToken.None
-            );
+            var (
+                totalRevenue,
+                commission,
+                commissionRatePercent,
+                currentThreshold,
+                nextThreshold,
+                nextCommissionRatePercent
+            ) = await handler.Handle(new GetCommissionPreviewQuery(15), CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -747,6 +777,10 @@ namespace SalesPlatform.Application.Tests.Analytics
                     commission,
                     Is.EqualTo(SalesRepCommissionStrategyFactory.Get(7000m).Calculate(7000m))
                 );
+                Assert.That(commissionRatePercent, Is.EqualTo(5m));
+                Assert.That(currentThreshold, Is.EqualTo(0m));
+                Assert.That(nextThreshold, Is.EqualTo(10_000m));
+                Assert.That(nextCommissionRatePercent, Is.EqualTo(7.5m));
             });
         }
     }

@@ -127,14 +127,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var list = await _repository.Contacts.GetByCompanyId(
                 _companyId,
+                1,
+                50,
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(list, Has.Count.EqualTo(2));
-                Assert.That(list.Any(c => c.Name == "Bob"));
-                Assert.That(list.Any(c => c.Name == "Carol"));
+                Assert.That(list.Items, Has.Count.EqualTo(2));
+                Assert.That(list.TotalCount, Is.EqualTo(2));
+                Assert.That(list.Items.Any(c => c.Name == "Bob"));
+                Assert.That(list.Items.Any(c => c.Name == "Carol"));
             });
         }
 

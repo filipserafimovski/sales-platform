@@ -2,6 +2,7 @@
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders.Commands;
 using SalesPlatform.Application.Orders.DTOs;
@@ -173,7 +174,9 @@ namespace SalesPlatform.Application.Tests.Orders
                 new() { Id = 2, TotalAmount = 1500m },
             };
 
-            _orderRepo.Setup(x => x.GetByCompanyId(1, CancellationToken.None)).ReturnsAsync(list);
+            _orderRepo
+                .Setup(x => x.GetByCompanyId(1, 1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<OrderDto>(list, 1, 50, list.Count));
             _companyRepo
                 .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
@@ -187,13 +190,14 @@ namespace SalesPlatform.Application.Tests.Orders
                 );
 
             var result = await _getByCompanyIdHandler.Handle(
-                new GetOrdersByCompanyIdQuery(1),
+                new GetOrdersByCompanyIdQuery(1, 1, 50),
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(result, Has.Count.EqualTo(2));
+                Assert.That(result.Items, Has.Count.EqualTo(2));
+                Assert.That(result.TotalCount, Is.EqualTo(2));
             });
         }
 
@@ -206,14 +210,46 @@ namespace SalesPlatform.Application.Tests.Orders
                 new() { Id = 2, TotalAmount = 2000m },
             };
 
-            _orderRepo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
+            _orderRepo
+                .Setup(x => x.GetAll(1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<OrderDto>(list, 1, 50, list.Count));
 
             var result = await _getAllHandler.Handle(
-                new GetAllOrdersQuery(),
+                new GetAllOrdersQuery(1, 50),
                 CancellationToken.None
             );
 
-            Assert.That(result, Has.Count.EqualTo(2));
+            Assert.That(result.Items, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public async Task GetAllOrders_AdminManagerScope_ReturnsManagedRepOrders()
+        {
+            var list = new List<OrderDto>
+            {
+                new() { Id = 7, TotalAmount = 500m },
+            };
+
+            _employeeRepo
+                .Setup(x => x.GetManagedSalesRepIds(9, CancellationToken.None))
+                .ReturnsAsync([3L, 4L]);
+            _orderRepo
+                .Setup(x =>
+                    x.GetBySalesReps(
+                        It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new[] { 3L, 4L })),
+                        1,
+                        25,
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(new PagedResult<OrderDto>(list, 1, 25, list.Count));
+
+            var result = await _getAllHandler.Handle(
+                new GetAllOrdersQuery(1, 25, ManagerId: 9),
+                CancellationToken.None
+            );
+
+            Assert.That(result.Items, Has.Count.EqualTo(1));
         }
     }
 }

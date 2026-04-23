@@ -41,11 +41,9 @@ public static class Program
         builder.Services.AddSwaggerWithJwt();
         builder.Services.AddHealthChecks();
 
-        var redisConnection = builder.Services.AddHangfireServices();
-        builder.Services.AddTelemetry(
-            serviceName: "salesplatform-api",
-            redisConnection: redisConnection
-        );
+        builder.Services.AddHangfireServices();
+
+        builder.Services.AddTelemetry(serviceName: "salesplatform-api");
 
         ConfigureForwardedHeaders(builder.Services);
         ConfigureRateLimiting(builder.Services);
@@ -91,8 +89,10 @@ public static class Program
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders =
-                ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.ForwardLimit = 1;
+                ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedHost;
+            options.ForwardLimit = 2;
 
             // Production traffic reaches the API through one local reverse proxy.
             options.KnownIPNetworks.Clear();
@@ -106,11 +106,11 @@ public static class Program
         {
             var globalLimitPerMinute = EnvironmentSettings.GetInt(
                 "SALESPLATFORM_HTTP_RATE_LIMIT_PER_MINUTE",
-                120
+                60000
             );
             var loginLimitPerMinute = EnvironmentSettings.GetInt(
                 "SALESPLATFORM_LOGIN_RATE_LIMIT_PER_MINUTE",
-                5
+                20
             );
 
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -176,7 +176,16 @@ public static class Program
                 "AllowFrontend",
                 policy =>
                 {
-                    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+                    policy
+                        .WithOrigins(allowedOrigins)
+                        .AllowAnyHeader()
+                        .AllowAnyMethod()
+                        .WithExposedHeaders(
+                            "X-Page",
+                            "X-Page-Size",
+                            "X-Total-Count",
+                            "X-Total-Pages"
+                        );
                 }
             );
         });

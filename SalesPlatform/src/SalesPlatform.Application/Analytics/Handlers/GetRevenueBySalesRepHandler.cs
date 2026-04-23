@@ -30,6 +30,13 @@ public class GetRevenueBySalesRepHandler(
                 cancellationToken
             );
         }
+        else if (query.ManagerId is not null)
+        {
+            AnalyticsGuards.EnsureCanAccessManagerScopedAnalytics(
+                currentUser,
+                query.ManagerId.Value
+            );
+        }
         else
         {
             AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
@@ -41,13 +48,19 @@ public class GetRevenueBySalesRepHandler(
         );
 
         return await cache.GetOrSetAsync(
-            CacheKeys.Analytics.RevenueBySalesRep(query.SalesRepId, query.StartDate, query.EndDate),
+            CacheKeys.Analytics.RevenueBySalesRep(
+                query.SalesRepId,
+                query.ManagerId,
+                query.StartDate,
+                query.EndDate
+            ),
             async () =>
                 await repository.Analytics.GetRevenueBySalesRep(
                     query.StartDate,
                     query.EndDate,
                     cancellationToken,
-                    query.SalesRepId
+                    query.SalesRepId,
+                    query.ManagerId
                 ),
             TimeSpan.FromHours(1),
             cancellationToken

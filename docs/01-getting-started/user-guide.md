@@ -86,7 +86,7 @@ The live demo is more useful if you know what to look for.
   - admins see everything
 - Orders drive revenue analytics and leaderboard placement.
 - No-Call List restrictions block invalid outreach workflows.
-- Product assignment and discount rules are enforced by the backend, not just the UI.
+- Discount rules are enforced by the backend. Product assignment guides the selling workflow, but orders remain audit records of what was actually sold and may include a different catalog product.
 
 ---
 

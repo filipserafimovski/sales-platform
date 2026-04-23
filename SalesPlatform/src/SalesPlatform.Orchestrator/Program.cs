@@ -40,11 +40,9 @@ public static class Program
         services.AddApplication();
         services.AddHealthChecks();
 
-        var redisConnection = services.AddHangfireServices();
-        services.AddTelemetry(
-            serviceName: "salesplatform-orchestrator",
-            redisConnection: redisConnection
-        );
+        services.AddHangfireServices();
+
+        services.AddTelemetry(serviceName: "salesplatform-orchestrator");
     }
 
     private static void ConfigureWebHost(IWebHostBuilder webBuilder)

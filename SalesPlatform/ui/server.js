@@ -5,12 +5,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 5173);
 const HOST = process.env.HOST || "127.0.0.1";
+const PORT = Number(process.env.PORT || 5173);
+const DIST_DIR = path.join(__dirname, "dist");
 
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
   ".js": "application/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml; charset=utf-8",
@@ -22,8 +24,8 @@ function readEnvFile() {
     return {};
   }
 
-  const raw = readFileSync(envPath, "utf8");
   const values = {};
+  const raw = readFileSync(envPath, "utf8");
 
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -90,14 +92,16 @@ const server = createServer(async (request, response) => {
     }
 
     const requestedPath =
-      pathname === "/" ? path.join(__dirname, "index.html") : path.join(__dirname, pathname);
+      pathname === "/"
+        ? path.join(DIST_DIR, "index.html")
+        : path.join(DIST_DIR, pathname.replace(/^\/+/, ""));
 
-    if (requestedPath.startsWith(__dirname) && existsSync(requestedPath)) {
+    if (requestedPath.startsWith(DIST_DIR) && existsSync(requestedPath)) {
       await serveFile(response, requestedPath);
       return;
     }
 
-    await serveFile(response, path.join(__dirname, "index.html"));
+    await serveFile(response, path.join(DIST_DIR, "index.html"));
   } catch (error) {
     response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
     response.end(`UI server error: ${error instanceof Error ? error.message : "Unknown error"}`);

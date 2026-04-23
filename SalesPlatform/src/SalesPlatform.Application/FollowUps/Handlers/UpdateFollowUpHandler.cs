@@ -4,7 +4,6 @@ using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
-using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.FollowUps.Handlers
 {
@@ -20,17 +19,12 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 await repository.FollowUps.GetById(command.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
 
-            if (
-                currentUser.Role != EmployeeRole.SalesManager
-                || !await repository.Employees.IsManagedBy(
-                    followUp.AssignedTo,
-                    currentUser.EmployeeId,
-                    cancellationToken
-                )
-            )
-            {
-                FollowUpGuards.EnsureCanUpdate(currentUser, followUp);
-            }
+            await FollowUpGuards.EnsureCanUpdate(
+                currentUser,
+                followUp,
+                repository.Employees.IsManagedBy,
+                cancellationToken
+            );
 
             if (followUp.CompletedAt.HasValue)
             {

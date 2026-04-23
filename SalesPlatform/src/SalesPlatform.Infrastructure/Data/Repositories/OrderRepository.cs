@@ -2,6 +2,7 @@
 using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -21,7 +22,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@leadId", order.LeadId);
             cmd.AddParameter("@salesRepId", order.SalesRepId);
             cmd.AddParameter("@totalAmount", order.TotalAmount);
@@ -30,15 +31,37 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(await cmd.ExecuteScalarAsync(cancellationToken));
         }
 
-        public async Task<IReadOnlyList<OrderDto>> GetAll(CancellationToken cancellationToken)
+        public async Task<PagedResult<OrderDto>> GetAll(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
         {
+            const string countSql = """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                WHERE o.IsDeleted = 0;
+                """;
+
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE o.IsDeleted = 0;");
+            sql.AppendLine(
+                """
+                WHERE o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             var orders = new List<OrderDto>();
+            var offset = (page - 1) * pageSize;
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
             while (await reader.ReadAsync(cancellationToken))
@@ -46,17 +69,21 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 orders.Add(ConstructOrderDto(reader));
             }
 
-            return orders;
+            return new PagedResult<OrderDto>(orders, page, pageSize, totalCount);
         }
 
         public async Task<Order?> GetById(long id, CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
             AppendOrderSelect(sql);
-            sql.AppendLine("WHERE o.Id = @id");
-            sql.AppendLine("    AND o.IsDeleted = 0;");
+            sql.AppendLine(
+                """
+                WHERE o.Id = @id
+                    AND o.IsDeleted = 0;
+                """
+            );
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -72,10 +99,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE o.Id = @id");
-            sql.AppendLine("    AND o.IsDeleted = 0;");
+            sql.AppendLine(
+                """
+                WHERE o.Id = @id
+                    AND o.IsDeleted = 0;
+                """
+            );
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -87,20 +118,43 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructOrderDto(reader);
         }
 
-        public async Task<IReadOnlyList<OrderDto>> GetByCompanyId(
+        public async Task<PagedResult<OrderDto>> GetByCompanyId(
             long companyId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            const string countSql = """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                JOIN sales_Leads l ON o.LeadId = l.Id
+                JOIN sales_Contacts c ON l.ContactId = c.Id
+                WHERE c.CompanyId = @companyId
+                    AND o.IsDeleted = 0;
+                """;
+
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE c.CompanyId = @companyId");
-            sql.AppendLine("    AND o.IsDeleted = 0;");
+            sql.AppendLine(
+                """
+                WHERE c.CompanyId = @companyId
+                    AND o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             var list = new List<OrderDto>();
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@companyId", companyId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@companyId", companyId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             while (await reader.ReadAsync(cancellationToken))
@@ -108,7 +162,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructOrderDto(reader));
             }
 
-            return list;
+            return new PagedResult<OrderDto>(list, page, pageSize, totalCount);
         }
 
         public async Task<int> Delete(long id, CancellationToken cancellationToken)
@@ -120,30 +174,52 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<IReadOnlyList<OrderDto>> GetBySalesReps(
+        public async Task<PagedResult<OrderDto>> GetBySalesReps(
             IReadOnlyList<long> salesRepIds,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
             if (salesRepIds.Count == 0)
             {
-                return [];
+                return new PagedResult<OrderDto>([], page, pageSize, 0);
             }
+
+            const string countSqlTemplate = """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                WHERE o.SalesRepId IN (salesRepIds)
+                    AND o.IsDeleted = 0;
+                """;
 
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE o.SalesRepId IN (salesRepIds)");
-            sql.AppendLine("    AND o.IsDeleted = 0;");
+            sql.AppendLine(
+                """
+                WHERE o.SalesRepId IN (salesRepIds)
+                    AND o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddInParameters("salesRepId", salesRepIds, out var inClause);
             cmd.CommandText = cmd.CommandText.Replace("salesRepIds", inClause);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = await CreateCommand(countSqlTemplate, cancellationToken);
+            countCmd.AddInParameters("salesRepId", salesRepIds, out var countInClause);
+            countCmd.CommandText = countCmd.CommandText.Replace("salesRepIds", countInClause);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var results = new List<OrderDto>();
 
@@ -153,7 +229,52 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 results.Add(ConstructOrderDto(reader));
             }
 
-            return results;
+            return new PagedResult<OrderDto>(results, page, pageSize, totalCount);
+        }
+
+        public async Task<PagedResult<OrderDto>> GetByLeadId(
+            long leadId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
+        {
+            const string countSql = """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                WHERE o.LeadId = @leadId
+                    AND o.IsDeleted = 0;
+                """;
+
+            var sql = new StringBuilder();
+            AppendOrderSelect(sql, asDto: true);
+            sql.AppendLine(
+                """
+                WHERE o.LeadId = @leadId
+                    AND o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@leadId", leadId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@leadId", leadId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
+            var results = new List<OrderDto>();
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                results.Add(ConstructOrderDto(reader));
+            }
+
+            return new PagedResult<OrderDto>(results, page, pageSize, totalCount);
         }
 
         public async Task<int> UpdateTotalAmount(
@@ -169,7 +290,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@totalAmount", totalAmount);
             cmd.AddParameter("@orderId", orderId);
 
@@ -187,7 +308,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@leadId", leadId);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -223,7 +344,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
             }
 
-            sb.AppendLine("FROM operations_Orders o");
+            sb.AppendLine(
+                """
+                FROM operations_Orders o
+                """
+            );
 
             if (asDto)
             {

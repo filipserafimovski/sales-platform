@@ -1,6 +1,7 @@
 using System.Data;
 using System.Data.Common;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
 
@@ -60,14 +61,17 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         DateTime startDate,
         DateTime endDate,
         CancellationToken cancellationToken,
-        long? salesRepId = null
+        long? salesRepId = null,
+        long? managerId = null
     )
     {
         var sql = $"""
             SELECT
                 o.SalesRepId,
+                e.Name AS SalesRepName,
                 SUM(o.TotalAmount) AS Revenue
             FROM operations_Orders o
+            JOIN operations_Employees e ON e.Id = o.SalesRepId
             WHERE o.CreatedAt >= @startDate
               AND o.CreatedAt < @endDate 
             """;
@@ -77,7 +81,12 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
             sql += " AND o.SalesRepId = @salesRepId ";
         }
 
-        sql += "GROUP BY o.SalesRepId ORDER BY Revenue DESC;";
+        if (managerId.HasValue)
+        {
+            sql += " AND e.ManagerId = @managerId ";
+        }
+
+        sql += "GROUP BY o.SalesRepId, e.Name ORDER BY Revenue DESC;";
 
         await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
@@ -86,6 +95,11 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         if (salesRepId.HasValue)
         {
             cmd.AddParameter("@salesRepId", salesRepId.Value);
+        }
+
+        if (managerId.HasValue)
+        {
+            cmd.AddParameter("@managerId", managerId.Value);
         }
 
         var list = new List<RevenueBySalesRep>();
@@ -98,7 +112,11 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
-                new RevenueBySalesRep(reader.GetInt64("SalesRepId"), reader.GetDecimal("Revenue"))
+                new RevenueBySalesRep(
+                    reader.GetInt64("SalesRepId"),
+                    reader.GetDecimal("Revenue"),
+                    reader.GetString("SalesRepName")
+                )
             );
         }
 
@@ -115,9 +133,11 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         var sql = $"""
             SELECT
                 e.ManagerId AS SalesManagerId,
+                m.Name AS SalesManagerName,
                 SUM(o.TotalAmount) AS Revenue
             FROM operations_Orders o
             JOIN operations_Employees e ON e.Id = o.SalesRepId
+            LEFT JOIN operations_Employees m ON m.Id = e.ManagerId
             WHERE o.CreatedAt >= @startDate
               AND o.CreatedAt < @endDate
             """;
@@ -127,7 +147,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
             sql += " AND e.ManagerId = @managerId ";
         }
 
-        sql += " GROUP BY e.ManagerId ORDER BY Revenue DESC;";
+        sql += " GROUP BY e.ManagerId, m.Name ORDER BY Revenue DESC;";
 
         await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);
@@ -150,7 +170,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
             list.Add(
                 new RevenueBySalesManager(
                     reader.GetInt64("SalesManagerId"),
-                    reader.GetDecimal("Revenue")
+                    reader.GetDecimal("Revenue"),
+                    reader.GetNullableString("SalesManagerName")
                 )
             );
         }
@@ -252,7 +273,8 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         DateTime startDate,
         DateTime endDate,
         CancellationToken cancellationToken,
-        long? salesRepId = null
+        long? salesRepId = null,
+        long? managerId = null
     )
     {
         var sql = $"""
@@ -260,6 +282,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                 DATE(l.CreatedAt) AS LogDate,
                 COUNT(*) AS Count
             FROM sales_Leads l
+            JOIN operations_Employees e ON e.Id = l.SalesRepId
             WHERE l.CreatedAt >= @startDate
                  AND l.CreatedAt < @endDate
             """;
@@ -267,6 +290,11 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         if (salesRepId.HasValue)
         {
             sql += " AND l.SalesRepId = @salesRepId ";
+        }
+
+        if (managerId.HasValue)
+        {
+            sql += " AND e.ManagerId = @managerId ";
         }
 
         sql += " GROUP BY DATE(l.CreatedAt) ORDER BY LogDate;";
@@ -278,6 +306,11 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         if (salesRepId.HasValue)
         {
             cmd.AddParameter("@salesRepId", salesRepId.Value);
+        }
+
+        if (managerId.HasValue)
+        {
+            cmd.AddParameter("@managerId", managerId.Value);
         }
 
         var list = new List<DailyLoggedLeads>();
@@ -735,19 +768,21 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
     {
         var sql = """
             SELECT
-                ReportId,
-                EmployeeId,
-                RequestedBy,
-                StartDate,
-                EndDate,
-                Status,
-                FilePath,
-                FileName,
-                ErrorMessage,
-                CreatedAt,
-                CompletedAt
-            FROM analytics_ActivityReports
-            WHERE ReportId = @reportId;
+                ar.ReportId,
+                ar.EmployeeId,
+                e.Name AS EmployeeName,
+                ar.RequestedBy,
+                ar.StartDate,
+                ar.EndDate,
+                ar.Status,
+                ar.FilePath,
+                ar.FileName,
+                ar.ErrorMessage,
+                ar.CreatedAt,
+                ar.CompletedAt
+            FROM analytics_ActivityReports ar
+            LEFT JOIN operations_Employees e ON e.Id = ar.EmployeeId
+            WHERE ar.ReportId = @reportId;
             """;
 
         await using var cmd = await CreateCommand(sql);
@@ -766,6 +801,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         return new ActivityReportRecord(
             reader.GetValue(reader.GetOrdinal("ReportId")).ToString()!,
             reader.GetInt64("EmployeeId"),
+            reader.GetNullableString("EmployeeName"),
             reader.GetInt64("RequestedBy"),
             reader.GetDateTime("StartDate"),
             reader.GetDateTime("EndDate"),
@@ -778,31 +814,48 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         );
     }
 
-    public async Task<IReadOnlyList<ActivityReportRecord>> GetActivityReportsRequestedBy(
+    public async Task<PagedResult<ActivityReportRecord>> GetActivityReportsRequestedBy(
         long requestedBy,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken
     )
     {
+        var countSql = """
+            SELECT COUNT(*)
+            FROM analytics_ActivityReports
+            WHERE RequestedBy = @requestedBy;
+            """;
+
         var sql = """
             SELECT
-                ReportId,
-                EmployeeId,
-                RequestedBy,
-                StartDate,
-                EndDate,
-                Status,
-                FilePath,
-                FileName,
-                ErrorMessage,
-                CreatedAt,
-                CompletedAt
-            FROM analytics_ActivityReports
-            WHERE RequestedBy = @requestedBy
-            ORDER BY CreatedAt DESC;
+                ar.ReportId,
+                ar.EmployeeId,
+                e.Name AS EmployeeName,
+                ar.RequestedBy,
+                ar.StartDate,
+                ar.EndDate,
+                ar.Status,
+                ar.FilePath,
+                ar.FileName,
+                ar.ErrorMessage,
+                ar.CreatedAt,
+                ar.CompletedAt
+            FROM analytics_ActivityReports ar
+            LEFT JOIN operations_Employees e ON e.Id = ar.EmployeeId
+            WHERE ar.RequestedBy = @requestedBy
+            ORDER BY ar.CreatedAt DESC, ar.ReportId DESC
+            LIMIT @limit OFFSET @offset;
             """;
 
         await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@requestedBy", requestedBy);
+        cmd.AddParameter("@limit", pageSize);
+        cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+        await using var countCmd = await CreateCommand(countSql);
+        countCmd.AddParameter("@requestedBy", requestedBy);
+        var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
         var reports = new List<ActivityReportRecord>();
         await using var reader = await cmd.ExecuteReaderAsync(
@@ -816,6 +869,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                 new ActivityReportRecord(
                     reader.GetValue(reader.GetOrdinal("ReportId")).ToString()!,
                     reader.GetInt64("EmployeeId"),
+                    reader.GetNullableString("EmployeeName"),
                     reader.GetInt64("RequestedBy"),
                     reader.GetDateTime("StartDate"),
                     reader.GetDateTime("EndDate"),
@@ -829,7 +883,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
             );
         }
 
-        return reports;
+        return new PagedResult<ActivityReportRecord>(reports, page, pageSize, totalCount);
     }
 
     public async Task<int> CountActiveActivityReports(
@@ -903,6 +957,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
                 new ActivityReportRecord(
                     reader.GetValue(reader.GetOrdinal("ReportId")).ToString()!,
                     reader.GetInt64("EmployeeId"),
+                    null,
                     reader.GetInt64("RequestedBy"),
                     reader.GetDateTime("StartDate"),
                     reader.GetDateTime("EndDate"),

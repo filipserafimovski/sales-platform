@@ -27,6 +27,13 @@ public class GetDailyLoggedLeadsHandler(
                 cancellationToken
             );
         }
+        else if (query.ManagerId is not null)
+        {
+            AnalyticsGuards.EnsureCanAccessManagerScopedAnalytics(
+                currentUser,
+                query.ManagerId.Value
+            );
+        }
         else
         {
             AnalyticsGuards.EnsureCanAccessGlobalAnalytics(currentUser);
@@ -41,7 +48,8 @@ public class GetDailyLoggedLeadsHandler(
             query.StartDate,
             query.EndDate,
             cancellationToken,
-            query.SalesRepId
+            query.SalesRepId,
+            query.ManagerId
         );
     }
 }

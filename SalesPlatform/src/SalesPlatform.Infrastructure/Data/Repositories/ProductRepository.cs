@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using System.Data.Common;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
@@ -17,7 +18,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@name", product.Name);
             cmd.AddParameter("@description", product.Description);
             cmd.AddParameter("@price", product.Price);
@@ -36,7 +37,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -48,16 +49,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructProduct(reader);
         }
 
-        public async Task<IReadOnlyList<Product>> GetAll(CancellationToken cancellationToken)
+        public async Task<PagedResult<Product>> GetAll(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
         {
-            var sql = $"""
-                SELECT Id, Name, Description, Price, CreatedAt
+            var countSql = """
+                SELECT COUNT(*)
                 FROM operations_Products
                 WHERE IsDeleted = 0;
                 """;
 
+            var sql = $"""
+                SELECT Id, Name, Description, Price, CreatedAt
+                FROM operations_Products
+                WHERE IsDeleted = 0
+                ORDER BY CreatedAt DESC, Id DESC
+                LIMIT @limit OFFSET @offset;
+                """;
+
             var list = new List<Product>();
-            await using var cmd = CreateCommand(sql);
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
 
             while (await reader.ReadAsync(cancellationToken))
@@ -65,7 +82,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructProduct(reader));
             }
 
-            return list;
+            return new PagedResult<Product>(list, page, pageSize, totalCount);
         }
 
         public async Task<int> Update(Product product, CancellationToken cancellationToken)
@@ -79,7 +96,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", product.Id);
             cmd.AddParameter("@name", product.Name);
             cmd.AddParameter("@description", product.Description);
@@ -97,7 +114,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);

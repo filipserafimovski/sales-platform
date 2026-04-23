@@ -2,6 +2,7 @@
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Contacts.Commands;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Contacts.Handlers;
@@ -129,7 +130,9 @@ namespace SalesPlatform.Application.Tests.Contacts
                 new(1, "A", "", null, "", null),
                 new(2, "B", "", null, "", null),
             };
-            _contactRepo.Setup(x => x.GetByCompanyId(1, CancellationToken.None)).ReturnsAsync(list);
+            _contactRepo
+                .Setup(x => x.GetByCompanyId(1, 1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<ContactDto>(list, 1, 50, list.Count));
             _companyRepo
                 .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync(
@@ -143,14 +146,15 @@ namespace SalesPlatform.Application.Tests.Contacts
                 );
 
             var result = await _getByCompanyIdHandler.Handle(
-                new GetContactsByCompanyIdQuery(1),
+                new GetContactsByCompanyIdQuery(1, 1, 50),
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(result, Has.Count.EqualTo(2));
-                Assert.That(result.Any(c => c.Name == "A"));
+                Assert.That(result.Items, Has.Count.EqualTo(2));
+                Assert.That(result.TotalCount, Is.EqualTo(2));
+                Assert.That(result.Items.Any(c => c.Name == "A"));
             });
         }
 

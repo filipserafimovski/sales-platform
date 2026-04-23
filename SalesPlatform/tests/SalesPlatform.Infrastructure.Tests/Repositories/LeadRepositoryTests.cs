@@ -120,12 +120,18 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var leads = await _repository.Leads.GetByContactId(_contactId, CancellationToken.None);
+            var leads = await _repository.Leads.GetByContactId(
+                _contactId,
+                1,
+                50,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
-                Assert.That(leads, Has.Count.EqualTo(1));
-                Assert.That(leads[0].ContactEmail, Is.EqualTo("contact@test.com"));
+                Assert.That(leads.Items, Has.Count.EqualTo(1));
+                Assert.That(leads.TotalCount, Is.EqualTo(1));
+                Assert.That(leads.Items[0].ContactEmail, Is.EqualTo("contact@test.com"));
             });
         }
 
@@ -145,13 +151,17 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var leads = await _repository.Leads.GetBySalesRepId(
                 _employeeId,
+                1,
+                50,
+                null,
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(leads, Has.Count.EqualTo(1));
-                Assert.That(leads[0].SalesRepName, Is.EqualTo("SalesRep Test"));
+                Assert.That(leads.Items, Has.Count.EqualTo(1));
+                Assert.That(leads.TotalCount, Is.EqualTo(1));
+                Assert.That(leads.Items[0].SalesRepName, Is.EqualTo("SalesRep Test"));
             });
         }
 
@@ -206,6 +216,111 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(fetchedLead, Is.Null);
                 Assert.That(fetchedContact, Is.Not.Null);
                 Assert.That(fetchedEmployee, Is.Not.Null);
+            });
+        }
+
+        [Test]
+        public async Task GetBySalesRepId_ReturnsRequestedPageOnly()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await _repository.Leads.Create(
+                    new Lead
+                    {
+                        ContactId = _contactId,
+                        SalesRepId = _employeeId,
+                        Status = LeadStatus.Contacted,
+                        CreatedAt = DateTime.UtcNow.AddMinutes(i),
+                    },
+                    CancellationToken.None
+                );
+            }
+
+            var leads = await _repository.Leads.GetBySalesRepId(
+                _employeeId,
+                2,
+                1,
+                null,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(leads.Items, Has.Count.EqualTo(1));
+                Assert.That(leads.TotalCount, Is.EqualTo(3));
+                Assert.That(leads.Page, Is.EqualTo(2));
+                Assert.That(leads.PageSize, Is.EqualTo(1));
+                Assert.That(leads.TotalPages, Is.EqualTo(3));
+            });
+        }
+
+        [Test]
+        public async Task GetBySalesRepId_SearchFiltersBeforePaging()
+        {
+            var otherCompanyId = await _repository.Companies.Create(
+                new Company { Name = "Other Company", Industry = CompanyIndustry.Tech },
+                CancellationToken.None
+            );
+
+            var matchingContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    Name = "Alice Search",
+                    Email = "alice@test.com",
+                    CompanyId = _companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var otherContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    Name = "Bob Other",
+                    Email = "bob@test.com",
+                    CompanyId = otherCompanyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = matchingContactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = otherContactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(1),
+                },
+                CancellationToken.None
+            );
+
+            var leads = await _repository.Leads.GetBySalesRepId(
+                _employeeId,
+                1,
+                50,
+                "Search",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(leads.Items, Has.Count.EqualTo(1));
+                Assert.That(leads.TotalCount, Is.EqualTo(1));
+                Assert.That(leads.Items[0].ContactName, Is.EqualTo("Alice Search"));
             });
         }
     }

@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
@@ -23,6 +25,8 @@ namespace SalesPlatform.Application.Tests.Leads
         private Mock<ICompanyRepository> _companyRepo = null!;
         private Mock<INoCallListRepository> _nclRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
+        private Mock<IFollowUpRepository> _followUpRepo = null!;
+        private Mock<IBackgroundJobScheduler> _scheduler = null!;
         private CreateLeadHandler _createHandler = null!;
         private UpdateLeadStatusHandler _updateHandler = null!;
         private DeleteLeadHandler _deleteHandler = null!;
@@ -60,6 +64,11 @@ namespace SalesPlatform.Application.Tests.Leads
             _employeeRepo
                 .Setup(x => x.GetById(2, CancellationToken.None))
                 .ReturnsAsync(new Employee { Id = 2, Role = EmployeeRole.SalesRep });
+            _followUpRepo = new Mock<IFollowUpRepository>();
+            _followUpRepo
+                .Setup(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None))
+                .ReturnsAsync(201L);
+            _scheduler = new Mock<IBackgroundJobScheduler>();
 
             _repo = new Mock<IRepository>();
             _repo.Setup(x => x.Leads).Returns(_leadRepo.Object);
@@ -67,12 +76,14 @@ namespace SalesPlatform.Application.Tests.Leads
             _repo.Setup(x => x.Companies).Returns(_companyRepo.Object);
             _repo.Setup(x => x.NoCallList).Returns(_nclRepo.Object);
             _repo.Setup(x => x.Employees).Returns(_employeeRepo.Object);
+            _repo.Setup(x => x.FollowUps).Returns(_followUpRepo.Object);
 
             _createHandler = new CreateLeadHandler(
                 new Mock<ILogger<CreateLeadHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
-                _repo.Object
+                _repo.Object,
+                _scheduler.Object
             );
             _updateHandler = new UpdateLeadStatusHandler(
                 new Mock<ILogger<UpdateLeadStatusHandler>>().Object,
@@ -116,6 +127,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 null,
                 "ACME",
                 CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback",
                 SalesRepId: 2
             );
 
@@ -125,6 +138,16 @@ namespace SalesPlatform.Application.Tests.Leads
                 x =>
                     x.Create(
                         It.Is<Lead>(l => l.ContactId == 5 && l.SalesRepId == 2L),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _followUpRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<FollowUp>(f =>
+                            f.LeadId == 101L && f.AssignedTo == 2L && f.Notes == "Initial callback"
+                        ),
                         CancellationToken.None
                     ),
                 Times.Once
@@ -202,20 +225,23 @@ namespace SalesPlatform.Application.Tests.Leads
                 new(2, "", "", "", "Contacted", DateTime.UtcNow, "John Wick"),
             };
 
-            _leadRepo.Setup(x => x.GetByContactId(5, CancellationToken.None)).ReturnsAsync(list);
+            _leadRepo
+                .Setup(x => x.GetByContactId(5, 1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
             _contactRepo
                 .Setup(x => x.GetById(5, CancellationToken.None))
                 .ReturnsAsync(new Contact() { Id = 5 });
 
             var result = await _getByContactIdHandler.Handle(
-                new GetLeadsByContactIdQuery(5),
+                new GetLeadsByContactIdQuery(5, 1, 50),
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(result, Has.Count.EqualTo(2));
-                Assert.That(result.Any(l => l.SalesRepName == "John Wick"));
+                Assert.That(result.Items, Has.Count.EqualTo(2));
+                Assert.That(result.TotalCount, Is.EqualTo(2));
+                Assert.That(result.Items.Any(l => l.SalesRepName == "John Wick"));
             });
         }
 
@@ -228,20 +254,23 @@ namespace SalesPlatform.Application.Tests.Leads
                 new(2, "", "", "", "Contacted", DateTime.UtcNow, "John Doe"),
             };
 
-            _leadRepo.Setup(x => x.GetBySalesRepId(2, CancellationToken.None)).ReturnsAsync(list);
+            _leadRepo
+                .Setup(x => x.GetBySalesRepId(2, 1, 50, null, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
             _employeeRepo
                 .Setup(x => x.GetById(2, CancellationToken.None))
                 .ReturnsAsync(new Employee() { Id = 2 });
 
             var result = await _getBySalesRepIdHandler.Handle(
-                new GetLeadsBySalesRepIdQuery(2),
+                new GetLeadsBySalesRepIdQuery(2, 1, 50),
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(result, Has.Count.EqualTo(2));
-                Assert.That(result.All(l => l.SalesRepName == "John Doe"));
+                Assert.That(result.Items, Has.Count.EqualTo(2));
+                Assert.That(result.TotalCount, Is.EqualTo(2));
+                Assert.That(result.Items.All(l => l.SalesRepName == "John Doe"));
             });
         }
 
@@ -256,7 +285,9 @@ namespace SalesPlatform.Application.Tests.Leads
                 new(1, "", "", "", "Contacted", DateTime.UtcNow, "John Doe"),
             };
 
-            _leadRepo.Setup(x => x.GetBySalesRepId(2, CancellationToken.None)).ReturnsAsync(list);
+            _leadRepo
+                .Setup(x => x.GetBySalesRepId(2, 1, 50, null, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
             _employeeRepo
                 .Setup(x => x.GetById(2, CancellationToken.None))
                 .ReturnsAsync(
@@ -272,11 +303,38 @@ namespace SalesPlatform.Application.Tests.Leads
                 .ReturnsAsync(true);
 
             var result = await _getBySalesRepIdHandler.Handle(
-                new GetLeadsBySalesRepIdQuery(2),
+                new GetLeadsBySalesRepIdQuery(2, 1, 50),
                 CancellationToken.None
             );
 
-            Assert.That(result, Has.Count.EqualTo(1));
+            Assert.That(result.Items, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task GetLeadsBySalesRepId_PassesSearchToRepository()
+        {
+            var list = new List<LeadDto>
+            {
+                new(1, "Alice", "alice@test.com", "Acme", "Contacted", DateTime.UtcNow, "John Doe"),
+            };
+
+            _leadRepo
+                .Setup(x => x.GetBySalesRepId(2, 1, 50, "Acme", CancellationToken.None))
+                .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee() { Id = 2 });
+
+            var result = await _getBySalesRepIdHandler.Handle(
+                new GetLeadsBySalesRepIdQuery(2, 1, 50, "Acme"),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items, Has.Count.EqualTo(1));
+                Assert.That(result.Items[0].CompanyName, Is.EqualTo("Acme"));
+            });
         }
 
         [Test]
@@ -289,7 +347,9 @@ namespace SalesPlatform.Application.Tests.Leads
                 "a@test.com",
                 null,
                 "ACME",
-                CompanyIndustry.Tech
+                CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback"
             );
 
             Assert.ThrowsAsync<BusinessRuleException>(() =>
@@ -326,6 +386,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 Phone: null,
                 CompanyName: "ACME",
                 CompanyIndustry.Tech,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
                 SalesRepId: 2
             );
 
@@ -376,6 +438,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 Phone: "123",
                 CompanyName: "NewCo",
                 CompanyIndustry.Finance,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
                 SalesRepId: 2
             );
 
@@ -407,6 +471,8 @@ namespace SalesPlatform.Application.Tests.Leads
                 null,
                 "BlockedCo",
                 CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback",
                 SalesRepId: 2
             );
 
@@ -453,6 +519,51 @@ namespace SalesPlatform.Application.Tests.Leads
             Assert.That(ex!.Message, Is.EqualTo("Contact is on no-call list"));
 
             _leadRepo.Verify(x => x.Create(It.IsAny<Lead>(), CancellationToken.None), Times.Never);
+        }
+
+        [Test]
+        public void CreateLead_ThrowsIfCompanyOnNoCallList()
+        {
+            var contact = new Contact
+            {
+                Id = 101,
+                Name = "Alice",
+                Email = "blocked-company@test.com",
+                CompanyId = 50,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            _contactRepo
+                .Setup(x => x.GetByEmail("blocked-company@test.com", CancellationToken.None))
+                .ReturnsAsync(contact);
+
+            _nclRepo
+                .Setup(x => x.IsContactBlocked(101, CancellationToken.None))
+                .ReturnsAsync(false);
+            _nclRepo.Setup(x => x.IsCompanyBlocked(50, CancellationToken.None)).ReturnsAsync(true);
+
+            var command = new CreateLeadCommand(
+                "Alice",
+                "blocked-company@test.com",
+                null,
+                "BlockedCo",
+                CompanyIndustry.Tech,
+                DateTime.UtcNow.AddDays(1),
+                "Initial callback",
+                SalesRepId: 2
+            );
+
+            var ex = Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(ex!.Message, Is.EqualTo("Company is on no-call list"));
+
+            _leadRepo.Verify(x => x.Create(It.IsAny<Lead>(), CancellationToken.None), Times.Never);
+            _followUpRepo.Verify(
+                x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None),
+                Times.Never
+            );
         }
 
         [Test]

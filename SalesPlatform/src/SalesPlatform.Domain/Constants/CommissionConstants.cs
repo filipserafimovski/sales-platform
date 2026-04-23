@@ -1,6 +1,6 @@
 ﻿namespace SalesPlatform.Domain.Constants
 {
-    internal static class CommissionConstants
+    public static class CommissionConstants
     {
         public const decimal BaseSalesRepMultiplier = 0.05m;
         public const decimal Tier1SalesRepMultiplier = 0.075m;
@@ -15,5 +15,7 @@
 
         public const decimal Tier1SalesManagerThreshold = 50_000m;
         public const decimal Tier2SalesManagerThreshold = 100_000m;
+
+        public static decimal MultiplierToPercent(decimal multiplier) => multiplier * 100m;
     }
 }

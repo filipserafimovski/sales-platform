@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Extensions;
 using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Leads.Commands;
@@ -50,26 +51,44 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
     [HttpGet("by-contact/{contactId:long}")]
     public async Task<IActionResult> GetByContact(
         long contactId,
+        [FromQuery] PagedRequest pagedRequest,
         CancellationToken cancellationToken
     )
     {
         var leads = await dispatcher.Send(
-            new GetLeadsByContactIdQuery(contactId),
+            new GetLeadsByContactIdQuery(
+                contactId,
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
             cancellationToken
         );
-        return Ok(leads);
+
+        Response.AddPaginationHeaders(leads);
+
+        return Ok(leads.Items);
     }
 
     [HttpGet("by-salesrep/{employeeId:long}")]
     public async Task<IActionResult> GetBySalesRep(
         long employeeId,
+        [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
         var leads = await dispatcher.Send(
-            new GetLeadsBySalesRepIdQuery(employeeId),
+            new GetLeadsBySalesRepIdQuery(
+                employeeId,
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+            ),
             cancellationToken
         );
-        return Ok(leads);
+
+        Response.AddPaginationHeaders(leads);
+
+        return Ok(leads.Items);
     }
 }

@@ -1,3 +1,4 @@
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Abstractions.Repositories;
@@ -15,7 +16,8 @@ public interface IAnalyticsRepository
         DateTime startDate,
         DateTime endDate,
         CancellationToken cancellationToken,
-        long? salesRepId = null
+        long? salesRepId = null,
+        long? managerId = null
     );
 
     Task<IReadOnlyList<RevenueBySalesManager>> GetRevenueBySalesManager(
@@ -41,7 +43,8 @@ public interface IAnalyticsRepository
         DateTime startDate,
         DateTime endDate,
         CancellationToken cancellationToken,
-        long? salesRepId = null
+        long? salesRepId = null,
+        long? managerId = null
     );
 
     Task<IReadOnlyList<MonthlyLoggedLeads>> GetMonthlyLoggedLeads(
@@ -119,8 +122,10 @@ public interface IAnalyticsRepository
         CancellationToken cancellationToken
     );
 
-    Task<IReadOnlyList<ActivityReportRecord>> GetActivityReportsRequestedBy(
+    Task<PagedResult<ActivityReportRecord>> GetActivityReportsRequestedBy(
         long requestedBy,
+        int page,
+        int pageSize,
         CancellationToken cancellationToken
     );
 

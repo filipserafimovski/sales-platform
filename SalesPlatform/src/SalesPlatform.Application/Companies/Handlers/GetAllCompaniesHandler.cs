@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Companies.DTOs;
 using SalesPlatform.Application.Companies.Queries;
 
@@ -11,10 +12,10 @@ namespace SalesPlatform.Application.Companies.Handlers
         ILogger<GetAllCompaniesHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetAllCompaniesQuery, IReadOnlyList<CompanyDto>>
+    ) : IQueryHandler<GetAllCompaniesQuery, PagedResult<CompanyDto>>
     {
-        public async Task<IReadOnlyList<CompanyDto>> Handle(
-            GetAllCompaniesQuery _,
+        public async Task<PagedResult<CompanyDto>> Handle(
+            GetAllCompaniesQuery query,
             CancellationToken cancellationToken
         )
         {
@@ -23,9 +24,18 @@ namespace SalesPlatform.Application.Companies.Handlers
                 currentUser.EmployeeId
             );
 
-            var companies = await repository.Companies.GetAll(cancellationToken);
+            var companies = await repository.Companies.GetAll(
+                query.Page,
+                query.PageSize,
+                cancellationToken
+            );
 
-            return companies.Select(c => c.ToDto()).ToList();
+            return new PagedResult<CompanyDto>(
+                companies.Items.Select(c => c.ToDto()).ToList(),
+                companies.Page,
+                companies.PageSize,
+                companies.TotalCount
+            );
         }
     }
 }

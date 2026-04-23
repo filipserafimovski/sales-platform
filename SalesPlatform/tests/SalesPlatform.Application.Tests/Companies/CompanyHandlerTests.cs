@@ -2,6 +2,7 @@
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Companies.Handlers;
 using SalesPlatform.Application.Companies.Queries;
@@ -106,17 +107,20 @@ namespace SalesPlatform.Application.Tests.Companies
                     CreatedAt = DateTime.Now,
                 },
             };
-            _companyRepo.Setup(x => x.GetAll(CancellationToken.None)).ReturnsAsync(list);
+            _companyRepo
+                .Setup(x => x.GetAll(1, 50, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<Company>(list, 1, 50, list.Count));
 
             var result = await _getAllHandler.Handle(
-                new GetAllCompaniesQuery(),
+                new GetAllCompaniesQuery(1, 50),
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(result, Has.Count.EqualTo(2));
-                Assert.That(result.Any(c => c.Name == "Co1"));
+                Assert.That(result.Items, Has.Count.EqualTo(2));
+                Assert.That(result.TotalCount, Is.EqualTo(2));
+                Assert.That(result.Items.Any(c => c.Name == "Co1"));
             });
         }
 

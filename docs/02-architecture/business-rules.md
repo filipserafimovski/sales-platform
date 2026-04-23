@@ -12,6 +12,8 @@ It describes *how the system behaves* from a business perspective, independent o
 - When creating a Lead:
   - If the Contact already exists → it is reused
   - Otherwise → a new Contact is created
+  - An initial Follow-Up must be scheduled immediately
+  - A Lead without a concrete next callback is considered incomplete and is rejected
 
 ### Contact Persistence
 - Contacts are **NOT DELETED IMPLICITLY**, even after the sales lifecycle ends.
@@ -67,11 +69,17 @@ Contacted → Qualified → Won
 
 Follow-Ups are the **primary driver of lead progression**.
 
+### Lead Intake Rule
+- Lead creation is not considered complete unless the first Follow-Up exists
+- The initial callback time is captured during lead logging
+- This ensures new Leads enter the system as actionable work, not as passive records
+
 ### Completion Effects
 Completing a Follow-Up will:
 - Update the Lead status based on the outcome
 - Update the Contact’s last interaction timestamp
 - Refresh the No-Call List cooldown window
+- Immediately create an Order when the outcome converts the Lead to **Won**
 
 ### Qualification Rule
 - If a Follow-Up results in a **Qualified** Lead:
@@ -83,13 +91,21 @@ Completing a Follow-Up will:
   - Cannot be modified
   - Cannot receive additional Follow-Ups
 
+### Won Lead Order Rule
+- A Lead can have **at most one Order**
+- Converting a Lead to **Won** enforces Order creation immediately
+- Attempting to create a second Order for the same Lead is rejected
+
 ---
 
 ## 📦 Product Assignment Constraint
 
-- Each Sales Representative is assigned **exactly one Product** at any given time
-- All Leads and Orders created by that Sales Representative:
-  - Must be associated with that Product
+- A Sales Representative can have a **current product assignment**
+- That assignment guides the default product context for outreach and selling workflows
+- Orders remain an audit record of what was actually sold at the time of purchase
+- Order Items store their own `UnitPrice` so historical orders are not rewritten when Product pricing changes later
+- The backend does **not** enforce that every created Order Item must match the Sales Representative's current product assignment
+- Leads are owned by a Sales Representative, but Leads themselves are not persisted with a Product association in the current domain model
 
 ---
 

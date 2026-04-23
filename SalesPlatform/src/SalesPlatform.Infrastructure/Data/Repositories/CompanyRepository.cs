@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using System.Data.Common;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -10,17 +11,35 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     : RepositoryBase(unitOfWork),
         ICompanyRepository
 {
-    public async Task<IReadOnlyList<Company>> GetAll(CancellationToken cancellationToken)
+    public async Task<PagedResult<Company>> GetAll(
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken
+    )
     {
-        var sql = """
-            SELECT Id, Name, Industry, CreatedAt
+        var countSql = """
+            SELECT COUNT(*)
             FROM operations_Companies
             WHERE IsDeleted = 0;
             """;
 
-        var companies = new List<Company>();
+        var sql = """
+            SELECT Id, Name, Industry, CreatedAt
+            FROM operations_Companies
+            WHERE IsDeleted = 0
+            ORDER BY Name ASC, Id ASC
+            LIMIT @limit OFFSET @offset;
+            """;
 
-        await using var cmd = CreateCommand(sql);
+        var companies = new List<Company>();
+        var offset = (page - 1) * pageSize;
+
+        await using var countCmd = await CreateCommand(countSql, cancellationToken);
+        var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
+        await using var cmd = await CreateCommand(sql, cancellationToken);
+        cmd.AddParameter("@limit", pageSize);
+        cmd.AddParameter("@offset", offset);
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -28,7 +47,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             companies.Add(ConstructCompany(reader));
         }
 
-        return companies;
+        return new PagedResult<Company>(companies, page, pageSize, totalCount);
     }
 
     public async Task<Company?> GetById(long id, CancellationToken cancellationToken)
@@ -40,7 +59,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
                 AND IsDeleted = 0;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@id", id);
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -66,7 +85,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
                 AND IsDeleted = 0;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@name", name);
         cmd.AddParameter("@industry", (int)industry);
 
@@ -87,7 +106,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             SELECT LAST_INSERT_ID();
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
         cmd.AddParameter("@createdAt", company.CreatedAt);
@@ -108,7 +127,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
                 AND IsDeleted = 0;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@id", company.Id);
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
@@ -125,7 +144,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
                 AND IsDeleted = 0;
             """;
 
-        await using var cmd = CreateCommand(sql);
+        await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@id", id);
 
         return await cmd.ExecuteNonQueryAsync(cancellationToken);

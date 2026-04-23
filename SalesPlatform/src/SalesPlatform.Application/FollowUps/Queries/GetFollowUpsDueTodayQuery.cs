@@ -1,6 +1,8 @@
 using SalesPlatform.Application.Abstractions.CQRS;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.FollowUps.DTOs;
 
 namespace SalesPlatform.Application.FollowUps.Queries;
 
-public record GetFollowUpsDueTodayQuery(DateTime Timestamp) : IQuery<IReadOnlyList<FollowUpDto>>;
+public record GetFollowUpsDueTodayQuery(DateTime Timestamp, int Page, int PageSize, long EmployeeId)
+    : IQuery<PagedResult<FollowUpDto>>;

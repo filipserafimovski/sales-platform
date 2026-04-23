@@ -154,14 +154,63 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var pendingList = await _repository.FollowUps.GetPendingByAssignedTo(
                 _employeeId,
+                1,
+                50,
+                null,
+                null,
                 CancellationToken.None
             );
 
             Assert.Multiple(() =>
             {
-                Assert.That(pendingList.Any(f => f.Id == pendingId));
-                Assert.That(pendingList.All(f => f.CompletedAt == null));
-                Assert.That(pendingList.All(f => f.Id != completedId));
+                Assert.That(pendingList.Items.Any(f => f.Id == pendingId));
+                Assert.That(pendingList.Items.All(f => f.CompletedAt == null));
+                Assert.That(pendingList.Items.All(f => f.Id != completedId));
+            });
+        }
+
+        [Test]
+        public async Task GetPendingByAssignedTo_ExcludeDueToday_ExcludesTodayRows()
+        {
+            var todayId = await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.Date.AddHours(10),
+                    Notes = "Today",
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var laterId = await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = _leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.Date.AddDays(1).AddHours(10),
+                    Notes = "Tomorrow",
+                    CompletedAt = null,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var result = await _repository.FollowUps.GetPendingByAssignedTo(
+                _employeeId,
+                1,
+                50,
+                DateTime.UtcNow.Date,
+                DateTime.UtcNow.Date.AddDays(1),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items.Any(f => f.Id == todayId), Is.False);
+                Assert.That(result.Items.Any(f => f.Id == laterId), Is.True);
             });
         }
 
@@ -271,14 +320,20 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var id1 = await _repository.FollowUps.Create(followUp1, CancellationToken.None);
             var id2 = await _repository.FollowUps.Create(followUp2, CancellationToken.None);
 
-            var list = await _repository.FollowUps.GetByLeadId(_leadId, CancellationToken.None);
+            var list = await _repository.FollowUps.GetByLeadId(
+                _leadId,
+                1,
+                50,
+                CancellationToken.None
+            );
 
             Assert.Multiple(() =>
             {
-                Assert.That(list, Has.Count.EqualTo(2));
-                Assert.That(list.Any(f => f.Id == id1));
-                Assert.That(list.Any(f => f.Id == id2));
-                Assert.That(list.All(f => f.ContactName == "Contact Person"));
+                Assert.That(list.Items, Has.Count.EqualTo(2));
+                Assert.That(list.TotalCount, Is.EqualTo(2));
+                Assert.That(list.Items.Any(f => f.Id == id1));
+                Assert.That(list.Items.Any(f => f.Id == id2));
+                Assert.That(list.Items.All(f => f.ContactName == "Contact Person"));
             });
         }
 
@@ -319,16 +374,18 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 _employeeId,
                 beginningOfToday,
                 beginningOfTomorrow,
+                1,
+                50,
                 CancellationToken.None
             );
             Assert.Multiple(() =>
             {
                 Assert.That(
-                    dueToday,
+                    dueToday.Items,
                     Has.Count.EqualTo(1),
                     "Only one follow-up should be due today"
                 );
-                var todayFollowUp = dueToday[0];
+                var todayFollowUp = dueToday.Items[0];
                 Assert.That(todayFollowUp.Id, Is.EqualTo(dueTodayFollowUpId));
                 Assert.That(todayFollowUp.ContactName, Is.EqualTo("Contact Person"));
                 Assert.That(todayFollowUp.CompanyName, Is.Not.Empty);

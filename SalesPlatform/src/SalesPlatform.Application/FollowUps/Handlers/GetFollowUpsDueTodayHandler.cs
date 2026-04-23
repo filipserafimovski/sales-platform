@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
 
@@ -11,9 +12,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ILogger<GetFollowUpsDueTodayHandler> logger,
         ICurrentUser currentUser,
         IRepository repository
-    ) : IQueryHandler<GetFollowUpsDueTodayQuery, IReadOnlyList<FollowUpDto>>
+    ) : IQueryHandler<GetFollowUpsDueTodayQuery, PagedResult<FollowUpDto>>
     {
-        public async Task<IReadOnlyList<FollowUpDto>> Handle(
+        public async Task<PagedResult<FollowUpDto>> Handle(
             GetFollowUpsDueTodayQuery query,
             CancellationToken cancellationToken
         )
@@ -21,21 +22,34 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             var timestamp = query.Timestamp;
             var beginningOfToday = timestamp.Date;
             var beginningOfTomorrow = beginningOfToday.AddDays(1);
+            var employeeId = query.EmployeeId;
 
-            logger.LogInformation(
-                "{EmployeeId} fetched all his follow ups due {Date}",
-                currentUser.EmployeeId,
-                beginningOfToday
-            );
-
-            var followUps = await repository.FollowUps.GetDueBetween(
-                currentUser.EmployeeId,
-                beginningOfToday,
-                beginningOfTomorrow,
+            await FollowUpGuards.EnsureCanViewPendingFor(
+                currentUser,
+                query.EmployeeId,
+                repository.Employees.IsManagedBy,
                 cancellationToken
             );
 
-            foreach (var followUp in followUps)
+            logger.LogInformation(
+                "{CurrentUserId} fetched follow-ups due {Date} for employee {EmployeeId} page {Page} with page size {PageSize}",
+                currentUser.EmployeeId,
+                beginningOfToday,
+                employeeId,
+                query.Page,
+                query.PageSize
+            );
+
+            var followUps = await repository.FollowUps.GetDueBetweenForEmployee(
+                employeeId,
+                beginningOfToday,
+                beginningOfTomorrow,
+                query.Page,
+                query.PageSize,
+                cancellationToken
+            );
+
+            foreach (var followUp in followUps.Items)
             {
                 followUp.IsOverdue = followUp.DueAt < timestamp;
             }

@@ -86,13 +86,14 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var list = await _repository.Products.GetAll(CancellationToken.None);
+            var list = await _repository.Products.GetAll(1, 50, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
-                Assert.That(list, Has.Count.EqualTo(2));
-                Assert.That(list.Any(p => p.Name == "P1"));
-                Assert.That(list.Any(p => p.Name == "P2"));
+                Assert.That(list.Items, Has.Count.EqualTo(2));
+                Assert.That(list.TotalCount, Is.EqualTo(2));
+                Assert.That(list.Items.Any(p => p.Name == "P1"));
+                Assert.That(list.Items.Any(p => p.Name == "P2"));
             });
         }
 

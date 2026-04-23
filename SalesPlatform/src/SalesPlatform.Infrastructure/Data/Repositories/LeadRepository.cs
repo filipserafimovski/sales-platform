@@ -2,6 +2,7 @@
 using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
@@ -21,7 +22,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@contactId", lead.ContactId);
             cmd.AddParameter("@salesRepId", lead.SalesRepId);
             cmd.AddParameter("@status", (int)lead.Status);
@@ -36,10 +37,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
-            sb.AppendLine("WHERE l.Id = @id");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE l.Id = @id
+                AND l.IsDeleted = 0;
+                """
+            );
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -56,10 +61,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb);
-            sb.AppendLine("WHERE l.Id = @id");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE l.Id = @id
+                AND l.IsDeleted = 0;
+                """
+            );
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -71,19 +80,40 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructLeadEntity(reader);
         }
 
-        public async Task<IReadOnlyList<LeadDto>> GetByContactId(
+        public async Task<PagedResult<LeadDto>> GetByContactId(
             long contactId,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken
         )
         {
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_Leads l
+                WHERE l.ContactId = @contactId
+                AND l.IsDeleted = 0;
+                """;
+
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
-            sb.AppendLine("WHERE l.ContactId = @contactId");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE l.ContactId = @contactId
+                AND l.IsDeleted = 0
+                ORDER BY l.CreatedAt DESC, l.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@contactId", contactId);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@contactId", contactId);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<LeadDto>();
 
@@ -93,22 +123,62 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructLeadDto(reader));
             }
 
-            return list;
+            return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
         }
 
-        public async Task<IReadOnlyList<LeadDto>> GetBySalesRepId(
+        public async Task<PagedResult<LeadDto>> GetBySalesRepId(
             long salesRepId,
+            int page,
+            int pageSize,
+            string? search,
             CancellationToken cancellationToken
         )
         {
+            var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
+
+            var countSql = """
+                SELECT COUNT(*)
+                FROM sales_Leads l
+                JOIN sales_Contacts c ON c.Id = l.ContactId
+                JOIN operations_Companies co ON co.Id = c.CompanyId
+                WHERE l.SalesRepId = @salesRepId
+                AND l.IsDeleted = 0
+                AND (
+                    @search IS NULL
+                    OR c.Name LIKE @search
+                    OR c.Email LIKE @search
+                    OR co.Name LIKE @search
+                );
+                """;
+
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
-            sb.AppendLine("WHERE l.SalesRepId = @salesRepId");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE l.SalesRepId = @salesRepId
+                AND l.IsDeleted = 0
+                AND (
+                    @search IS NULL
+                    OR con.Name LIKE @search
+                    OR con.Email LIKE @search
+                    OR com.Name LIKE @search
+                )
+                ORDER BY l.CreatedAt DESC, l.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@salesRepId", salesRepId);
+            cmd.AddParameter("@search", normalizedSearch);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@salesRepId", salesRepId);
+            countCmd.AddParameter("@search", normalizedSearch);
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<LeadDto>();
 
@@ -118,7 +188,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 list.Add(ConstructLeadDto(reader));
             }
 
-            return list;
+            return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
         }
 
         public async Task UpdateStatus(
@@ -134,7 +204,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
             cmd.AddParameter("@status", (int)status);
 
@@ -150,7 +220,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -178,7 +248,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var cutoff = DateTime.UtcNow.AddDays(-LeadConstants.LeadInactivityThreshold);
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@lost", (int)LeadStatus.Lost);
             cmd.AddParameter("@won", (int)LeadStatus.Won);
             cmd.AddParameter("@cutoffDate", cutoff);
@@ -211,7 +281,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
             }
 
-            sb.AppendLine("FROM sales_Leads l");
+            sb.AppendLine(
+                """
+                FROM sales_Leads l
+                """
+            );
 
             if (asDto)
             {
