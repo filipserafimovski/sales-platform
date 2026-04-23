@@ -39,8 +39,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendFollowUpSelect(sb, true);
-            sb.AppendLine("WHERE f.Id = @id");
-            sb.AppendLine("AND f.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE f.Id = @id
+                AND f.IsDeleted = 0;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -59,8 +63,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendFollowUpSelect(sb);
-            sb.AppendLine("WHERE f.Id = @id");
-            sb.AppendLine("AND f.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE f.Id = @id
+                AND f.IsDeleted = 0;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -91,10 +99,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendFollowUpSelect(sb, true);
-            sb.AppendLine("WHERE f.LeadId = @leadId");
-            sb.AppendLine(" AND f.IsDeleted = 0;");
-            sb.AppendLine("ORDER BY f.DueAt ASC, f.Id ASC");
-            sb.AppendLine("LIMIT @limit OFFSET @offset;");
+            sb.AppendLine(
+                """
+                WHERE f.LeadId = @leadId
+                 AND f.IsDeleted = 0;
+                ORDER BY f.DueAt ASC, f.Id ASC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@leadId", leadId);
@@ -139,10 +151,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendFollowUpSelect(sb, true);
-            sb.AppendLine("WHERE f.AssignedTo = @assignedTo");
-            sb.AppendLine(" AND f.CompletedAt IS NULL");
-            sb.AppendLine(" AND f.IsDeleted = 0");
-            sb.AppendLine($" AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})");
+            sb.AppendLine(
+                $"""
+                WHERE f.AssignedTo = @assignedTo
+                 AND f.CompletedAt IS NULL
+                 AND f.IsDeleted = 0
+                 AND l.Status NOT IN ({(int)LeadStatus.Lost}, {(int)LeadStatus.Won})
+                """
+            );
 
             if (excludeFrom.HasValue && excludeTo.HasValue)
             {
@@ -150,8 +166,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 countSql.AppendLine(" AND (f.DueAt < @excludeFrom OR f.DueAt >= @excludeTo)");
             }
 
-            sb.AppendLine("ORDER BY f.DueAt ASC, f.Id ASC");
-            sb.AppendLine("LIMIT @limit OFFSET @offset;");
+            sb.AppendLine(
+                """
+                ORDER BY f.DueAt ASC, f.Id ASC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@assignedTo", employeeId);
@@ -342,7 +362,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
             }
 
-            sb.AppendLine("FROM sales_FollowUps f");
+            sb.AppendLine(
+                """
+                FROM sales_FollowUps f
+                """
+            );
 
             if (asDto)
             {

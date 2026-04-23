@@ -54,8 +54,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, includePassword: false, asDto: false);
-            sql.AppendLine("WHERE e.Id = @id");
-            sql.AppendLine("    AND e.IsActive = 1;");
+            sql.AppendLine(
+                """
+                WHERE e.Id = @id
+                    AND e.IsActive = 1;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -73,8 +77,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
-            sql.AppendLine("WHERE e.Id = @id");
-            sql.AppendLine("    AND e.IsActive = 1;");
+            sql.AppendLine(
+                """
+                WHERE e.Id = @id
+                    AND e.IsActive = 1;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -98,8 +106,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, includePassword: true);
-            sql.AppendLine("WHERE e.Email = @email");
-            sql.AppendLine("    AND e.IsActive = 1;");
+            sql.AppendLine(
+                """
+                WHERE e.Email = @email
+                    AND e.IsActive = 1;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@email", email);
@@ -117,8 +129,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql);
-            sql.AppendLine("WHERE e.Email = @email");
-            sql.AppendLine("    AND e.IsActive = 1;");
+            sql.AppendLine(
+                """
+                WHERE e.Email = @email
+                    AND e.IsActive = 1;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@email", email);
@@ -149,7 +165,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
-            sql.AppendLine("WHERE e.IsActive = 1");
+            sql.AppendLine(
+                """
+                WHERE e.IsActive = 1
+                """
+            );
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -157,9 +177,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 sql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
             }
 
-            countSql.AppendLine(";");
-            sql.AppendLine("ORDER BY e.CreatedAt DESC, e.Id DESC");
-            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+            countSql.AppendLine(
+                """
+                ;
+                """
+            );
+            sql.AppendLine(
+                """
+                ORDER BY e.CreatedAt DESC, e.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
@@ -234,8 +262,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
-            sql.AppendLine("WHERE e.ManagerId = @managerId");
-            sql.AppendLine("    AND e.IsActive = 1");
+            sql.AppendLine(
+                """
+                WHERE e.ManagerId = @managerId
+                    AND e.IsActive = 1
+                """
+            );
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -243,9 +275,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 sql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
             }
 
-            countSql.AppendLine(";");
-            sql.AppendLine("ORDER BY e.CreatedAt DESC, e.Id DESC");
-            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+            countSql.AppendLine(
+                """
+                ;
+                """
+            );
+            sql.AppendLine(
+                """
+                ORDER BY e.CreatedAt DESC, e.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
@@ -459,7 +499,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     """
             );
 
-            sb.AppendLine("FROM operations_Employees e");
+            sb.AppendLine(
+                """
+                FROM operations_Employees e
+                """
+            );
 
             if (asDto)
             {

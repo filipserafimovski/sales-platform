@@ -45,9 +45,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE o.IsDeleted = 0");
-            sql.AppendLine("ORDER BY o.CreatedAt DESC, o.Id DESC");
-            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+            sql.AppendLine(
+                """
+                WHERE o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             var orders = new List<OrderDto>();
             var offset = (page - 1) * pageSize;
@@ -72,8 +76,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = new StringBuilder();
             AppendOrderSelect(sql);
-            sql.AppendLine("WHERE o.Id = @id");
-            sql.AppendLine("    AND o.IsDeleted = 0;");
+            sql.AppendLine(
+                """
+                WHERE o.Id = @id
+                    AND o.IsDeleted = 0;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -91,8 +99,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE o.Id = @id");
-            sql.AppendLine("    AND o.IsDeleted = 0;");
+            sql.AppendLine(
+                """
+                WHERE o.Id = @id
+                    AND o.IsDeleted = 0;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -124,10 +136,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE c.CompanyId = @companyId");
-            sql.AppendLine("    AND o.IsDeleted = 0");
-            sql.AppendLine("ORDER BY o.CreatedAt DESC, o.Id DESC");
-            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+            sql.AppendLine(
+                """
+                WHERE c.CompanyId = @companyId
+                    AND o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             var list = new List<OrderDto>();
 
@@ -185,10 +201,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE o.SalesRepId IN (salesRepIds)");
-            sql.AppendLine("    AND o.IsDeleted = 0");
-            sql.AppendLine("ORDER BY o.CreatedAt DESC, o.Id DESC");
-            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+            sql.AppendLine(
+                """
+                WHERE o.SalesRepId IN (salesRepIds)
+                    AND o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddInParameters("salesRepId", salesRepIds, out var inClause);
@@ -228,10 +248,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
-            sql.AppendLine("WHERE o.LeadId = @leadId");
-            sql.AppendLine("    AND o.IsDeleted = 0");
-            sql.AppendLine("ORDER BY o.CreatedAt DESC, o.Id DESC");
-            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+            sql.AppendLine(
+                """
+                WHERE o.LeadId = @leadId
+                    AND o.IsDeleted = 0
+                ORDER BY o.CreatedAt DESC, o.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@leadId", leadId);
@@ -320,7 +344,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
             }
 
-            sb.AppendLine("FROM operations_Orders o");
+            sb.AppendLine(
+                """
+                FROM operations_Orders o
+                """
+            );
 
             if (asDto)
             {

@@ -230,7 +230,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 sb.AppendLine(", com.Name AS CompanyName");
             }
 
-            sb.AppendLine("FROM sales_Contacts con");
+            sb.AppendLine(
+                """
+                FROM sales_Contacts con
+                """
+            );
 
             if (asDto)
             {

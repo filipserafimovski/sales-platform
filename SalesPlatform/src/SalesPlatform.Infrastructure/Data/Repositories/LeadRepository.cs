@@ -37,8 +37,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
-            sb.AppendLine("WHERE l.Id = @id");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE l.Id = @id
+                AND l.IsDeleted = 0;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -57,8 +61,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb);
-            sb.AppendLine("WHERE l.Id = @id");
-            sb.AppendLine("AND l.IsDeleted = 0;");
+            sb.AppendLine(
+                """
+                WHERE l.Id = @id
+                AND l.IsDeleted = 0;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -89,10 +97,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
-            sb.AppendLine("WHERE l.ContactId = @contactId");
-            sb.AppendLine("AND l.IsDeleted = 0");
-            sb.AppendLine("ORDER BY l.CreatedAt DESC, l.Id DESC");
-            sb.AppendLine("LIMIT @limit OFFSET @offset;");
+            sb.AppendLine(
+                """
+                WHERE l.ContactId = @contactId
+                AND l.IsDeleted = 0
+                ORDER BY l.CreatedAt DESC, l.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@contactId", contactId);
@@ -142,16 +154,20 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
-            sb.AppendLine("WHERE l.SalesRepId = @salesRepId");
-            sb.AppendLine("AND l.IsDeleted = 0");
-            sb.AppendLine("AND (");
-            sb.AppendLine("    @search IS NULL");
-            sb.AppendLine("    OR con.Name LIKE @search");
-            sb.AppendLine("    OR con.Email LIKE @search");
-            sb.AppendLine("    OR com.Name LIKE @search");
-            sb.AppendLine(")");
-            sb.AppendLine("ORDER BY l.CreatedAt DESC, l.Id DESC");
-            sb.AppendLine("LIMIT @limit OFFSET @offset;");
+            sb.AppendLine(
+                """
+                WHERE l.SalesRepId = @salesRepId
+                AND l.IsDeleted = 0
+                AND (
+                    @search IS NULL
+                    OR con.Name LIKE @search
+                    OR con.Email LIKE @search
+                    OR com.Name LIKE @search
+                )
+                ORDER BY l.CreatedAt DESC, l.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@salesRepId", salesRepId);
@@ -265,7 +281,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
             }
 
-            sb.AppendLine("FROM sales_Leads l");
+            sb.AppendLine(
+                """
+                FROM sales_Leads l
+                """
+            );
 
             if (asDto)
             {

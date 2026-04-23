@@ -40,8 +40,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sb = new StringBuilder();
             AppendOrderItemSelect(sb, asDto: true);
-            sb.AppendLine("WHERE oi.OrderId = @orderId");
-            sb.AppendLine("ORDER BY oi.CreatedAt ASC;");
+            sb.AppendLine(
+                """
+                WHERE oi.OrderId = @orderId
+                ORDER BY oi.CreatedAt ASC;
+                """
+            );
 
             var list = new List<OrderItemDto>();
 
@@ -74,7 +78,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sb = new StringBuilder();
             AppendOrderItemSelect(sb);
-            sb.AppendLine("WHERE oi.Id = @id");
+            sb.AppendLine(
+                """
+                WHERE oi.Id = @id
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -92,7 +100,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sb = new StringBuilder();
             AppendOrderItemSelect(sb, asDto: true);
-            sb.AppendLine("WHERE oi.Id = @id");
+            sb.AppendLine(
+                """
+                WHERE oi.Id = @id
+                """
+            );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
@@ -142,7 +154,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     : ", p.Name AS ProductName"
             );
 
-            sb.AppendLine("FROM operations_OrderItems oi");
+            sb.AppendLine(
+                """
+                FROM operations_OrderItems oi
+                """
+            );
 
             if (asDto)
             {
