@@ -4,7 +4,6 @@ using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Commands;
-using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Jobs;
 
@@ -14,7 +13,8 @@ public sealed class RequestActivityReportHandler(
     ILogger<RequestActivityReportHandler> logger,
     ICurrentUser currentUser,
     IRepository repository,
-    IBackgroundJobScheduler scheduler
+    IBackgroundJobScheduler scheduler,
+    ActivityReportOptions options
 ) : ICommandHandler<RequestActivityReportCommand, string>
 {
     public async Task<string> Handle(
@@ -29,17 +29,13 @@ public sealed class RequestActivityReportHandler(
             cancellationToken
         );
 
-        ActivityReportValidation.ValidateDateRange(command.StartDate, command.EndDate);
+        ActivityReportValidation.ValidateDateRange(command.StartDate, command.EndDate, options);
 
-        var maxActiveRequests = EnvironmentSettings.GetInt(
-            "SALESPLATFORM_ACTIVITY_REPORT_MAX_ACTIVE_REQUESTS_PER_USER",
-            3
-        );
         var activeRequests = await repository.Analytics.CountActiveActivityReports(
             currentUser.EmployeeId,
             cancellationToken
         );
-        if (activeRequests >= maxActiveRequests)
+        if (activeRequests >= options.MaxActiveRequestsPerUser)
         {
             throw new BusinessRuleException(
                 $"You already have {activeRequests} active activity report request(s)."

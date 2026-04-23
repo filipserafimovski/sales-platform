@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Domain.Entities;
@@ -128,7 +129,14 @@ namespace SalesPlatform.Integration.Tests.Analytics
 
             var generator = new GenerateActivityReportHandler(
                 NullLogger<GenerateActivityReportHandler>.Instance,
-                _repo
+                _repo,
+                new ActivityReportOptions
+                {
+                    ReportsPath = _reportsPath,
+                    MaxRangeDays = 31,
+                    MaxActiveRequestsPerUser = 3,
+                    RetentionDays = 7,
+                }
             );
 
             await generator.Handle(

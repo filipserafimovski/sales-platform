@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
@@ -44,6 +45,7 @@ namespace SalesPlatform.Application.Tests.Analytics
         private RequestActivityReportHandler _requestActivityReportHandler = null!;
         private GetActivityReportByIdHandler _getActivityReportByIdHandler = null!;
         private GetMyActivityReportsHandler _getMyActivityReportsHandler = null!;
+        private ActivityReportOptions _activityReportOptions = null!;
 
         [SetUp]
         public void SetUp()
@@ -53,6 +55,13 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             _cache = new Mock<ICache>();
             _scheduler = new Mock<IBackgroundJobScheduler>();
+            _activityReportOptions = new ActivityReportOptions
+            {
+                ReportsPath = Path.Combine(Path.GetTempPath(), "salesplatform-test-reports"),
+                MaxRangeDays = 31,
+                MaxActiveRequestsPerUser = 3,
+                RetentionDays = 7,
+            };
 
             _analyticsRepo = new Mock<IAnalyticsRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
@@ -222,7 +231,8 @@ namespace SalesPlatform.Application.Tests.Analytics
                 new Mock<ILogger<RequestActivityReportHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object,
-                _scheduler.Object
+                _scheduler.Object,
+                _activityReportOptions
             );
             _getActivityReportByIdHandler = new GetActivityReportByIdHandler(
                 new Mock<ILogger<GetActivityReportByIdHandler>>().Object,

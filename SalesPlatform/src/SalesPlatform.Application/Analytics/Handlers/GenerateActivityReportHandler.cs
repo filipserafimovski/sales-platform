@@ -9,7 +9,8 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 
 public class GenerateActivityReportHandler(
     ILogger<GenerateActivityReportHandler> logger,
-    IRepository repository
+    IRepository repository,
+    ActivityReportOptions options
 ) : IQueryHandler<GenerateActivityReportQuery, string>
 {
     public async Task<string> Handle(
@@ -21,7 +22,7 @@ public class GenerateActivityReportHandler(
 
         try
         {
-            ActivityReportValidation.ValidateDateRange(query.StartDate, query.EndDate);
+            ActivityReportValidation.ValidateDateRange(query.StartDate, query.EndDate, options);
 
             var rows = await repository.Analytics.GetActivityReport(
                 query.EmployeeId,
@@ -30,7 +31,7 @@ public class GenerateActivityReportHandler(
                 cancellationToken
             );
 
-            var filePath = GetFilePath(query.EmployeeId, query.ReportId);
+            var filePath = GetFilePath(query.EmployeeId, query.ReportId, options);
             var fileName = Path.GetFileName(filePath);
 
             await WriteCsv(filePath, rows, cancellationToken);
@@ -64,17 +65,17 @@ public class GenerateActivityReportHandler(
         }
     }
 
-    private static string GetFilePath(long employeeId, string reportId)
+    private static string GetFilePath(
+        long employeeId,
+        string reportId,
+        ActivityReportOptions options
+    )
     {
-        var reportsRoot =
-            Environment.GetEnvironmentVariable("SALESPLATFORM_REPORTS_PATH")
-            ?? Path.Combine(AppContext.BaseDirectory, "reports");
-
-        Directory.CreateDirectory(reportsRoot);
+        Directory.CreateDirectory(options.ReportsPath);
 
         var fileName = $"activity-report-{employeeId}-{reportId}.csv";
 
-        var filePath = Path.Combine(reportsRoot, fileName);
+        var filePath = Path.Combine(options.ReportsPath, fileName);
         return filePath;
     }
 

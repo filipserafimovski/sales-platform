@@ -2,11 +2,12 @@ using System.Net;
 using System.Net.Mail;
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Notifications;
-using SalesPlatform.Application.Common;
+using SalesPlatform.Infrastructure.Configuration;
 
 namespace SalesPlatform.Infrastructure.Notifications;
 
-public sealed class SmtpEmailSender(ILogger<SmtpEmailSender> logger) : IEmailSender
+public sealed class SmtpEmailSender(ILogger<SmtpEmailSender> logger, SmtpOptions smtpOptions)
+    : IEmailSender
 {
     public async Task SendAsync(
         string to,
@@ -15,37 +16,27 @@ public sealed class SmtpEmailSender(ILogger<SmtpEmailSender> logger) : IEmailSen
         CancellationToken cancellationToken
     )
     {
-        var host = EnvironmentSettings.GetString("SALESPLATFORM_SMTP_HOST", "");
-        if (string.IsNullOrWhiteSpace(host))
+        if (string.IsNullOrWhiteSpace(smtpOptions.Host))
         {
             throw new InvalidOperationException("SMTP host is not configured.");
         }
 
-        var port = EnvironmentSettings.GetInt("SALESPLATFORM_SMTP_PORT", 25, minValue: 1);
-        var from = EnvironmentSettings.GetString(
-            "SALESPLATFORM_SMTP_FROM",
-            "noreply@sales-platform.test"
-        );
-        var username = Environment.GetEnvironmentVariable("SALESPLATFORM_SMTP_USERNAME")?.Trim();
-        var password = Environment.GetEnvironmentVariable("SALESPLATFORM_SMTP_PASSWORD");
-        var enableSsl = EnvironmentSettings.GetBool("SALESPLATFORM_SMTP_ENABLE_SSL");
-
-        using var message = new MailMessage(from, to, subject, body);
+        using var message = new MailMessage(smtpOptions.From, to, subject, body);
         message.IsBodyHtml = false;
 
-        using var client = new SmtpClient(host, port);
-        client.EnableSsl = enableSsl;
+        using var client = new SmtpClient(smtpOptions.Host, smtpOptions.Port);
+        client.EnableSsl = smtpOptions.EnableSsl;
 
-        if (!string.IsNullOrWhiteSpace(username))
+        if (!string.IsNullOrWhiteSpace(smtpOptions.Username))
         {
-            client.Credentials = new NetworkCredential(username, password);
+            client.Credentials = new NetworkCredential(smtpOptions.Username, smtpOptions.Password);
         }
 
         logger.LogInformation(
             "Sending SMTP email to {Recipient} via {Host}:{Port}",
             to,
-            host,
-            port
+            smtpOptions.Host,
+            smtpOptions.Port
         );
 
         await client.SendMailAsync(message, cancellationToken);

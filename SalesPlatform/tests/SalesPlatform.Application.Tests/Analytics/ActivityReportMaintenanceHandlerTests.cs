@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Domain.Analytics;
@@ -75,7 +76,14 @@ public class ActivityReportMaintenanceHandlerTests
 
         var handler = new CleanupActivityReportsHandler(
             NullLogger<CleanupActivityReportsHandler>.Instance,
-            repository.Object
+            repository.Object,
+            new ActivityReportOptions
+            {
+                ReportsPath = _reportsDirectory,
+                MaxRangeDays = 31,
+                MaxActiveRequestsPerUser = 3,
+                RetentionDays = 7,
+            }
         );
 
         await handler.Handle(new CleanupActivityReportsCommand(), CancellationToken.None);

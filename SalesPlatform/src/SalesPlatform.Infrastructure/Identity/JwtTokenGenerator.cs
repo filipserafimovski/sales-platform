@@ -4,17 +4,12 @@ using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Infrastructure.Configuration;
 
 namespace SalesPlatform.Infrastructure.Identity;
 
-public class JwtTokenGenerator : IJwtTokenGenerator
+public class JwtTokenGenerator(JwtOptions jwtOptions) : IJwtTokenGenerator
 {
-    private readonly string _key =
-        Environment.GetEnvironmentVariable("SALESPLATFORM_JWT_KEY")
-        ?? throw new InvalidOperationException(
-            "SALESPLATFORM_JWT_KEY environment variable is not set."
-        );
-
     public string Generate(Employee employee)
     {
         var claims = new[]
@@ -23,7 +18,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             new Claim(ClaimTypes.Role, employee.Role.ToString()),
         };
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_key));
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var token = new JwtSecurityToken(

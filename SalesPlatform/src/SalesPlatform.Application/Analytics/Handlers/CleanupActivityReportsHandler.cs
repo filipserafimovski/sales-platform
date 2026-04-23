@@ -2,23 +2,19 @@ using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Commands;
-using SalesPlatform.Application.Common;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
 
 public sealed class CleanupActivityReportsHandler(
     ILogger<CleanupActivityReportsHandler> logger,
-    IRepository repository
+    IRepository repository,
+    ActivityReportOptions options
 ) : ICommandHandler<CleanupActivityReportsCommand>
 {
     public async Task Handle(CleanupActivityReportsCommand _, CancellationToken cancellationToken)
     {
-        var retentionDays = EnvironmentSettings.GetInt("SALESPLATFORM_REPORT_RETENTION_DAYS", 7);
-        var cutoff = DateTime.UtcNow.AddDays(-retentionDays);
-        var reportsRoot = Path.GetFullPath(
-            Environment.GetEnvironmentVariable("SALESPLATFORM_REPORTS_PATH")
-                ?? Path.Combine(AppContext.BaseDirectory, "reports")
-        );
+        var cutoff = DateTime.UtcNow.AddDays(-options.RetentionDays);
+        var reportsRoot = Path.GetFullPath(options.ReportsPath);
 
         var expiredReports = await repository.Analytics.GetCompletedActivityReportsBefore(
             cutoff,
