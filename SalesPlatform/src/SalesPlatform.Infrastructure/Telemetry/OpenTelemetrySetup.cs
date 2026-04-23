@@ -3,7 +3,6 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using SalesPlatform.Application.Abstractions.Observability;
-using StackExchange.Redis;
 
 namespace SalesPlatform.Infrastructure.Telemetry;
 
@@ -12,8 +11,7 @@ public static class OpenTelemetrySetup
     public static void AddTelemetry(
         this IServiceCollection services,
         string serviceName,
-        string serviceVersion = "1.0",
-        ConnectionMultiplexer? redisConnection = null
+        string serviceVersion = "1.0"
     )
     {
         var jaegerHost = Environment.GetEnvironmentVariable("JAEGER_HOST") ?? "localhost";

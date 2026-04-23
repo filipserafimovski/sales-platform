@@ -41,11 +41,9 @@ public static class Program
         builder.Services.AddSwaggerWithJwt();
         builder.Services.AddHealthChecks();
 
-        var redisConnection = builder.Services.AddHangfireServices();
-        builder.Services.AddTelemetry(
-            serviceName: "salesplatform-api",
-            redisConnection: redisConnection
-        );
+        builder.Services.AddHangfireServices();
+
+        builder.Services.AddTelemetry(serviceName: "salesplatform-api");
 
         ConfigureForwardedHeaders(builder.Services);
         ConfigureRateLimiting(builder.Services);
