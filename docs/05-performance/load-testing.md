@@ -236,6 +236,14 @@ These changes significantly reduced database load and improved overall system pe
 
 This demonstrates the importance of proper indexing and minimizing database sorting operations when handling analytics queries under concurrent workloads.
 
+The current repository design also reflects this optimization direction:
+
+- analytics and reporting queries run through a dedicated read-side repository
+- those reads use short-lived independent database connections
+- write-side repositories continue to use the scoped unit-of-work connection for coordinated transactional work
+
+This separation matters under concurrent dashboard/report workloads because multiple analytics queries can run without contending for a single scoped transactional connection.
+
 ---
 
 ## Recommendations / Next Steps
@@ -249,8 +257,8 @@ This demonstrates the importance of proper indexing and minimizing database sort
    - Introduce caching where appropriate
 
 3. Improve architecture:
-   - Separate read vs write paths (CQRS-lite approach)
-   - Remove unnecessary transaction scopes for read operations
+   - Continue formalizing the existing CQRS-lite split between read-side analytics queries and write-side transactional repositories
+   - Keep read-heavy analytics/reporting endpoints off the scoped transactional unit-of-work path unless a real consistency requirement justifies it
 
 4. Additional testing:
    - Ramp tests (gradual increase in load)
