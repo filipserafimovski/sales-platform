@@ -1669,7 +1669,7 @@ function TeamPage({
   const [state, setState] = useState({ employees: [], error: "", loading: true });
   const [savingId, setSavingId] = useState(null);
   const [products, setProducts] = useState([]);
-  const [assignedProductNames, setAssignedProductNames] = useState({});
+  const [assignedProductSelections, setAssignedProductSelections] = useState({});
   const [refreshTick, setRefreshTick] = useState(0);
   const navigate = useNavigate();
 
@@ -1731,6 +1731,15 @@ function TeamPage({
 
     return [{ manager: me || null, members: reps }].filter((group) => group.members.length);
   }, [currentRole, me, state.employees]);
+
+  const getSelectedProductId = (member) => {
+    if (assignedProductSelections[member.id] != null) {
+      return assignedProductSelections[member.id];
+    }
+
+    const matchedProduct = products.find((item) => item.name === member.currentProductName);
+    return matchedProduct ? String(matchedProduct.id) : "";
+  };
 
   return (
     <Page
@@ -1796,24 +1805,28 @@ function TeamPage({
                             </div>
                             <div className="space-y-1 text-sm text-[var(--muted-foreground)]">
                               <p>{member.email}</p>
-                              <p>Current product: {assignedProductNames[member.id] || member.currentProductName || "—"}</p>
+                              <p>
+                                Current product:{" "}
+                                {products.find(
+                                  (item) => String(item.id) === getSelectedProductId(member)
+                                )?.name || member.currentProductName || "—"}
+                              </p>
                             </div>
                             {currentRole === "Admin" ? (
                               <form
                                 className="space-y-3"
                                 onSubmit={async (event) => {
                                   event.preventDefault();
-                                  const formData = new FormData(event.currentTarget);
-                                  const productId = Number(formData.get("productId"));
+                                  const productId = Number(getSelectedProductId(member));
                                   const selectedProduct =
                                     products.find((item) => Number(item.id) === productId) || null;
 
-                            setSavingId(member.id);
+                                  setSavingId(member.id);
                                   try {
                                     await api.assignEmployeeProduct(member.id, productId);
-                                    setAssignedProductNames((current) => ({
+                                    setAssignedProductSelections((current) => ({
                                       ...current,
-                                      [member.id]: selectedProduct?.name || current[member.id],
+                                      [member.id]: selectedProduct ? String(selectedProduct.id) : "",
                                     }));
                                     setRefreshTick((current) => current + 1);
                                     toast.show("Current product updated.");
@@ -1830,14 +1843,20 @@ function TeamPage({
                                 <div>
                                   <Label>Assigned product</Label>
                                   <SelectField
-                                    className="md:max-w-[220px]"
-                                    defaultValue={String(
-                                      products.find(
-                                        (item) =>
-                                          item.name === (assignedProductNames[member.id] || member.currentProductName)
-                                      )?.id || ""
-                                    )}
+                                    className="md:max-w-[260px]"
                                     name="productId"
+                                    onChange={(event) =>
+                                      setAssignedProductSelections((current) => ({
+                                        ...current,
+                                        [member.id]: event.target.value,
+                                      }))
+                                    }
+                                    title={
+                                      products.find(
+                                        (item) => String(item.id) === getSelectedProductId(member)
+                                      )?.name || member.currentProductName || ""
+                                    }
+                                    value={getSelectedProductId(member)}
                                   >
                                     {products.map((product) => (
                                       <option key={product.id} value={product.id}>

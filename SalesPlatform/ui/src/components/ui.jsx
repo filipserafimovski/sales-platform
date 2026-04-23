@@ -90,7 +90,12 @@ export const Textarea = forwardRef(function Textarea({ className, ...props }, re
 });
 
 export function SelectField({ className, ...props }) {
-  return <select className={cn(inputClassName, "appearance-none", className)} {...props} />;
+  return (
+    <select
+      className={cn(inputClassName, "appearance-none truncate pr-10", className)}
+      {...props}
+    />
+  );
 }
 
 export function Label({ className, ...props }) {
