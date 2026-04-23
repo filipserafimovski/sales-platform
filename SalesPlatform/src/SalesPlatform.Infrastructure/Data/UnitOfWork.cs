@@ -3,28 +3,51 @@ using SalesPlatform.Application.Abstractions.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data
 {
-    public sealed class UnitOfWork : IUnitOfWork
+    public sealed class UnitOfWork(IDbConnectionFactory factory) : IUnitOfWork
     {
-        private readonly IDbConnectionFactory _factory;
+        private readonly SemaphoreSlim _connectionLock = new(1, 1);
 
-        public DbConnection Connection { get; private set; } = null!;
+        public DbConnection Connection =>
+            _connection
+            ?? throw new InvalidOperationException(
+                "The database connection has not been opened yet."
+            );
+
+        private DbConnection? _connection;
         public DbTransaction? Transaction { get; private set; }
-
-        private UnitOfWork(IDbConnectionFactory factory)
-        {
-            _factory = factory;
-        }
 
         public static async Task<UnitOfWork> CreateAsync(IDbConnectionFactory factory)
         {
             var unitOfWork = new UnitOfWork(factory);
-            unitOfWork.Connection = await unitOfWork._factory.OpenConnectionAsync();
+            await unitOfWork.GetOpenConnectionAsync();
             return unitOfWork;
+        }
+
+        public async Task<DbConnection> GetOpenConnectionAsync(
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (_connection is not null)
+            {
+                return _connection;
+            }
+
+            await _connectionLock.WaitAsync(cancellationToken);
+            try
+            {
+                _connection ??= await factory.OpenConnectionAsync();
+                return _connection;
+            }
+            finally
+            {
+                _connectionLock.Release();
+            }
         }
 
         public async Task BeginTransactionAsync(CancellationToken cancellationToken)
         {
-            Transaction = await Connection.BeginTransactionAsync(cancellationToken);
+            var connection = await GetOpenConnectionAsync(cancellationToken);
+            Transaction = await connection.BeginTransactionAsync(cancellationToken);
         }
 
         public async Task CommitAsync(CancellationToken cancellationToken)
@@ -53,12 +76,17 @@ namespace SalesPlatform.Infrastructure.Data
 
         public async ValueTask DisposeAsync()
         {
+            _connectionLock.Dispose();
+
             if (Transaction is not null)
             {
                 await Transaction.DisposeAsync();
             }
 
-            await Connection.DisposeAsync();
+            if (_connection is not null)
+            {
+                await _connection.DisposeAsync();
+            }
         }
     }
 }

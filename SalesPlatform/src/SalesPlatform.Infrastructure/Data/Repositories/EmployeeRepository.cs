@@ -37,7 +37,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
             cmd.AddParameter("@passwordHash", employee.PasswordHash);
@@ -57,7 +57,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sql.AppendLine("WHERE e.Id = @id");
             sql.AppendLine("    AND e.IsActive = 1;");
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -76,7 +76,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sql.AppendLine("WHERE e.Id = @id");
             sql.AppendLine("    AND e.IsActive = 1;");
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -101,7 +101,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sql.AppendLine("WHERE e.Email = @email");
             sql.AppendLine("    AND e.IsActive = 1;");
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@email", email);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -120,7 +120,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sql.AppendLine("WHERE e.Email = @email");
             sql.AppendLine("    AND e.IsActive = 1;");
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@email", email);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -164,11 +164,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
 
-            await using var countCmd = CreateCommand(countSql.ToString());
+            await using var countCmd = await CreateCommand(countSql.ToString(), cancellationToken);
             AddSearchParameter(countCmd, search);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             AddSearchParameter(cmd, search);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
@@ -192,7 +192,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsActive = 1;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", employee.Id);
             cmd.AddParameter("@name", employee.Name);
             cmd.AddParameter("@email", employee.Email);
@@ -209,7 +209,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsActive = 1;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -250,12 +250,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
 
-            await using var countCmd = CreateCommand(countSql.ToString());
+            await using var countCmd = await CreateCommand(countSql.ToString(), cancellationToken);
             countCmd.AddParameter("@managerId", managerId);
             AddSearchParameter(countCmd, search);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
-            await using var cmd = CreateCommand(sql.ToString());
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@managerId", managerId);
             AddSearchParameter(cmd, search);
             cmd.AddParameter("@limit", pageSize);
@@ -287,7 +287,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 );
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
 
@@ -314,7 +314,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             var results = new List<long>();
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@managerId", managerId);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -339,7 +339,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                  AND IsActive = 1;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@managerId", managerId);
 
@@ -359,7 +359,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                  AND IsActive = 1;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@salesRepId", salesRepId);
             cmd.AddParameter("@productId", productId);
 
@@ -379,7 +379,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                       AND IsActive = 1;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@fromManagerId", fromManagerId);
             cmd.AddParameter("@toManagerId", toManagerId);
 

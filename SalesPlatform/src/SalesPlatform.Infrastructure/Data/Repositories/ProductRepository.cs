@@ -18,7 +18,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@name", product.Name);
             cmd.AddParameter("@description", product.Description);
             cmd.AddParameter("@price", product.Price);
@@ -37,7 +37,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -70,9 +70,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """;
 
             var list = new List<Product>();
-            await using var countCmd = CreateCommand(countSql);
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -96,7 +96,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", product.Id);
             cmd.AddParameter("@name", product.Name);
             cmd.AddParameter("@description", product.Description);
@@ -114,7 +114,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);

@@ -6,6 +6,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
     {
         DbConnection Connection { get; }
         DbTransaction? Transaction { get; }
+        Task<DbConnection> GetOpenConnectionAsync(CancellationToken cancellationToken = default);
 
         Task BeginTransactionAsync(CancellationToken cancellationToken);
         Task CommitAsync(CancellationToken cancellationToken);

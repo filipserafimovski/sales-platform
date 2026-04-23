@@ -27,11 +27,9 @@ public static class DependencyInjection
 
         services.AddSingleton<IDbConnectionFactory>(_ => new DbConnectionFactory());
 
-        services.AddScoped<IUnitOfWork>(sp =>
-        {
-            var factory = sp.GetRequiredService<IDbConnectionFactory>();
-            return UnitOfWork.CreateAsync(factory).GetAwaiter().GetResult();
-        });
+        services.AddScoped<IUnitOfWork>(sp => new UnitOfWork(
+            sp.GetRequiredService<IDbConnectionFactory>()
+        ));
 
         services.AddScoped<IRepository>(sp => new Repository(
             sp.GetRequiredService<IUnitOfWork>(),

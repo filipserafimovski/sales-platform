@@ -22,7 +22,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SELECT LAST_INSERT_ID();
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@leadId", followUp.LeadId);
             cmd.AddParameter("@assignedTo", followUp.AssignedTo);
             cmd.AddParameter("@dueAt", followUp.DueAt);
@@ -42,7 +42,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine("WHERE f.Id = @id");
             sb.AppendLine("AND f.IsDeleted = 0;");
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -62,7 +62,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine("WHERE f.Id = @id");
             sb.AppendLine("AND f.IsDeleted = 0;");
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -96,12 +96,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine("ORDER BY f.DueAt ASC, f.Id ASC");
             sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@leadId", leadId);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-            await using var countCmd = CreateCommand(countSql);
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
             countCmd.AddParameter("@leadId", leadId);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
@@ -153,12 +153,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine("ORDER BY f.DueAt ASC, f.Id ASC");
             sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@assignedTo", employeeId);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-            await using var countCmd = CreateCommand(countSql.ToString());
+            await using var countCmd = await CreateCommand(countSql.ToString(), cancellationToken);
             countCmd.AddParameter("@assignedTo", employeeId);
 
             if (excludeFrom.HasValue && excludeTo.HasValue)
@@ -191,7 +191,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@dueAt", followUp.DueAt);
             cmd.AddParameter("@notes", followUp.Notes);
             cmd.AddParameter("@id", followUp.Id);
@@ -212,7 +212,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@completedAt", completedAt);
             cmd.AddParameter("@id", id);
 
@@ -228,7 +228,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND IsDeleted = 0;
                 """;
 
-            await using var cmd = CreateCommand(sql);
+            await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
@@ -289,14 +289,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """
             );
 
-            await using var cmd = CreateCommand(sb.ToString());
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@employeeId", employeeId);
             cmd.AddParameter("@from", from);
             cmd.AddParameter("@to", to);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-            await using var countCmd = CreateCommand(countSql);
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
             countCmd.AddParameter("@employeeId", employeeId);
             countCmd.AddParameter("@from", from);
             countCmd.AddParameter("@to", to);
