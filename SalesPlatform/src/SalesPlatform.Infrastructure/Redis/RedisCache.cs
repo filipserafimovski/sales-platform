@@ -1,19 +1,23 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Caching;
+using SalesPlatform.Infrastructure.Tenancy;
 using StackExchange.Redis;
 
 namespace SalesPlatform.Infrastructure.Redis;
 
-public sealed class RedisCache(ConnectionMultiplexer mux, ILogger<RedisCache> logger) : ICache
+public sealed class RedisCache(
+    ConnectionMultiplexer mux,
+    TenantRedisKeyFormatter tenantRedisKeyFormatter,
+    ILogger<RedisCache> logger
+) : ICache
 {
     private readonly IDatabase _db = mux.GetDatabase();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private const string Prefix = "salesplatform:";
 
     public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        var fullKey = Prefix + key;
+        var fullKey = tenantRedisKeyFormatter.Format(key);
 
         var value = await _db.StringGetAsync(fullKey);
 
@@ -43,7 +47,7 @@ public sealed class RedisCache(ConnectionMultiplexer mux, ILogger<RedisCache> lo
         CancellationToken cancellationToken = default
     )
     {
-        var fullKey = Prefix + key;
+        var fullKey = tenantRedisKeyFormatter.Format(key);
 
         var json = JsonSerializer.Serialize(value, JsonOptions);
 
@@ -54,13 +58,13 @@ public sealed class RedisCache(ConnectionMultiplexer mux, ILogger<RedisCache> lo
 
     public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
-        var fullKey = Prefix + key;
+        var fullKey = tenantRedisKeyFormatter.Format(key);
         await _db.KeyDeleteAsync(fullKey);
     }
 
     public async Task RemoveByPrefixAsync(string keyPrefix, CancellationToken cancellationToken)
     {
-        var fullPrefix = Prefix + keyPrefix;
+        var fullPrefix = tenantRedisKeyFormatter.Format(keyPrefix);
 
         var endpoints = _db.Multiplexer.GetEndPoints();
         var server = _db.Multiplexer.GetServer(endpoints.First());

@@ -194,7 +194,16 @@ That deployment is designed for:
 - `worker`
 - `orchestrator`
 
-The first seeded admin, manager, and sales rep accounts can be standardized with the `SALESPLATFORM_SEED_*` environment variables so reviewer credentials remain stable across resets.
+Reviewer session provisioning on the VPS also requires:
+
+```env
+SALESPLATFORM_REVIEWER_ADMIN_CONNECTION=Server=mysql;Port=3306;User ID=root;Password=...;Database=mysql
+SALESPLATFORM_TURNSTILE_SECRET_KEY=...
+VITE_TURNSTILE_SITE_KEY=...
+SALESPLATFORM_REVIEWER_PROVISIONING_RATE_LIMIT_PER_MINUTE=5
+```
+
+The base seeded accounts still exist in the default `sales_platform` database, but the public reviewer flow provisions a fresh isolated database per reviewer session. Reviewers use the public landing page, pass Turnstile, wait for the session to become ready, and then sign in with the generated credentials shown in the UI.
 
 ### Tests (Containerized)
 

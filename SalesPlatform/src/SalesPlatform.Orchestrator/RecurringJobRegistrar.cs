@@ -1,5 +1,6 @@
 using Hangfire;
 using SalesPlatform.Application.Jobs;
+using SalesPlatform.Infrastructure.ReviewerProvisioning.Jobs;
 
 namespace SalesPlatform.Orchestrator;
 
@@ -35,6 +36,12 @@ public static class RecurringJobRegistrar
             "cleanup-activity-reports",
             job => job.ExecuteAsync(),
             Cron.Daily
+        );
+
+        jobs.AddOrUpdate<CleanupExpiredReviewerSessionsJob>(
+            "cleanup-expired-reviewer-sessions",
+            job => job.ExecuteAsync(),
+            "*/5 * * * *"
         );
     }
 }

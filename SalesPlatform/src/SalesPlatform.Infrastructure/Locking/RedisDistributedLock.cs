@@ -1,9 +1,13 @@
 using SalesPlatform.Application.Abstractions.Locking;
+using SalesPlatform.Infrastructure.Tenancy;
 using StackExchange.Redis;
 
 namespace SalesPlatform.Infrastructure.Locking;
 
-public sealed class RedisDistributedLock(ConnectionMultiplexer mux) : IDistributedLock
+public sealed class RedisDistributedLock(
+    ConnectionMultiplexer mux,
+    TenantRedisKeyFormatter tenantRedisKeyFormatter
+) : IDistributedLock
 {
     private readonly IDatabase _db = mux.GetDatabase();
 
@@ -14,10 +18,11 @@ public sealed class RedisDistributedLock(ConnectionMultiplexer mux) : IDistribut
     )
     {
         var value = Guid.NewGuid().ToString();
+        var fullKey = tenantRedisKeyFormatter.Format(key);
 
-        var acquired = await _db.StringSetAsync(key, value, expiry, When.NotExists);
+        var acquired = await _db.StringSetAsync(fullKey, value, expiry, When.NotExists);
 
-        return !acquired ? null : new RedisLockHandle(_db, key, value);
+        return !acquired ? null : new RedisLockHandle(_db, fullKey, value);
     }
 
     private sealed class RedisLockHandle(IDatabase db, string key, string value) : IAsyncDisposable

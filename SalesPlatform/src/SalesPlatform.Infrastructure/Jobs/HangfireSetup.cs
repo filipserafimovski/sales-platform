@@ -17,12 +17,14 @@ public static class HangfireSetup
             (serviceProvider, config) =>
             {
                 var redisConnection = serviceProvider.GetRequiredService<ConnectionMultiplexer>();
+                var tenantJobFilter = serviceProvider.GetRequiredService<TenantJobFilter>();
 
                 Console.WriteLine("Redis is ready, starting Hangfire...");
                 config.UseRedisStorage(
                     redisConnection,
                     new RedisStorageOptions { Prefix = "hangfire:" }
                 );
+                config.UseFilter(tenantJobFilter);
             }
         );
     }

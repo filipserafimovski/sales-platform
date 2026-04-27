@@ -57,6 +57,7 @@ public static class Program
         var app = builder.Build();
 
         app.UseMiddleware<Middleware.ApiExceptionMiddleware>();
+        app.UseMiddleware<Middleware.TenantResolutionMiddleware>();
 
         if (app.Environment.IsDevelopment())
         {
@@ -112,6 +113,10 @@ public static class Program
                 "SALESPLATFORM_LOGIN_RATE_LIMIT_PER_MINUTE",
                 20
             );
+            var reviewerProvisioningLimitPerMinute = EnvironmentSettings.GetInt(
+                "SALESPLATFORM_REVIEWER_PROVISIONING_RATE_LIMIT_PER_MINUTE",
+                5
+            );
 
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, cancellationToken) =>
@@ -159,6 +164,25 @@ public static class Program
                     );
                 }
             );
+
+            options.AddPolicy(
+                "reviewer-provisioning",
+                httpContext =>
+                {
+                    var clientKey = GetClientKey(httpContext);
+
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        $"reviewer-provisioning:{clientKey}",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = reviewerProvisioningLimitPerMinute,
+                            Window = TimeSpan.FromMinutes(1),
+                            QueueLimit = 0,
+                            AutoReplenishment = true,
+                        }
+                    );
+                }
+            );
         });
     }
 
@@ -178,6 +202,7 @@ public static class Program
                 {
                     policy
                         .WithOrigins(allowedOrigins)
+                        .AllowCredentials()
                         .AllowAnyHeader()
                         .AllowAnyMethod()
                         .WithExposedHeaders(

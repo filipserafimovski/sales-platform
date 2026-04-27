@@ -5,12 +5,13 @@ namespace SalesPlatform.Infrastructure.Data
 {
     public class DbConnectionFactory : IDbConnectionFactory
     {
-        private readonly string? _connectionString;
+        public string ConnectionString { get; }
 
         public DbConnectionFactory(string envVariableName = "SALESPLATFORM_DEFAULT_CONNECTION")
         {
-            _connectionString = Environment.GetEnvironmentVariable(envVariableName)?.Trim();
-            if (string.IsNullOrWhiteSpace(_connectionString))
+            ConnectionString =
+                Environment.GetEnvironmentVariable(envVariableName)?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(ConnectionString))
             {
                 throw new InvalidOperationException(
                     $"Environment variable '{envVariableName}' must be set with a valid DB connection string."
@@ -20,7 +21,7 @@ namespace SalesPlatform.Infrastructure.Data
 
         public async Task<DbConnection> OpenConnectionAsync()
         {
-            var conn = new MySqlConnection(_connectionString);
+            var conn = new MySqlConnection(ConnectionString);
             await conn.OpenAsync();
             return conn;
         }

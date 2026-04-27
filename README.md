@@ -276,6 +276,19 @@ docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build 
 
 For the real VPS deployment, set `VITE_API_URL=/api` in `.env.hetzner` so the browser calls the API through Nginx on the same public origin.
 
+Reviewer session provisioning on the VPS also requires:
+
+```env
+SALESPLATFORM_REVIEWER_ADMIN_CONNECTION=Server=mysql;Port=3306;User ID=root;Password=...;Database=mysql
+SALESPLATFORM_TURNSTILE_SECRET_KEY=...
+VITE_TURNSTILE_SITE_KEY=...
+SALESPLATFORM_REVIEWER_PROVISIONING_RATE_LIMIT_PER_MINUTE=5
+```
+
+The provisioning connection must be able to `CREATE DATABASE` and `DROP DATABASE`. On this single-VPS stack, using the MySQL root account is the pragmatic choice.
+
+These settings are not needed for the normal local Rider workflow. Local development can stay on one seeded database by starting only MySQL and Redis, then running migrator, seeder, API, worker, and orchestrator directly from the IDE.
+
 This deployment is intentionally limited to:
 
 - MySQL
@@ -298,17 +311,17 @@ curl -i http://127.0.0.1:5000/health
 curl -i http://127.0.0.1:5173/health
 ```
 
-Reviewer/demo accounts are seeded through environment variables so credentials stay stable across resets and can still be overridden per deployment if needed.
+The base seeded accounts still exist in the default `sales_platform` database, but the public reviewer flow now provisions a fresh isolated database per reviewer session. Reviewers do not need static credentials up front:
 
-For the public demo deployment, the standardized reviewer credentials are:
-
-- `admin@sales-platform.test` / `Yr/QbLlz9f3AORTVJJO/Gg==`
-- `manager@sales-platform.test` / `feU+uXri53p+a/D+aFihHA==`
-- `salesrep@sales-platform.test` / `kYZDTNBKhIK8OU/Nt0ykeg==`
+1. Open the public landing page.
+2. Pass Cloudflare Turnstile.
+3. Wait for the reviewer session to become ready.
+4. Copy one of the generated credentials shown on-screen.
+5. Enter the workspace before the one-hour TTL expires.
 
 ### Reviewer Walkthrough
 
-If you are opening the live demo for the first time, use one of the seeded accounts above and follow the role-specific path below.
+If you are opening the live demo for the first time, provision a reviewer session from the public landing page, then follow the role-specific path below with one of the generated accounts.
 
 #### Admin
 
