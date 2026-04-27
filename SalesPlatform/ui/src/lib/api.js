@@ -1,6 +1,7 @@
 import { buildSearch, readPagination } from "./utils";
 
 const apiBaseUrl = window.__APP_CONFIG__?.apiUrl || "http://localhost:5000/api";
+const tenantSessionHeaderName = "X-Tenant-Session-Id";
 
 function resolveApiUrl(url) {
   if (!url) {
@@ -31,12 +32,14 @@ async function parseError(response) {
   throw error;
 }
 
-async function request(path, { token, paged = false, ...options } = {}) {
+async function request(path, { token, tenantSessionId, paged = false, ...options } = {}) {
   const response = await fetch(`${apiBaseUrl}${path}`, {
     ...options,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(tenantSessionId ? { [tenantSessionHeaderName]: tenantSessionId } : {}),
       ...(options.headers || {}),
     },
   });
@@ -66,25 +69,37 @@ async function request(path, { token, paged = false, ...options } = {}) {
   };
 }
 
-export function createApi(token) {
+export function createApi(token, tenantSessionId = null) {
   return {
     login(email, password) {
       return request("/auth/login", {
         body: JSON.stringify({ email, password }),
         method: "POST",
+        tenantSessionId,
       });
     },
 
     getMe() {
-      return request("/auth/me", { token });
+      return request("/auth/me", { token, tenantSessionId });
+    },
+
+    startReviewerSession(turnstileToken) {
+      return request("/reviewer-provisioning/sessions", {
+        body: JSON.stringify({ turnstileToken }),
+        method: "POST",
+      });
+    },
+
+    getReviewerSession(sessionId) {
+      return request(`/reviewer-provisioning/sessions/${sessionId}`);
     },
 
     getMyTeam(params = {}) {
-      return request(`/auth/me/team${buildSearch(params)}`, { paged: true, token });
+      return request(`/auth/me/team${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
     getEmployees(params = {}) {
-      return request(`/Employees${buildSearch(params)}`, { paged: true, token });
+      return request(`/Employees${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
     assignEmployeeProduct(employeeId, productId) {
@@ -92,6 +107,7 @@ export function createApi(token) {
         body: JSON.stringify({ productId }),
         method: "PATCH",
         token,
+        tenantSessionId,
       });
     },
 
@@ -99,11 +115,12 @@ export function createApi(token) {
       return request(`/Leads/by-salesrep/${employeeId}${buildSearch(params)}`, {
         paged: true,
         token,
+        tenantSessionId,
       });
     },
 
     getLeadById(leadId) {
-      return request(`/Leads/${leadId}`, { token });
+      return request(`/Leads/${leadId}`, { token, tenantSessionId });
     },
 
     createLead(payload) {
@@ -111,6 +128,7 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "POST",
         token,
+        tenantSessionId,
       });
     },
 
@@ -119,6 +137,7 @@ export function createApi(token) {
         body: JSON.stringify({ status }),
         method: "PUT",
         token,
+        tenantSessionId,
       });
     },
 
@@ -126,6 +145,7 @@ export function createApi(token) {
       return request(`/FollowUps/lead/${leadId}${buildSearch(params)}`, {
         paged: true,
         token,
+        tenantSessionId,
       });
     },
 
@@ -133,6 +153,7 @@ export function createApi(token) {
       return request(`/FollowUps/pending/${employeeId}${buildSearch(params)}`, {
         paged: true,
         token,
+        tenantSessionId,
       });
     },
 
@@ -140,6 +161,7 @@ export function createApi(token) {
       return request(`/FollowUps/today${buildSearch(params)}`, {
         paged: true,
         token,
+        tenantSessionId,
       });
     },
 
@@ -148,6 +170,7 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "POST",
         token,
+        tenantSessionId,
       });
     },
 
@@ -156,6 +179,7 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "PUT",
         token,
+        tenantSessionId,
       });
     },
 
@@ -164,19 +188,20 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "PATCH",
         token,
+        tenantSessionId,
       });
     },
 
     getOrders(params = {}) {
-      return request(`/Orders${buildSearch(params)}`, { paged: true, token });
+      return request(`/Orders${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
     getOrderById(orderId) {
-      return request(`/Orders/${orderId}`, { token });
+      return request(`/Orders/${orderId}`, { token, tenantSessionId });
     },
 
     getOrderItemsByOrder(orderId) {
-      return request(`/OrderItems/order/${orderId}`, { token });
+      return request(`/OrderItems/order/${orderId}`, { token, tenantSessionId });
     },
 
     createOrder(leadId) {
@@ -184,6 +209,7 @@ export function createApi(token) {
         body: JSON.stringify({ leadId }),
         method: "POST",
         token,
+        tenantSessionId,
       });
     },
 
@@ -192,11 +218,12 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "POST",
         token,
+        tenantSessionId,
       });
     },
 
     getProducts(params = {}) {
-      return request(`/Products${buildSearch(params)}`, { paged: true, token });
+      return request(`/Products${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
     createProduct(payload) {
@@ -204,6 +231,7 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "POST",
         token,
+        tenantSessionId,
       });
     },
 
@@ -212,11 +240,12 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "PUT",
         token,
+        tenantSessionId,
       });
     },
 
     getCompanies(params = {}) {
-      return request(`/Companies${buildSearch(params)}`, { paged: true, token });
+      return request(`/Companies${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
     createCompany(payload) {
@@ -224,6 +253,7 @@ export function createApi(token) {
         body: JSON.stringify(payload),
         method: "POST",
         token,
+        tenantSessionId,
       });
     },
 
@@ -231,6 +261,7 @@ export function createApi(token) {
       return request(`/Contacts/company/${companyId}${buildSearch(params)}`, {
         paged: true,
         token,
+        tenantSessionId,
       });
     },
 
@@ -238,55 +269,56 @@ export function createApi(token) {
       return request(`/Orders/company/${companyId}${buildSearch(params)}`, {
         paged: true,
         token,
+        tenantSessionId,
       });
     },
 
     getNoCallList(params = {}) {
-      return request(`/NoCallList${buildSearch(params)}`, { paged: true, token });
+      return request(`/NoCallList${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
     getQuarterlyLeaderboard() {
-      return request("/Analytics/leaderboard/quarterly", { token });
+      return request("/Analytics/leaderboard/quarterly", { token, tenantSessionId });
     },
 
     getHighestGrossingProducts(params = {}) {
-      return request(`/Analytics/highest-grossing-products${buildSearch(params)}`, { token });
+      return request(`/Analytics/highest-grossing-products${buildSearch(params)}`, { token, tenantSessionId });
     },
 
     getRevenueBySalesRep(params = {}) {
-      return request(`/Analytics/revenue/sales-rep${buildSearch(params)}`, { token });
+      return request(`/Analytics/revenue/sales-rep${buildSearch(params)}`, { token, tenantSessionId });
     },
 
     getRevenueBySalesManager(params = {}) {
-      return request(`/Analytics/revenue/sales-manager${buildSearch(params)}`, { token });
+      return request(`/Analytics/revenue/sales-manager${buildSearch(params)}`, { token, tenantSessionId });
     },
 
     getRevenueByCompany(params = {}) {
-      return request(`/Analytics/revenue/company${buildSearch(params)}`, { token });
+      return request(`/Analytics/revenue/company${buildSearch(params)}`, { token, tenantSessionId });
     },
 
     getRevenueByIndustry(params = {}) {
-      return request(`/Analytics/revenue/industry${buildSearch(params)}`, { token });
+      return request(`/Analytics/revenue/industry${buildSearch(params)}`, { token, tenantSessionId });
     },
 
     getDailyLoggedLeads(params = {}) {
-      return request(`/Analytics/leads/daily${buildSearch(params)}`, { token });
+      return request(`/Analytics/leads/daily${buildSearch(params)}`, { token, tenantSessionId });
     },
 
     getMonthlyLoggedLeads(params = {}) {
-      return request(`/Analytics/leads/monthly${buildSearch(params)}`, { token });
+      return request(`/Analytics/leads/monthly${buildSearch(params)}`, { token, tenantSessionId });
     },
 
     getAverageFollowUpsUntilDecision() {
-      return request("/Analytics/followups/average-until-decision", { token });
+      return request("/Analytics/followups/average-until-decision", { token, tenantSessionId });
     },
 
     getLastMonthSummary() {
-      return request("/Analytics/summary/last-month", { token });
+      return request("/Analytics/summary/last-month", { token, tenantSessionId });
     },
 
     getCommissionPreview(employeeId) {
-      return request(`/Analytics/commission-preview/${employeeId}`, { token });
+      return request(`/Analytics/commission-preview/${employeeId}`, { token, tenantSessionId });
     },
 
     requestActivityReport(employeeId, startDate, endDate) {
@@ -295,6 +327,7 @@ export function createApi(token) {
         {
           method: "POST",
           token,
+          tenantSessionId,
         }
       );
     },
@@ -303,11 +336,12 @@ export function createApi(token) {
       return request(`/Analytics/activity-report${buildSearch(params)}`, {
         paged: true,
         token,
+        tenantSessionId,
       });
     },
 
     getActivityReport(reportId) {
-      return request(`/Analytics/activity-report/${reportId}`, { token }).then((result) => ({
+      return request(`/Analytics/activity-report/${reportId}`, { token, tenantSessionId }).then((result) => ({
         ...result,
         downloadUrl: resolveApiUrl(result.downloadUrl),
       }));
@@ -315,7 +349,11 @@ export function createApi(token) {
 
     async downloadActivityReport(reportId) {
       const response = await fetch(`${apiBaseUrl}/Analytics/activity-report/${reportId}/file`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(tenantSessionId ? { [tenantSessionHeaderName]: tenantSessionId } : {}),
+        },
       });
 
       if (!response.ok) {

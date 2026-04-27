@@ -8,6 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 5173);
 const DIST_DIR = path.join(__dirname, "dist");
+const apiProxyUrl = getConfigValue("INTERNAL_API_PROXY_URL", "http://api:8080");
 
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -68,6 +69,76 @@ async function serveFile(response, filePath) {
   response.end(body);
 }
 
+async function readRequestBody(request) {
+  const chunks = [];
+
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+
+  if (chunks.length === 0) {
+    return undefined;
+  }
+
+  return Buffer.concat(chunks);
+}
+
+function copyHeaders(headers) {
+  const nextHeaders = new Headers();
+
+  for (const [key, value] of Object.entries(headers)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        nextHeaders.append(key, item);
+      }
+
+      continue;
+    }
+
+    if (value != null) {
+      nextHeaders.set(key, value);
+    }
+  }
+
+  return nextHeaders;
+}
+
+async function proxyApiRequest(request, response, url) {
+  const targetUrl = new URL(url.pathname + url.search, apiProxyUrl);
+  const body = await readRequestBody(request);
+  const headers = copyHeaders(request.headers);
+
+  headers.set("host", targetUrl.host);
+
+  const upstreamResponse = await fetch(targetUrl, {
+    body,
+    duplex: body ? "half" : undefined,
+    headers,
+    method: request.method,
+    redirect: "manual",
+  });
+
+  const responseHeaders = {};
+  upstreamResponse.headers.forEach((value, key) => {
+    responseHeaders[key] = value;
+  });
+
+  const setCookie = upstreamResponse.headers.getSetCookie?.() || [];
+  if (setCookie.length > 0) {
+    responseHeaders["set-cookie"] = setCookie;
+  }
+
+  response.writeHead(upstreamResponse.status, responseHeaders);
+
+  if (upstreamResponse.body) {
+    for await (const chunk of upstreamResponse.body) {
+      response.write(chunk);
+    }
+  }
+
+  response.end();
+}
+
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? "/", `http://${HOST}:${PORT}`);
@@ -81,13 +152,19 @@ const server = createServer(async (request, response) => {
 
     if (pathname === "/app-config.js") {
       const config = {
-        apiUrl: getConfigValue("VITE_API_URL", "http://localhost:5000/api"),
+        apiUrl: getConfigValue("VITE_API_URL", "/api"),
+        turnstileSiteKey: getConfigValue("VITE_TURNSTILE_SITE_KEY", ""),
       };
 
       response.writeHead(200, {
         "Content-Type": "application/javascript; charset=utf-8",
       });
       response.end(`window.__APP_CONFIG__ = ${JSON.stringify(config, null, 2)};`);
+      return;
+    }
+
+    if (pathname.startsWith("/api/")) {
+      await proxyApiRequest(request, response, url);
       return;
     }
 

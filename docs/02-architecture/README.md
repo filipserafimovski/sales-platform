@@ -8,3 +8,4 @@ Overview of system design and core patterns.
 2. [CQRS Dispatcher](./cqrs-dispatcher.md)
 3. [Background Jobs](./background-jobs.md)
 4. [Business Rules](./business-rules.md)
+5. [Tenant Isolation](./tenant-isolation.md)

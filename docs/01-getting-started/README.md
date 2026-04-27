@@ -9,3 +9,4 @@ Start here.
 
 1. [Development Setup](./development-setup.md)
 2. [User Guide](./user-guide.md)
+3. [Reviewer Demo](./reviewer-demo.md)

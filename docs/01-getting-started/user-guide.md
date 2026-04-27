@@ -3,6 +3,14 @@
 This guide explains how to use the Sales Platform through the browser workspace.
 It is written for first-time demo reviewers, testers, and anyone trying to understand how the system is meant to be operated from a user perspective rather than through raw API endpoints.
 
+If you are using the public reviewer deployment, your first step is the public landing page:
+
+1. Pass the Cloudflare Turnstile challenge.
+2. Start a reviewer session.
+3. Wait for the isolated reviewer workspace to finish provisioning.
+4. Copy one of the generated credentials.
+5. Sign in before the session TTL expires.
+
 ---
 
 ### User Roles
@@ -223,4 +231,4 @@ This is not meant to simulate a polished SaaS onboarding flow. It is a reviewer-
 
 - `/docs/02-architecture/business-rules.md` explains why certain actions are allowed or rejected.
 - `/docs/02-architecture/architecture-overview.md` explains the system structure.
-- `/README.md` contains live demo credentials and deployment notes.
+- `/README.md` contains deployment notes and the reviewer-session flow for the public demo.

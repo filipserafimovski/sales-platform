@@ -43,6 +43,7 @@ import {
   Skeleton,
   Textarea,
 } from "./components/ui";
+import { PublicAccessPage } from "./components/PublicAccessPage";
 import { createApi } from "./lib/api";
 import {
   cn,
@@ -269,7 +270,10 @@ function useToast() {
 }
 
 function useBootstrap(session, setSession) {
-  const api = useMemo(() => createApi(session?.token || null), [session?.token]);
+  const api = useMemo(
+    () => createApi(session?.token || null, session?.reviewerSessionId || null),
+    [session?.reviewerSessionId, session?.token]
+  );
   const [refreshTick, setRefreshTick] = useState(0);
   const [state, setState] = useState({
     employeesLoading: false,
@@ -394,7 +398,7 @@ function App() {
     <>
       <div className="grain" />
       {!session?.token ? (
-        <LoginPage context={context} />
+        <PublicAccessPage context={context} />
       ) : (
         <AuthenticatedApp context={context} />
       )}
