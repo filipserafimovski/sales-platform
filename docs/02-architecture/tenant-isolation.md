@@ -2,6 +2,8 @@
 
 This document explains the practical multitenancy model used for reviewer sessions.
 
+It is intentionally generic in the codebase: the reviewer flow is just the public entry point into a request-scoped tenant isolation layer.
+
 ## Model
 
 The system uses database-per-tenant isolation for reviewer sessions.

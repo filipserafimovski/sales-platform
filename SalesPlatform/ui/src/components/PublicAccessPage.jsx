@@ -421,6 +421,7 @@ export function PublicAccessPage({ context }) {
       && !loadingSession
       && !hasActiveSession
   );
+  const showSessionRestoreMessage = loadingSession && !reviewerReady && effectiveStage === "restoring";
   return (
     <main className="app-shell flex min-h-screen items-center justify-center">
       <div className="grid w-full max-w-7xl gap-6 xl:grid-cols-[1.2fr_0.8fr]">
@@ -503,10 +504,14 @@ export function PublicAccessPage({ context }) {
 
                   {turnstileSiteKey && canProvisionNewSession ? (
                     <div className="space-y-3">
-                      <div
-                        ref={hostRef}
-                        className="min-h-[66px] rounded-[22px] border border-dashed border-white/10 bg-[color:rgba(7,15,27,0.82)] p-3"
-                      />
+                      <div className="overflow-hidden rounded-[22px] border border-dashed border-white/10 bg-[color:rgba(7,15,27,0.82)] px-2 py-3 sm:px-3">
+                        <div className="overflow-x-auto">
+                          <div
+                            ref={hostRef}
+                            className="mx-auto flex min-h-[66px] min-w-[300px] justify-center"
+                          />
+                        </div>
+                      </div>
                       <div className="flex flex-wrap gap-3">
                         <Button
                           type="button"
@@ -539,7 +544,7 @@ export function PublicAccessPage({ context }) {
                     </div>
                   ) : null}
 
-                  {loadingSession && !reviewerReady ? (
+                  {showSessionRestoreMessage ? (
                     <p className="text-sm text-[var(--muted-foreground)]">
                       Updating reviewer session status...
                     </p>
