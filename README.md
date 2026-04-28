@@ -18,6 +18,8 @@ A distributed sales management backend built with .NET 10, demonstrating:
 - Domain Driven Design (DDD)
 - Vertical Slices Architecture
 - Distributed background processing
+- Pragmatic database-per-tenant reviewer isolation
+- Public reviewer environment provisioning with Cloudflare Turnstile
 - Full observability
 - Analytics pipelines and leaderboards
 
@@ -61,6 +63,25 @@ The platform consists of multiple services running in Docker:
 | Kibana         | Log visualization |
 
 This separation powers the distributed background processing below.
+
+---
+
+## Reviewer Access
+
+The public deployment exposes a reviewer landing page that provisions a fresh, isolated environment on demand.
+
+- Cloudflare Turnstile gates reviewer session creation
+- Each reviewer session gets its own MySQL database
+- The existing migrator and seeder are reused for environment bootstrap
+- Generated admin, manager, and sales rep credentials are shown in the UI
+- Reviewer environments expire automatically and are cleaned up in the background
+
+This is implemented as a pragmatic multitenancy layer on top of the existing system rather than a full redesign around shared-table tenancy.
+
+More details:
+
+- `/docs/01-getting-started/reviewer-demo.md`
+- `/docs/02-architecture/tenant-isolation.md`
 
 ---
 
@@ -130,6 +151,9 @@ This project intentionally demonstrates real-world backend engineering patterns:
 - Soft deletion strategy
 - Role-based authorization and analytics access guards
 - Compliance enforcement via No-Call List
+- Request-scoped tenant routing with tenant-bound JWTs
+- Shared Redis with tenant-aware cache and lock namespacing
+- Automated reviewer environment provisioning and TTL cleanup
 
 ---
 

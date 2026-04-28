@@ -2,6 +2,8 @@
 
 This guide explains how the public reviewer flow works and what a reviewer should expect when using the live deployment.
 
+The key point is that reviewers do not share a static demo database. Each public reviewer session provisions its own short-lived environment.
+
 ## Public Flow
 
 1. Open the public landing page.
