@@ -132,16 +132,42 @@ public class FollowUpGuardsTests
     public void EnsureCanDelete_Allows_Admin()
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);
+        var followUp = new FollowUp { AssignedTo = 5, LeadId = 9 };
+        var lead = new Lead { Id = 9, SalesRepId = 7 };
 
-        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanDelete(user));
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanDelete(user, followUp, lead));
     }
 
     [Test]
-    public void EnsureCanDelete_Denies_Non_Admin()
+    public void EnsureCanDelete_Allows_Assigned_SalesRep()
+    {
+        var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 5);
+        var followUp = new FollowUp { AssignedTo = 5, LeadId = 9 };
+        var lead = new Lead { Id = 9, SalesRepId = 7 };
+
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanDelete(user, followUp, lead));
+    }
+
+    [Test]
+    public void EnsureCanDelete_Allows_LeadOwner()
+    {
+        var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 7);
+        var followUp = new FollowUp { AssignedTo = 5, LeadId = 9 };
+        var lead = new Lead { Id = 9, SalesRepId = 7 };
+
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanDelete(user, followUp, lead));
+    }
+
+    [Test]
+    public void EnsureCanDelete_Denies_Unrelated_User()
     {
         var user = MockHelpers.MockUser(EmployeeRole.SalesRep);
+        var followUp = new FollowUp { AssignedTo = 5, LeadId = 9 };
+        var lead = new Lead { Id = 9, SalesRepId = 7 };
 
-        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanDelete(user));
+        Assert.Throws<ForbiddenException>(() =>
+            FollowUpGuards.EnsureCanDelete(user, followUp, lead)
+        );
     }
 
     [Test]

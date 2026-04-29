@@ -129,6 +129,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 _companyId,
                 1,
                 50,
+                null,
                 CancellationToken.None
             );
 
@@ -138,6 +139,50 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list.TotalCount, Is.EqualTo(2));
                 Assert.That(list.Items.Any(c => c.Name == "Bob"));
                 Assert.That(list.Items.Any(c => c.Name == "Carol"));
+            });
+        }
+
+        [Test]
+        public async Task GetByCompanyId_WithSearch_FiltersContactsBeforePagination()
+        {
+            await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Alice Buyer",
+                    Email = "alice@test.com",
+                    Phone = "555-0100",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Bob Seller",
+                    Email = "bob@test.com",
+                    Phone = "555-0200",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var list = await _repository.Contacts.GetByCompanyId(
+                _companyId,
+                1,
+                50,
+                "buyer",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(list.Items, Has.Count.EqualTo(1));
+                Assert.That(list.TotalCount, Is.EqualTo(1));
+                Assert.That(list.Items.Single().Name, Is.EqualTo("Alice Buyer"));
             });
         }
 

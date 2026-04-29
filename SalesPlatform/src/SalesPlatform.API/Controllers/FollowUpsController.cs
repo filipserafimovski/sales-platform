@@ -95,7 +95,7 @@ namespace SalesPlatform.Api.Controllers
             CancellationToken cancellationToken
         )
         {
-            await dispatcher.Send(
+            var result = await dispatcher.Send(
                 new MarkFollowUpCompletedCommand(
                     id,
                     request.CompletedAt,
@@ -106,7 +106,7 @@ namespace SalesPlatform.Api.Controllers
                 cancellationToken
             );
 
-            return NoContent();
+            return Ok(result);
         }
 
         [HttpDelete("{id:long}")]

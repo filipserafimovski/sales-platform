@@ -4,6 +4,7 @@ using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
+using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -15,9 +16,9 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IRepository repository
-    ) : ICommandHandler<MarkFollowUpCompletedCommand>
+    ) : ICommandHandler<MarkFollowUpCompletedCommand, FollowUpCompletionDto>
     {
-        public async Task Handle(
+        public async Task<FollowUpCompletionDto> Handle(
             MarkFollowUpCompletedCommand command,
             CancellationToken cancellationToken
         )
@@ -47,7 +48,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
 
                 await repository.Leads.UpdateStatus(followUp.LeadId, newStatus, cancellationToken);
 
-                await CreateOrderIfLeadWasWon(
+                var orderId = await CreateOrderIfLeadWasWon(
                     lead,
                     newStatus,
                     command.CompletedAt,
@@ -62,6 +63,14 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                     "Follow-up {FollowUpId} successfully completed by {EmployeeId}",
                     command.Id,
                     currentUser.EmployeeId
+                );
+
+                return new FollowUpCompletionDto(
+                    command.Id,
+                    followUp.LeadId,
+                    command.Result,
+                    newStatus,
+                    orderId
                 );
             }
             catch (Exception ex)
@@ -148,7 +157,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             await repository.FollowUps.Create(newFollowUp, cancellationToken);
         }
 
-        private async Task CreateOrderIfLeadWasWon(
+        private async Task<long?> CreateOrderIfLeadWasWon(
             Lead lead,
             LeadStatus newStatus,
             DateTime completedAt,
@@ -157,15 +166,21 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         {
             if (newStatus != LeadStatus.Won)
             {
-                return;
+                return null;
             }
 
             if (await repository.Orders.ExistsForLead(lead.Id, cancellationToken))
             {
-                return;
+                var existingOrders = await repository.Orders.GetByLeadId(
+                    lead.Id,
+                    1,
+                    1,
+                    cancellationToken
+                );
+                return existingOrders.Items.FirstOrDefault()?.Id;
             }
 
-            await repository.Orders.Create(
+            return await repository.Orders.Create(
                 new Order
                 {
                     LeadId = lead.Id,

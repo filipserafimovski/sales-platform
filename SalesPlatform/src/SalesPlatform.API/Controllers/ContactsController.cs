@@ -34,6 +34,7 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
     public async Task<IActionResult> GetByCompanyId(
         long companyId,
         [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
@@ -41,7 +42,8 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
             new GetContactsByCompanyIdQuery(
                 companyId,
                 pagedRequest.GetNormalizedPage(),
-                pagedRequest.GetNormalizedPageSize()
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
             ),
             cancellationToken
         );

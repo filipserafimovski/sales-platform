@@ -236,6 +236,108 @@ namespace SalesPlatform.Application.Tests.FollowUps
         }
 
         [Test]
+        public async Task DeleteFollowUp_Deletes_WhenAdmin()
+        {
+            _followUpRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(
+                    new FollowUp
+                    {
+                        Id = 1,
+                        LeadId = 10,
+                        AssignedTo = 7,
+                    }
+                );
+            _leadRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
+            _followUpRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None);
+
+            _followUpRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public async Task DeleteFollowUp_Deletes_WhenAssignedSalesRep()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(7);
+            _followUpRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(
+                    new FollowUp
+                    {
+                        Id = 1,
+                        LeadId = 10,
+                        AssignedTo = 7,
+                    }
+                );
+            _leadRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
+            _followUpRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None);
+
+            _followUpRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public async Task DeleteFollowUp_Deletes_WhenLeadOwner()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(8);
+            _followUpRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(
+                    new FollowUp
+                    {
+                        Id = 1,
+                        LeadId = 10,
+                        AssignedTo = 7,
+                    }
+                );
+            _leadRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
+            _followUpRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None);
+
+            _followUpRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public void DeleteFollowUp_Throws_WhenUnauthorized()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
+            _followUpRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(
+                    new FollowUp
+                    {
+                        Id = 1,
+                        LeadId = 10,
+                        AssignedTo = 7,
+                    }
+                );
+            _leadRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None)
+            );
+
+            _followUpRepo.Verify(
+                x => x.Delete(It.IsAny<long>(), CancellationToken.None),
+                Times.Never
+            );
+        }
+
+        [Test]
         public async Task GetFollowUpById_ReturnsFollowUp()
         {
             _followUpRepo
@@ -499,6 +601,9 @@ namespace SalesPlatform.Application.Tests.FollowUps
                         SalesRepId = 42,
                     }
                 );
+            _orderRepo
+                .Setup(x => x.Create(It.IsAny<Order>(), CancellationToken.None))
+                .ReturnsAsync(77);
 
             var command = new MarkFollowUpCompletedCommand(
                 Id: 2,
@@ -506,7 +611,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Result: FollowUpCompletionResult.Bought
             );
 
-            await _markCompletedHandler.Handle(command, CancellationToken.None);
+            var result = await _markCompletedHandler.Handle(command, CancellationToken.None);
 
             _followUpRepo.Verify(
                 x => x.MarkCompleted(2, It.IsAny<DateTime>(), CancellationToken.None),
@@ -533,6 +638,14 @@ namespace SalesPlatform.Application.Tests.FollowUps
                     ),
                 Times.Once
             );
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.FollowUpId, Is.EqualTo(2));
+                Assert.That(result.LeadId, Is.EqualTo(11));
+                Assert.That(result.Result, Is.EqualTo(FollowUpCompletionResult.Bought));
+                Assert.That(result.LeadStatus, Is.EqualTo(LeadStatus.Won));
+                Assert.That(result.OrderId, Is.EqualTo(77));
+            });
         }
 
         [Test]

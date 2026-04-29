@@ -87,23 +87,39 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             long companyId,
             int page,
             int pageSize,
+            string? search,
             CancellationToken cancellationToken
         )
         {
-            var countSql = """
+            var normalizedSearch = string.IsNullOrWhiteSpace(search)
+                ? null
+                : $"%{search.Trim().ToLowerInvariant()}%";
+            var searchPredicate = normalizedSearch is null
+                ? ""
+                : """
+                        AND (
+                            LOWER(con.Name) LIKE @search
+                            OR LOWER(con.Email) LIKE @search
+                            OR LOWER(COALESCE(con.Phone, '')) LIKE @search
+                        )
+                    """;
+
+            var countSql = $"""
                 SELECT COUNT(*)
                 FROM sales_Contacts con
                 WHERE con.CompanyId = @companyId
-                    AND con.IsDeleted = 0;
+                    AND con.IsDeleted = 0
+                    {searchPredicate};
                 """;
 
             var sb = new StringBuilder();
             AppendContactSelect(sb, asDto: true);
 
             sb.AppendLine(
-                """
+                $"""
                 WHERE con.CompanyId = @companyId
                     AND con.IsDeleted = 0
+                    {searchPredicate}
                 ORDER BY con.Name, con.Id
                 LIMIT @limit OFFSET @offset;
                 """
@@ -116,6 +132,12 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var countCmd = await CreateCommand(countSql, cancellationToken);
             countCmd.AddParameter("@companyId", companyId);
+            if (normalizedSearch is not null)
+            {
+                cmd.AddParameter("@search", normalizedSearch);
+                countCmd.AddParameter("@search", normalizedSearch);
+            }
+
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var list = new List<ContactDto>();

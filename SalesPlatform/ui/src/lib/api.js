@@ -111,6 +111,15 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    assignEmployeeManager(employeeId, managerId) {
+      return request(`/Employees/${employeeId}/assign-manager`, {
+        body: JSON.stringify({ managerId }),
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getLeadsBySalesRep(employeeId, params = {}) {
       return request(`/Leads/by-salesrep/${employeeId}${buildSearch(params)}`, {
         paged: true,
@@ -192,6 +201,14 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    deleteFollowUp(id) {
+      return request(`/FollowUps/${id}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getOrders(params = {}) {
       return request(`/Orders${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
@@ -217,6 +234,14 @@ export function createApi(token, tenantSessionId = null) {
       return request("/OrderItems", {
         body: JSON.stringify(payload),
         method: "POST",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    deleteOrderItem(id) {
+      return request(`/OrderItems/${id}`, {
+        method: "DELETE",
         token,
         tenantSessionId,
       });

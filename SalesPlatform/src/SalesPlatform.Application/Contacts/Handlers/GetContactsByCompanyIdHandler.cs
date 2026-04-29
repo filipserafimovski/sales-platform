@@ -38,6 +38,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 query.CompanyId,
                 query.Page,
                 query.PageSize,
+                query.Search,
                 cancellationToken
             );
         }

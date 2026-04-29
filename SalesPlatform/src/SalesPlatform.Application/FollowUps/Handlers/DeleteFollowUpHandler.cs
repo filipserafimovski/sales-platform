@@ -15,7 +15,15 @@ namespace SalesPlatform.Application.FollowUps.Handlers
     {
         public async Task Handle(DeleteFollowUpCommand command, CancellationToken cancellationToken)
         {
-            FollowUpGuards.EnsureCanDelete(currentUser);
+            var followUp =
+                await repository.FollowUps.GetById(command.Id, cancellationToken)
+                ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
+
+            var lead =
+                await repository.Leads.GetById(followUp.LeadId, cancellationToken)
+                ?? throw new NotFoundException($"Lead with Id = {followUp.LeadId} not found");
+
+            FollowUpGuards.EnsureCanDelete(currentUser, followUp, lead);
 
             var affectedRows = await repository.FollowUps.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)

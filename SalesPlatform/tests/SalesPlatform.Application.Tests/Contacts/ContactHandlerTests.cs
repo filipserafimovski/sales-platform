@@ -131,7 +131,7 @@ namespace SalesPlatform.Application.Tests.Contacts
                 new(2, "B", "", null, "", null),
             };
             _contactRepo
-                .Setup(x => x.GetByCompanyId(1, 1, 50, CancellationToken.None))
+                .Setup(x => x.GetByCompanyId(1, 1, 50, null, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<ContactDto>(list, 1, 50, list.Count));
             _companyRepo
                 .Setup(x => x.GetById(1, CancellationToken.None))

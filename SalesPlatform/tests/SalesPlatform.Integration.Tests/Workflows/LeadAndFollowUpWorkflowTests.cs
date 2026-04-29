@@ -189,7 +189,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var markHandler = CreateMarkFollowUpHandler();
             var completedAt = DateTime.UtcNow;
 
-            await markHandler.Handle(
+            var completion = await markHandler.Handle(
                 new MarkFollowUpCompletedCommand(
                     followUpId,
                     completedAt,
@@ -209,6 +209,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
             {
                 Assert.That(lead!.Status, Is.EqualTo(LeadStatus.Won));
                 Assert.That(orders.Items, Has.Count.EqualTo(1));
+                Assert.That(completion.LeadId, Is.EqualTo(leadId));
+                Assert.That(completion.OrderId, Is.EqualTo(orders.Items.Single().Id));
+                Assert.That(completion.Result, Is.EqualTo(FollowUpCompletionResult.Bought));
                 Assert.That(createdOrder, Is.Not.Null);
                 Assert.That(createdOrder!.LeadId, Is.EqualTo(leadId));
                 Assert.That(createdOrder.SalesRepId, Is.EqualTo(_employeeId));
