@@ -33,8 +33,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@createdBy", createdBy);
             cmd.AddParameter("createdAt", DateTime.UtcNow);
 
-            var result = await cmd.ExecuteScalarAsync(cancellationToken);
-            return Convert.ToInt64(result);
+            try
+            {
+                var result = await cmd.ExecuteScalarAsync(cancellationToken);
+                return Convert.ToInt64(result);
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                throw new EntityAlreadyBlockedException("Company is already on the No-Call-List.");
+            }
         }
 
         public async Task<long> AddContactEntry(
@@ -67,7 +74,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
             catch (MySqlException ex) when (ex.Number == 1062)
             {
-                throw new ContactAlreadyBlockedException("Contact is already on the No-Call-List.");
+                throw new EntityAlreadyBlockedException("Contact is already on the No-Call-List.");
             }
         }
 

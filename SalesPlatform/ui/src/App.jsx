@@ -47,6 +47,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -981,7 +986,7 @@ function AuthenticatedApp({ context }) {
             />
             <Route
               path="/nocall"
-              element={<NoCallPage api={context.api} currentRole={currentRole} />}
+              element={<NoCallPage api={context.api} currentRole={currentRole} toast={context.toast} />}
             />
             <Route
               path="/reports"
@@ -3381,6 +3386,7 @@ function LeadDialogs({
   toast,
 }) {
   const [saving, setSaving] = useState(false);
+  const [complianceError, setComplianceError] = useState("");
 
   const leadInitialRepId =
     currentRole === "SalesRep"
@@ -3405,6 +3411,7 @@ function LeadDialogs({
               event.preventDefault();
               const formData = new FormData(event.currentTarget);
               setSaving(true);
+              setComplianceError("");
               try {
                 await api.createLead({
                   companyIndustry: Number(formData.get("companyIndustry")),
@@ -3421,12 +3428,25 @@ function LeadDialogs({
                 toast.show("Lead created.");
                 await onRefresh();
               } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                if (/no-call list/i.test(message)) {
+                  setComplianceError(message);
+                }
                 toast.show(error instanceof Error ? error.message : String(error), "danger");
               } finally {
                 setSaving(false);
               }
             }}
           >
+            {complianceError ? (
+              <Alert className="border-red-400/25 bg-red-500/10 text-red-50 md:col-span-2">
+                <PhoneOff className="h-4 w-4" />
+                <AlertTitle>Lead blocked by no-call compliance</AlertTitle>
+                <AlertDescription>
+                  {complianceError}. The backend reused or resolved the persisted contact/company and rejected outreach because an active NCL restriction exists.
+                </AlertDescription>
+              </Alert>
+            ) : null}
             <Field label="Contact name">
               <Input name="name" required />
             </Field>
@@ -4966,6 +4986,7 @@ function CompaniesPage({ api, currentRole, toast }) {
   const [companyContactQuery, setCompanyContactQuery] = useState("");
   const deferredCompanyContactQuery = useDeferredValue(companyContactQuery);
   const [modal, setModal] = useState(false);
+  const [nclTarget, setNclTarget] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -5027,6 +5048,19 @@ function CompaniesPage({ api, currentRole, toast }) {
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
+  }
+
+  async function refreshCompanyDetails() {
+    if (!activeCompany?.base) {
+      return;
+    }
+
+    await openCompany(
+      activeCompany.base,
+      activeCompany.contacts.page || 1,
+      activeCompany.orders.page || 1,
+      companyContactQuery
+    );
   }
 
   useEffect(() => {
@@ -5142,8 +5176,28 @@ function CompaniesPage({ api, currentRole, toast }) {
             <>
               <DialogHeader>
                 <DialogDescription>Company detail</DialogDescription>
-                <DialogTitle>{activeCompany.base.name}</DialogTitle>
-                <DialogDescription>{formatIndustry(activeCompany.base.industry)}</DialogDescription>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <DialogTitle>{activeCompany.base.name}</DialogTitle>
+                    <DialogDescription>{formatIndustry(activeCompany.base.industry)}</DialogDescription>
+                  </div>
+                  <Button
+                    className="w-full sm:w-auto"
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setNclTarget({
+                        companyId: activeCompany.base.id,
+                        label: activeCompany.base.name,
+                        type: "company",
+                      })
+                    }
+                  >
+                    <PhoneOff className="h-4 w-4" />
+                    Add company to NCL
+                  </Button>
+                </div>
               </DialogHeader>
               <div
                 className={cn(
@@ -5179,23 +5233,60 @@ function CompaniesPage({ api, currentRole, toast }) {
                         {activeCompany.contacts.items.map((contact) => (
                           <Card key={contact.id} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
                             <CardContent className="space-y-1 px-3 py-3">
-                              <p className="text-sm font-medium text-white">{contact.name}</p>
-                              <p className="text-xs text-[var(--muted-foreground)]">
-                                {contact.email}
-                                {contact.phone ? ` · ${contact.phone}` : ""}
-                              </p>
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-medium text-white">{contact.name}</p>
+                                  <p className="truncate text-xs text-[var(--muted-foreground)]">
+                                    {contact.email}
+                                    {contact.phone ? ` · ${contact.phone}` : ""}
+                                  </p>
+                                </div>
+                                <Button
+                                  aria-label="Add contact to no-call list"
+                                  className="shrink-0"
+                                  size="icon-sm"
+                                  type="button"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    setNclTarget({
+                                      contactId: contact.id,
+                                      label: contact.name,
+                                      subtitle: contact.email,
+                                      type: "contact",
+                                    })
+                                  }
+                                >
+                                  <PhoneOff className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </CardContent>
                           </Card>
                         ))}
                       </div>
                       <div className="hidden lg:block">
                         <RowTable
-                          columns={["Contact", "Email", "Phone"]}
+                          columns={["Contact", "Email", "Phone", "Actions"]}
                           rows={activeCompany.contacts.items.map((contact) => (
                             <TableRow key={contact.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                               <TableCell className="max-w-[180px] truncate px-3 py-3 font-medium text-white">{contact.name}</TableCell>
                               <TableCell className="max-w-[260px] truncate px-3 py-3 text-slate-400">{contact.email}</TableCell>
                               <TableCell className="max-w-[140px] truncate px-3 py-3 text-slate-400">{contact.phone || "—"}</TableCell>
+                              <TableCell className="px-3 py-3">
+                                <RowActionMenu
+                                  items={[
+                                    {
+                                      label: "Add to NCL",
+                                      onSelect: () =>
+                                        setNclTarget({
+                                          contactId: contact.id,
+                                          label: contact.name,
+                                          subtitle: contact.email,
+                                          type: "contact",
+                                        }),
+                                    },
+                                  ]}
+                                />
+                              </TableCell>
                             </TableRow>
                           ))}
                         />
@@ -5298,6 +5389,13 @@ function CompaniesPage({ api, currentRole, toast }) {
         const data = await api.getCompanies({ page, pageSize: operationalPageSize });
         setState({ data, error: "", loading: false });
       }} />
+      <NoCallEntryDialog
+        api={api}
+        target={nclTarget}
+        setTarget={setNclTarget}
+        toast={toast}
+        onRefresh={refreshCompanyDetails}
+      />
     </Page>
   );
 }
@@ -5359,11 +5457,99 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
   );
 }
 
-function NoCallPage({ api }) {
+function NoCallEntryDialog({ api, target, onRefresh, setTarget, toast }) {
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <Dialog open={Boolean(target)} onOpenChange={(open) => !open && setTarget(null)}>
+      <DialogContent className="w-[min(94vw,520px)]">
+        {target ? (
+          <>
+            <DialogHeader>
+              <DialogDescription>No-call compliance</DialogDescription>
+              <DialogTitle>Add {target.type} to NCL</DialogTitle>
+              <DialogDescription>
+                {target.label}
+                {target.subtitle ? ` · ${target.subtitle}` : ""}
+              </DialogDescription>
+            </DialogHeader>
+            <Alert className="border-sky-300/20 bg-sky-400/10 text-sky-50">
+              <PhoneOff className="h-4 w-4" />
+              <AlertTitle>Restriction becomes active immediately</AlertTitle>
+              <AlertDescription>
+                Future lead creation or follow-up workflows for this target will be blocked by backend compliance checks.
+              </AlertDescription>
+            </Alert>
+            <form
+              className="space-y-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const formData = new FormData(event.currentTarget);
+                setSaving(true);
+                try {
+                  await api.addNoCallListEntry({
+                    companyId: target.companyId || null,
+                    contactId: target.contactId || null,
+                    reason: formData.get("reason"),
+                  });
+                  toast.show("No-call entry added.");
+                  setTarget(null);
+                  await onRefresh?.();
+                } catch (error) {
+                  toast.show(error instanceof Error ? error.message : String(error), "danger");
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              <Field label="Reason">
+                <Textarea
+                  className="min-h-24"
+                  name="reason"
+                  placeholder="Legal request, explicit refusal, compliance escalation..."
+                  required
+                />
+              </Field>
+              <div className="flex justify-end gap-3">
+                <Button variant="ghost" type="button" onClick={() => setTarget(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Adding..." : "Add to NCL"}
+                </Button>
+              </div>
+            </form>
+          </>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NoCallPage({ api, currentRole, toast }) {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
+
+  async function removeEntry(entry) {
+    if (!window.confirm(`Remove ${entry.contactName || entry.companyName || "this entry"} from the no-call list?`)) {
+      return;
+    }
+
+    try {
+      await api.removeNoCallListEntry(entry.id);
+      toast.show("No-call entry removed.");
+      const data = await api.getNoCallList({
+        page,
+        pageSize: operationalPageSize,
+        search: deferredQuery.trim() || null,
+      });
+      setState({ data, error: "", loading: false });
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
 
   useEffect(() => {
     setPage(1);
@@ -5449,13 +5635,30 @@ function NoCallPage({ api }) {
                       <span>{formatDate(entry.expiresAt)}</span>
                       <span className="truncate">{entry.createdByEmail || `Employee #${entry.createdBy}`}</span>
                     </div>
+                    {currentRole === "Admin" ? (
+                      <div className="flex justify-end">
+                        <Button
+                          className="h-7 px-2 text-[10px] text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          size="sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={() => removeEntry(entry)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ) : null}
                   </CardContent>
                 </Card>
               ))}
             </div>
             <div className="hidden sm:block">
               <RowTable
-                columns={["Entity", "Reason", "Created", "Expires", "Created by"]}
+                columns={
+                  currentRole === "Admin"
+                    ? ["Entity", "Reason", "Created", "Expires", "Created by", "Actions"]
+                    : ["Entity", "Reason", "Created", "Expires", "Created by"]
+                }
                 rows={(state.data?.items || []).map((entry) => (
                   <TableRow key={entry.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                     <TableCell className="px-3 py-3">
@@ -5470,6 +5673,20 @@ function NoCallPage({ api }) {
                     <TableCell className="px-3 py-3 text-slate-400">
                       {entry.createdByEmail || `Employee #${entry.createdBy}`}
                     </TableCell>
+                    {currentRole === "Admin" ? (
+                      <TableCell className="px-3 py-3">
+                        <Button
+                          aria-label="Remove no-call entry"
+                          className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          size="icon-sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={() => removeEntry(entry)}
+                        >
+                          <Trash2 className="h-[18px] w-[18px]" />
+                        </Button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               />

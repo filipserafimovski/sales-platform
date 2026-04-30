@@ -319,6 +319,23 @@ export function createApi(token, tenantSessionId = null) {
       return request(`/NoCallList${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
+    addNoCallListEntry(payload) {
+      return request("/NoCallList", {
+        body: JSON.stringify(payload),
+        method: "POST",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    removeNoCallListEntry(id) {
+      return request(`/NoCallList/${id}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getQuarterlyLeaderboard() {
       return request("/Analytics/leaderboard/quarterly", { token, tenantSessionId });
     },
