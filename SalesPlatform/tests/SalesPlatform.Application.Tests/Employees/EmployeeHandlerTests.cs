@@ -167,6 +167,73 @@ namespace SalesPlatform.Application.Tests.Employees
         }
 
         [Test]
+        public void DeleteEmployee_WhenManagerHasActiveReports_ThrowsBusinessRuleException()
+        {
+            _employeeRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 10,
+                        Name = "Manager",
+                        Role = EmployeeRole.SalesManager,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetByManagerId(10, 1, 1, CancellationToken.None, null))
+                .ReturnsAsync(
+                    new PagedResult<EmployeeDto>(
+                        [
+                            new EmployeeDto
+                            {
+                                Id = 20,
+                                Name = "Rep",
+                                Role = EmployeeRole.SalesRep,
+                                ManagerId = 10,
+                            },
+                        ],
+                        1,
+                        1,
+                        1
+                    )
+                );
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _deactivateHandler.Handle(new DeactivateEmployeeCommand(10), CancellationToken.None)
+            );
+            _employeeRepo.Verify(
+                x => x.Deactivate(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public async Task DeleteEmployee_WhenManagerHasNoActiveReports_Deactivates()
+        {
+            _employeeRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 10,
+                        Name = "Manager",
+                        Role = EmployeeRole.SalesManager,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetByManagerId(10, 1, 1, CancellationToken.None, null))
+                .ReturnsAsync(new PagedResult<EmployeeDto>([], 1, 1, 0));
+            _employeeRepo.Setup(x => x.Deactivate(10, CancellationToken.None)).ReturnsAsync(1);
+
+            await _deactivateHandler.Handle(
+                new DeactivateEmployeeCommand(10),
+                CancellationToken.None
+            );
+
+            _employeeRepo.Verify(x => x.Deactivate(10, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
         public async Task GetEmployeeById_ReturnsEmployee()
         {
             _employeeRepo

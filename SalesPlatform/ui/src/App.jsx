@@ -24,7 +24,10 @@ import {
   ShoppingCart,
   Trash2,
   Unlock,
+  UserX,
   Users,
+  Pencil,
+  Target
 } from "lucide-react";
 import {
   Children,
@@ -2164,11 +2167,21 @@ function TeamPage({
   const [products, setProducts] = useState([]);
   const [assignedManagerSelections, setAssignedManagerSelections] = useState({});
   const [assignedProductSelections, setAssignedProductSelections] = useState({});
+  const [deactivationMember, setDeactivationMember] = useState(null);
+  const [deactivationTargetManagerId, setDeactivationTargetManagerId] = useState("");
+  const [deactivationQueued, setDeactivationQueued] = useState(false);
+  const [deactivatingId, setDeactivatingId] = useState(null);
   const [editingMember, setEditingMember] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedManagerId, setSelectedManagerId] = useState("");
   const [teamPage, setTeamPage] = useState(1);
   const navigate = useNavigate();
+
+  const loadTeamData = async () => {
+    const employees = await loadAllPages(api.getEmployees);
+    setState({ employees, error: "", loading: false });
+    return employees;
+  };
 
   useEffect(() => {
     let active = true;
@@ -2211,6 +2224,13 @@ function TeamPage({
     () => state.employees.filter((item) => item.role === "SalesManager"),
     [state.employees]
   );
+  const deactivationTargetManagers = useMemo(
+    () =>
+      managerChoices.filter(
+        (manager) => Number(manager.id) !== Number(deactivationMember?.id)
+      ),
+    [deactivationMember?.id, managerChoices]
+  );
 
   useEffect(() => {
     if (currentRole === "Admin" && managerChoices.length && !selectedManagerId) {
@@ -2221,6 +2241,20 @@ function TeamPage({
   useEffect(() => {
     setTeamPage(1);
   }, [selectedManagerId]);
+
+  useEffect(() => {
+    if (deactivationMember?.role !== "SalesManager") {
+      setDeactivationTargetManagerId("");
+      setDeactivationQueued(false);
+      return;
+    }
+
+    setDeactivationTargetManagerId((current) =>
+      current && Number(current) !== Number(deactivationMember.id)
+        ? current
+        : String(deactivationTargetManagers[0]?.id || "")
+    );
+  }, [deactivationMember, deactivationTargetManagers]);
 
   const selectedManager =
     currentRole === "Admin"
@@ -2239,7 +2273,14 @@ function TeamPage({
   const teamPageSize = 10;
   const pagedMembers = selectedMembers.slice((teamPage - 1) * teamPageSize, teamPage * teamPageSize);
   const teamTotalPages = Math.max(1, Math.ceil(selectedMembers.length / teamPageSize));
-
+  const deactivationManagedCount =
+    deactivationMember?.role === "SalesManager"
+      ? state.employees.filter(
+          (item) =>
+            item.role === "SalesRep" &&
+            Number(item.managerId) === Number(deactivationMember.id)
+        ).length
+      : 0;
   const getSelectedProductId = (member) => {
     if (assignedProductSelections[member.id] != null) {
       return assignedProductSelections[member.id];
@@ -2296,6 +2337,58 @@ function TeamPage({
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     } finally {
       setSavingId(null);
+    }
+  };
+
+  const openDeactivation = (member) => {
+    setDeactivationQueued(false);
+    setDeactivationMember(member);
+  };
+
+  const refreshTeamForDeactivation = async () => {
+    try {
+      setState((current) => ({ ...current, loading: true }));
+      await loadTeamData();
+      toast.show("Team state refreshed.");
+    } catch (error) {
+      setState((current) => ({
+        ...current,
+        error: error instanceof Error ? error.message : String(error),
+        loading: false,
+      }));
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  };
+
+  const queueManagerReassignment = async () => {
+    if (!deactivationMember?.id || !deactivationTargetManagerId) {
+      toast.show("Select a target manager before reassigning.", "danger");
+      return;
+    }
+
+    setSavingId(deactivationMember.id);
+    try {
+      await api.reassignEmployees(deactivationMember.id, Number(deactivationTargetManagerId));
+      setDeactivationQueued(true);
+      toast.show("Reassignment job queued. Refresh until this manager has no direct reports.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const deactivateEmployee = async (member) => {
+    setDeactivatingId(member.id);
+    try {
+      await api.deactivateEmployee(member.id);
+      setDeactivationMember(null);
+      setRefreshTick((current) => current + 1);
+      toast.show(`${member.name} deactivated.`);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeactivatingId(null);
     }
   };
 
@@ -2364,6 +2457,18 @@ function TeamPage({
                       Focus manager
                     </Button>
                   ) : null}
+                  {currentRole === "Admin" && selectedManager ? (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="h-8 px-3 text-[11px] shadow-none"
+                      onClick={() => openDeactivation(selectedManager)}
+                      type="button"
+                    >
+                      <UserX className="h-3.5 w-3.5" />
+                      Deactivate
+                    </Button>
+                  ) : null}
                 </div>
               }
             >
@@ -2413,6 +2518,17 @@ function TeamPage({
                             >
                               Focus
                             </Button>
+                            {currentRole === "Admin" ? (
+                              <Button
+                                className="h-6 px-2 text-[9px] font-medium"
+                                size="xs"
+                                variant="destructive"
+                                onClick={() => openDeactivation(member)}
+                                type="button"
+                              >
+                                <UserX className="h-3 w-3" />
+                              </Button>
+                            ) : null}
                           </div>
                         </CardContent>
                       </Card>
@@ -2451,12 +2567,22 @@ function TeamPage({
                                   ? {
                                       label: "Edit",
                                       onSelect: () => setEditingMember(member),
+                                      icon: <Pencil className="h-3.5 w-3.5" />,
                                     }
                                   : null,
                                 {
                                   label: "Focus",
                                   onSelect: () => focusMember(member),
+                                  icon: <Target className="h-3.5 w-3.5" />,
                                 },
+                                currentRole === "Admin"
+                                  ? {
+                                      label: "Deactivate",
+                                      onSelect: () => openDeactivation(member),
+                                      destructive: true,
+                                      icon: <UserX className="h-3.5 w-3.5" />,
+                                    }
+                                  : null,
                               ]}
                             />
                           </TableCell>
@@ -2537,6 +2663,103 @@ function TeamPage({
                 </form>
               ) : null}
             </DialogContent>
+            </Dialog>
+            <Dialog
+              open={Boolean(deactivationMember)}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setDeactivationMember(null);
+                  setDeactivationQueued(false);
+                }
+              }}
+            >
+              <DialogContent className="w-[min(94vw,560px)]">
+                <DialogHeader>
+                  <DialogTitle>Deactivate employee</DialogTitle>
+                  <DialogDescription>
+                    {deactivationMember
+                      ? `Review access and reporting-line impact before deactivating ${deactivationMember.name}.`
+                      : "Review access impact before deactivation."}
+                  </DialogDescription>
+                </DialogHeader>
+                {deactivationMember ? (
+                  <div className="space-y-4">
+                    <Alert className="border-white/10 bg-[var(--panel-soft)] text-slate-200">
+                      <AlertTitle className="text-white">
+                        {deactivationMember.role === "SalesManager"
+                          ? "Manager deactivation is blocked while reps report to them"
+                          : "This removes the employee from active team workflows"}
+                      </AlertTitle>
+                      <AlertDescription className="text-slate-400">
+                        {deactivationMember.role === "SalesManager"
+                          ? `${deactivationMember.name} currently has ${deactivationManagedCount} active subordinate rep(s). Use the existing reassignment job first, then refresh this dialog.`
+                          : `${deactivationMember.name} can be deactivated immediately. Historical records remain intact.`}
+                      </AlertDescription>
+                    </Alert>
+                    {deactivationMember.role === "SalesManager" && deactivationManagedCount > 0 ? (
+                      <div className="space-y-3">
+                        <Field label="Reassign reports to">
+                          <SelectField
+                            className="h-9 text-sm"
+                            value={deactivationTargetManagerId}
+                            onChange={(event) => setDeactivationTargetManagerId(event.target.value)}
+                          >
+                            {deactivationTargetManagers.map((manager) => (
+                              <option key={manager.id} value={manager.id}>
+                                {manager.name}
+                              </option>
+                            ))}
+                          </SelectField>
+                        </Field>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                          <Button
+                            variant="secondary"
+                            type="button"
+                            onClick={refreshTeamForDeactivation}
+                          >
+                            <RefreshCw className="h-4 w-4" />
+                            Refresh state
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={!deactivationTargetManagerId || savingId === deactivationMember.id}
+                            onClick={queueManagerReassignment}
+                          >
+                            {savingId === deactivationMember.id
+                              ? "Queueing..."
+                              : deactivationQueued
+                                ? "Queue again"
+                                : "Reassign all reports"}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={() => {
+                          setDeactivationMember(null);
+                          setDeactivationQueued(false);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        type="button"
+                        disabled={
+                          deactivatingId === deactivationMember.id ||
+                          (deactivationMember.role === "SalesManager" && deactivationManagedCount > 0)
+                        }
+                        onClick={() => deactivateEmployee(deactivationMember)}
+                      >
+                        {deactivatingId === deactivationMember.id ? "Deactivating..." : "Deactivate"}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </DialogContent>
             </Dialog>
           </div>
         )}
@@ -4629,6 +4852,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
 
 function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
   const [products, setProducts] = useState([]);
+  const [businessPolicy, setBusinessPolicy] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -4639,7 +4863,28 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
     loadAllPagedItems(api.getProducts)
       .then((items) => setProducts(items || []))
       .catch(() => setProducts([]));
+
+    api
+      .getBusinessPolicy()
+      .then((policy) => setBusinessPolicy(policy))
+      .catch(() => setBusinessPolicy(null));
   }, [api, modal]);
+
+  const formatDiscountRuleLabel = (rule) => {
+    if (rule.minQuantity === 1 && rule.maxQuantity === 1) {
+      return "1 ITEM";
+    }
+
+    if (rule.minQuantity === 2 && rule.maxQuantity === 2) {
+      return "2 ITEMS";
+    }
+
+    if (rule.minQuantity === 3 && !rule.maxQuantity) {
+      return "3+ ITEMS";
+    }
+
+    return String(rule.label || "").toUpperCase();
+  };
 
   return (
     <Dialog open={modal?.type === "create-order-item"} onOpenChange={(open) => !open && setModal(null)}>
@@ -4647,7 +4892,7 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
         <DialogHeader>
           <DialogTitle>Add order item</DialogTitle>
           <DialogDescription>
-            Discount limits are still enforced by the backend based on quantity.
+            Discount limits are enforced by backend policy and shown here for review.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -4673,6 +4918,27 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
             }
           }}
         >
+          {businessPolicy?.discountRules?.length ? (
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-[var(--panel-soft)] p-2">
+              {businessPolicy.discountRules.map((rule) => (
+                <div key={rule.label} className="min-w-0 rounded-lg border border-white/8 bg-white/[0.03] p-2">
+                  <p className="truncate text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                    {formatDiscountRuleLabel(rule)}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">
+                    {rule.maxDiscountPercent}% max
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Alert className="border-white/10 bg-[var(--panel-soft)] text-slate-200">
+              <AlertTitle className="text-white">Backend discount policy active</AlertTitle>
+              <AlertDescription className="text-slate-400">
+                Policy values could not be loaded, but the backend still validates the final discount.
+              </AlertDescription>
+            </Alert>
+          )}
           <Field label="Product">
             <SelectField name="productId" defaultValue={products[0]?.id || ""}>
               {products.map((product) => (

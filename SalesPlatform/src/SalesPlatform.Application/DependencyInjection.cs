@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Analytics;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Common.CQRS;
 
 namespace SalesPlatform.Application;
@@ -13,6 +14,7 @@ public static class DependencyInjection
     public static void AddApplication(this IServiceCollection services)
     {
         services.TryAddSingleton(_ => ActivityReportOptions.FromEnvironment());
+        services.TryAddSingleton(_ => BusinessPolicyOptions.FromEnvironment());
         services.RegisterHandlers();
 
         services.RegisterJobs();

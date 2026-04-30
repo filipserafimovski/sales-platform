@@ -476,7 +476,7 @@ public sealed class CacheTests
 
         _cache.Verify(
             x => x.RemoveByPrefixAsync(CacheKeys.Employees.GetAll(), CancellationToken.None),
-            Times.Exactly(2)
+            Times.Exactly(3)
         );
         _cache.Verify(
             x =>
@@ -499,10 +499,7 @@ public sealed class CacheTests
     [Test]
     public async Task InvalidateCachedRevenueCollections_RemovesAllRevenuePrefixes()
     {
-        var order = new Order { SalesRepId = 20 };
-        _employeeRepository
-            .Setup(x => x.GetById(20, CancellationToken.None))
-            .ReturnsAsync(new Employee { Id = 20, ManagerId = 10 });
+        var order = new Order { SalesRepId = 20, OverseenByManagerId = 10 };
 
         await HandlerHelpers.InvalidateCachedRevenueCollections(
             _repository.Object,

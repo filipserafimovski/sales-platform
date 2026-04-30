@@ -83,7 +83,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
 
         if (managerId.HasValue)
         {
-            sql += " AND e.ManagerId = @managerId ";
+            sql += " AND o.OverseenByManagerId = @managerId ";
         }
 
         sql += "GROUP BY o.SalesRepId, e.Name ORDER BY Revenue DESC;";
@@ -132,22 +132,22 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
     {
         var sql = $"""
             SELECT
-                e.ManagerId AS SalesManagerId,
+                o.OverseenByManagerId AS SalesManagerId,
                 m.Name AS SalesManagerName,
                 SUM(o.TotalAmount) AS Revenue
             FROM operations_Orders o
-            JOIN operations_Employees e ON e.Id = o.SalesRepId
-            LEFT JOIN operations_Employees m ON m.Id = e.ManagerId
+            LEFT JOIN operations_Employees m ON m.Id = o.OverseenByManagerId
             WHERE o.CreatedAt >= @startDate
               AND o.CreatedAt < @endDate
+              AND o.OverseenByManagerId IS NOT NULL
             """;
 
         if (salesManagerId.HasValue)
         {
-            sql += " AND e.ManagerId = @managerId ";
+            sql += " AND o.OverseenByManagerId = @managerId ";
         }
 
-        sql += " GROUP BY e.ManagerId, m.Name ORDER BY Revenue DESC;";
+        sql += " GROUP BY o.OverseenByManagerId, m.Name ORDER BY Revenue DESC;";
 
         await using var cmd = await CreateCommand(sql);
         cmd.AddParameter("@startDate", startDate);

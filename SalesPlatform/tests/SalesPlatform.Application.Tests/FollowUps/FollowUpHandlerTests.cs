@@ -601,6 +601,16 @@ namespace SalesPlatform.Application.Tests.FollowUps
                         SalesRepId = 42,
                     }
                 );
+            _employeeRepo
+                .Setup(x => x.GetById(42, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 42,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 7,
+                    }
+                );
             _orderRepo
                 .Setup(x => x.Create(It.IsAny<Order>(), CancellationToken.None))
                 .ReturnsAsync(77);
@@ -632,7 +642,10 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 x =>
                     x.Create(
                         It.Is<Order>(order =>
-                            order.LeadId == 11 && order.SalesRepId == 42 && order.TotalAmount == 0
+                            order.LeadId == 11
+                            && order.SalesRepId == 42
+                            && order.OverseenByManagerId == 7
+                            && order.TotalAmount == 0
                         ),
                         CancellationToken.None
                     ),

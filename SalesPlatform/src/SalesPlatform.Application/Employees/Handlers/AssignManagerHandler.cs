@@ -64,7 +64,8 @@ namespace SalesPlatform.Application.Employees.Handlers
                 cancellationToken,
                 employee.ManagerId == null
                     ? [command.ManagerId]
-                    : [employee.ManagerId.Value, command.ManagerId]
+                    : [employee.ManagerId.Value, command.ManagerId],
+                true
             );
 
             logger.LogInformation(

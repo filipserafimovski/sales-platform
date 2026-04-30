@@ -120,6 +120,27 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    deactivateEmployee(employeeId) {
+      return request(`/Employees/${employeeId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    reassignEmployees(fromManagerId, toManagerId) {
+      return request("/Employees/reassign", {
+        body: JSON.stringify({ fromManagerId, toManagerId }),
+        method: "POST",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    getBusinessPolicy() {
+      return request("/BusinessPolicy", { token, tenantSessionId });
+    },
+
     getLeadsBySalesRep(employeeId, params = {}) {
       return request(`/Leads/by-salesrep/${employeeId}${buildSearch(params)}`, {
         paged: true,

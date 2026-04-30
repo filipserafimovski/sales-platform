@@ -44,7 +44,8 @@ public class ReassignEmployeesHandler(
         await HandlerHelpers.InvalidateCachedEmployeeCollections(
             cache,
             cancellationToken,
-            [command.FromManagerId, command.ToManagerId]
+            [command.FromManagerId, command.ToManagerId],
+            true
         );
 
         logger.LogInformation(

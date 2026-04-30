@@ -16,15 +16,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 INSERT INTO operations_Orders
-                    (LeadId, SalesRepId, TotalAmount, IsLocked, CreatedAt)
+                    (LeadId, SalesRepId, OverseenByManagerId, TotalAmount, IsLocked, CreatedAt)
                 VALUES
-                    (@leadId, @salesRepId, @totalAmount, @isLocked, @createdAt);
+                    (@leadId, @salesRepId, @overseenByManagerId, @totalAmount, @isLocked, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
             await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@leadId", order.LeadId);
             cmd.AddParameter("@salesRepId", order.SalesRepId);
+            cmd.AddParameter("@overseenByManagerId", order.OverseenByManagerId);
             cmd.AddParameter("@totalAmount", order.TotalAmount);
             cmd.AddParameter("@isLocked", order.IsLocked);
             cmd.AddParameter("@createdAt", order.CreatedAt);
@@ -349,6 +350,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     o.Id,
                     o.LeadId,
                     o.SalesRepId,
+                    o.OverseenByManagerId,
                     o.TotalAmount,
                     o.IsLocked,
                     o.CreatedAt
@@ -391,6 +393,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Id = reader.GetInt64("Id"),
                 LeadId = reader.GetInt64("LeadId"),
                 SalesRepId = reader.GetInt64("SalesRepId"),
+                OverseenByManagerId = reader.GetNullableInt64("OverseenByManagerId"),
                 TotalAmount = reader.GetDecimal("TotalAmount"),
                 IsLocked = reader.GetBoolean("IsLocked"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),

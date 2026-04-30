@@ -1,7 +1,6 @@
 ﻿using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Caching;
-using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -76,12 +75,8 @@ namespace SalesPlatform.Application.Common
                 cancellationToken
             );
 
-            var salesRep =
-                await repository.Employees.GetById(order.SalesRepId, cancellationToken)
-                ?? throw new NotFoundException($"Employee with Id = {order.SalesRepId} not found");
-
             await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesManagerPrefix(salesRep.ManagerId),
+                CacheKeys.Analytics.RevenueBySalesManagerPrefix(order.OverseenByManagerId),
                 cancellationToken
             );
         }

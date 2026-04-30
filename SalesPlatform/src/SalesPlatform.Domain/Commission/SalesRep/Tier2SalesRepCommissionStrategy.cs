@@ -2,9 +2,10 @@
 
 namespace SalesPlatform.Domain.Commission.SalesRep
 {
-    public sealed class Tier2SalesRepCommissionStrategy : ISalesRepCommissionStrategy
+    public sealed class Tier2SalesRepCommissionStrategy(
+        decimal multiplier = CommissionConstants.Tier2SalesRepMultiplier
+    ) : ISalesRepCommissionStrategy
     {
-        public decimal Calculate(decimal revenue) =>
-            revenue * CommissionConstants.Tier2SalesRepMultiplier;
+        public decimal Calculate(decimal revenue) => revenue * multiplier;
     }
 }

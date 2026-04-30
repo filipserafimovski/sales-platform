@@ -6,6 +6,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Employees.Handlers
 {
@@ -26,6 +27,23 @@ namespace SalesPlatform.Application.Employees.Handlers
             var employee =
                 await repository.Employees.GetById(command.Id, cancellationToken)
                 ?? throw new NotFoundException($"Employee with Id = {command.Id} not found");
+
+            if (employee.Role == EmployeeRole.SalesManager)
+            {
+                var managedEmployees = await repository.Employees.GetByManagerId(
+                    employee.Id,
+                    1,
+                    1,
+                    cancellationToken
+                );
+
+                if (managedEmployees.TotalCount > 0)
+                {
+                    throw new BusinessRuleException(
+                        "Manager cannot be deactivated while active sales reps still report to them."
+                    );
+                }
+            }
 
             var affectedRows = await repository.Employees.Deactivate(
                 employee.Id,

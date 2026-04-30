@@ -2,13 +2,15 @@
 {
     public static class DiscountStrategyFactory
     {
-        public static IDiscountStrategy Get(int quantity)
+        public static IDiscountStrategy Get(int quantity, DiscountPolicy? policy = null)
         {
+            policy ??= DiscountPolicy.Default;
+
             return quantity switch
             {
-                1 => new DiscountForOneStrategy(),
-                2 => new DiscountForTwoStrategy(),
-                >= 3 => new DiscountForThreePlusStrategy(),
+                1 => new DiscountForOneStrategy(policy.SingleItemMaxPercent),
+                2 => new DiscountForTwoStrategy(policy.TwoItemMaxPercent),
+                >= 3 => new DiscountForThreePlusStrategy(policy.ThreePlusItemMaxPercent),
                 _ => throw new InvalidOperationException("Invalid quantity."),
             };
         }

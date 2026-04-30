@@ -106,6 +106,16 @@ namespace SalesPlatform.Application.Tests.Orders
                         CreatedAt = DateTime.UtcNow,
                     }
                 );
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 2,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 5,
+                    }
+                );
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
 
@@ -119,6 +129,7 @@ namespace SalesPlatform.Application.Tests.Orders
                         It.Is<Order>(o =>
                             o.LeadId == 10
                             && o.SalesRepId == 2
+                            && o.OverseenByManagerId == 5
                             && o.TotalAmount == 0
                             && o.CreatedAt != default
                         ),

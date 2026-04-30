@@ -156,6 +156,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 new Order()
                 {
                     SalesRepId = _salesRepId,
+                    OverseenByManagerId = _managerId,
                     CreatedAt = DateTime.UtcNow,
                     LeadId = leadId1,
                     TotalAmount = 0,

@@ -19,9 +19,26 @@ namespace SalesPlatform.Application.OrderItems.Handlers
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IRepository repository,
-        ICache cache
+        ICache cache,
+        BusinessPolicyOptions businessPolicy
     ) : ICommandHandler<CreateOrderItemCommand, long>
     {
+        public CreateOrderItemHandler(
+            ILogger<CreateOrderItemHandler> logger,
+            ICurrentUser currentUser,
+            IUnitOfWork unitOfWork,
+            IRepository repository,
+            ICache cache
+        )
+            : this(
+                logger,
+                currentUser,
+                unitOfWork,
+                repository,
+                cache,
+                BusinessPolicyOptions.FromEnvironment()
+            ) { }
+
         public async Task<long> Handle(
             CreateOrderItemCommand command,
             CancellationToken cancellationToken
@@ -39,7 +56,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 await repository.Employees.GetById(order.SalesRepId, cancellationToken)
                 ?? throw new NotFoundException($"SalesRep with Id = {order.SalesRepId} not found");
 
-            Validate(command, product);
+            Validate(command, product, businessPolicy);
 
             // Rationale: if you can view the order, you can create orderItems on it
             await OrderGuards.EnsureCanView(
@@ -123,7 +140,11 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             }
         }
 
-        private static void Validate(CreateOrderItemCommand command, Product product)
+        private static void Validate(
+            CreateOrderItemCommand command,
+            Product product,
+            BusinessPolicyOptions businessPolicy
+        )
         {
             OrderItemValidator.Validate(
                 quantity: command.Quantity,
@@ -131,7 +152,9 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 discountPercent: command.DiscountPercent
             );
 
-            DiscountStrategyFactory.Get(command.Quantity).EnsureAllowed(command.DiscountPercent);
+            DiscountStrategyFactory
+                .Get(command.Quantity, businessPolicy.DiscountPolicy)
+                .EnsureAllowed(command.DiscountPercent);
         }
     }
 }

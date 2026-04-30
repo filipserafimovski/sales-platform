@@ -1,19 +1,25 @@
-﻿using SalesPlatform.Domain.Constants;
-
-namespace SalesPlatform.Domain.Commission.SalesRep
+﻿namespace SalesPlatform.Domain.Commission.SalesRep
 {
     public static class SalesRepCommissionStrategyFactory
     {
-        public static ISalesRepCommissionStrategy Get(decimal revenue)
+        public static ISalesRepCommissionStrategy Get(
+            decimal revenue,
+            CommissionPolicy? policy = null
+        )
         {
-            return revenue switch
+            policy ??= CommissionPolicy.Default;
+
+            if (revenue >= policy.Tier2SalesRepThreshold)
             {
-                >= CommissionConstants.Tier2SalesRepThreshold =>
-                    new Tier2SalesRepCommissionStrategy(),
-                >= CommissionConstants.Tier1SalesRepThreshold =>
-                    new Tier1SalesRepCommissionStrategy(),
-                _ => new BaseSalesRepCommissionStrategy(),
-            };
+                return new Tier2SalesRepCommissionStrategy(policy.Tier2SalesRepMultiplier);
+            }
+
+            if (revenue >= policy.Tier1SalesRepThreshold)
+            {
+                return new Tier1SalesRepCommissionStrategy(policy.Tier1SalesRepMultiplier);
+            }
+
+            return new BaseSalesRepCommissionStrategy(policy.BaseSalesRepMultiplier);
         }
     }
 }

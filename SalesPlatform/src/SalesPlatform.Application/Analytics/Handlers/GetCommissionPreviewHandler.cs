@@ -3,7 +3,9 @@ using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Exceptions;
+using SalesPlatform.Domain.Commission;
 using SalesPlatform.Domain.Commission.SalesManager;
 using SalesPlatform.Domain.Commission.SalesRep;
 using SalesPlatform.Domain.Constants;
@@ -15,9 +17,17 @@ namespace SalesPlatform.Application.Analytics.Handlers;
 public class GetCommissionPreviewHandler(
     ILogger<GetCommissionPreviewHandler> logger,
     ICurrentUser currentUser,
-    IRepository repository
+    IRepository repository,
+    BusinessPolicyOptions businessPolicy
 ) : IQueryHandler<GetCommissionPreviewQuery, CommissionPreview>
 {
+    public GetCommissionPreviewHandler(
+        ILogger<GetCommissionPreviewHandler> logger,
+        ICurrentUser currentUser,
+        IRepository repository
+    )
+        : this(logger, currentUser, repository, BusinessPolicyOptions.FromEnvironment()) { }
+
     public async Task<CommissionPreview> Handle(
         GetCommissionPreviewQuery query,
         CancellationToken cancellationToken
@@ -81,8 +91,11 @@ public class GetCommissionPreviewHandler(
     )
     {
         var totalRevenue = await GetSalesRepRevenue(start, end, employeeId, cancellationToken);
-        var strategy = SalesRepCommissionStrategyFactory.Get(totalRevenue);
-        var tier = GetSalesRepTier(strategy);
+        var strategy = SalesRepCommissionStrategyFactory.Get(
+            totalRevenue,
+            businessPolicy.CommissionPolicy
+        );
+        var tier = GetSalesRepTier(strategy, businessPolicy.CommissionPolicy);
 
         return CreatePreview(totalRevenue, strategy.Calculate(totalRevenue), tier);
     }
@@ -95,8 +108,11 @@ public class GetCommissionPreviewHandler(
     )
     {
         var totalRevenue = await GetSalesManagerRevenue(start, end, employeeId, cancellationToken);
-        var strategy = SalesManagerCommissionStrategyFactory.Get(totalRevenue);
-        var tier = GetSalesManagerTier(strategy);
+        var strategy = SalesManagerCommissionStrategyFactory.Get(
+            totalRevenue,
+            businessPolicy.CommissionPolicy
+        );
+        var tier = GetSalesManagerTier(strategy, businessPolicy.CommissionPolicy);
 
         return CreatePreview(totalRevenue, strategy.Calculate(totalRevenue), tier);
     }
@@ -159,70 +175,62 @@ public class GetCommissionPreviewHandler(
         return result.FirstOrDefault()?.Revenue ?? 0m;
     }
 
-    private static CommissionTier GetSalesRepTier(ISalesRepCommissionStrategy strategy)
+    private static CommissionTier GetSalesRepTier(
+        ISalesRepCommissionStrategy strategy,
+        CommissionPolicy policy
+    )
     {
         return strategy switch
         {
             Tier2SalesRepCommissionStrategy => new CommissionTier(
-                CommissionConstants.Tier2SalesRepThreshold,
-                CommissionConstants.MultiplierToPercent(
-                    CommissionConstants.Tier2SalesRepMultiplier
-                ),
+                policy.Tier2SalesRepThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier2SalesRepMultiplier),
                 null,
                 null
             ),
 
             Tier1SalesRepCommissionStrategy => new CommissionTier(
-                CommissionConstants.Tier1SalesRepThreshold,
-                CommissionConstants.MultiplierToPercent(
-                    CommissionConstants.Tier1SalesRepMultiplier
-                ),
-                CommissionConstants.Tier2SalesRepThreshold,
-                CommissionConstants.MultiplierToPercent(CommissionConstants.Tier2SalesRepMultiplier)
+                policy.Tier1SalesRepThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier1SalesRepMultiplier),
+                policy.Tier2SalesRepThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier2SalesRepMultiplier)
             ),
 
             _ => new CommissionTier(
                 0m,
-                CommissionConstants.MultiplierToPercent(CommissionConstants.BaseSalesRepMultiplier),
-                CommissionConstants.Tier1SalesRepThreshold,
-                CommissionConstants.MultiplierToPercent(CommissionConstants.Tier1SalesRepMultiplier)
+                CommissionConstants.MultiplierToPercent(policy.BaseSalesRepMultiplier),
+                policy.Tier1SalesRepThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier1SalesRepMultiplier)
             ),
         };
     }
 
-    private static CommissionTier GetSalesManagerTier(ISalesManagerCommissionStrategy strategy)
+    private static CommissionTier GetSalesManagerTier(
+        ISalesManagerCommissionStrategy strategy,
+        CommissionPolicy policy
+    )
     {
         return strategy switch
         {
             Tier2SalesManagerCommissionStrategy => new CommissionTier(
-                CommissionConstants.Tier2SalesManagerThreshold,
-                CommissionConstants.MultiplierToPercent(
-                    CommissionConstants.Tier2SalesManagerMultiplier
-                ),
+                policy.Tier2SalesManagerThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier2SalesManagerMultiplier),
                 null,
                 null
             ),
 
             Tier1SalesManagerCommissionStrategy => new CommissionTier(
-                CommissionConstants.Tier1SalesManagerThreshold,
-                CommissionConstants.MultiplierToPercent(
-                    CommissionConstants.Tier1SalesManagerMultiplier
-                ),
-                CommissionConstants.Tier2SalesManagerThreshold,
-                CommissionConstants.MultiplierToPercent(
-                    CommissionConstants.Tier2SalesManagerMultiplier
-                )
+                policy.Tier1SalesManagerThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier1SalesManagerMultiplier),
+                policy.Tier2SalesManagerThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier2SalesManagerMultiplier)
             ),
 
             _ => new CommissionTier(
                 0m,
-                CommissionConstants.MultiplierToPercent(
-                    CommissionConstants.BaseSalesManagerMultiplier
-                ),
-                CommissionConstants.Tier1SalesManagerThreshold,
-                CommissionConstants.MultiplierToPercent(
-                    CommissionConstants.Tier1SalesManagerMultiplier
-                )
+                CommissionConstants.MultiplierToPercent(policy.BaseSalesManagerMultiplier),
+                policy.Tier1SalesManagerThreshold,
+                CommissionConstants.MultiplierToPercent(policy.Tier1SalesManagerMultiplier)
             ),
         };
     }

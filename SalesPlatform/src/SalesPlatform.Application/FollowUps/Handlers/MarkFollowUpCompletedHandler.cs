@@ -180,11 +180,16 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 return existingOrders.Items.FirstOrDefault()?.Id;
             }
 
+            var salesRep =
+                await repository.Employees.GetById(lead.SalesRepId, cancellationToken)
+                ?? throw new NotFoundException($"SalesRep with Id = {lead.SalesRepId} not found");
+
             return await repository.Orders.Create(
                 new Order
                 {
                     LeadId = lead.Id,
                     SalesRepId = lead.SalesRepId,
+                    OverseenByManagerId = salesRep.ManagerId,
                     TotalAmount = 0,
                     CreatedAt = completedAt,
                 },
