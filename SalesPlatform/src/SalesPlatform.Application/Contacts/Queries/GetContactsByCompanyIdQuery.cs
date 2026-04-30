@@ -4,6 +4,10 @@ using SalesPlatform.Application.Contacts.DTOs;
 
 namespace SalesPlatform.Application.Contacts.Queries
 {
-    public record GetContactsByCompanyIdQuery(long CompanyId, int Page, int PageSize)
-        : IQuery<PagedResult<ContactDto>>;
+    public record GetContactsByCompanyIdQuery(
+        long CompanyId,
+        int Page,
+        int PageSize,
+        string? Search = null
+    ) : IQuery<PagedResult<ContactDto>>;
 }

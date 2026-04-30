@@ -3,18 +3,35 @@ import {
   BarChart3,
   BriefcaseBusiness,
   Building2,
+  CalendarDays,
+  CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   ClipboardList,
   Download,
+  Info,
   LayoutDashboard,
+  Lock,
+  LogOut,
+  Menu,
+  MoreHorizontal,
   PhoneOff,
   Plus,
   RefreshCw,
+  Search,
   ShoppingCart,
+  Trash2,
+  Unlock,
+  UserX,
   Users,
+  Pencil,
+  Target
 } from "lucide-react";
 import {
+  Children,
+  isValidElement,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -23,31 +40,126 @@ import {
 } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
-  Badge,
-  Button,
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-  DataShell,
+} from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  Input,
-  Label,
-  SectionHeading,
-  SelectField,
-  Skeleton,
-  Textarea,
-} from "./components/ui";
-import { PublicAccessPage } from "./components/PublicAccessPage";
-import { createApi } from "./lib/api";
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Field as UiField, FieldContent, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Label } from "@/components/ui/label";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+} from "@/components/ui/pagination";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Toaster } from "@/components/ui/sonner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { toast as sonnerToast } from "sonner";
+import { PublicAccessPage } from "@/components/PublicAccessPage";
+import { createApi } from "@/lib/api";
 import {
   cn,
-  compareDueAsc,
   daysAgo,
   decodeJwt,
   endOfDayIso,
@@ -61,10 +173,11 @@ import {
   todayInputValue,
   todayLocalKey,
   toLocalDateKey,
-} from "./lib/utils";
+} from "@/lib/utils";
 
 const sessionKey = "sales-platform-ui-v2-session";
 const workspaceKey = "sales-platform-ui-v2-workspace";
+const operationalPageSize = 10;
 
 const industries = [
   { label: "Tech", value: 0 },
@@ -108,7 +221,219 @@ const navItems = [
   { icon: Building2, label: "Companies", path: "/companies" },
   { icon: PhoneOff, label: "No-Call List", path: "/nocall" },
   { icon: Download, label: "Reports", path: "/reports" },
+  { icon: RefreshCw, label: "Automation", path: "/automation" },
 ];
+
+function getActiveNavPath(pathname) {
+  if (pathname === "/" || pathname === "/dashboard") {
+    return "/dashboard";
+  }
+
+  return navItems
+    .map((item) => item.path)
+    .sort((first, second) => second.length - first.length)
+    .find((path) => pathname.startsWith(path)) || "/dashboard";
+}
+
+function DataShell({ children, loading, skeleton }) {
+  if (loading) {
+    return skeleton;
+  }
+
+  return children;
+}
+
+function SectionHeading({ title, description, action }) {
+  return (
+    <div className="flex flex-col gap-2 sm:gap-3 xl:flex-row xl:items-start xl:justify-between">
+      <div className="min-w-0 space-y-2">
+        <div className="space-y-1">
+          <h1 className="text-base font-semibold tracking-tight text-white sm:text-lg md:text-xl">
+            {title}
+          </h1>
+          {description ? (
+            <p className="max-w-3xl text-[10px] text-slate-400 sm:text-sm">{description}</p>
+          ) : null}
+        </div>
+      </div>
+      {action ? <div className="min-w-0 xl:shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+function extractOptionLabel(node) {
+  if (typeof node === "string" || typeof node === "number") {
+    return String(node);
+  }
+
+  if (Array.isArray(node)) {
+    return node.map(extractOptionLabel).join("");
+  }
+
+  if (isValidElement(node)) {
+    return extractOptionLabel(node.props.children);
+  }
+
+  return "";
+}
+
+function SelectField({
+  children,
+  className,
+  defaultValue,
+  name,
+  onChange,
+  onValueChange,
+  placeholder = "Select an option",
+  value,
+  ...props
+}) {
+  const options = useMemo(
+    () =>
+      Children.toArray(children)
+        .filter(isValidElement)
+        .map((child) => ({
+          label: extractOptionLabel(child.props.children),
+          value: String(child.props.value ?? ""),
+        })),
+    [children]
+  );
+  const controlled = value !== undefined && value !== null;
+  const [internalValue, setInternalValue] = useState(
+    String(controlled ? value : defaultValue ?? options[0]?.value ?? "")
+  );
+
+  useEffect(() => {
+    if (!controlled) {
+      setInternalValue(String(defaultValue ?? options[0]?.value ?? ""));
+    }
+  }, [controlled, defaultValue, options]);
+
+  const currentValue = controlled ? String(value ?? "") : internalValue;
+
+  function handleValueChange(nextValue) {
+    if (!controlled) {
+      setInternalValue(nextValue);
+    }
+
+    onValueChange?.(nextValue);
+    onChange?.({ target: { value: nextValue } });
+  }
+
+  return (
+    <>
+      {name ? <input type="hidden" name={name} value={currentValue} /> : null}
+      <Select value={currentValue} onValueChange={handleValueChange} {...props}>
+        <SelectTrigger className={cn("w-full justify-between bg-[var(--field)] text-white", className)}>
+          <SelectValue placeholder={placeholder} />
+        </SelectTrigger>
+        <SelectContent className="border-white/10 bg-[var(--panel)] text-white">
+          {options.map((option) => (
+            <SelectItem key={`${name || "select"}-${option.value}`} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
+  );
+}
+
+function parseInputDate(value) {
+  if (!value) {
+    return undefined;
+  }
+
+  const [datePart] = String(value).split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+
+  if (!year || !month || !day) {
+    return undefined;
+  }
+
+  return new Date(year, month - 1, day);
+}
+
+function formatInputDate(date) {
+  if (!date) {
+    return "";
+  }
+
+  const value = date instanceof Date ? date : new Date(date);
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, "0");
+  const day = String(value.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function splitDateTimeValue(value) {
+  const fallbackDate = todayInputValue();
+  const fallbackTime = "10:00";
+  const [rawDate, rawTime] = String(value || "").split("T");
+  const date = rawDate || fallbackDate;
+  const time = (rawTime || fallbackTime).slice(0, 5);
+
+  return { date, time };
+}
+
+function DatePickerField({
+  allowEmpty = false,
+  defaultValue,
+  mode = "date",
+  name,
+  placeholder = "Select date",
+  required = false,
+}) {
+  const initial =
+    allowEmpty && !defaultValue
+      ? { date: "", time: "10:00" }
+      : splitDateTimeValue(defaultValue || (mode === "datetime" ? `${todayInputValue()}T10:00` : todayInputValue()));
+  const [date, setDate] = useState(initial.date);
+  const [time, setTime] = useState(initial.time);
+  const value = date ? (mode === "datetime" ? `${date}T${time}` : date) : "";
+
+  return (
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_112px]">
+      <input type="hidden" name={name} value={value} data-required={required ? "true" : undefined} />
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 w-full justify-start gap-2 border-white/10 bg-[var(--field)] text-left text-sm font-normal text-white hover:bg-[var(--panel-soft-strong)]"
+          >
+            <CalendarDays className="h-4 w-4 text-[var(--accent-soft)]" />
+            <span className="min-w-0 truncate">
+              {date ? formatDate(parseInputDate(date)) : placeholder}
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-auto border-white/10 bg-[rgba(5,17,32,0.98)] p-2 text-white">
+          <Calendar
+            mode="single"
+            selected={parseInputDate(date)}
+            onSelect={(nextDate) => {
+              if (nextDate) {
+                setDate(formatInputDate(nextDate));
+              }
+            }}
+            className="text-white"
+          />
+        </PopoverContent>
+      </Popover>
+      {mode === "datetime" ? (
+        <Input
+          aria-label={`${name} time`}
+          className="h-9 bg-[var(--field)] text-sm text-white"
+          type="time"
+          value={time}
+          onChange={(event) => setTime(event.target.value || "00:00")}
+        />
+      ) : null}
+    </div>
+  );
+}
 
 function loadStoredJson(key, fallback) {
   try {
@@ -216,25 +541,34 @@ function getLeaderboardRankStyle(rank) {
     {
       1: {
         badge: "border-amber-300/40 bg-amber-400/15 text-amber-100 shadow-[0_0_30px_rgba(251,191,36,0.15)]",
-        row: "border-amber-300/25 bg-amber-400/[0.08]",
+        row: "border-amber-300/25 bg-[rgba(251,191,36,0.06)]",
       },
       2: {
         badge: "border-cyan-100/55 bg-cyan-100/18 text-cyan-50 shadow-[0_0_34px_rgba(224,242,254,0.18)]",
-        row: "border-cyan-100/30 bg-cyan-100/[0.09]",
+        row: "border-cyan-100/30 bg-[rgba(224,242,254,0.06)]",
       },
       3: {
         badge: "border-orange-300/35 bg-orange-500/12 text-orange-100 shadow-[0_0_30px_rgba(249,115,22,0.12)]",
-        row: "border-orange-300/20 bg-orange-500/[0.06]",
+        row: "border-orange-300/20 bg-[rgba(249,115,22,0.06)]",
       },
     }[Number(rank)] || {
       badge: "border-white/8 bg-white/6 text-white",
-      row: "border-white/8 bg-white/[0.03]",
+      row: "border-white/8 bg-[var(--panel-soft)]",
     }
   );
 }
 
+function shouldShowDescriptionDisclosure(description) {
+  return String(description || "").trim().length > 72;
+}
+
 function formatIndustry(value) {
   return industries.find((item) => item.value === Number(value))?.label || String(value || "Unknown");
+}
+
+function formatLeadContactLine(lead) {
+  const phone = lead?.phone || lead?.contactPhone || lead?.contactPhoneNumber;
+  return phone ? `${lead.contactEmail} · ${phone}` : lead.contactEmail;
 }
 
 function formatLeadStatus(value) {
@@ -250,23 +584,15 @@ function formatReportStatus(value) {
 }
 
 function useToast() {
-  const [toast, setToast] = useState(null);
-
-  useEffect(() => {
-    if (!toast) {
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => setToast(null), 2600);
-    return () => window.clearTimeout(timeoutId);
-  }, [toast]);
-
-  return {
-    toast,
-    show(message, tone = "neutral") {
-      setToast({ message, tone });
-    },
-  };
+  return useMemo(
+    () => ({
+      show(message, tone = "neutral", options = {}) {
+        const notify = tone === "danger" ? sonnerToast.error : sonnerToast.success;
+        return notify(message, { duration: 2600, ...options });
+      },
+    }),
+    []
+  );
 }
 
 function useBootstrap(session, setSession) {
@@ -395,158 +721,15 @@ function App() {
   );
 
   return (
-    <>
+    <div className="dark min-h-screen bg-[#08111d] text-white">
       <div className="grain" />
       {!session?.token ? (
         <PublicAccessPage context={context} />
       ) : (
         <AuthenticatedApp context={context} />
       )}
-      {toast.toast ? (
-        <div className="fixed bottom-5 left-1/2 z-[70] -translate-x-1/2">
-          <div
-            className={cn(
-              "rounded-full border px-4 py-2 text-sm shadow-2xl backdrop-blur",
-              toast.toast.tone === "danger"
-                ? "border-[color:rgba(238,109,94,0.3)] bg-[color:rgba(34,13,15,0.9)] text-[var(--danger)]"
-                : "border-white/10 bg-[color:rgba(8,16,29,0.92)] text-white"
-            )}
-          >
-            {toast.toast.message}
-          </div>
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-function LoginPage({ context }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  async function onSubmit(event) {
-    event.preventDefault();
-    setLoading(true);
-    setError("");
-
-    try {
-      const result = await context.api.login(email, password);
-      const token = result?.token || result?.accessToken || result?.jwt;
-
-      if (!token) {
-        throw new Error("Login succeeded but no token was returned.");
-      }
-
-      const user = decodeJwt(token);
-
-      context.setSession({
-        displayName: `Employee #${user.employeeId}`,
-        token,
-        user: { ...user, role: normalizeRole(user.role) },
-      });
-      context.setWorkspace({
-        dashboardRange: 30,
-        focusEmployee: null,
-        focusEmployeeId: null,
-      });
-    } catch (currentError) {
-      setError(currentError instanceof Error ? currentError.message : String(currentError));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  return (
-    <main className="app-shell flex min-h-screen items-center justify-center">
-      <div className="grid w-full max-w-6xl gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card className="overflow-hidden">
-          <CardContent className="relative p-8 md:p-12">
-            <div className="absolute inset-x-0 top-0 h-40 bg-[radial-gradient(circle_at_top_left,rgba(26,105,255,0.25),transparent_60%)]" />
-            <div className="relative space-y-10">
-              <div className="space-y-4">
-                <p className="text-[11px] uppercase tracking-[0.28em] text-[var(--muted-foreground)]">
-                  Demo Workspace
-                </p>
-                <h1 className="max-w-2xl font-['Iowan_Old_Style','Georgia',serif] text-5xl font-semibold leading-none text-white">
-                  Sales operations for leads, teams, revenue, and reporting.
-                </h1>
-                <p className="max-w-2xl text-base text-[var(--muted-foreground)]">
-                  Dashboards, team oversight, leads, follow-ups, orders, products, companies,
-                  compliance, and reporting in one workspace.
-                </p>
-              </div>
-              <div className="grid gap-4 md:grid-cols-3">
-                {[
-                  {
-                    label: "Overview",
-                    text: "Revenue, pipeline, and workload snapshots.",
-                  },
-                  {
-                    label: "Focus",
-                    text: "Switch instantly between manager and rep contexts.",
-                  },
-                  {
-                    label: "Reports",
-                    text: "Queue and download activity exports.",
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-[24px] border border-white/8 bg-white/[0.03] p-5"
-                  >
-                    <p className="mb-2 text-sm font-semibold text-white">{item.label}</p>
-                    <p className="text-sm text-[var(--muted-foreground)]">{item.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="overflow-hidden">
-          <CardHeader>
-            <CardDescription>Access</CardDescription>
-            <CardTitle>Enter Workspace</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-5" onSubmit={onSubmit}>
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                />
-              </div>
-              {error ? (
-                <div className="rounded-2xl border border-[color:rgba(238,109,94,0.26)] bg-[color:rgba(34,13,15,0.86)] px-4 py-3 text-sm text-[var(--danger)]">
-                  {error}
-                </div>
-              ) : null}
-              <Button className="w-full" type="submit" disabled={loading}>
-                {loading ? "Signing in..." : "Open the demo"}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </main>
+      <Toaster richColors position="bottom-right" />
+    </div>
   );
 }
 
@@ -558,14 +741,14 @@ function AuthenticatedApp({ context }) {
     context.me?.name ||
     context.session.displayName ||
     `Employee #${context.session.user.employeeId}`;
+  const activeNavPath = getActiveNavPath(location.pathname);
+  const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.includes(currentRole));
 
   const focusedEmployee =
     context.workspace.focusEmployee &&
     Number(context.workspace.focusEmployee.id) === Number(context.workspace.focusEmployeeId)
       ? normalizeEmployee(context.workspace.focusEmployee)
       : null;
-  const workspaceEmployee = focusedEmployee || context.me || null;
-
   function onLogout() {
     context.setSession(null);
     context.setWorkspace({ dashboardRange: 30, focusEmployee: null, focusEmployeeId: null });
@@ -574,104 +757,152 @@ function AuthenticatedApp({ context }) {
 
   return (
     <div className="app-shell">
-      <div className="grid min-h-[calc(100vh-40px)] gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="hidden self-start lg:sticky lg:top-5 lg:block">
-          <Card className="overflow-hidden">
-            <CardContent className="p-5">
-              <div className="mb-6 flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent)] text-lg font-semibold text-white">
-                  SP
-                </div>
+      <div className="grid min-h-[calc(100vh-32px)] gap-4 min-[1180px]:grid-cols-[252px_minmax(0,1fr)]">
+        <aside className="hidden self-start min-[1180px]:sticky min-[1180px]:top-5 min-[1180px]:block">
+          <Card className="overflow-hidden border-white/10 bg-[var(--panel)] shadow-2xl ring-1 ring-white/5 backdrop-blur-xl">
+            <CardContent className="space-y-6 p-4">
+              <div className="flex items-center gap-3">
+                <Avatar size="lg" className="rounded-xl after:border-white/10">
+                  <AvatarFallback className="rounded-xl bg-white text-sm font-semibold text-slate-950">
+                    SP
+                  </AvatarFallback>
+                </Avatar>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.28em] text-[var(--muted-foreground)]">
+                  <p className="text-[11px] uppercase tracking-[0.24em] text-slate-500">
                     Sales Platform
                   </p>
-                  <p className="font-['Iowan_Old_Style','Georgia',serif] text-xl font-semibold text-white">
-                    Demo UI
+                  <p className="text-base font-semibold text-white">
+                    Revenue Workspace
                   </p>
                 </div>
               </div>
-              <nav className="space-y-1">
-                {navItems
-                  .filter((item) => !item.roles || item.roles.includes(currentRole))
-                  .map((item) => {
+              <Tabs orientation="vertical" value={activeNavPath} className="gap-0">
+                <TabsList
+                  variant="line"
+                  className="flex h-auto w-full flex-col items-stretch justify-start gap-1.5 bg-transparent p-0 text-slate-400"
+                >
+                  {visibleNavItems.map((item) => {
                     const Icon = item.icon;
                     return (
-                      <NavLink
+                      <TabsTrigger
                         key={item.path}
-                        to={item.path}
-                        className={({ isActive }) =>
-                          cn(
-                            "flex items-center gap-3 rounded-2xl px-4 py-3 text-sm transition",
-                            isActive
-                              ? "bg-[var(--accent)] text-white shadow-[0_18px_36px_rgba(26,105,255,0.28)]"
-                              : "text-[var(--muted-foreground)] hover:bg-white/5 hover:text-white"
-                          )
-                        }
+                        value={item.path}
+                        asChild
+                        className="h-auto w-full justify-start rounded-xl px-3 py-2.5 text-sm text-slate-400 hover:bg-[var(--panel-soft)] hover:text-white data-active:bg-[rgba(18,86,215,0.24)] data-active:text-white data-active:ring-1 data-active:ring-[rgba(18,86,215,0.28)] data-active:shadow-lg"
                       >
-                        <Icon className="h-4 w-4" />
-                        <span>{item.label}</span>
-                      </NavLink>
+                        <NavLink to={item.path}>
+                          <Icon className="h-4 w-4" />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      </TabsTrigger>
                     );
                   })}
-              </nav>
-              <div className="mt-8 rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
-                <p className="mb-2 text-[11px] uppercase tracking-[0.22em] text-[var(--muted-foreground)]">
-                  Current role
-                </p>
-                <p className="text-sm font-medium text-white">{formatRole(currentRole)}</p>
-                <p className="mt-2 text-sm text-[var(--muted-foreground)]">Workspace</p>
-              </div>
+                </TabsList>
+              </Tabs>
+              <Separator className="bg-white/8" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="h-auto w-full justify-start gap-2 rounded-xl border-white/10 bg-[var(--panel-soft)] px-3 py-2 text-left text-xs text-white hover:bg-[var(--panel-soft-strong)]"
+                  >
+                    <Avatar size="sm" className="after:border-white/10">
+                      <AvatarFallback className="bg-[rgba(18,86,215,0.2)] text-[10px] font-semibold text-white">
+                        {initials(currentName)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10px] uppercase tracking-[0.14em] text-slate-500">Account</span>
+                      <span className="block truncate text-xs font-medium text-white">{currentName}</span>
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-56 border-white/10 bg-[var(--panel)] text-white">
+                  <div className="px-2 py-1.5 text-[11px] text-slate-400">{formatRole(currentRole)}</div>
+                  <DropdownMenuItem className="cursor-pointer text-slate-200 focus:bg-[rgba(18,86,215,0.18)] focus:text-white" onClick={onLogout}>
+                    <LogOut className="h-4 w-4" />
+                    Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </CardContent>
           </Card>
         </aside>
         <main className="min-w-0">
-          <div className="mb-4 overflow-x-auto rounded-[24px] border border-white/8 bg-[color:rgba(7,15,27,0.9)] px-3 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.24)] lg:hidden">
-            <nav className="flex min-w-max items-center gap-2">
-              {navItems
-                .filter((item) => !item.roles || item.roles.includes(currentRole))
-                .map((item) => {
-                  const Icon = item.icon;
-                  const isActive =
-                    item.path === "/dashboard"
-                      ? location.pathname === "/" || location.pathname === "/dashboard"
-                      : location.pathname.startsWith(item.path);
-
-                  return (
-                    <NavLink
-                      key={item.path}
-                      to={item.path}
-                      className={cn(
-                        "flex items-center gap-2 rounded-2xl px-3 py-2 text-sm whitespace-nowrap transition",
-                        isActive
-                          ? "bg-[var(--accent)] text-white shadow-[0_18px_36px_rgba(26,105,255,0.28)]"
-                          : "bg-white/[0.03] text-[var(--muted-foreground)] hover:bg-white/[0.06] hover:text-white"
-                      )}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{item.label}</span>
-                    </NavLink>
-                  );
-                })}
-            </nav>
-          </div>
-          <div className="mb-5 flex flex-col gap-3 rounded-[24px] border border-white/8 bg-[color:rgba(7,15,27,0.9)] px-4 py-3 shadow-[0_20px_60px_rgba(0,0,0,0.24)] md:flex-row md:items-center md:justify-between md:px-5 md:py-4">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/8 text-sm font-semibold text-white md:h-12 md:w-12">
-                {initials(currentName)}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-white">{currentName}</p>
-                <p className="truncate text-sm text-[var(--muted-foreground)]">
-                  {formatRole(currentRole)}
-                  {focusedEmployee?.name ? ` · Focus ${focusedEmployee.name}` : ""}
-                </p>
-              </div>
-            </div>
-            <div className="flex md:flex-row md:items-center">
-              <Button className="w-full md:w-auto" variant="outline" onClick={onLogout}>
-                Log out
-              </Button>
+          <div className="mb-3 rounded-2xl border border-white/10 bg-[var(--panel)] px-2 py-2 shadow-xl backdrop-blur-xl min-[1180px]:hidden">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="flex h-8 min-w-0 max-w-[260px] flex-1 items-center justify-start gap-1.5 rounded-lg border-white/10 bg-[var(--panel-soft)] px-2 text-[10px] text-white hover:bg-[var(--panel-soft-strong)]"
+                  >
+                    <Avatar size="sm" className="size-5 after:border-white/10">
+                      <AvatarFallback className="bg-[rgba(18,86,215,0.2)] text-[9px] font-semibold text-white">
+                        {initials(currentName)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 truncate">{currentName}</span>
+                    <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-52 border-white/10 bg-[var(--panel)] text-white">
+                  <div className="px-2 py-1.5 text-[11px] text-slate-400">{formatRole(currentRole)}</div>
+                  <DropdownMenuItem className="cursor-pointer text-slate-200 focus:bg-[rgba(18,86,215,0.18)] focus:text-white" onClick={onLogout}>
+                    <LogOut className="h-4 w-4" />
+                    Log out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-sm"
+                    className="h-8 w-8 shrink-0 rounded-lg border-white/10 bg-[var(--panel-soft)] text-white hover:bg-[var(--panel-soft-strong)]"
+                    aria-label="Open navigation"
+                  >
+                    <Menu className="h-4 w-4" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent
+                  side="right"
+                  className="w-[min(86vw,320px)] border-white/10 bg-[var(--panel)] text-white"
+                >
+                  <SheetHeader className="border-b border-white/10 px-4 py-3">
+                    <SheetTitle className="text-white">Navigation</SheetTitle>
+                    <SheetDescription className="text-slate-400">
+                      {currentName} · {formatRole(currentRole)}
+                    </SheetDescription>
+                  </SheetHeader>
+                  <ScrollArea className="min-h-0 flex-1 px-3">
+                    <Tabs orientation="vertical" value={activeNavPath} className="gap-0">
+                      <TabsList variant="line" className="flex h-auto w-full flex-col items-stretch gap-1 bg-transparent p-0">
+                        {visibleNavItems.map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <TabsTrigger
+                              key={item.path}
+                              value={item.path}
+                              asChild
+                              className="h-auto w-full justify-start rounded-xl px-3 py-2 text-sm text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white data-active:bg-[rgba(18,86,215,0.24)] data-active:text-white data-active:ring-1 data-active:ring-[rgba(18,86,215,0.28)]"
+                            >
+                              <SheetClose asChild>
+                                <NavLink to={item.path}>
+                                  <Icon className="h-4 w-4" />
+                                  <span>{item.label}</span>
+                                </NavLink>
+                              </SheetClose>
+                            </TabsTrigger>
+                          );
+                        })}
+                      </TabsList>
+                    </Tabs>
+                  </ScrollArea>
+                </SheetContent>
+              </Sheet>
             </div>
           </div>
           <Routes>
@@ -701,6 +932,7 @@ function AuthenticatedApp({ context }) {
                   focusEmployee={focusedEmployee}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
+                  workspace={context.workspace}
                 />
               }
             />
@@ -715,6 +947,7 @@ function AuthenticatedApp({ context }) {
                   focusEmployee={focusedEmployee}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
+                  workspace={context.workspace}
                 />
               }
             />
@@ -729,6 +962,7 @@ function AuthenticatedApp({ context }) {
                   focusEmployee={focusedEmployee}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
+                  workspace={context.workspace}
                 />
               }
             />
@@ -738,10 +972,12 @@ function AuthenticatedApp({ context }) {
                 <OrdersPage
                   api={context.api}
                   currentRole={currentRole}
+                  currentUser={context.session.user}
                   me={context.me}
                   focusEmployee={focusedEmployee}
                   setWorkspace={context.setWorkspace}
                   toast={context.toast}
+                  workspace={context.workspace}
                 />
               }
             />
@@ -755,7 +991,7 @@ function AuthenticatedApp({ context }) {
             />
             <Route
               path="/nocall"
-              element={<NoCallPage api={context.api} currentRole={currentRole} />}
+              element={<NoCallPage api={context.api} currentRole={currentRole} toast={context.toast} />}
             />
             <Route
               path="/reports"
@@ -771,6 +1007,10 @@ function AuthenticatedApp({ context }) {
                 />
               }
             />
+            <Route
+              path="/automation"
+              element={<AutomationPage api={context.api} />}
+            />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </main>
@@ -779,13 +1019,12 @@ function AuthenticatedApp({ context }) {
   );
 }
 
-function Page({ action, children, description, eyebrow = "Workspace", title }) {
+function Page({ action, children, className = "", description, title }) {
   return (
-    <div className="space-y-5">
+    <div className={cn("space-y-2.5 sm:space-y-4 md:space-y-5", className)}>
       <SectionHeading
         action={action}
         description={description}
-        eyebrow={eyebrow}
         title={title}
       />
       {children}
@@ -793,21 +1032,120 @@ function Page({ action, children, description, eyebrow = "Workspace", title }) {
   );
 }
 
+function parseFormattedNumber(value) {
+  if (typeof value === "number") {
+    return { numericValue: value, prefix: "", suffix: "" };
+  }
+
+  const text = String(value ?? "");
+  const match = text.match(/^([^0-9.-]*)(-?[0-9,.]+(?:\.[0-9]+)?)(.*)$/);
+
+  if (!match) {
+    return { numericValue: Number.NaN, prefix: "", suffix: "" };
+  }
+
+  return {
+    numericValue: Number(match[2].replaceAll(",", "")),
+    prefix: match[1] || "",
+    suffix: match[3] || "",
+  };
+}
+
+function AnimatedStatValue({ value }) {
+  const { numericValue, prefix, suffix } = parseFormattedNumber(value);
+  const canAnimate = Number.isFinite(numericValue);
+  const decimals =
+    typeof value === "string" && value.includes(".") ? value.match(/\.([0-9]+)/)?.[1]?.length || 0 : 0;
+  const currency = typeof value === "string" && value.trim().startsWith("$");
+  const [displayValue, setDisplayValue] = useState(canAnimate ? 0 : value);
+
+  useEffect(() => {
+    if (!canAnimate) {
+      setDisplayValue(value);
+      return undefined;
+    }
+
+    let frameId = 0;
+    const start = performance.now();
+    const duration = 650;
+
+    function tick(now) {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const nextValue = numericValue * eased;
+      setDisplayValue(decimals ? nextValue.toFixed(decimals) : Math.round(nextValue));
+
+      if (progress < 1) {
+        frameId = requestAnimationFrame(tick);
+      }
+    }
+
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [canAnimate, decimals, numericValue, value]);
+
+  const formattedDisplay =
+    canAnimate && currency
+      ? Number(displayValue).toLocaleString("en-US", {
+          maximumFractionDigits: decimals,
+          minimumFractionDigits: decimals,
+        })
+      : displayValue;
+
+  return <>{canAnimate ? `${prefix}${formattedDisplay}${suffix}` : value}</>;
+}
+
 function StatsGrid({ items }) {
   return (
-    <div className="flex flex-nowrap gap-3 overflow-x-auto pb-1">
-      {items.map((item) => (
-        <Card key={item.label} className="min-w-[150px] flex-1">
-          <CardContent className="space-y-1 p-3">
-            <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted-foreground)]">
-              {item.label}
-            </p>
-            <p className="text-xl font-semibold text-white">{item.value}</p>
-            <p className="text-xs text-[var(--muted-foreground)]">{item.meta}</p>
-          </CardContent>
-        </Card>
-      ))}
-    </div>
+    <Card className="mx-auto w-full max-w-none overflow-hidden rounded-none border-x-0 border-y border-white/10 bg-[linear-gradient(90deg,transparent,rgba(8,22,40,0.72)_3%,rgba(8,22,40,0.96)_16%,rgba(8,22,40,0.98)_50%,rgba(8,22,40,0.96)_84%,rgba(8,22,40,0.72)_97%,transparent)] shadow-none ring-0 backdrop-blur-xl">
+      <CardContent className="p-0">
+        <div className="h-px bg-gradient-to-r from-[rgba(26,105,255,0.85)] via-[rgba(59,179,255,0.45)] to-transparent" />
+        <div className="mx-auto max-w-[1180px] divide-y divide-white/8 sm:grid sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+          {items.map((item) => (
+            <div key={item.label} className="min-w-0 p-2.5 sm:p-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  {item.icon ? (
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-blue-400/20 bg-blue-500/12 text-blue-200">
+                      <item.icon className="h-3.5 w-3.5" />
+                    </span>
+                  ) : null}
+                  <span className="truncate text-[9px] uppercase tracking-[0.12em] text-slate-500 sm:text-[10px]">
+                    {item.label}
+                  </span>
+                </div>
+                {item.tooltip ? <InfoTooltip content={item.tooltip} /> : null}
+              </div>
+              <div className="mt-2 flex items-end justify-between gap-2 sm:block">
+                <p className="truncate text-xl font-semibold leading-none text-white sm:text-2xl">
+                  <AnimatedStatValue value={item.value} />
+                </p>
+                <p className="truncate text-[10px] text-slate-400 sm:mt-1.5 sm:text-xs">{item.meta}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function InfoTooltip({ content }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white"
+          aria-label="More information"
+        >
+          <Info className="h-3.5 w-3.5" />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-64 border-white/10 bg-[var(--panel)] text-xs text-white">
+        {content}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -827,7 +1165,7 @@ function FocusToolbar({ api, currentRole, focusEmployee, setWorkspace }) {
     setState((current) => ({ ...current, loading: true }));
 
     api
-      .getEmployees({ page, pageSize: 8, search: deferredSearch })
+      .getEmployees({ page, pageSize: 6, search: deferredSearch })
       .then((data) => {
         if (!active) {
           return;
@@ -879,72 +1217,75 @@ function FocusToolbar({ api, currentRole, focusEmployee, setWorkspace }) {
   }
 
   return (
-    <div className="w-full md:min-w-[220px]">
-      <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
+    <div className="w-full max-w-[280px] sm:max-w-[300px] md:max-w-[320px] xl:max-w-[300px]">
+      <span className="mb-1 block text-[10px] uppercase tracking-[0.16em] text-[var(--muted-foreground)] sm:text-xs">
         Focus employee
       </span>
-      <Button
-        className="h-11 w-full justify-between rounded-2xl border border-white/10 bg-[var(--field)] px-4 text-left font-normal shadow-none"
-        type="button"
-        variant="outline"
-        onClick={() => setOpen(true)}
-      >
-        <span>{focusEmployee?.name || "My workspace"}</span>
-        <span className="text-xs text-[var(--muted-foreground)]">
-          {focusEmployee ? formatRole(focusEmployee.role) : "Default"}
-        </span>
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="w-[min(92vw,560px)]">
-          <DialogHeader>
-            <DialogTitle>Focus employee</DialogTitle>
-            <DialogDescription>
-              Select the employee context for this workspace.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <Input
-              autoFocus
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            className="h-8 w-full items-center justify-between gap-1.5 rounded-xl border border-white/10 bg-[var(--field)] px-2.5 text-left text-[10px] font-normal shadow-none sm:gap-2.5 sm:px-3 sm:text-xs"
+            type="button"
+            variant="outline"
+          >
+            <span className="min-w-0 truncate">{focusEmployee?.name || "My workspace"}</span>
+            <span className="hidden shrink-0 text-[9px] text-[var(--muted-foreground)] xl:inline">
+              {focusEmployee ? formatRole(focusEmployee.role) : "Default"}
+            </span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          className="w-[min(92vw,380px)] border-white/10 bg-[var(--panel)] p-1 text-white"
+        >
+          <Command shouldFilter={false} className="flex max-h-[min(78vh,440px)] flex-col bg-transparent text-white">
+            <CommandInput
               placeholder="Search by name or email"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onValueChange={setSearch}
             />
-            <button
-              className="w-full rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-left text-sm text-white transition hover:border-white/18 hover:bg-white/[0.06]"
-              type="button"
-              onClick={() => chooseEmployee(null)}
-            >
-              My workspace
-            </button>
-            <DataShell loading={state.loading} skeleton={<Skeleton className="h-48" />}>
-              {state.error ? (
-                <p className="text-sm text-[var(--danger)]">{state.error}</p>
-              ) : state.data?.items?.length ? (
-                <div className="space-y-2">
-                  {state.data.items.map((employee) => (
-                    <button
-                      key={employee.id}
-                      className="w-full rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-left transition hover:border-white/18 hover:bg-white/[0.06]"
-                      type="button"
-                      onClick={() => chooseEmployee(employee)}
-                    >
-                      <p className="font-medium text-white">{employee.name}</p>
-                      <p className="text-sm text-[var(--muted-foreground)]">
-                        {formatRole(employee.role)} · {employee.email}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-[var(--muted-foreground)]">
-                  No accessible employees matched this search.
-                </p>
-              )}
-            </DataShell>
-            <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
-          </div>
-        </DialogContent>
-      </Dialog>
+            <CommandList className="min-h-0 flex-1 overflow-y-auto">
+              <CommandGroup heading="Workspace scope">
+                <CommandItem
+                  value="my-workspace"
+                  data-checked={!focusEmployee}
+                  className="text-white data-selected:bg-[var(--panel-soft-strong)] data-selected:text-white"
+                  onSelect={() => chooseEmployee(null)}
+                >
+                  <span>My workspace</span>
+                </CommandItem>
+                <DataShell loading={state.loading} skeleton={<Skeleton className="mx-2 my-2 h-24" />}>
+                  {state.error ? (
+                    <CommandEmpty className="text-[var(--danger)]">{state.error}</CommandEmpty>
+                  ) : state.data?.items?.length ? (
+                    state.data.items.map((employee) => (
+                      <CommandItem
+                        key={employee.id}
+                        value={`${employee.name} ${employee.email}`}
+                        data-checked={Number(focusEmployee?.id) === Number(employee.id)}
+                        className="items-start text-white data-selected:bg-[var(--panel-soft-strong)] data-selected:text-white"
+                        onSelect={() => chooseEmployee(employee)}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{employee.name}</p>
+                          <p className="truncate text-xs text-[var(--muted-foreground)]">
+                            {formatRole(employee.role)} · {employee.email}
+                          </p>
+                        </div>
+                      </CommandItem>
+                    ))
+                  ) : (
+                    <CommandEmpty>No accessible employees matched this search.</CommandEmpty>
+                  )}
+                </DataShell>
+              </CommandGroup>
+            </CommandList>
+            <div className="border-t border-white/10 p-1.5">
+              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} compact />
+            </div>
+          </Command>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
@@ -957,6 +1298,7 @@ function EmployeeSearchField({
   onSelect,
   selectedEmployee,
 }) {
+  const [open, setOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -971,7 +1313,7 @@ function EmployeeSearchField({
     setState((current) => ({ ...current, loading: true }));
 
     api
-      .getEmployees({ page, pageSize: 8, search: deferredSearch })
+      .getEmployees({ page, pageSize: operationalPageSize, search: deferredSearch })
       .then((data) => {
         if (!active) {
           return;
@@ -1019,63 +1361,134 @@ function EmployeeSearchField({
 
   return (
     <Field label={label}>
-      <div className="space-y-3">
-        <Input
-          placeholder="Search by name or email"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        {selectedEmployee ? (
-          <div className="rounded-2xl border border-[color:rgba(26,105,255,0.42)] bg-[color:rgba(26,105,255,0.14)] px-4 py-3 text-sm shadow-[0_16px_34px_rgba(26,105,255,0.16)]">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--accent-soft)]">
-              Selected for report
-            </p>
-            <p className="mt-1 font-medium text-white">{selectedEmployee.name}</p>
-            <p className="text-[var(--accent-soft)]">{formatRole(selectedEmployee.role)}</p>
-          </div>
-        ) : null}
-        <DataShell loading={state.loading} skeleton={<Skeleton className="h-36" />}>
-          {state.error ? (
-            <p className="text-sm text-[var(--danger)]">{state.error}</p>
-          ) : state.data?.items?.length ? (
-            <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-              {state.data.items.map((employee) => (
-                <button
-                  key={employee.id}
-                  className="w-full rounded-2xl border border-white/8 bg-white/[0.03] px-4 py-3 text-left transition hover:border-white/18 hover:bg-white/[0.06]"
-                  type="button"
-                  onClick={() => onSelect(compactEmployee(employee))}
-                >
-                  <p className="font-medium text-white">{employee.name}</p>
-                  <p className="text-sm text-[var(--muted-foreground)]">
-                    {formatRole(employee.role)} · {employee.email}
-                  </p>
-                </button>
-              ))}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-9 w-full justify-between border-white/10 bg-[var(--field)] text-left font-normal text-white hover:bg-[var(--panel-soft-strong)]"
+          >
+            <span className="min-w-0 truncate">
+              {selectedEmployee?.name || "Select employee"}
+            </span>
+            {selectedEmployee ? (
+              <span className="shrink-0 text-xs text-[var(--accent-soft)]">
+                {formatRole(selectedEmployee.role)}
+              </span>
+            ) : null}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          className="w-[min(92vw,420px)] overflow-hidden border-white/10 bg-[rgba(5,17,32,0.98)] p-1 text-white shadow-2xl"
+        >
+          <Command shouldFilter={false} className="bg-transparent text-white">
+            <CommandInput
+              placeholder="Search by name or email"
+              value={search}
+              onValueChange={setSearch}
+            />
+            <CommandList
+              className="max-h-[260px] overflow-y-scroll overscroll-contain pr-1 [scrollbar-width:thin]"
+              onWheel={(event) => {
+                event.currentTarget.scrollTop += event.deltaY;
+                event.stopPropagation();
+              }}
+            >
+              <CommandGroup heading="Employees" className="overflow-visible">
+                <DataShell loading={state.loading} skeleton={<Skeleton className="mx-2 my-2 h-24" />}>
+                  {state.error ? (
+                    <CommandEmpty className="text-[var(--danger)]">{state.error}</CommandEmpty>
+                  ) : state.data?.items?.length ? (
+                    state.data.items.map((employee) => (
+                      <CommandItem
+                        key={employee.id}
+                        value={`${employee.name} ${employee.email}`}
+                        data-checked={Number(selectedEmployee?.id) === Number(employee.id)}
+                        className="items-start text-white data-selected:bg-[var(--panel-soft-strong)] data-selected:text-white"
+                        onSelect={() => {
+                          onSelect(compactEmployee(employee));
+                          setOpen(false);
+                        }}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium">{employee.name}</p>
+                          <p className="truncate text-xs text-[var(--muted-foreground)]">
+                            {formatRole(employee.role)} · {employee.email}
+                          </p>
+                        </div>
+                      </CommandItem>
+                    ))
+                  ) : (
+                    <CommandEmpty>No matching employees were returned.</CommandEmpty>
+                  )}
+                </DataShell>
+              </CommandGroup>
+            </CommandList>
+            <div className="border-t border-white/10 p-1.5">
+              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} compact />
             </div>
-          ) : (
-            <p className="text-sm text-[var(--muted-foreground)]">
-              No matching employees were returned.
-            </p>
-          )}
-        </DataShell>
-        <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
-      </div>
+          </Command>
+        </PopoverContent>
+      </Popover>
     </Field>
   );
 }
 
 function EmptyState({ action, description, title }) {
   return (
-    <Card>
-      <CardContent className="space-y-3 p-8 text-center">
-        <p className="font-['Iowan_Old_Style','Georgia',serif] text-2xl font-semibold text-white">
-          {title}
-        </p>
-        <p className="mx-auto max-w-xl text-sm text-[var(--muted-foreground)]">{description}</p>
-        {action}
+    <Card className="border-white/10 bg-[var(--panel)] shadow-xl backdrop-blur-xl">
+      <CardContent className="px-4 py-5 sm:px-6 sm:py-8">
+        <Empty className="border-white/10 bg-[var(--panel-soft)]">
+          <EmptyHeader>
+            <EmptyMedia variant="icon" className="bg-[var(--panel-soft-strong)] text-white">
+              <CheckCircle2 />
+            </EmptyMedia>
+            <EmptyTitle className="text-white">{title}</EmptyTitle>
+            <EmptyDescription className="text-slate-400">{description}</EmptyDescription>
+          </EmptyHeader>
+          {action ? <EmptyContent>{action}</EmptyContent> : null}
+        </Empty>
       </CardContent>
     </Card>
+  );
+}
+
+function OperationalCue({ items }) {
+  return (
+    <Card className="hidden w-full max-w-[1280px] border-white/8 bg-[linear-gradient(135deg,rgba(18,86,215,0.16),transparent_44%),var(--panel-soft)] shadow-none sm:block" size="sm">
+      <CardContent className="grid grid-cols-3 divide-x divide-white/10 p-0">
+        {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <div key={item.label} className="flex min-w-0 items-center gap-2.5 px-3 py-2.5">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[rgba(59,179,255,0.22)] bg-[rgba(18,86,215,0.16)] text-blue-100">
+                <Icon className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-medium text-white">{item.label}</p>
+                <p className="truncate text-[10px] text-slate-400">{item.description}</p>
+              </div>
+          </div>
+        );
+      })}
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatusPill({ children, tone = "neutral" }) {
+  const toneClassName = {
+    accent: "border-blue-400/20 bg-blue-500/12 text-blue-200",
+    danger: "border-red-400/20 bg-red-500/12 text-red-200",
+    neutral: "border-white/10 bg-white/6 text-slate-300",
+    success: "border-emerald-400/20 bg-emerald-500/12 text-emerald-200",
+  }[tone];
+
+  return (
+    <Badge variant="outline" className={cn("rounded-md px-1.5 py-0.5 text-[10px] font-medium sm:px-2 sm:text-xs", toneClassName)}>
+      {children}
+    </Badge>
   );
 }
 
@@ -1085,83 +1498,136 @@ function Pager({ page, setPage, totalPages, compact = false, className = "" }) {
   }
 
   return (
-    <div
-      className={`flex items-center justify-between rounded-[24px] border border-white/8 bg-white/[0.03] text-sm text-[var(--muted-foreground)] ${
-        compact ? "h-11 gap-2 px-3 text-xs" : "px-4 py-3"
-      } ${className}`}
+    <Pagination
+      className={cn(
+        "w-full rounded-xl border border-white/10 bg-[var(--panel)] text-[9px] text-slate-400 sm:text-sm",
+        compact ? "px-1.5 py-1.5 sm:px-2 sm:py-2" : "px-2 py-2 sm:px-3 sm:py-2.5",
+        className
+      )}
     >
-      <Button
-        variant="ghost"
-        size="sm"
-        className={compact ? "h-8 px-2" : ""}
-        type="button"
-        onClick={() => setPage((current) => Math.max(1, current - 1))}
-        disabled={page <= 1}
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Previous
-      </Button>
-      <span className="whitespace-nowrap">
-        Page {page} of {totalPages}
-      </span>
-      <Button
-        variant="ghost"
-        size="sm"
-        className={compact ? "h-8 px-2" : ""}
-        type="button"
-        onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-        disabled={page >= totalPages}
-      >
-        Next
-        <ChevronRight className="h-4 w-4" />
-      </Button>
-    </div>
+      <PaginationContent className="w-full flex-nowrap justify-between gap-0.5 sm:justify-center sm:gap-2">
+        <PaginationItem className="min-w-0 flex-1 sm:flex-none">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-5 w-full px-1.5 text-[9px] text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white sm:h-6 sm:w-auto sm:px-2.5 sm:text-xs"
+            type="button"
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            disabled={page <= 1}
+          >
+            <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
+            Prev
+          </Button>
+        </PaginationItem>
+        <PaginationItem className="shrink-0">
+          <span className="block whitespace-nowrap px-1 text-center text-[9px] uppercase tracking-[0.1em] text-slate-500 sm:px-2 sm:text-left sm:text-xs sm:tracking-[0.14em]">
+            Page {page}/{totalPages}
+          </span>
+        </PaginationItem>
+        <PaginationItem className="min-w-0 flex-1 sm:flex-none">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-5 w-full px-1.5 text-[9px] text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white sm:h-6 sm:w-auto sm:px-2.5 sm:text-xs"
+            type="button"
+            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+            disabled={page >= totalPages}
+          >
+            Next
+            <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
+          </Button>
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
   );
 }
 
-function TableCard({ children, description, title, action }) {
+function TableCard({ children, description, title, action, tooltip, className }) {
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+    <Card
+      className={cn(
+        "relative min-w-0 overflow-hidden border-white/10 bg-[linear-gradient(135deg,rgba(18,86,215,0.12),transparent_34%),var(--panel)] shadow-xl backdrop-blur-xl before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[rgba(59,179,255,0.55)] before:to-transparent",
+        className
+      )}
+    >
+      <CardHeader className="px-3 pb-0 md:px-4">
+        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
           <div className="space-y-1">
-            <CardTitle>{title}</CardTitle>
-            {description ? <CardDescription>{description}</CardDescription> : null}
+            <div className="flex items-center gap-1.5">
+              <CardTitle className="text-sm text-white sm:text-base">{title}</CardTitle>
+              {tooltip ? <InfoTooltip content={tooltip} /> : null}
+            </div>
+            {description ? <CardDescription className="text-slate-400">{description}</CardDescription> : null}
           </div>
           {action ? <div className="min-w-0 md:shrink-0">{action}</div> : null}
         </div>
       </CardHeader>
-      <CardContent className="min-w-0 space-y-4">{children}</CardContent>
+      <CardContent className="min-w-0 space-y-3 px-3 py-3 md:px-4 md:py-4">{children}</CardContent>
     </Card>
   );
 }
 
-function RowTable({ columns, rows, template }) {
-  const minWidth = `${Math.max(columns.length * 140, 640)}px`;
-
+function DetailSection({ action, children, description, title, tooltip }) {
   return (
-    <div className="overflow-x-auto rounded-[24px]">
-      <div className="table-grid min-w-full" style={{ minWidth }}>
-        <div
-          className="table-row table-head"
-          style={{ gridTemplateColumns: template || `repeat(${columns.length}, minmax(0, 1fr))` }}
-        >
-          {columns.map((column) => (
-            <div key={column}>{column}</div>
-          ))}
+    <Card className="min-w-0 border-white/10 bg-[var(--panel)] shadow-xl backdrop-blur-xl">
+      <CardHeader className="px-3 pb-0 md:px-4">
+        <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5">
+              <CardTitle className="text-sm text-white sm:text-base">{title}</CardTitle>
+              {tooltip ? <InfoTooltip content={tooltip} /> : null}
+            </div>
+            {description ? <CardDescription className="text-slate-400">{description}</CardDescription> : null}
+          </div>
+          {action ? <div className="min-w-0 md:shrink-0">{action}</div> : null}
         </div>
-        {rows.length ? rows : <div className="table-row text-sm text-[var(--muted-foreground)]">No rows returned.</div>}
-      </div>
+      </CardHeader>
+      <CardContent className="min-w-0 space-y-3 px-3 py-3 md:px-4 md:py-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+function RowTable({ columns, rows, emptyMessage = "No rows returned." }) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-[var(--panel-soft)]">
+      <Table>
+        <TableHeader>
+          <TableRow className="border-white/10 hover:bg-transparent">
+            {columns.map((column) => (
+              <TableHead
+                key={typeof column === "string" ? column : column.label}
+                className={cn(
+                  "h-8 bg-[var(--panel-soft-strong)] px-3 text-[10px] uppercase tracking-[0.14em] text-slate-400 sm:h-9 sm:text-[11px] sm:tracking-[0.18em]",
+                  typeof column === "string" ? "" : column.className
+                )}
+              >
+                {typeof column === "string" ? column : column.label}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.length ? (
+            rows
+          ) : (
+            <TableRow className="border-white/10 hover:bg-transparent">
+              <TableCell colSpan={columns.length} className="px-3 py-6 text-center text-xs text-slate-400 sm:py-8 sm:text-sm">
+                {emptyMessage}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
 function StatusBadge({ status }) {
   const label = formatLeadStatus(status);
-  const variant =
+  const tone =
     label === "Won" ? "success" : label === "Lost" ? "danger" : label === "Qualified" ? "accent" : "neutral";
 
-  return <Badge variant={variant}>{label}</Badge>;
+  return <StatusPill tone={tone}>{label}</StatusPill>;
 }
 
 function reportBadgeVariant(status) {
@@ -1177,6 +1643,35 @@ function reportBadgeVariant(status) {
   return "accent";
 }
 
+function RowActionMenu({ items }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-xs" className="text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white">
+          <MoreHorizontal className="h-4 w-4" />
+          <span className="sr-only">Open actions</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="border-white/10 bg-[var(--panel)] text-white">
+        {items.filter(Boolean).map((item) => (
+          <DropdownMenuItem
+            key={item.label}
+            onClick={item.onSelect}
+            className={
+              item.destructive
+                ? "cursor-pointer gap-2 text-red-200 focus:bg-red-500/15 focus:text-red-100"
+                : "cursor-pointer gap-2 text-slate-200 focus:bg-[rgba(18,86,215,0.18)] focus:text-white"
+            }
+          >
+            {item.icon ? item.icon : null}
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function DashboardPage({
   api,
   currentRole,
@@ -1188,8 +1683,9 @@ function DashboardPage({
   setWorkspace,
 }) {
   const [state, setState] = useState({ data: null, error: "", loading: true });
-  const [repRevenuePage, setRepRevenuePage] = useState(1);
   const [leadTrendPage, setLeadTrendPage] = useState(1);
+  const [revenueGrouping, setRevenueGrouping] = useState("salesRep");
+  const [revenueGroupingPage, setRevenueGroupingPage] = useState(1);
 
   useEffect(() => {
     let active = true;
@@ -1199,6 +1695,7 @@ function DashboardPage({
     const startDate = daysAgo(range);
     const endDate = new Date().toISOString();
     const commonRange = { endDate, startDate };
+    const allTimeRange = { endDate, startDate: new Date(0).toISOString() };
     const scopedEmployeeId =
       currentRole === "SalesRep"
         ? currentUser.employeeId
@@ -1209,20 +1706,8 @@ function DashboardPage({
         : focusEmployee?.role === "SalesRep"
           ? focusEmployee.id
           : null;
-
-    async function getManagerRevenueByRep() {
-      if (currentRole !== "SalesManager") {
-        return [];
-      }
-
-      if (focusedSalesRepId) {
-        return api.getRevenueBySalesRep({ ...commonRange, salesRepId: focusedSalesRepId }).catch(() => []);
-      }
-
-      return api
-        .getRevenueBySalesRep({ ...commonRange, managerId: currentUser.employeeId })
-        .catch(() => []);
-    }
+    const focusedManagerId =
+      focusEmployee?.role === "SalesManager" ? focusEmployee.id : null;
 
     async function getManagerDailyLeads() {
       if (currentRole !== "SalesManager") {
@@ -1238,8 +1723,50 @@ function DashboardPage({
         .catch(() => []);
     }
 
+    async function getAllTimeEarnings() {
+      const employeeId =
+        currentRole === "SalesRep"
+          ? currentUser.employeeId
+          : focusEmployee?.id || (currentRole === "SalesManager" ? currentUser.employeeId : null);
+      const role =
+        currentRole === "SalesRep"
+          ? "SalesRep"
+          : focusEmployee?.role || (currentRole === "SalesManager" ? "SalesManager" : null);
+
+      if (!employeeId || !role) {
+        return 0;
+      }
+
+      if (role === "SalesRep") {
+        const rows = await api
+          .getRevenueBySalesRep({ ...allTimeRange, salesRepId: employeeId })
+          .catch(() => []);
+        return rows.reduce((total, row) => total + Number(row.revenue || 0), 0);
+      }
+
+      if (role === "SalesManager") {
+        const rows = await api
+          .getRevenueBySalesManager({ ...allTimeRange, managerId: employeeId })
+          .catch(() => []);
+        return rows.reduce((total, row) => total + Number(row.revenue || 0), 0);
+      }
+
+      return 0;
+    }
+
+    const ordersQuery =
+      currentRole === "SalesRep"
+        ? { page: 1, pageSize: 1, salesRepId: currentUser.employeeId }
+        : focusEmployee?.role === "SalesRep"
+          ? { page: 1, pageSize: 1, salesRepId: focusEmployee.id }
+          : currentRole === "SalesManager"
+            ? { page: 1, pageSize: 1, managerId: currentUser.employeeId }
+            : focusEmployee?.role === "SalesManager"
+              ? { page: 1, pageSize: 1, managerId: focusEmployee.id }
+              : { page: 1, pageSize: 1 };
+
     Promise.all([
-      api.getOrders({ page: 1, pageSize: 1 }),
+      api.getOrders(ordersQuery),
       api.getProducts({ page: 1, pageSize: 1 }),
       api.getCompanies({ page: 1, pageSize: 1 }),
       api.getNoCallList({ page: 1, pageSize: 1 }),
@@ -1258,15 +1785,15 @@ function DashboardPage({
             .getRevenueBySalesManager(commonRange)
             .catch(() => [])
         : Promise.resolve([]),
-      focusedSalesRepId
-        ? api.getRevenueBySalesRep({ ...commonRange, salesRepId: focusedSalesRepId }).catch(() => [])
-        : currentRole === "Admin"
-          ? api.getRevenueBySalesRep(commonRange).catch(() => [])
-          : currentRole === "SalesManager"
-            ? getManagerRevenueByRep()
-            : Promise.resolve([]),
+      currentRole === "Admin"
+        ? api.getRevenueBySalesRep(commonRange).catch(() => [])
+        : currentRole === "SalesManager"
+          ? api.getRevenueBySalesRep({ ...commonRange, managerId: currentUser.employeeId }).catch(() => [])
+          : Promise.resolve([]),
       focusedSalesRepId
         ? api.getDailyLoggedLeads({ ...commonRange, salesRepId: focusedSalesRepId }).catch(() => [])
+        : focusedManagerId
+          ? api.getDailyLoggedLeads({ ...commonRange, managerId: focusedManagerId }).catch(() => [])
         : currentRole === "Admin"
           ? api.getDailyLoggedLeads(commonRange).catch(() => [])
           : currentRole === "SalesManager"
@@ -1274,12 +1801,15 @@ function DashboardPage({
             : Promise.resolve([]),
       currentRole === "Admin" && focusedSalesRepId
         ? api.getMonthlyLoggedLeads({ ...commonRange, salesRepId: focusedSalesRepId }).catch(() => [])
+        : currentRole === "Admin" && focusedManagerId
+          ? api.getMonthlyLoggedLeads({ ...commonRange, managerId: focusedManagerId }).catch(() => [])
         : currentRole === "Admin"
           ? api.getMonthlyLoggedLeads(commonRange).catch(() => [])
           : Promise.resolve([]),
       currentRole === "Admin" ? api.getAverageFollowUpsUntilDecision().catch(() => null) : Promise.resolve(null),
       currentRole === "Admin" ? api.getLastMonthSummary().catch(() => null) : Promise.resolve(null),
       scopedEmployeeId ? api.getCommissionPreview(scopedEmployeeId).catch(() => null) : Promise.resolve(null),
+      getAllTimeEarnings(),
       focusedSalesRepId
         ? api.getLeadsBySalesRep(focusedSalesRepId, { page: 1, pageSize: 1 }).catch(() => null)
         : Promise.resolve(null),
@@ -1313,6 +1843,7 @@ function DashboardPage({
           averageFollowUps,
           lastMonthSummary,
           commission,
+          allTimeEarnings,
           leadPage,
           pendingPage,
           followupsTodayPage,
@@ -1326,6 +1857,7 @@ function DashboardPage({
           setState({
             data: {
               averageFollowUps,
+              allTimeEarnings,
               commission,
               companyTotal: companiesPage.totalCount,
               dailyLeads,
@@ -1392,25 +1924,36 @@ function DashboardPage({
     currentUser.employeeId,
     focusEmployee,
     me?.name,
+    workspace.dataRefreshTick,
     workspace.dashboardRange,
   ]);
 
   useEffect(() => {
-    setRepRevenuePage(1);
     setLeadTrendPage(1);
+    setRevenueGroupingPage(1);
   }, [focusEmployee?.id, workspace.dashboardRange, currentRole]);
 
   const commissionProgress = getCommissionProgress(state.data?.commission);
 
   const stats = state.data
     ? [
-        { label: "Orders", value: state.data.orderTotal, meta: "Accessible order book" },
-        { label: "Products", value: state.data.productTotal, meta: "Catalog rows available" },
-        { label: "Companies", value: state.data.companyTotal, meta: "Accounts in the system" },
-        { label: "No-call", value: state.data.noCallTotal, meta: "Protected entries" },
+        {
+          icon: ShoppingCart,
+          label: "Orders",
+          value: state.data.orderTotal,
+          meta: "Accessible order book",
+          tooltip:
+            currentRole === "SalesRep"
+              ? null
+              : "Number of orders accessible under the currently focused employee scope.",
+        },
+        { icon: BriefcaseBusiness, label: "Products", value: state.data.productTotal, meta: "Catalog rows available" },
+        { icon: Building2, label: "Companies", value: state.data.companyTotal, meta: "Accounts in the system" },
+        { icon: PhoneOff, label: "No-call", value: state.data.noCallTotal, meta: "Protected entries" },
         ...(currentRole === "Admin"
           ? [
               {
+                icon: ClipboardList,
                 label: "Avg follow-ups",
                 value:
                   state.data.averageFollowUps == null
@@ -1424,24 +1967,109 @@ function DashboardPage({
     : [];
   const isManagerScope =
     currentRole === "SalesManager" || focusEmployee?.role === "SalesManager";
+  const timeWindowTooltip = "Values in this card are calculated from the selected Time window.";
+  const leadTrendTooltip =
+    "Lead trend depends on the selected Time window and the number of leads accessible to the focused employee. When a manager is focused, this aggregates subordinate sales rep leads.";
+  const currentScopeTooltip =
+    currentRole === "Admin"
+      ? "The default admin workspace has no individual commission or lead ownership, so Current scope values can be 0 until you focus a sales rep or sales manager."
+      : null;
+  const scopeMetrics = [
+    { label: "All-time earnings", value: formatMoney(state.data?.allTimeEarnings || 0) },
+    { label: "Monthly revenue", value: formatMoney(state.data?.commission?.totalRevenue || 0) },
+    { label: "Commission", value: formatMoney(state.data?.commission?.commission || 0) },
+    { label: "Rate", value: formatPercent(state.data?.commission?.commissionRatePercent || 0) },
+    ...(!isManagerScope
+      ? [
+          { label: "Active leads", value: state.data?.leadCount || 0 },
+          { label: "Pending follow-ups", value: state.data?.pendingCount || 0 },
+        ]
+      : []),
+  ];
+  const revenueGroupingOptions = state.data
+    ? [
+        ...(currentRole === "Admin" || currentRole === "SalesManager"
+          ? [
+              {
+                label: "Sales rep",
+                value: "salesRep",
+                items: state.data.revenueByRep,
+                labelKey: "label",
+                valueKey: "revenue",
+              },
+            ]
+          : []),
+        ...(currentRole === "Admin"
+          ? [
+              {
+                label: "Sales manager",
+                value: "salesManager",
+                items: state.data.revenueByManager,
+                labelKey: "label",
+                valueKey: "revenue",
+              },
+              {
+                label: "Company",
+                value: "company",
+                items: state.data.revenueByCompany.slice(0, 10),
+                labelKey: "companyName",
+                valueKey: "revenue",
+              },
+              {
+                label: "Product",
+                value: "product",
+                items: state.data.highestGrossingProducts.slice(0, 5),
+                labelKey: "productName",
+                valueKey: "revenue",
+              },
+              {
+                label: "Industry",
+                value: "industry",
+                items: state.data.revenueByIndustry,
+                labelKey: "industry",
+                labelFormatter: formatIndustry,
+                valueKey: "revenue",
+              },
+            ]
+          : []),
+      ]
+    : [];
+  const selectedRevenueGrouping =
+    revenueGroupingOptions.find((option) => option.value === revenueGrouping) ||
+    revenueGroupingOptions[0] ||
+    null;
+
+  useEffect(() => {
+    if (
+      revenueGroupingOptions.length &&
+      !revenueGroupingOptions.some((option) => option.value === revenueGrouping)
+    ) {
+      setRevenueGrouping(revenueGroupingOptions[0].value);
+    }
+  }, [revenueGrouping, revenueGroupingOptions]);
+
+  useEffect(() => {
+    setRevenueGroupingPage(1);
+  }, [revenueGrouping]);
 
   return (
     <Page
       title="Revenue, pipeline, and team health"
       description={state.data?.focusName || focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
       action={
-        <div className="flex flex-col gap-3 md:flex-row md:items-end">
+        <div className="flex flex-col gap-2 md:flex-row md:items-end">
           <FocusToolbar
             api={api}
             currentRole={currentRole}
             focusEmployee={focusEmployee}
             setWorkspace={setWorkspace}
           />
-          <label className="w-full md:min-w-[180px]">
-            <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
+          <label className="w-full max-w-[150px] md:min-w-[120px] md:max-w-[140px]">
+            <span className="mb-1 block text-[9px] uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
               Time window
             </span>
             <SelectField
+              className="h-7 text-[9px] md:h-8 md:text-[10px]"
               value={workspace.dashboardRange}
               onChange={(event) =>
                 setWorkspace((current) => ({
@@ -1462,7 +2090,7 @@ function DashboardPage({
         loading={state.loading}
         skeleton={
           <div className="space-y-5">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index) => (
                 <Skeleton key={index} className="h-32" />
               ))}
@@ -1487,208 +2115,37 @@ function DashboardPage({
         ) : state.data ? (
           <div className="space-y-5">
             <StatsGrid items={stats} />
-            <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-              <Card>
-                <CardHeader>
-                  <CardDescription>Leaderboard</CardDescription>
-                  <CardTitle>Quarterly revenue</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {(state.data.leaderboard || []).length ? (
-                    state.data.leaderboard.map((entry) => {
-                      const rankStyle = getLeaderboardRankStyle(entry.rank);
-
-                      return (
-                        <div
-                          key={`${entry.rank}-${entry.employeeName}`}
-                          className={`flex items-center gap-4 rounded-[22px] border px-4 py-3 ${rankStyle.row}`}
-                        >
-                          <div className={`flex h-11 w-11 items-center justify-center rounded-full border text-sm font-semibold ${rankStyle.badge}`}>
-                            #{entry.rank}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate font-medium text-white">{entry.employeeName}</p>
-                            <p className="truncate text-sm text-[var(--muted-foreground)]">
-                              {entry.managerName ? `Managed by ${entry.managerName}` : ""}
-                            </p>
-                          </div>
-                          <div className="text-right text-sm font-semibold text-white">
-                            {formatMoneyFixed(entry.revenue)}
-                          </div>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <p className="text-sm text-[var(--muted-foreground)]">
-                      No leaderboard rows returned.
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardDescription>
-                    {currentRole === "SalesRep" ? "My workspace" : "Current scope"}
-                  </CardDescription>
-                  <CardTitle>
-                    {focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    <Metric label="Revenue" value={formatMoney(state.data.commission?.totalRevenue || 0)} />
-                    <Metric label="Commission" value={formatMoney(state.data.commission?.commission || 0)} />
-                    <Metric
-                      label="Rate"
-                      value={formatPercent(state.data.commission?.commissionRatePercent || 0)}
-                    />
-                    {!isManagerScope ? <Metric label="Active leads" value={state.data.leadCount} /> : null}
-                    {!isManagerScope ? <Metric label="Pending follow-ups" value={state.data.pendingCount} /> : null}
-                  </div>
-                  <div className="space-y-3 rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                        Commission progress
-                      </p>
-                      <span className="text-sm text-[var(--muted-foreground)]">
-                        {commissionProgress.nextRatePercent
-                          ? `Next tier ${formatPercent(commissionProgress.nextRatePercent)}`
-                          : "Top tier reached"}
-                      </span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-white/8">
-                      <div
-                        className="h-full rounded-full bg-[var(--accent)] transition-[width]"
-                        style={{ width: `${commissionProgress.progressPercent}%` }}
-                      />
-                    </div>
-                    <p className="text-sm text-[var(--muted-foreground)]">
-                      {commissionProgress.nextThreshold
-                        ? `${formatMoney(commissionProgress.remainingRevenue)} to reach ${formatPercent(commissionProgress.nextRatePercent)}`
-                        : `Current rate ${formatPercent(commissionProgress.currentRatePercent)} is the highest available tier.`}
-                    </p>
-                  </div>
-                  {!isManagerScope && state.data.dueToday.length ? (
-                    <div className="space-y-2 rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
-                      <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                        Due today
-                      </p>
-                      {state.data.dueToday.map((item) => (
-                        <div key={item.id} className="flex items-start justify-between gap-3">
-                          <div>
-                            <p className="font-medium text-white">{item.contactName}</p>
-                            <p className="text-sm text-[var(--muted-foreground)]">
-                              {item.companyName} · {formatDateTime(item.dueAt)}
-                            </p>
-                          </div>
-                          <Badge variant={item.isOverdue ? "danger" : "accent"}>
-                            {item.isOverdue ? "Overdue" : "Today"}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-[var(--muted-foreground)]">
-                      No due-today items returned for the current focus.
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-            <div className="grid gap-5 lg:grid-cols-2">
-              {currentRole === "Admin" || currentRole === "SalesManager" ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Revenue by sales rep</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <ChartCard
-                      title=""
-                      description=""
-                      items={state.data.revenueByRep.slice((repRevenuePage - 1) * 6, repRevenuePage * 6)}
-                      labelKey="label"
-                      valueKey="revenue"
-                    />
-                    <Pager
-                      page={repRevenuePage}
-                      setPage={setRepRevenuePage}
-                      totalPages={Math.max(1, Math.ceil((state.data.revenueByRep.length || 0) / 6))}
-                    />
-                  </CardContent>
-                </Card>
-              ) : null}
-              {currentRole === "Admin" && state.data.revenueByManager.length ? (
-                <ChartCard
-                  title="Revenue by sales manager"
-                  description=""
-                  items={state.data.revenueByManager}
-                  labelKey="label"
-                  valueKey="revenue"
-                />
-              ) : null}
-              {currentRole === "Admin" && state.data.revenueByCompany.length ? (
-                <ChartCard
-                  title="Top company revenue"
-                  description=""
-                  items={state.data.revenueByCompany.slice(0, 8)}
-                  labelKey="companyName"
-                  valueKey="revenue"
-                />
-              ) : null}
-              {currentRole === "Admin" && state.data.highestGrossingProducts.length ? (
-                <ChartCard
-                  title="Highest grossing products"
-                  description=""
-                  items={state.data.highestGrossingProducts}
-                  labelKey="productName"
-                  valueKey="revenue"
+            <div className="grid w-full gap-4 xl:grid-cols-4">
+              <DashboardCurrentScopeCard
+                commissionProgress={commissionProgress}
+                currentRole={currentRole}
+                dueToday={state.data.dueToday}
+                focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
+                isManagerScope={isManagerScope}
+                metrics={scopeMetrics}
+                tooltip={currentScopeTooltip}
+              />
+              <LeadTrendCard
+                leadTrendPage={leadTrendPage}
+                rows={state.data.dailyLeads || []}
+                setLeadTrendPage={setLeadTrendPage}
+                tooltip={leadTrendTooltip}
+              />
+              <DashboardLeaderboardCard
+                rows={state.data.leaderboard || []}
+              />
+              {selectedRevenueGrouping ? (
+                <RevenueGroupingCard
+                  grouping={selectedRevenueGrouping}
+                  page={revenueGroupingPage}
+                  groupingValue={selectedRevenueGrouping.value}
+                  options={revenueGroupingOptions}
+                  setPage={setRevenueGroupingPage}
+                  setGroupingValue={setRevenueGrouping}
+                  tooltip={timeWindowTooltip}
                 />
               ) : null}
             </div>
-            {(state.data.dailyLeads || []).length ? (
-              <div className="grid gap-5 lg:grid-cols-2">
-                <TableCard title="Lead trend">
-                  <RowTable
-                    columns={["Date", "Count"]}
-                    template="minmax(0,2fr) minmax(0,1fr)"
-                    rows={[...(state.data.dailyLeads || [])]
-                      .sort((left, right) => new Date(right.date || 0) - new Date(left.date || 0))
-                      .slice((leadTrendPage - 1) * 12, leadTrendPage * 12)
-                      .map((row) => (
-                      <div
-                        key={`${row.date}-${row.count}`}
-                        className="table-row"
-                        style={{ gridTemplateColumns: "minmax(0,2fr) minmax(0,1fr)" }}
-                      >
-                        <div className="text-white">{formatDate(row.date)}</div>
-                        <div className="text-[var(--muted-foreground)]">{row.count}</div>
-                      </div>
-                    ))}
-                  />
-                  <Pager
-                    page={leadTrendPage}
-                    setPage={setLeadTrendPage}
-                    totalPages={Math.max(1, Math.ceil(((state.data.dailyLeads || []).length || 0) / 12))}
-                  />
-                </TableCard>
-                {currentRole === "Admin" && state.data.revenueByIndustry.length ? (
-                  <PieChartCard
-                    title="Revenue by industry"
-                    items={state.data.revenueByIndustry}
-                    labelKey="industry"
-                    valueKey="revenue"
-                  />
-                ) : currentRole === "Admin" ? (
-                  <ChartCard
-                    title="Monthly lead trend"
-                    description=""
-                    items={state.data.monthlyLeads || []}
-                    labelKey="date"
-                    valueKey="count"
-                  />
-                ) : null}
-              </div>
-            ) : null}
           </div>
         ) : null}
       </DataShell>
@@ -1703,13 +2160,28 @@ function TeamPage({
   focusEmployee,
   setWorkspace,
   toast,
+  workspace,
 }) {
   const [state, setState] = useState({ employees: [], error: "", loading: true });
   const [savingId, setSavingId] = useState(null);
   const [products, setProducts] = useState([]);
+  const [assignedManagerSelections, setAssignedManagerSelections] = useState({});
   const [assignedProductSelections, setAssignedProductSelections] = useState({});
+  const [deactivationMember, setDeactivationMember] = useState(null);
+  const [deactivationTargetManagerId, setDeactivationTargetManagerId] = useState("");
+  const [deactivationQueued, setDeactivationQueued] = useState(false);
+  const [deactivatingId, setDeactivatingId] = useState(null);
+  const [editingMember, setEditingMember] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [selectedManagerId, setSelectedManagerId] = useState("");
+  const [teamPage, setTeamPage] = useState(1);
   const navigate = useNavigate();
+
+  const loadTeamData = async () => {
+    const employees = await loadAllPages(api.getEmployees);
+    setState({ employees, error: "", loading: false });
+    return employees;
+  };
 
   useEffect(() => {
     let active = true;
@@ -1741,35 +2213,74 @@ function TeamPage({
   }, [api, refreshTick]);
 
   useEffect(() => {
-    if (currentRole === "Admin") {
+    if (currentRole === "Admin" || currentRole === "SalesManager") {
       loadAllPagedItems(api.getProducts)
         .then((items) => setProducts(items || []))
         .catch(() => setProducts([]));
     }
   }, [api, currentRole]);
 
-  const grouped = useMemo(() => {
-    const reps = state.employees.filter((item) => item.role === "SalesRep");
-    const managers = state.employees.filter((item) => item.role === "SalesManager");
+  const managerChoices = useMemo(
+    () => state.employees.filter((item) => item.role === "SalesManager"),
+    [state.employees]
+  );
+  const deactivationTargetManagers = useMemo(
+    () =>
+      managerChoices.filter(
+        (manager) => Number(manager.id) !== Number(deactivationMember?.id)
+      ),
+    [deactivationMember?.id, managerChoices]
+  );
 
-    if (currentRole === "Admin") {
-      const buckets = managers.map((manager) => ({
-        manager,
-        members: reps.filter((item) => Number(item.managerId) === Number(manager.id)),
-      }));
-      const managerIds = new Set(managers.map((item) => Number(item.id)));
-      const unassigned = reps.filter((item) => !managerIds.has(Number(item.managerId)));
+  useEffect(() => {
+    if (currentRole === "Admin" && managerChoices.length && !selectedManagerId) {
+      setSelectedManagerId(String(managerChoices[0].id));
+    }
+  }, [currentRole, managerChoices, selectedManagerId]);
 
-      if (unassigned.length) {
-        buckets.push({ manager: null, members: unassigned });
-      }
+  useEffect(() => {
+    setTeamPage(1);
+  }, [selectedManagerId]);
 
-      return buckets;
+  useEffect(() => {
+    if (deactivationMember?.role !== "SalesManager") {
+      setDeactivationTargetManagerId("");
+      setDeactivationQueued(false);
+      return;
     }
 
-    return [{ manager: me || null, members: reps }].filter((group) => group.members.length);
-  }, [currentRole, me, state.employees]);
+    setDeactivationTargetManagerId((current) =>
+      current && Number(current) !== Number(deactivationMember.id)
+        ? current
+        : String(deactivationTargetManagers[0]?.id || "")
+    );
+  }, [deactivationMember, deactivationTargetManagers]);
 
+  const selectedManager =
+    currentRole === "Admin"
+      ? managerChoices.find((manager) => String(manager.id) === String(selectedManagerId)) || managerChoices[0] || null
+      : me || null;
+
+  const selectedMembers =
+    currentRole === "Admin"
+      ? state.employees.filter(
+          (item) =>
+            item.role === "SalesRep" &&
+            selectedManager &&
+            Number(item.managerId) === Number(selectedManager.id)
+        )
+      : state.employees.filter((item) => item.role === "SalesRep");
+  const teamPageSize = 10;
+  const pagedMembers = selectedMembers.slice((teamPage - 1) * teamPageSize, teamPage * teamPageSize);
+  const teamTotalPages = Math.max(1, Math.ceil(selectedMembers.length / teamPageSize));
+  const deactivationManagedCount =
+    deactivationMember?.role === "SalesManager"
+      ? state.employees.filter(
+          (item) =>
+            item.role === "SalesRep" &&
+            Number(item.managerId) === Number(deactivationMember.id)
+        ).length
+      : 0;
   const getSelectedProductId = (member) => {
     if (assignedProductSelections[member.id] != null) {
       return assignedProductSelections[member.id];
@@ -1778,6 +2289,113 @@ function TeamPage({
     const matchedProduct = products.find((item) => item.name === member.currentProductName);
     return matchedProduct ? String(matchedProduct.id) : "";
   };
+
+  const getSelectedManagerId = (member) => {
+    if (assignedManagerSelections[member.id] != null) {
+      return assignedManagerSelections[member.id];
+    }
+
+    return String(member.managerId || managerChoices[0]?.id || "");
+  };
+
+  const focusMember = (member) => {
+    setWorkspace((current) => ({
+      ...current,
+      focusEmployee: compactEmployee(member),
+      focusEmployeeId: member.id,
+    }));
+    navigate("/dashboard");
+  };
+
+  const saveAssignments = async (member) => {
+    const productId = Number(getSelectedProductId(member));
+    const selectedProduct =
+      products.find((item) => Number(item.id) === productId) || null;
+
+    setSavingId(member.id);
+    try {
+      if (currentRole === "Admin") {
+        const managerId = Number(getSelectedManagerId(member));
+        if (managerId && Number(member.managerId) !== managerId) {
+          await api.assignEmployeeManager(member.id, managerId);
+        }
+        setAssignedManagerSelections((current) => ({
+          ...current,
+          [member.id]: String(managerId),
+        }));
+      }
+
+      await api.assignEmployeeProduct(member.id, productId);
+      setAssignedProductSelections((current) => ({
+        ...current,
+        [member.id]: selectedProduct ? String(selectedProduct.id) : "",
+      }));
+      setRefreshTick((current) => current + 1);
+      setEditingMember(null);
+      toast.show("Current product updated.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const openDeactivation = (member) => {
+    setDeactivationQueued(false);
+    setDeactivationMember(member);
+  };
+
+  const refreshTeamForDeactivation = async () => {
+    try {
+      setState((current) => ({ ...current, loading: true }));
+      await loadTeamData();
+      toast.show("Team state refreshed.");
+    } catch (error) {
+      setState((current) => ({
+        ...current,
+        error: error instanceof Error ? error.message : String(error),
+        loading: false,
+      }));
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  };
+
+  const queueManagerReassignment = async () => {
+    if (!deactivationMember?.id || !deactivationTargetManagerId) {
+      toast.show("Select a target manager before reassigning.", "danger");
+      return;
+    }
+
+    setSavingId(deactivationMember.id);
+    try {
+      await api.reassignEmployees(deactivationMember.id, Number(deactivationTargetManagerId));
+      setDeactivationQueued(true);
+      toast.show("Reassignment job queued. Refresh until this manager has no direct reports.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const deactivateEmployee = async (member) => {
+    setDeactivatingId(member.id);
+    try {
+      await api.deactivateEmployee(member.id);
+      setDeactivationMember(null);
+      setRefreshTick((current) => current + 1);
+      toast.show(`${member.name} deactivated.`);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeactivatingId(null);
+    }
+  };
+
+  const activeEditingMember =
+    editingMember &&
+    (state.employees.find((employee) => Number(employee.id) === Number(editingMember.id)) ||
+      editingMember);
 
   return (
     <Page
@@ -1791,186 +2409,359 @@ function TeamPage({
         {state.error ? (
           <EmptyState title="Team unavailable" description={state.error} />
         ) : (
-        <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-          <Card>
-            <CardHeader>
-              <CardDescription>Team map</CardDescription>
-              <CardTitle>Reporting lines</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {grouped.length ? (
-                grouped.map((group, index) => (
-                  <div key={group.manager?.id || `unassigned-${index}`} className="space-y-3">
-                    <div className="flex flex-col gap-3 rounded-[24px] border border-[color:rgba(26,105,255,0.22)] bg-[color:rgba(26,105,255,0.08)] p-4 md:flex-row md:items-center md:justify-between">
-                      <div>
-                        <h3 className="text-lg font-medium text-white">
-                          {group.manager?.name || "Unassigned"}
-                        </h3>
-                        <p className="text-sm text-[var(--muted-foreground)]">
-                          {group.manager ? "Sales Manager" : "Sales reps without manager mapping"} · {group.members.length} rep(s)
-                        </p>
-                      </div>
-                      {currentRole === "Admin" && group.manager ? (
-                        <Button
-                          variant="outline"
-                          onClick={() => {
-                            setWorkspace((current) => ({
-                              ...current,
-                              focusEmployee: compactEmployee(group.manager),
-                              focusEmployeeId: group.manager.id,
-                            }));
-                            navigate("/dashboard");
-                          }}
-                        >
-                          Focus manager
-                        </Button>
-                      ) : null}
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2">
-                      {group.members.map((member) => (
-                        <Card key={member.id} className="border-[color:rgba(26,105,255,0.16)] bg-[color:rgba(16,35,67,0.32)]">
-                          <CardContent className="space-y-4 p-5">
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/7 text-sm font-semibold text-white">
-                                {initials(member.name)}
-                              </div>
-                              <div>
-                                <p className="font-medium text-white">{member.name}</p>
-                                <p className="text-sm text-[var(--muted-foreground)]">
-                                  {formatRole(member.role)}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="space-y-1 text-sm text-[var(--muted-foreground)]">
-                              <p>{member.email}</p>
-                              <p>
-                                Current product:{" "}
-                                {products.find(
-                                  (item) => String(item.id) === getSelectedProductId(member)
-                                )?.name || member.currentProductName || "—"}
-                              </p>
-                            </div>
-                            {currentRole === "Admin" ? (
-                              <form
-                                className="space-y-3"
-                                onSubmit={async (event) => {
-                                  event.preventDefault();
-                                  const productId = Number(getSelectedProductId(member));
-                                  const selectedProduct =
-                                    products.find((item) => Number(item.id) === productId) || null;
-
-                                  setSavingId(member.id);
-                                  try {
-                                    await api.assignEmployeeProduct(member.id, productId);
-                                    setAssignedProductSelections((current) => ({
-                                      ...current,
-                                      [member.id]: selectedProduct ? String(selectedProduct.id) : "",
-                                    }));
-                                    setRefreshTick((current) => current + 1);
-                                    toast.show("Current product updated.");
-                                  } catch (error) {
-                                    toast.show(
-                                      error instanceof Error ? error.message : String(error),
-                                      "danger"
-                                    );
-                                  } finally {
-                                    setSavingId(null);
-                                  }
-                                }}
-                              >
-                                <div>
-                                  <Label>Assigned product</Label>
-                                  <SelectField
-                                    className="md:max-w-[260px]"
-                                    name="productId"
-                                    onChange={(event) =>
-                                      setAssignedProductSelections((current) => ({
-                                        ...current,
-                                        [member.id]: event.target.value,
-                                      }))
-                                    }
-                                    title={
-                                      products.find(
-                                        (item) => String(item.id) === getSelectedProductId(member)
-                                      )?.name || member.currentProductName || ""
-                                    }
-                                    value={getSelectedProductId(member)}
-                                  >
-                                    {products.map((product) => (
-                                      <option key={product.id} value={product.id}>
-                                        {product.name}
-                                      </option>
-                                    ))}
-                                  </SelectField>
-                                </div>
-                                <div className="flex gap-2">
-                                  <Button
-                                    variant="subtle"
-                                    size="sm"
-                                    type="submit"
-                                    disabled={savingId === member.id}
-                                  >
-                                    {savingId === member.id ? "Saving..." : "Update"}
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    onClick={() => {
-                                      setWorkspace((current) => ({
-                                        ...current,
-                                        focusEmployee: compactEmployee(member),
-                                        focusEmployeeId: member.id,
-                                      }));
-                                      navigate("/dashboard");
-                                    }}
-                                    type="button"
-                                  >
-                                    Focus
-                                  </Button>
-                                </div>
-                              </form>
-                            ) : (
-                              <Button
-                                size="sm"
-                                onClick={() => {
-                                  setWorkspace((current) => ({
-                                    ...current,
-                                    focusEmployee: compactEmployee(member),
-                                    focusEmployeeId: member.id,
-                                  }));
-                                  navigate("/dashboard");
-                                }}
-                              >
-                                Focus
-                              </Button>
-                            )}
-                          </CardContent>
-                        </Card>
+          <div className="space-y-4">
+            <OperationalCue
+              items={[
+                { label: "Manager scope", description: "Select reporting line", icon: Users },
+                { label: "Assignments", description: "Edit product coverage", icon: BriefcaseBusiness },
+                { label: "Focus", description: "Jump to team metrics", icon: LayoutDashboard },
+              ]}
+            />
+            <TableCard
+              title="Reporting lines"
+              description={
+                selectedManager
+                  ? `${selectedManager.name} · ${selectedMembers.length} subordinate rep(s)`
+                  : "Select a manager to review subordinate coverage"
+              }
+              className="w-full max-w-[1280px] border-white/8 shadow-none"
+              action={
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  {currentRole === "Admin" ? (
+                    <SelectField
+                      className="h-8 w-full text-xs sm:w-[240px]"
+                      value={selectedManager?.id ? String(selectedManager.id) : ""}
+                      onChange={(event) => setSelectedManagerId(event.target.value)}
+                    >
+                      {managerChoices.map((manager) => (
+                        <option key={manager.id} value={manager.id}>
+                          {manager.name}
+                        </option>
                       ))}
+                    </SelectField>
+                  ) : null}
+                  {selectedManager ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="h-8 px-3 text-[11px] text-slate-200 shadow-none hover:bg-[var(--panel-soft-strong)] hover:text-white"
+                      onClick={() => {
+                        setWorkspace((current) => ({
+                          ...current,
+                          focusEmployee: compactEmployee(selectedManager),
+                          focusEmployeeId: selectedManager.id,
+                        }));
+                        navigate("/dashboard");
+                      }}
+                    >
+                      Focus manager
+                    </Button>
+                  ) : null}
+                  {currentRole === "Admin" && selectedManager ? (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      className="h-8 px-3 text-[11px] shadow-none"
+                      onClick={() => openDeactivation(selectedManager)}
+                      type="button"
+                    >
+                      <UserX className="h-3.5 w-3.5" />
+                      Deactivate
+                    </Button>
+                  ) : null}
+                </div>
+              }
+            >
+              {selectedMembers.length ? (
+                <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
+                  <div className="grid grid-cols-2 gap-1.5 sm:hidden">
+                    {pagedMembers.map((member) => (
+                      <Card key={member.id} className="border-white/10 bg-[var(--panel-soft)]">
+                        <CardContent className="space-y-1.5 p-2">
+                          <div className="flex items-center gap-2">
+                            <Avatar size="sm" className="size-7 after:border-white/10">
+                              <AvatarFallback className="bg-white/7 text-[10px] font-semibold text-white">
+                                {initials(member.name)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0">
+                              <p className="truncate text-[11px] font-medium text-white">{member.name}</p>
+                              <p className="text-[10px] text-[var(--muted-foreground)]">{formatRole(member.role)}</p>
+                            </div>
+                          </div>
+                          <div className="space-y-0.5 text-[10px] text-[var(--muted-foreground)]">
+                            <p className="truncate">{member.email}</p>
+                            <p className="truncate">
+                              {products.find((item) => String(item.id) === getSelectedProductId(member))?.name ||
+                                member.currentProductName ||
+                                "No product"}
+                            </p>
+                          </div>
+                          <div className="flex gap-1">
+                            {currentRole === "Admin" || currentRole === "SalesManager" ? (
+                              <Button
+                                className="h-6 flex-1 px-2 text-[9px] font-medium text-slate-200 shadow-none hover:bg-[var(--panel-soft-strong)] hover:text-white"
+                                size="xs"
+                                variant="secondary"
+                                type="button"
+                                onClick={() => setEditingMember(member)}
+                              >
+                                Edit
+                              </Button>
+                            ) : null}
+                            <Button
+                              className="h-6 flex-1 px-2 text-[9px] font-medium text-slate-200 shadow-none hover:bg-[var(--panel-soft-strong)] hover:text-white"
+                              size="xs"
+                              variant="secondary"
+                              onClick={() => focusMember(member)}
+                              type="button"
+                            >
+                              Focus
+                            </Button>
+                            {currentRole === "Admin" ? (
+                              <Button
+                                className="h-6 px-2 text-[9px] font-medium"
+                                size="xs"
+                                variant="destructive"
+                                onClick={() => openDeactivation(member)}
+                                type="button"
+                              >
+                                <UserX className="h-3 w-3" />
+                              </Button>
+                            ) : null}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <div className="hidden sm:block">
+                    <RowTable
+                      columns={["Sales rep", "Email", "Current product", "Actions"]}
+                      rows={pagedMembers.map((member) => (
+                        <TableRow key={member.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                          <TableCell className="px-3 py-3">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Avatar size="sm" className="size-8 after:border-white/10">
+                                <AvatarFallback className="bg-white/7 text-[11px] font-semibold text-white">
+                                  {initials(member.name)}
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-white">{member.name}</p>
+                                <p className="text-xs text-[var(--muted-foreground)]">{formatRole(member.role)}</p>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-[320px] truncate px-3 py-3 text-sm text-slate-400">
+                            {member.email}
+                          </TableCell>
+                          <TableCell className="max-w-[320px] truncate px-3 py-3 text-sm text-slate-400">
+                            {products.find((item) => String(item.id) === getSelectedProductId(member))?.name ||
+                              member.currentProductName ||
+                              "—"}
+                          </TableCell>
+                          <TableCell className="px-3 py-3">
+                            <RowActionMenu
+                              items={[
+                                currentRole === "Admin" || currentRole === "SalesManager"
+                                  ? {
+                                      label: "Edit",
+                                      onSelect: () => setEditingMember(member),
+                                      icon: <Pencil className="h-3.5 w-3.5" />,
+                                    }
+                                  : null,
+                                {
+                                  label: "Focus",
+                                  onSelect: () => focusMember(member),
+                                  icon: <Target className="h-3.5 w-3.5" />,
+                                },
+                                currentRole === "Admin"
+                                  ? {
+                                      label: "Deactivate",
+                                      onSelect: () => openDeactivation(member),
+                                      destructive: true,
+                                      icon: <UserX className="h-3.5 w-3.5" />,
+                                    }
+                                  : null,
+                              ]}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    />
+                  </div>
+                  <Pager page={teamPage} setPage={setTeamPage} totalPages={teamTotalPages} />
+                </DataShell>
+              ) : (
+                <EmptyState title="No subordinate reps" description="This manager has no sales reps assigned." />
+              )}
+            </TableCard>
+            <Dialog open={Boolean(activeEditingMember)} onOpenChange={(open) => !open && setEditingMember(null)}>
+            <DialogContent className="w-[min(94vw,520px)]">
+              <DialogHeader>
+                <DialogTitle>Edit team assignment</DialogTitle>
+                <DialogDescription>
+                  Update reporting and product coverage for {activeEditingMember?.name || "this employee"}.
+                </DialogDescription>
+              </DialogHeader>
+              {activeEditingMember ? (
+                <form
+                  className="space-y-4"
+                  onSubmit={async (event) => {
+                    event.preventDefault();
+                    await saveAssignments(activeEditingMember);
+                  }}
+                >
+                  {currentRole === "Admin" ? (
+                    <Field label="Assigned manager">
+                      <SelectField
+                        className="h-9 text-sm"
+                        name="managerId"
+                        onChange={(event) =>
+                          setAssignedManagerSelections((current) => ({
+                            ...current,
+                            [activeEditingMember.id]: event.target.value,
+                          }))
+                        }
+                        value={getSelectedManagerId(activeEditingMember)}
+                      >
+                        {managerChoices.map((manager) => (
+                          <option key={manager.id} value={manager.id}>
+                            {manager.name}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </Field>
+                  ) : null}
+                  <Field label="Assigned product">
+                    <SelectField
+                      className="h-9 text-sm"
+                      name="productId"
+                      onChange={(event) =>
+                        setAssignedProductSelections((current) => ({
+                          ...current,
+                          [activeEditingMember.id]: event.target.value,
+                        }))
+                      }
+                      value={getSelectedProductId(activeEditingMember)}
+                    >
+                      {products.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          {product.name}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </Field>
+                  <div className="flex justify-end gap-2">
+                    <Button variant="ghost" type="button" onClick={() => setEditingMember(null)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={savingId === activeEditingMember.id}>
+                      {savingId === activeEditingMember.id ? "Saving..." : "Save changes"}
+                    </Button>
+                  </div>
+                </form>
+              ) : null}
+            </DialogContent>
+            </Dialog>
+            <Dialog
+              open={Boolean(deactivationMember)}
+              onOpenChange={(open) => {
+                if (!open) {
+                  setDeactivationMember(null);
+                  setDeactivationQueued(false);
+                }
+              }}
+            >
+              <DialogContent className="w-[min(94vw,560px)]">
+                <DialogHeader>
+                  <DialogTitle>Deactivate employee</DialogTitle>
+                  <DialogDescription>
+                    {deactivationMember
+                      ? `Review access and reporting-line impact before deactivating ${deactivationMember.name}.`
+                      : "Review access impact before deactivation."}
+                  </DialogDescription>
+                </DialogHeader>
+                {deactivationMember ? (
+                  <div className="space-y-4">
+                    <Alert className="border-white/10 bg-[var(--panel-soft)] text-slate-200">
+                      <AlertTitle className="text-white">
+                        {deactivationMember.role === "SalesManager"
+                          ? "Manager deactivation is blocked while reps report to them"
+                          : "This removes the employee from active team workflows"}
+                      </AlertTitle>
+                      <AlertDescription className="text-slate-400">
+                        {deactivationMember.role === "SalesManager"
+                          ? `${deactivationMember.name} currently has ${deactivationManagedCount} active subordinate rep(s). Use the existing reassignment job first, then refresh this dialog.`
+                          : `${deactivationMember.name} can be deactivated immediately. Historical records remain intact.`}
+                      </AlertDescription>
+                    </Alert>
+                    {deactivationMember.role === "SalesManager" && deactivationManagedCount > 0 ? (
+                      <div className="space-y-3">
+                        <Field label="Reassign reports to">
+                          <SelectField
+                            className="h-9 text-sm"
+                            value={deactivationTargetManagerId}
+                            onChange={(event) => setDeactivationTargetManagerId(event.target.value)}
+                          >
+                            {deactivationTargetManagers.map((manager) => (
+                              <option key={manager.id} value={manager.id}>
+                                {manager.name}
+                              </option>
+                            ))}
+                          </SelectField>
+                        </Field>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                          <Button
+                            variant="secondary"
+                            type="button"
+                            onClick={refreshTeamForDeactivation}
+                          >
+                            <RefreshCw className="h-4 w-4" />
+                            Refresh state
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={!deactivationTargetManagerId || savingId === deactivationMember.id}
+                            onClick={queueManagerReassignment}
+                          >
+                            {savingId === deactivationMember.id
+                              ? "Queueing..."
+                              : deactivationQueued
+                                ? "Queue again"
+                                : "Reassign all reports"}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={() => {
+                          setDeactivationMember(null);
+                          setDeactivationQueued(false);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        type="button"
+                        disabled={
+                          deactivatingId === deactivationMember.id ||
+                          (deactivationMember.role === "SalesManager" && deactivationManagedCount > 0)
+                        }
+                        onClick={() => deactivateEmployee(deactivationMember)}
+                      >
+                        {deactivatingId === deactivationMember.id ? "Deactivating..." : "Deactivate"}
+                      </Button>
                     </div>
                   </div>
-                ))
-              ) : (
-                <p className="text-sm text-[var(--muted-foreground)]">
-                  No accessible team records were returned.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardDescription>Workspace</CardDescription>
-              <CardTitle>Team controls</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm text-[var(--muted-foreground)]">
-              <FocusToolbar
-                api={api}
-                currentRole={currentRole}
-                focusEmployee={focusEmployee}
-                setWorkspace={setWorkspace}
-              />
-            </CardContent>
-          </Card>
-        </div>
+                ) : null}
+              </DialogContent>
+            </Dialog>
+          </div>
         )}
       </DataShell>
     </Page>
@@ -1997,14 +2788,16 @@ function LeadsPage({
   focusEmployee,
   setWorkspace,
   toast,
+  workspace,
 }) {
-  const leadsPageSize = 8;
+  const leadsPageSize = operationalPageSize;
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [employeeState, setEmployeeState] = useState({ employees: [], myTeam: [] });
   const [activeLead, setActiveLead] = useState(null);
+  const [mobileLeadStage, setMobileLeadStage] = useState("Contacted");
   const [modal, setModal] = useState(null);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
   const employees = employeeState.employees;
@@ -2111,11 +2904,134 @@ function LeadsPage({
     }
   }
 
+  async function deleteLeadOrderItem(item) {
+    if (activeLeadDetail?.order?.isLocked) {
+      toast.show("Order is locked. Unlock it from order details before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateLeadOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
+    if (!window.confirm(`Delete ${item.productName || `Product #${item.productId}`} from this order?`)) {
+      return;
+    }
+
+    try {
+      await api.deleteOrderItem(item.id);
+      toast.show("Order item deleted.");
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function deleteAllLeadOrderItems() {
+    if (!activeLeadDetail?.order || !activeLead) {
+      return;
+    }
+
+    if (activeLeadDetail.order.isLocked) {
+      toast.show("Order is locked. Unlock it from order details before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateLeadOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
+    if (!activeLeadDetail.orderItems.length) {
+      return;
+    }
+
+    if (!window.confirm(`Delete all ${activeLeadDetail.orderItems.length} line items from Order #${activeLeadDetail.order.id}?`)) {
+      return;
+    }
+
+    try {
+      await api.deleteOrderItemsByOrder(activeLeadDetail.order.id);
+      toast.show("All order items deleted.");
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function toggleLeadOrderLock() {
+    if (!activeLeadDetail?.order || !activeLead) {
+      return;
+    }
+
+    const canToggle =
+      currentRole === "Admin" ||
+      Number(activeLeadDetail.order.salesRepId) === Number(currentUser?.employeeId);
+
+    if (!canToggle) {
+      toast.show("Only the order owner or an admin can lock or unlock this order.", "danger");
+      return;
+    }
+
+    const nextLocked = !activeLeadDetail.order.isLocked;
+    try {
+      await api.updateOrderLock(activeLeadDetail.order.id, nextLocked);
+      toast.show(nextLocked ? "Order locked." : "Order unlocked.");
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function deleteLeadFollowUp(followup) {
+    if (!window.confirm("Delete this follow-up?")) {
+      return;
+    }
+
+    try {
+      await api.deleteFollowUp(followup.id);
+      toast.show("Follow-up deleted.");
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  useEffect(() => {
+    const pendingLeadId = workspace?.pendingLeadDetailId;
+    if (!pendingLeadId) {
+      return;
+    }
+
+    setWorkspace((current) =>
+      Number(current.pendingLeadDetailId) === Number(pendingLeadId)
+        ? { ...current, pendingLeadDetailId: null }
+        : current
+    );
+    openLead({ id: pendingLeadId });
+  }, [workspace?.pendingLeadDetailId]);
+
   const items = state.data?.items || [];
   const grouped = ["Contacted", "Qualified", "Won", "Lost"].map((label) => ({
     items: items.filter((lead) => lead.status === label),
     label,
   }));
+  const mobileLeadGroup = grouped.find((column) => column.label === mobileLeadStage) || grouped[0];
+
+  const canShowDeleteFollowUp = (followup) =>
+    currentRole === "Admin" ||
+    (currentRole === "SalesRep" &&
+      (Number(currentUser.employeeId) === Number(followup.assignedTo) ||
+        Number(currentUser.employeeId) === Number(followup.leadOwnerId)));
 
   const leadOwner =
     (activeLeadDetail?.salesRepName || activeLead?.base?.salesRepName)
@@ -2161,41 +3077,63 @@ function LeadsPage({
 
     return leadStatuses.filter((status) => (allowedTransitions[current] || [current]).includes(status.value));
   })();
+  const activeLeadOrderLocked = Boolean(activeLeadDetail?.order?.isLocked);
+  const canToggleLeadOrderLock =
+    Boolean(activeLeadDetail?.order) &&
+    (currentRole === "Admin" ||
+      Number(activeLeadDetail?.order?.salesRepId) === Number(currentUser?.employeeId));
+  const canMutateLeadOrderItems = canToggleLeadOrderLock;
 
   return (
     <Page
       title="Lead workspace"
       description={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
+      action={
+        scope.valid && (currentRole === "SalesRep" || currentRole === "Admin") ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                className="h-8 px-3 text-[11px] sm:h-9 sm:px-4"
+                size="sm"
+                onClick={() => setModal({ type: "create-lead" })}
+              >
+                <Plus className="h-4 w-4" />
+                Log lead
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent sideOffset={6}>Create a lead in the current scope</TooltipContent>
+          </Tooltip>
+        ) : null
+      }
     >
-      <div className="grid gap-2 xl:grid-cols-4 xl:items-end">
-        <div className="xl:col-start-1">
-          {scope.valid && (currentRole === "SalesRep" || currentRole === "Admin") ? (
-            <Button onClick={() => setModal({ type: "create-lead" })}>
-              <Plus className="h-4 w-4" />
-              Log lead
-            </Button>
-          ) : null}
-        </div>
-        <div className="flex justify-center xl:col-span-2">
+      <div className="grid w-full gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(240px,280px)_minmax(0,1fr)] xl:items-center xl:gap-4">
+        <div className="min-w-0 xl:justify-self-start">
           {scope.valid ? (
-            <div className="flex w-full max-w-[700px] items-end justify-center gap-3">
-              <Input
-                className="h-11 w-[460px] text-sm"
-                placeholder="Search leads by contact, email, or company"
+            <InputGroup className="h-8 w-full min-w-0 border-white/10 bg-[var(--field)] xl:max-w-[520px]">
+              <InputGroupAddon>
+                <Search className="h-3.5 w-3.5" />
+              </InputGroupAddon>
+              <InputGroupInput
+                className="h-8 text-[11px] text-white placeholder:text-slate-500 md:h-9 md:text-sm"
+                placeholder="Search leads"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
-              <Pager
-                page={page}
-                setPage={setPage}
-                totalPages={state.data?.totalPages || 1}
-                compact
-                className="h-11 w-[280px]"
-              />
-            </div>
+            </InputGroup>
           ) : null}
         </div>
-        <div className="flex items-center justify-start xl:justify-end xl:col-start-4">
+        <div className="flex justify-start xl:justify-center xl:justify-self-center">
+          {scope.valid ? (
+            <Pager
+              page={page}
+              setPage={setPage}
+              totalPages={state.data?.totalPages || 1}
+              compact
+              className="w-full xl:max-w-[280px]"
+            />
+          ) : null}
+        </div>
+        <div className="flex items-center justify-start xl:justify-end xl:justify-self-end">
           <FocusToolbar
             api={api}
             currentRole={currentRole}
@@ -2217,48 +3155,124 @@ function LeadsPage({
             loading={state.loading && !state.data}
             skeleton={
               <div className="space-y-5">
-                <div className="kanban-grid">
+                <div className="hidden gap-2 lg:grid lg:grid-cols-4">
                   {Array.from({ length: 4 }).map((_, index) => (
-                    <Skeleton key={index} className="h-72" />
+                    <Skeleton key={index} className="h-64" />
                   ))}
                 </div>
-                <Skeleton className="h-[460px]" />
+                <Skeleton className="h-[360px] lg:hidden" />
               </div>
             }
           >
-            <div className="kanban-grid">
+            <div className="space-y-2.5 lg:hidden">
+              <Field label="Lead stage">
+                <SelectField
+                  className="h-8 text-xs"
+                  value={mobileLeadStage}
+                  onValueChange={setMobileLeadStage}
+                >
+                  {grouped.map((column) => (
+                    <option key={column.label} value={column.label}>
+                      {column.label} ({column.items.length})
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Card size="sm">
+                <CardHeader className="px-3 pb-0">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm">{mobileLeadGroup.label}</CardTitle>
+                    <StatusPill>{mobileLeadGroup.items.length}</StatusPill>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-2 px-2.5 py-2.5">
+                  {mobileLeadGroup.items.length ? (
+                    mobileLeadGroup.items.map((lead) => (
+                      <Card
+                        key={lead.id}
+                        className="border-white/10 bg-[var(--panel-soft)] transition hover:border-white/16 hover:bg-[var(--panel-soft-strong)]"
+                        size="sm"
+                      >
+                        <CardContent className="p-0">
+                          <Button
+                            variant="ghost"
+                            className="h-auto w-full justify-start rounded-[inherit] p-3 text-left hover:bg-transparent"
+                            onClick={() => openLead(lead)}
+                            type="button"
+                          >
+                            <div className="flex w-full flex-col gap-2">
+                              <div className="flex items-center justify-between gap-3">
+                                <StatusBadge
+                                  status={leadStatuses.find((item) => item.label === lead.status)?.value || lead.status}
+                                />
+                                <span className="text-[10px] text-[var(--muted-foreground)]">
+                                  {formatDate(lead.createdAt)}
+                                </span>
+                              </div>
+                              <div className="min-w-0">
+                                <p className="truncate text-[13px] font-medium text-white">{lead.contactName}</p>
+                                <p className="truncate text-[11px] text-[var(--muted-foreground)]">{lead.companyName}</p>
+                              </div>
+                              <p className="truncate text-[11px] text-[var(--muted-foreground)]">
+                                {formatLeadContactLine(lead)}
+                              </p>
+                            </div>
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <p className="text-sm text-[var(--muted-foreground)]">
+                      No {mobileLeadGroup.label.toLowerCase()} leads on this page.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+            <div className="hidden gap-2 lg:grid lg:grid-cols-4">
               {grouped.map((column) => (
-                <Card key={column.label}>
-                  <CardHeader>
+                <Card key={column.label} size="sm">
+                  <CardHeader className="px-3 pb-0">
                     <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">{column.label}</CardTitle>
-                      <Badge variant="neutral">{column.items.length}</Badge>
+                      <CardTitle className="text-sm sm:text-base">{column.label}</CardTitle>
+                      <StatusPill>{column.items.length}</StatusPill>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
+                  <CardContent className="space-y-2 px-2.5 py-2.5">
                     {column.items.length ? (
                       column.items.map((lead) => (
-                        <button
+                        <Card
                           key={lead.id}
-                          className="w-full rounded-[24px] border border-white/8 bg-white/[0.03] p-4 text-left transition hover:border-white/16 hover:bg-white/[0.05]"
-                          onClick={() => openLead(lead)}
-                          type="button"
+                          className="border-white/10 bg-[var(--panel-soft)] transition hover:border-white/16 hover:bg-[var(--panel-soft-strong)]"
+                          size="sm"
                         >
-                          <div className="mb-3 flex items-center justify-between">
-                            <StatusBadge status={leadStatuses.find((item) => item.label === lead.status)?.value || lead.status} />
-                            <span className="text-xs text-[var(--muted-foreground)]">
-                              {formatDate(lead.createdAt)}
-                            </span>
-                          </div>
-                          <p className="font-medium text-white">{lead.contactName}</p>
-                          <p className="text-sm text-[var(--muted-foreground)]">{lead.companyName}</p>
-                          <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-                            {lead.contactEmail} · {lead.salesRepName}
-                          </p>
-                          <span className="mt-3 inline-flex rounded-full border border-white/10 px-3 py-1 text-xs font-medium text-white">
-                            Details
-                          </span>
-                        </button>
+                          <CardContent className="p-0">
+                            <Button
+                              variant="ghost"
+                              className="h-auto w-full justify-start rounded-[inherit] p-3 text-left hover:bg-transparent sm:p-4 lg:p-5"
+                              onClick={() => openLead(lead)}
+                              type="button"
+                            >
+                              <div className="flex w-full flex-col gap-2.5">
+                                <div className="flex items-center justify-between gap-3">
+                                  <StatusBadge
+                                    status={leadStatuses.find((item) => item.label === lead.status)?.value || lead.status}
+                                  />
+                                  <span className="text-[10px] text-[var(--muted-foreground)] sm:text-xs">
+                                    {formatDate(lead.createdAt)}
+                                  </span>
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="truncate text-[13px] font-medium text-white sm:text-[15px]">{lead.contactName}</p>
+                                  <p className="truncate text-[11px] text-[var(--muted-foreground)] sm:text-sm">{lead.companyName}</p>
+                                </div>
+                                <p className="truncate text-[11px] text-[var(--muted-foreground)] sm:text-sm">
+                                  {formatLeadContactLine(lead)}
+                                </p>
+                              </div>
+                            </Button>
+                          </CardContent>
+                        </Card>
                       ))
                     ) : (
                       <p className="text-sm text-[var(--muted-foreground)]">
@@ -2271,7 +3285,7 @@ function LeadsPage({
             </div>
           </DataShell>
           <Dialog open={Boolean(activeLeadDetail)} onOpenChange={(open) => !open && setActiveLead(null)}>
-            <DialogContent className="max-h-[90vh] !w-[min(94vw,1180px)] overflow-y-auto">
+          <DialogContent className="max-h-[90vh] !w-[min(96vw,1180px)] overflow-y-auto sm:max-w-none">
               {activeLeadDetail ? (
                 <>
                   <DialogHeader>
@@ -2281,15 +3295,14 @@ function LeadsPage({
                       {activeLeadDetail.companyName} · {activeLeadDetail.contactEmail}
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-5">
-                    <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-                      <Card className="bg-white/[0.03]">
-                        <CardContent className="space-y-4 p-5">
-                          {currentRole !== "SalesManager" ? (
-                            <div>
-                            <p className="mb-2 text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                              Status control
-                            </p>
+                  <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+                    <DetailSection
+                      description="Lead status, follow-up actions, and order state"
+                      title="Lead workflow"
+                    >
+                      <div className="flex flex-col gap-3">
+                        {currentRole !== "SalesManager" ? (
+                          <Field label="Status control">
                             <SelectField
                               value={String(
                                 leadStatuses.find((item) => item.label === activeLeadDetail.status)?.value || 1
@@ -2319,15 +3332,22 @@ function LeadsPage({
                                 </option>
                               ))}
                             </SelectField>
-                          </div>
-                          ) : null}
+                          </Field>
+                        ) : null}
+
+                        <div className="flex flex-wrap gap-2">
                           {currentRole !== "SalesManager" && ["Contacted", "Qualified"].includes(activeLeadDetail.status) ? (
-                            <Button variant="outline" onClick={() => setModal({ type: "create-followup", leadId: activeLeadDetail.id })}>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setModal({ type: "create-followup", leadId: activeLeadDetail.id })}
+                            >
                               Schedule follow-up
                             </Button>
                           ) : null}
                           {activeLeadDetail.status === "Won" && !activeLeadDetail.order ? (
                             <Button
+                              size="sm"
                               onClick={async () => {
                                 try {
                                   const orderId = await api.createOrder(activeLeadDetail.id);
@@ -2341,66 +3361,146 @@ function LeadsPage({
                             >
                               Create order
                             </Button>
-                          ) : !activeLeadDetail.order ? (
-                            <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.02] p-4 text-sm text-[var(--muted-foreground)]">
-                              Orders are available only after the lead is marked as won.
-                            </div>
                           ) : null}
-                          {activeLeadDetail.order ? (
-                            <div className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4">
-                              <p className="font-medium text-white">Order #{activeLeadDetail.order.id}</p>
-                              <p className="text-sm text-[var(--muted-foreground)]">
-                                Total {formatMoney(activeLeadDetail.order.totalAmount)}
-                              </p>
-                              <div className="mt-3 space-y-2 text-sm text-[var(--muted-foreground)]">
+                        </div>
+
+                        {!activeLeadDetail.order ? (
+                          <Card className="border-dashed border-white/10 bg-[var(--panel-soft)]" size="sm">
+                            <CardContent className="px-3 py-3 text-xs text-slate-400 sm:px-4 sm:py-4 sm:text-sm">
+                              Orders are available only after the lead is marked as won.
+                            </CardContent>
+                          </Card>
+                        ) : (
+                          <DetailSection
+                            action={
+                              canMutateLeadOrderItems ? (
+                                <div className="flex items-center gap-2">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        aria-label={activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                        size="icon-sm"
+                                        type="button"
+                                        variant={activeLeadOrderLocked ? "secondary" : "outline"}
+                                        onClick={toggleLeadOrderLock}
+                                      >
+                                        {activeLeadOrderLocked ? (
+                                          <Unlock className="h-4 w-4" />
+                                        ) : (
+                                          <Lock className="h-4 w-4" />
+                                        )}
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      {activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                  <Button
+                                    aria-label="Delete all order items"
+                                    className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                    disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={deleteAllLeadOrderItems}
+                                  >
+                                    <Trash2 className="h-[18px] w-[18px]" />
+                                  </Button>
+                                  <Button
+                                    aria-label="Add order item"
+                                    disabled={activeLeadOrderLocked}
+                                    variant="secondary"
+                                    size="icon-sm"
+                                    onClick={() =>
+                                      setModal({
+                                        type: "create-order-item",
+                                        orderId: activeLeadDetail.order.id,
+                                      })
+                                    }
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              ) : null
+                            }
+                            description="Won leads expose a linked order"
+                            title={`Order #${activeLeadDetail.order.id}`}
+                          >
+                            <div className="space-y-4">
+                              <div className="grid gap-2.5 sm:grid-cols-3">
+                                <Metric label="Total" value={formatMoney(activeLeadDetail.order.totalAmount)} />
+                                <Metric label="Items" value={activeLeadDetail.orderItems.length || 0} />
+                                <Metric
+                                  label="Status"
+                                  value={
+                                    activeLeadDetail.order.isLocked
+                                      ? "Locked"
+                                      : activeLeadDetail.orderItems.length
+                                        ? "Active"
+                                        : "Empty"
+                                  }
+                                />
+                              </div>
+                              {activeLeadDetail.order.isLocked ? (
+                                <div className="flex items-center gap-2 rounded-lg border border-sky-300/20 bg-sky-400/10 px-3 py-2 text-xs font-medium text-sky-100">
+                                  <Lock className="h-3.5 w-3.5" />
+                                  Order items are visible but locked.
+                                </div>
+                              ) : null}
+                              <div className="space-y-2">
                                 {activeLeadDetail.orderItems.length ? (
                                   activeLeadDetail.orderItems.map((item) => (
-                                    <div key={item.id}>
-                                      {item.quantity} × {item.productName || `Product #${item.productId}`} ·{" "}
-                                      {formatMoney(item.unitPrice)}
-                                      {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
-                                    </div>
+                                    <Card
+                                      key={item.id}
+                                      className="border-white/10 bg-[var(--panel-soft)]"
+                                      size="sm"
+                                    >
+                                      <CardContent className="flex items-center justify-between gap-3 px-3 py-3">
+                                        <div className="min-w-0 space-y-1">
+                                          <p className="truncate text-sm font-medium text-white">
+                                            {item.quantity} × {item.productName || `Product #${item.productId}`}
+                                          </p>
+                                          <p className="text-xs text-slate-400">
+                                            {formatMoney(item.unitPrice)}
+                                            {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
+                                          </p>
+                                        </div>
+                                        {canMutateLeadOrderItems ? (
+                                          <Button
+                                            aria-label="Delete order item"
+                                            className="shrink-0 text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                            disabled={activeLeadDetail.order.isLocked}
+                                            size="icon-sm"
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => deleteLeadOrderItem(item)}
+                                          >
+                                            <Trash2 className="h-[18px] w-[18px]" />
+                                          </Button>
+                                        ) : null}
+                                      </CardContent>
+                                    </Card>
                                   ))
                                 ) : (
-                                  <div>No order items yet.</div>
+                                  <p className="text-sm text-slate-400">No order items yet.</p>
                                 )}
                               </div>
-                              <div className="mt-4">
-                                <Button
-                                  variant="subtle"
-                                  onClick={() =>
-                                    setModal({
-                                      type: "create-order-item",
-                                      orderId: activeLeadDetail.order.id,
-                                    })
-                                  }
-                                >
-                                  Add order item
-                                </Button>
-                              </div>
                             </div>
-                          ) : null}
-                        </CardContent>
-                      </Card>
-                      <TableCard
-                        title="Follow-up timeline"
-                      >
-                        {(activeLeadDetail.followups || []).length ? (
-                          <div className="space-y-3">
-                            {activeLeadDetail.followups.map((followup) => (
-                              <div
-                                key={followup.id}
-                                className="rounded-[24px] border border-white/8 bg-white/[0.03] p-4"
-                              >
-                                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                                  <div>
-                                    <p className="font-medium text-white">
-                                      {formatDateTime(followup.dueAt)}
-                                    </p>
-                                    <p className="text-sm text-[var(--muted-foreground)]">
-                                      {followup.notes || "No notes"}
-                                    </p>
-                                    <p className="mt-2 text-xs text-[var(--muted-foreground)]">
+                          </DetailSection>
+                        )}
+                      </div>
+                    </DetailSection>
+                    <TableCard title="Follow-up timeline" description="Activity history and completion status">
+                      {(activeLeadDetail.followups || []).length ? (
+                        <div className="flex flex-col gap-2.5">
+                          {activeLeadDetail.followups.map((followup) => (
+                            <Card key={followup.id} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                              <CardContent className="space-y-2.5 px-3 py-3">
+                                <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-medium text-white">{formatDateTime(followup.dueAt)}</p>
+                                    <p className="text-xs text-slate-400">{followup.notes || "No notes"}</p>
+                                    <p className="mt-1.5 text-[10px] text-slate-500">
                                       {followup.completedAt
                                         ? `Completed ${formatDateTime(followup.completedAt)}`
                                         : "Pending"}
@@ -2427,16 +3527,28 @@ function LeadsPage({
                                         Complete
                                       </Button>
                                     ) : null}
+                                    {canShowDeleteFollowUp(followup) ? (
+                                      <Button
+                                        aria-label="Delete follow-up"
+                                        className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                        size="icon-sm"
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => deleteLeadFollowUp(followup)}
+                                      >
+                                        <Trash2 className="h-[18px] w-[18px]" />
+                                      </Button>
+                                    ) : null}
                                   </div>
                                 </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="text-sm text-[var(--muted-foreground)]">No follow-ups returned.</p>
-                        )}
-                      </TableCard>
-                    </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-slate-400">No follow-ups returned.</p>
+                      )}
+                    </TableCard>
                   </div>
                 </>
               ) : null}
@@ -2454,6 +3566,7 @@ function LeadsPage({
         repChoices={repChoices}
         scopeEmployee={focusEmployee}
         setModal={setModal}
+        setWorkspace={setWorkspace}
         toast={toast}
         onRefresh={async () => {
           if (scope.valid) {
@@ -2480,6 +3593,7 @@ function LeadsPage({
           await openLead(activeLead.base);
         }}
         setModal={setModal}
+        setWorkspace={setWorkspace}
         toast={toast}
       />
     </Page>
@@ -2497,9 +3611,11 @@ function LeadDialogs({
   repChoices,
   scopeEmployee,
   setModal,
+  setWorkspace,
   toast,
 }) {
   const [saving, setSaving] = useState(false);
+  const [complianceError, setComplianceError] = useState("");
 
   const leadInitialRepId =
     currentRole === "SalesRep"
@@ -2511,7 +3627,7 @@ function LeadDialogs({
   return (
     <>
       <Dialog open={modal?.type === "create-lead"} onOpenChange={(open) => !open && setModal(null)}>
-        <DialogContent>
+        <DialogContent className="w-[min(96vw,980px)] sm:max-w-none">
           <DialogHeader>
             <DialogTitle>Log lead</DialogTitle>
             <DialogDescription>
@@ -2519,11 +3635,12 @@ function LeadDialogs({
             </DialogDescription>
           </DialogHeader>
           <form
-            className="grid gap-4 md:grid-cols-2"
+            className="mx-auto grid w-full max-w-[820px] gap-4 md:grid-cols-2"
             onSubmit={async (event) => {
               event.preventDefault();
               const formData = new FormData(event.currentTarget);
               setSaving(true);
+              setComplianceError("");
               try {
                 await api.createLead({
                   companyIndustry: Number(formData.get("companyIndustry")),
@@ -2540,12 +3657,25 @@ function LeadDialogs({
                 toast.show("Lead created.");
                 await onRefresh();
               } catch (error) {
+                const message = error instanceof Error ? error.message : String(error);
+                if (/no-call list/i.test(message)) {
+                  setComplianceError(message);
+                }
                 toast.show(error instanceof Error ? error.message : String(error), "danger");
               } finally {
                 setSaving(false);
               }
             }}
           >
+            {complianceError ? (
+              <Alert className="border-red-400/25 bg-red-500/10 text-red-50 md:col-span-2">
+                <PhoneOff className="h-4 w-4" />
+                <AlertTitle>Lead blocked by no-call compliance</AlertTitle>
+                <AlertDescription>
+                  {complianceError}. The backend reused or resolved the persisted contact/company and rejected outreach because an active NCL restriction exists.
+                </AlertDescription>
+              </Alert>
+            ) : null}
             <Field label="Contact name">
               <Input name="name" required />
             </Field>
@@ -2577,10 +3707,10 @@ function LeadDialogs({
               </SelectField>
             </Field>
             <Field className="md:col-span-2" label="Initial follow-up due at">
-              <Input
+              <DatePickerField
                 name="initialFollowUpDueAt"
                 required
-                type="datetime-local"
+                mode="datetime"
                 defaultValue={`${todayInputValue()}T10:00`}
               />
             </Field>
@@ -2616,6 +3746,7 @@ function LeadDialogs({
         modal={modal}
         onRefresh={onRefresh}
         setModal={setModal}
+        setWorkspace={setWorkspace}
         toast={toast}
       />
     </>
@@ -2630,17 +3761,34 @@ function FollowupDialogs({
   modal,
   onRefresh,
   setModal,
+  setWorkspace,
   toast,
 }) {
   const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
 
   const followup = modal?.followup || null;
   const completionResult = Number(modal?.result ?? 0);
+  const refreshEditedFollowup = async (followupId) => {
+    if (!activeLead?.detail?.id) {
+      return;
+    }
+
+    const data = await api.getFollowUpsByLead(activeLead.detail.id, { page: 1, pageSize: 50 });
+    const updatedFollowup = (data.items || []).find((item) => Number(item.id) === Number(followupId));
+    if (updatedFollowup) {
+      setModal((current) =>
+        current?.type === "edit-followup"
+          ? { ...current, followup: updatedFollowup }
+          : current
+      );
+    }
+  };
 
   return (
     <>
       <Dialog open={modal?.type === "create-followup"} onOpenChange={(open) => !open && setModal(null)}>
-        <DialogContent>
+          <DialogContent className="w-[min(96vw,920px)] sm:max-w-none">
           <DialogHeader>
             <DialogTitle>Schedule follow-up</DialogTitle>
             <DialogDescription>
@@ -2694,7 +3842,7 @@ function FollowupDialogs({
               </SelectField>
             </Field>
             <Field label="Due at">
-              <Input name="dueAt" type="datetime-local" defaultValue={`${todayInputValue()}T10:00`} required />
+              <DatePickerField name="dueAt" mode="datetime" defaultValue={`${todayInputValue()}T10:00`} required />
             </Field>
             <Field label="Notes">
               <Textarea name="notes" />
@@ -2714,23 +3862,47 @@ function FollowupDialogs({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit follow-up</DialogTitle>
-            <DialogDescription>Only due date and notes are edited here.</DialogDescription>
+            <DialogDescription>
+              Existing notes are preserved. New notes are appended by the backend.
+            </DialogDescription>
           </DialogHeader>
           {followup ? (
             <form
               className="space-y-4"
               onSubmit={async (event) => {
                 event.preventDefault();
-                const formData = new FormData(event.currentTarget);
+                const form = event.currentTarget;
+                const formData = new FormData(form);
+                const nextNotes = String(formData.get("notes") || "").trim();
+                const nextDueAt = new Date(formData.get("dueAt")).toISOString();
                 setSaving(true);
                 try {
                   await api.updateFollowUp(followup.id, {
-                    dueAt: new Date(formData.get("dueAt")).toISOString(),
-                    notes: formData.get("notes") || null,
+                    dueAt: nextDueAt,
+                    notes: nextNotes || null,
                   });
-                  setModal(null);
                   toast.show("Follow-up updated.");
                   await onRefresh();
+                  await refreshEditedFollowup(followup.id);
+                  if (!activeLead?.detail?.id) {
+                    setModal((current) =>
+                      current?.type === "edit-followup"
+                        ? {
+                            ...current,
+                            followup: {
+                              ...current.followup,
+                              dueAt: nextDueAt,
+                              notes: nextNotes
+                                ? current.followup.notes
+                                  ? `${current.followup.notes}\n${nextNotes}`
+                                  : nextNotes
+                                : current.followup.notes,
+                            },
+                          }
+                        : current
+                    );
+                  }
+                  form.reset();
                 } catch (error) {
                   toast.show(error instanceof Error ? error.message : String(error), "danger");
                 } finally {
@@ -2739,15 +3911,22 @@ function FollowupDialogs({
               }}
             >
               <Field label="Due at">
-                <Input
+                <DatePickerField
                   defaultValue={toDatetimeLocal(followup.dueAt)}
                   name="dueAt"
                   required
-                  type="datetime-local"
+                  mode="datetime"
                 />
               </Field>
               <Field label="Notes">
-                <Textarea defaultValue={followup.notes || ""} name="notes" />
+                <Textarea
+                  className="min-h-28 resize-y text-slate-300"
+                  value={followup.notes || "No notes yet."}
+                  readOnly
+                />
+              </Field>
+              <Field label="New notes">
+                <Textarea name="notes" placeholder="Optional note to append" />
               </Field>
               <div className="flex justify-end gap-3">
                 <Button variant="ghost" type="button" onClick={() => setModal(null)}>
@@ -2779,7 +3958,7 @@ function FollowupDialogs({
                 const newDue = formData.get("newFollowUpDueAt");
                 setSaving(true);
                 try {
-                  await api.completeFollowUp(followup.id, {
+                  const completion = await api.completeFollowUp(followup.id, {
                     completedAt: new Date(formData.get("completedAt")).toISOString(),
                     newFollowUpDueAt: result === 0 && newDue ? new Date(newDue).toISOString() : null,
                     newFollowUpNotes: result === 0 ? formData.get("newFollowUpNotes") || null : null,
@@ -2787,11 +3966,56 @@ function FollowupDialogs({
                   });
                   setModal(null);
                   await onRefresh();
-                  toast.show(
-                    result === 1
-                      ? "Follow-up completed. The lead was won and an order was created."
-                      : "Follow-up completed."
-                  );
+                  if (result === 1) {
+                    const leadId = completion?.leadId || followup.leadId;
+                    const orderId = completion?.orderId;
+                    let toastId;
+                    toastId = toast.show(
+                      <div className="space-y-3">
+                        <p className="text-sm font-medium text-white">
+                          Follow-up completed. The lead was won and an order was created.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            size="sm"
+                            type="button"
+                            variant="secondary"
+                            onClick={() => {
+                              setWorkspace((current) => ({
+                                ...current,
+                                pendingLeadDetailId: leadId,
+                              }));
+                              sonnerToast.dismiss(toastId);
+                              navigate("/leads");
+                            }}
+                          >
+                            See lead details
+                          </Button>
+                          {orderId ? (
+                            <Button
+                              size="sm"
+                              type="button"
+                              variant="secondary"
+                              onClick={() => {
+                                setWorkspace((current) => ({
+                                  ...current,
+                                  pendingOrderDetailId: orderId,
+                                }));
+                                sonnerToast.dismiss(toastId);
+                                navigate("/orders");
+                              }}
+                            >
+                              See order details
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>,
+                      "neutral",
+                      { duration: 12000 }
+                    );
+                  } else {
+                    toast.show("Follow-up completed.");
+                  }
                 } catch (error) {
                   toast.show(error instanceof Error ? error.message : String(error), "danger");
                 } finally {
@@ -2800,11 +4024,11 @@ function FollowupDialogs({
               }}
             >
               <Field label="Completed at">
-                <Input
+                <DatePickerField
                   defaultValue={toDatetimeLocal(new Date().toISOString())}
                   name="completedAt"
                   required
-                  type="datetime-local"
+                  mode="datetime"
                 />
               </Field>
               <Field label="Result">
@@ -2828,7 +4052,7 @@ function FollowupDialogs({
               {completionResult === 0 ? (
                 <>
                   <Field label="Next follow-up due at">
-                    <Input name="newFollowUpDueAt" type="datetime-local" />
+                    <DatePickerField name="newFollowUpDueAt" mode="datetime" defaultValue="" allowEmpty />
                   </Field>
                   <Field label="Next follow-up notes">
                     <Textarea name="newFollowUpNotes" />
@@ -2862,6 +4086,8 @@ function FollowUpsPage({
 }) {
   const [pendingPage, setPendingPage] = useState(1);
   const [todayPage, setTodayPage] = useState(1);
+  const [queueView, setQueueView] = useState("today");
+  const [queueRefreshTick, setQueueRefreshTick] = useState(0);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [modal, setModal] = useState(null);
   const [eligibleLeads, setEligibleLeads] = useState([]);
@@ -2928,12 +4154,12 @@ function FollowUpsPage({
     const pendingPromise = api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
       excludeDueToday: true,
       page: pendingPage,
-      pageSize: 12,
+      pageSize: operationalPageSize,
     });
     const todayPromise = api.getFollowUpsToday({
       employeeId: scope.employeeId || currentUser.employeeId,
       page: todayPage,
-      pageSize: 8,
+      pageSize: operationalPageSize,
     });
 
     Promise.all([pendingPromise, todayPromise])
@@ -2942,7 +4168,6 @@ function FollowUpsPage({
           return;
         }
 
-        const pendingItems = [...(pending.items || [])].sort(compareDueAsc);
         setState({
           data: {
             pending,
@@ -2967,16 +4192,60 @@ function FollowUpsPage({
     return () => {
       active = false;
     };
-  }, [api, currentRole, currentUser.employeeId, pendingPage, scope.employeeId, scope.valid, todayPage]);
+  }, [
+    api,
+    currentRole,
+    currentUser.employeeId,
+    pendingPage,
+    queueRefreshTick,
+    scope.employeeId,
+    scope.valid,
+    todayPage,
+  ]);
 
   const assignableEmployees = myTeam.length ? myTeam.filter((item) => item.role === "SalesRep") : [me].filter(Boolean);
+  const activeQueue = queueView === "today" ? state.data?.today : state.data?.pending;
+  const activeQueueItems = activeQueue?.items || [];
+  const activeQueuePage = queueView === "today" ? todayPage : pendingPage;
+  const setActiveQueuePage = queueView === "today" ? setTodayPage : setPendingPage;
+  const activeQueueMeta =
+    queueView === "today"
+      ? {
+          description: "Calls and callbacks that should not be missed.",
+          statusLabel: "Today",
+          title: "Due today",
+        }
+      : {
+          description: "Upcoming and overdue outreach for the current scope.",
+          statusLabel: "Pending",
+          title: "Pending queue",
+        };
+  const canShowDeleteFollowUp = (followup) =>
+    currentRole === "Admin" ||
+    (currentRole === "SalesRep" &&
+      (Number(currentUser.employeeId) === Number(followup.assignedTo) ||
+        Number(currentUser.employeeId) === Number(followup.leadOwnerId)));
+
+  async function deleteFollowUp(followup) {
+    if (!window.confirm("Delete this follow-up?")) {
+      return;
+    }
+
+    try {
+      await api.deleteFollowUp(followup.id);
+      toast.show("Follow-up deleted.");
+      setQueueRefreshTick((current) => current + 1);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
 
   return (
     <Page
       title="Follow-up command center"
       description={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
       action={
-        <div className="flex flex-col gap-3 md:flex-row md:items-end">
+        <div className="flex flex-col gap-2 md:flex-row md:items-end">
           <FocusToolbar
             api={api}
             currentRole={currentRole}
@@ -2984,7 +4253,7 @@ function FollowUpsPage({
             setWorkspace={setWorkspace}
           />
           {currentRole === "SalesRep" ? (
-            <Button onClick={() => setModal({ type: "create-followup", leadId: null })}>
+            <Button className="h-8 px-3 text-[11px] sm:h-9 sm:px-4" onClick={() => setModal({ type: "create-followup", leadId: null })}>
               <Plus className="h-4 w-4" />
               New follow-up
             </Button>
@@ -3000,100 +4269,119 @@ function FollowUpsPage({
       ) : state.error ? (
         <EmptyState title="Follow-up workspace unavailable" description={state.error} />
       ) : (
-        <div className="grid gap-5 xl:grid-cols-2">
-          <TableCard title="Due today" description="Calls and callbacks that should not be missed.">
-            <DataShell
-              loading={state.loading}
-              skeleton={<Skeleton className="h-[360px]" />}
-            >
+        <div className="space-y-3">
+          <OperationalCue
+            items={[
+              { label: "Queue", description: "Switch today and pending", icon: CalendarDays },
+              { label: "Outreach", description: "Edit or complete follow-ups", icon: ClipboardList },
+              { label: "Ownership", description: "Scoped to focused employee", icon: Users },
+            ]}
+          />
+          <TableCard
+            title={activeQueueMeta.title}
+            description={activeQueueMeta.description}
+            className="w-full max-w-[1280px] border-white/8 shadow-none"
+            action={
+              <div className="w-full sm:w-[220px]">
+                <SelectField
+                  className="h-8 text-xs"
+                  value={queueView}
+                  onChange={(event) => setQueueView(event.target.value)}
+                >
+                  <option value="today">Due today</option>
+                  <option value="pending">Pending queue</option>
+                </SelectField>
+              </div>
+            }
+          >
+          <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
+            <div className="space-y-2 sm:hidden">
+              {activeQueueItems.map((item) => (
+                <Card key={item.id} size="sm">
+                  <CardContent className="space-y-1.5 px-2.5 py-2.5">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-white">{item.contactName}</p>
+                        <p className="truncate text-[10px] text-slate-400">{item.companyName}</p>
+                      </div>
+                      <StatusPill tone={item.isOverdue ? "danger" : "accent"}>
+                        {item.isOverdue ? "Overdue" : activeQueueMeta.statusLabel}
+                      </StatusPill>
+                    </div>
+                    <p className="truncate text-[10px] text-slate-400">{item.leadOwnerName}</p>
+                    <p className="text-[10px] text-slate-400">{formatDateTime(item.dueAt)}</p>
+                    <div className="flex justify-end">
+                      <RowActionMenu
+                        items={[
+                          {
+                            label: "Edit",
+                            onSelect: () => setModal({ type: "edit-followup", followup: item }),
+                          },
+                          currentRole === "SalesRep" && !item.completedAt
+                            ? {
+                                label: "Complete",
+                                onSelect: () => setModal({ type: "complete-followup", followup: item }),
+                              }
+                            : null,
+                          canShowDeleteFollowUp(item)
+                            ? {
+                                label: "Delete",
+                                destructive: true,
+                                icon: <Trash2 className="h-4 w-4 text-red-400" />,
+                                onSelect: () => deleteFollowUp(item),
+                              }
+                            : null,
+                        ]}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+            <div className="hidden sm:block">
               <RowTable
                 columns={["Contact", "Company", "Lead owner", "Due", "Status", "Actions"]}
-                template="1fr 0.92fr 0.82fr 0.98fr 0.56fr 0.96fr"
-                rows={(state.data?.today.items || []).map((item) => (
-                  <div
-                    key={item.id}
-                    className="table-row"
-                    style={{ gridTemplateColumns: "1fr 0.92fr 0.82fr 0.98fr 0.56fr 0.96fr" }}
-                  >
-                    <div className="text-white">{item.contactName}</div>
-                    <div className="text-[var(--muted-foreground)]">{item.companyName}</div>
-                    <div className="text-[var(--muted-foreground)]">{item.leadOwnerName}</div>
-                    <div className="text-[var(--muted-foreground)]">{formatDateTime(item.dueAt)}</div>
-                    <div>
-                      <Badge variant={item.isOverdue ? "danger" : "accent"}>
-                        {item.isOverdue ? "Overdue" : "Today"}
-                      </Badge>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setModal({ type: "edit-followup", followup: item })}
-                      >
-                        Edit
-                      </Button>
-                      {currentRole === "SalesRep" ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setModal({ type: "complete-followup", followup: item })}
-                        >
-                          Complete
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
+                rows={activeQueueItems.map((item) => (
+                  <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                    <TableCell className="max-w-[180px] truncate px-3 py-3 text-white">{item.contactName}</TableCell>
+                    <TableCell className="max-w-[180px] truncate px-3 py-3 text-slate-400">{item.companyName}</TableCell>
+                    <TableCell className="max-w-[180px] truncate px-3 py-3 text-slate-400">{item.leadOwnerName}</TableCell>
+                    <TableCell className="whitespace-nowrap px-3 py-3 text-slate-400">{formatDateTime(item.dueAt)}</TableCell>
+                    <TableCell className="px-3 py-3">
+                      <StatusPill tone={item.isOverdue ? "danger" : "accent"}>
+                        {item.isOverdue ? "Overdue" : activeQueueMeta.statusLabel}
+                      </StatusPill>
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
+                      <RowActionMenu
+                        items={[
+                          {
+                            label: "Edit",
+                            onSelect: () => setModal({ type: "edit-followup", followup: item }),
+                          },
+                          currentRole === "SalesRep" && !item.completedAt
+                            ? {
+                                label: "Complete",
+                                onSelect: () => setModal({ type: "complete-followup", followup: item }),
+                              }
+                            : null,
+                          canShowDeleteFollowUp(item)
+                            ? {
+                                label: "Delete",
+                                destructive: true,
+                                icon: <Trash2 className="h-4 w-4 text-red-400" />,
+                                onSelect: () => deleteFollowUp(item),
+                              }
+                            : null,
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
                 ))}
               />
-              <Pager page={todayPage} setPage={setTodayPage} totalPages={state.data?.today.totalPages || 1} />
-            </DataShell>
-          </TableCard>
-          <TableCard title="Pending queue" description="Upcoming and overdue outreach for the current scope.">
-            <DataShell
-              loading={state.loading}
-              skeleton={<Skeleton className="h-[360px]" />}
-            >
-              <RowTable
-                columns={["Contact", "Company", "Lead owner", "Due", "Status", "Actions"]}
-                template="1.05fr 0.95fr 0.9fr 1.1fr 0.6fr 0.9fr"
-                rows={(state.data?.pending.items || []).map((item) => (
-                  <div
-                    key={item.id}
-                    className="table-row"
-                    style={{ gridTemplateColumns: "1.05fr 0.95fr 0.9fr 1.1fr 0.6fr 0.9fr" }}
-                  >
-                    <div className="text-white">{item.contactName}</div>
-                    <div className="text-[var(--muted-foreground)]">{item.companyName}</div>
-                    <div className="text-[var(--muted-foreground)]">{item.leadOwnerName}</div>
-                    <div className="text-[var(--muted-foreground)]">{formatDateTime(item.dueAt)}</div>
-                    <div>
-                      <Badge variant={item.isOverdue ? "danger" : "accent"}>
-                        {item.isOverdue ? "Overdue" : "Pending"}
-                      </Badge>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => setModal({ type: "edit-followup", followup: item })}
-                      >
-                        Edit
-                      </Button>
-                      {currentRole === "SalesRep" && !item.completedAt ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setModal({ type: "complete-followup", followup: item })}
-                        >
-                          Complete
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              />
-              <Pager page={pendingPage} setPage={setPendingPage} totalPages={state.data?.pending.totalPages || 1} />
-            </DataShell>
+            </div>
+            <Pager page={activeQueuePage} setPage={setActiveQueuePage} totalPages={activeQueue?.totalPages || 1} />
+          </DataShell>
           </TableCard>
         </div>
       )}
@@ -3106,12 +4394,12 @@ function FollowUpsPage({
           const pending = await api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
             excludeDueToday: true,
             page: pendingPage,
-            pageSize: 12,
+            pageSize: operationalPageSize,
           });
           const today = await api.getFollowUpsToday({
             employeeId: scope.employeeId || currentUser.employeeId,
             page: todayPage,
-            pageSize: 8,
+            pageSize: operationalPageSize,
           });
 
           setState({
@@ -3124,13 +4412,14 @@ function FollowUpsPage({
           });
         }}
         setModal={setModal}
+        setWorkspace={setWorkspace}
         toast={toast}
       />
     </Page>
   );
 }
 
-function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }) {
+function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorkspace, toast, workspace }) {
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeOrder, setActiveOrder] = useState(null);
@@ -3142,10 +4431,10 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
 
     const query =
       focusEmployee?.role === "SalesRep"
-        ? { page, pageSize: 12, salesRepId: focusEmployee.id }
+        ? { page, pageSize: operationalPageSize, salesRepId: focusEmployee.id }
         : focusEmployee?.role === "SalesManager"
-          ? { page, pageSize: 12, managerId: focusEmployee.id }
-          : { page, pageSize: 12 };
+          ? { page, pageSize: operationalPageSize, managerId: focusEmployee.id }
+          : { page, pageSize: operationalPageSize };
 
     api
       .getOrders(query)
@@ -3183,11 +4472,152 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
         api.getOrderById(order.id),
         api.getOrderItemsByOrder(order.id),
       ]);
-      setActiveOrder({ detail, items, summary: order });
+      setActiveOrder({ detail, items, summary: { ...order, ...detail } });
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
   }
+
+  async function refreshActiveOrder(orderId) {
+    const [detail, items] = await Promise.all([
+      api.getOrderById(orderId),
+      api.getOrderItemsByOrder(orderId),
+    ]);
+
+    setState((current) => ({
+      ...current,
+      data: current.data
+        ? {
+            ...current.data,
+            items: (current.data.items || []).map((order) =>
+              order.id === detail.id ? { ...order, ...detail } : order
+            ),
+          }
+        : current.data,
+    }));
+    setActiveOrder((current) =>
+      current
+        ? {
+            ...current,
+            detail,
+            items,
+            summary: {
+              ...current.summary,
+              ...detail,
+            },
+          }
+        : current
+    );
+  }
+
+  async function deleteOrderItem(item) {
+    if (activeOrder?.summary?.isLocked) {
+      toast.show("Order is locked. Unlock it before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateActiveOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
+    if (!window.confirm(`Delete ${item.productName || `Product #${item.productId}`} from this order?`)) {
+      return;
+    }
+
+    try {
+      await api.deleteOrderItem(item.id);
+      await refreshActiveOrder(item.orderId || activeOrder.summary.id);
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+      toast.show("Order item deleted.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function deleteAllOrderItems() {
+    if (!activeOrder) {
+      return;
+    }
+
+    if (activeOrder.summary.isLocked) {
+      toast.show("Order is locked. Unlock it before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateActiveOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
+    if (!activeOrder.items.length) {
+      return;
+    }
+
+    if (!window.confirm(`Delete all ${activeOrder.items.length} line items from Order #${activeOrder.summary.id}?`)) {
+      return;
+    }
+
+    try {
+      await api.deleteOrderItemsByOrder(activeOrder.summary.id);
+      await refreshActiveOrder(activeOrder.summary.id);
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+      toast.show("All order items deleted.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function toggleOrderLock() {
+    if (!activeOrder) {
+      return;
+    }
+
+    const canToggle =
+      currentRole === "Admin" ||
+      Number(activeOrder.summary.salesRepId) === Number(currentUser?.employeeId);
+
+    if (!canToggle) {
+      toast.show("Only the order owner or an admin can lock or unlock this order.", "danger");
+      return;
+    }
+
+    const nextLocked = !activeOrder.summary.isLocked;
+    try {
+      await api.updateOrderLock(activeOrder.summary.id, nextLocked);
+      await refreshActiveOrder(activeOrder.summary.id);
+      toast.show(nextLocked ? "Order locked." : "Order unlocked.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  useEffect(() => {
+    const pendingOrderId = workspace?.pendingOrderDetailId;
+    if (!pendingOrderId) {
+      return;
+    }
+
+    setWorkspace((current) =>
+      Number(current.pendingOrderDetailId) === Number(pendingOrderId)
+        ? { ...current, pendingOrderDetailId: null }
+        : current
+    );
+    openOrder({ id: pendingOrderId });
+  }, [workspace?.pendingOrderDetailId]);
+
+  const activeOrderLocked = Boolean(activeOrder?.summary?.isLocked);
+  const canToggleActiveOrderLock =
+    Boolean(activeOrder) &&
+    (currentRole === "Admin" ||
+      Number(activeOrder?.summary?.salesRepId) === Number(currentUser?.employeeId));
+  const canMutateActiveOrderItems = canToggleActiveOrderLock;
 
   return (
     <Page
@@ -3205,39 +4635,65 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
       {state.error ? (
         <EmptyState title="Orders unavailable" description={state.error} />
       ) : (
-        <TableCard title="Order book">
-          <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
-            <RowTable
-              columns={["Order", "Lead", "Sales rep", "Total", "Created", "Actions"]}
-              template="0.7fr 1.2fr 1fr 0.9fr 0.8fr 0.7fr"
-              rows={(state.data?.items || []).map((order) => (
-                <div
-                  key={order.id}
-                  className="table-row"
-                  style={{ gridTemplateColumns: "0.7fr 1.2fr 1fr 0.9fr 0.8fr 0.7fr" }}
-                >
-                  <div className="font-medium text-white">#{order.id}</div>
-                  <div>
-                    <p className="font-medium text-white">{order.leadName}</p>
-                    <p className="text-sm text-[var(--muted-foreground)]">{order.leadEmail}</p>
-                  </div>
-                  <div className="text-[var(--muted-foreground)]">{order.salesRepName}</div>
-                  <div className="text-white">{formatMoneyFixed(order.totalAmount)}</div>
-                  <div className="text-[var(--muted-foreground)]">{formatDate(order.createdAt)}</div>
-                  <div>
-                    <Button variant="ghost" size="sm" onClick={() => openOrder(order)}>
-                      Details
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            />
-            <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
-          </DataShell>
-        </TableCard>
+        <div className="space-y-3">
+          <OperationalCue
+            items={[
+              { label: "Order book", description: "Review revenue and order totals", icon: ShoppingCart },
+              { label: "Line items", description: "Open details to manage items", icon: Plus },
+              { label: "Scoped revenue", description: "Filtered by focused employee", icon: BarChart3 },
+            ]}
+          />
+          <TableCard title="Order book" className="w-full max-w-[1280px] border-white/8 shadow-none">
+            <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
+              <div className="grid grid-cols-2 gap-2 sm:hidden">
+                {(state.data?.items || []).map((order) => (
+                  <Card key={order.id} size="sm">
+                    <CardContent className="space-y-1.5 px-2.5 py-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-white">Order #{order.id}</p>
+                          <p className="truncate text-[10px] text-slate-400">{order.leadName}</p>
+                        </div>
+                        <p className="shrink-0 text-xs text-white">{formatMoneyFixed(order.totalAmount)}</p>
+                      </div>
+                      <p className="truncate text-[10px] text-slate-400">{order.salesRepName}</p>
+                      <p className="text-[10px] text-slate-400">{formatDate(order.createdAt)}</p>
+                      <div className="flex justify-end">
+                        <RowActionMenu items={[{ label: "Details", onSelect: () => openOrder(order) }]} />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <div className="hidden sm:block">
+                <RowTable
+                  columns={["Order", "Lead", "Sales rep", "Total", "Created", "Actions"]}
+                  rows={(state.data?.items || []).map((order) => (
+                    <TableRow key={order.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                      <TableCell className="px-3 py-3 font-medium text-white">#{order.id}</TableCell>
+                      <TableCell className="px-3 py-3">
+                        <div className="space-y-0.5">
+                          <p className="font-medium text-white">{order.leadName}</p>
+                          <p className="text-sm text-slate-400">{order.leadEmail}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-3 py-3 text-slate-400">{order.salesRepName}</TableCell>
+                      <TableCell className="px-3 py-3 text-white">{formatMoneyFixed(order.totalAmount)}</TableCell>
+                      <TableCell className="px-3 py-3 text-slate-400">{formatDate(order.createdAt)}</TableCell>
+                      <TableCell className="px-3 py-3">
+                        <RowActionMenu items={[{ label: "Details", onSelect: () => openOrder(order) }]} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                />
+              </div>
+              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+            </DataShell>
+          </TableCard>
+        </div>
       )}
       <Dialog open={Boolean(activeOrder)} onOpenChange={(open) => !open && setActiveOrder(null)}>
-        <DialogContent className="max-h-[90vh] !w-[min(94vw,980px)] overflow-y-auto">
+        <DialogContent className="max-h-[90vh] !w-[min(96vw,1200px)] overflow-y-auto sm:max-w-none">
           {activeOrder ? (
             <>
               <DialogHeader>
@@ -3248,37 +4704,97 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
                 </DialogDescription>
               </DialogHeader>
               <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-                <Card className="bg-white/[0.03]">
-                  <CardContent className="space-y-3 p-5 text-sm text-[var(--muted-foreground)]">
-                    <p>Total: <span className="text-white">{formatMoney(activeOrder.summary.totalAmount)}</span></p>
-                    <p>Created: {formatDateTime(activeOrder.summary.createdAt)}</p>
-                    <p>Lead email: {activeOrder.summary.leadEmail}</p>
-                  </CardContent>
-                </Card>
+                <DetailSection description="Key order metadata" title="Order summary">
+                  <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+                    <Metric compact label="Total" value={formatMoney(activeOrder.summary.totalAmount)} />
+                    <Metric compact label="Created" value={formatDateTime(activeOrder.summary.createdAt)} />
+                    <Metric compact label="Lead email" value={activeOrder.summary.leadEmail} />
+                  </div>
+                </DetailSection>
                 <TableCard
                   title="Order items"
+                  description={
+                    activeOrderLocked
+                      ? "LOCKED: line item addition and deletion are disabled."
+                      : "Add, remove, or clear order line items."
+                  }
                   action={
-                    <Button onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}>
-                      <Plus className="h-4 w-4" />
-                      Add line item
-                    </Button>
+                    canMutateActiveOrderItems ? (
+                      <div className="flex items-center gap-2">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              aria-label={activeOrderLocked ? "Unlock order" : "Lock order"}
+                              size="icon-sm"
+                              type="button"
+                              variant={activeOrderLocked ? "secondary" : "outline"}
+                              onClick={toggleOrderLock}
+                            >
+                              {activeOrderLocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {activeOrderLocked ? "Unlock order" : "Lock order"}
+                          </TooltipContent>
+                        </Tooltip>
+                        <Button
+                          aria-label="Delete all order items"
+                          className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          disabled={activeOrderLocked || !activeOrder.items.length}
+                          size="icon-sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={deleteAllOrderItems}
+                        >
+                          <Trash2 className="h-[18px] w-[18px]" />
+                        </Button>
+                        <Button
+                          aria-label="Add order item"
+                          disabled={activeOrderLocked}
+                          size="icon-sm"
+                          onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : null
                   }
                 >
+                  {activeOrderLocked ? (
+                    <div className="flex items-center gap-2 rounded-lg border border-sky-300/20 bg-sky-400/10 px-3 py-2 text-xs font-medium text-sky-100">
+                      <Lock className="h-3.5 w-3.5" />
+                      This order is locked. Line items remain visible, but mutations are disabled.
+                    </div>
+                  ) : null}
                   {activeOrder.items.length ? (
                     <div className="space-y-3">
                       {activeOrder.items.map((item) => (
-                        <div
-                          key={item.id}
-                          className="rounded-[22px] border border-white/8 bg-white/[0.03] p-4"
-                        >
-                          <p className="font-medium text-white">
-                            {item.quantity} × {item.productName || `Product #${item.productId}`}
-                          </p>
-                          <p className="text-sm text-[var(--muted-foreground)]">
-                            {formatMoney(item.unitPrice)} each
-                            {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
-                          </p>
-                        </div>
+                        <Card key={item.id} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                          <CardContent className="flex items-center justify-between gap-3 px-3 py-3">
+                            <div className="min-w-0 space-y-1.5">
+                              <p className="truncate text-sm font-medium text-white sm:text-base">
+                                {item.quantity} × {item.productName || `Product #${item.productId}`}
+                              </p>
+                              <p className="text-xs text-[var(--muted-foreground)] sm:text-sm">
+                                {formatMoney(item.unitPrice)} each
+                                {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
+                              </p>
+                            </div>
+                            {canMutateActiveOrderItems ? (
+                              <Button
+                                aria-label="Delete order item"
+                                className="shrink-0 text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                disabled={activeOrderLocked}
+                                size="icon-sm"
+                                type="button"
+                                variant="ghost"
+                                onClick={() => deleteOrderItem(item)}
+                              >
+                                <Trash2 className="h-[18px] w-[18px]" />
+                              </Button>
+                            ) : null}
+                          </CardContent>
+                        </Card>
                       ))}
                     </div>
                   ) : (
@@ -3336,6 +4852,7 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast }
 
 function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
   const [products, setProducts] = useState([]);
+  const [businessPolicy, setBusinessPolicy] = useState(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -3346,7 +4863,28 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
     loadAllPagedItems(api.getProducts)
       .then((items) => setProducts(items || []))
       .catch(() => setProducts([]));
+
+    api
+      .getBusinessPolicy()
+      .then((policy) => setBusinessPolicy(policy))
+      .catch(() => setBusinessPolicy(null));
   }, [api, modal]);
+
+  const formatDiscountRuleLabel = (rule) => {
+    if (rule.minQuantity === 1 && rule.maxQuantity === 1) {
+      return "1 ITEM";
+    }
+
+    if (rule.minQuantity === 2 && rule.maxQuantity === 2) {
+      return "2 ITEMS";
+    }
+
+    if (rule.minQuantity === 3 && !rule.maxQuantity) {
+      return "3+ ITEMS";
+    }
+
+    return String(rule.label || "").toUpperCase();
+  };
 
   return (
     <Dialog open={modal?.type === "create-order-item"} onOpenChange={(open) => !open && setModal(null)}>
@@ -3354,7 +4892,7 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
         <DialogHeader>
           <DialogTitle>Add order item</DialogTitle>
           <DialogDescription>
-            Discount limits are still enforced by the backend based on quantity.
+            Discount limits are enforced by backend policy and shown here for review.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -3380,6 +4918,27 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
             }
           }}
         >
+          {businessPolicy?.discountRules?.length ? (
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-[var(--panel-soft)] p-2">
+              {businessPolicy.discountRules.map((rule) => (
+                <div key={rule.label} className="min-w-0 rounded-lg border border-white/8 bg-white/[0.03] p-2">
+                  <p className="truncate text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                    {formatDiscountRuleLabel(rule)}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">
+                    {rule.maxDiscountPercent}% max
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Alert className="border-white/10 bg-[var(--panel-soft)] text-slate-200">
+              <AlertTitle className="text-white">Backend discount policy active</AlertTitle>
+              <AlertDescription className="text-slate-400">
+                Policy values could not be loaded, but the backend still validates the final discount.
+              </AlertDescription>
+            </Alert>
+          )}
           <Field label="Product">
             <SelectField name="productId" defaultValue={products[0]?.id || ""}>
               {products.map((product) => (
@@ -3411,25 +4970,24 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
 
 function ProductsPage({ api, currentRole, toast }) {
   const [page, setPage] = useState(1);
-  const [state, setState] = useState({ data: null, top: [], error: "", loading: true });
+  const [state, setState] = useState({ data: null, error: "", loading: true });
   const [modal, setModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [descriptionProduct, setDescriptionProduct] = useState(null);
 
   useEffect(() => {
     let active = true;
     setState((current) => ({ ...current, loading: true, error: "" }));
 
-    Promise.all([
-      api.getProducts({ page, pageSize: 12 }),
-      currentRole === "Admin" ? api.getHighestGrossingProducts({ limit: 8 }).catch(() => []) : Promise.resolve([]),
-    ])
-      .then(([data, top]) => {
+    api
+      .getProducts({ page, pageSize: operationalPageSize })
+      .then((data) => {
         if (!active) {
           return;
         }
 
-        setState({ data, top, error: "", loading: false });
+        setState({ data, error: "", loading: false });
       })
       .catch((error) => {
         if (!active) {
@@ -3438,7 +4996,6 @@ function ProductsPage({ api, currentRole, toast }) {
 
         setState({
           data: null,
-          top: [],
           error: error instanceof Error ? error.message : String(error),
           loading: false,
         });
@@ -3447,7 +5004,7 @@ function ProductsPage({ api, currentRole, toast }) {
     return () => {
       active = false;
     };
-  }, [api, currentRole, page]);
+  }, [api, page]);
 
   return (
     <Page
@@ -3465,48 +5022,110 @@ function ProductsPage({ api, currentRole, toast }) {
       {state.error ? (
         <EmptyState title="Products unavailable" description={state.error} />
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-          <TableCard title="Catalog">
+        <div className="space-y-3">
+          <OperationalCue
+            items={[
+              { label: "Catalog", description: "Maintain product SKUs", icon: BriefcaseBusiness },
+              { label: "Pricing", description: "Used on order line items", icon: BarChart3 },
+              { label: "Descriptions", description: "Open full copy on demand", icon: ClipboardList },
+            ]}
+          />
+          <TableCard title="Catalog" className="w-full max-w-[1280px] border-white/8 shadow-none">
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
-              <RowTable
-                columns={currentRole === "Admin" ? ["Product", "Description", "Price", "Created", "Actions"] : ["Product", "Description", "Price", "Created"]}
-                template={currentRole === "Admin" ? "1fr 1.3fr 0.7fr 0.7fr 0.7fr" : "1fr 1.3fr 0.7fr 0.7fr"}
-                rows={(state.data?.items || []).map((product) => (
-                  <div
-                    key={product.id}
-                    className="table-row"
-                    style={{ gridTemplateColumns: currentRole === "Admin" ? "1fr 1.3fr 0.7fr 0.7fr 0.7fr" : "1fr 1.3fr 0.7fr 0.7fr" }}
-                  >
-                    <div className="font-medium text-white">{product.name}</div>
-                    <div className="text-[var(--muted-foreground)]">{product.description || "—"}</div>
-                    <div className="text-white">{formatMoney(product.price)}</div>
-                    <div className="text-[var(--muted-foreground)]">{formatDate(product.createdAt)}</div>
-                    {currentRole === "Admin" ? (
-                      <div>
-                        <Button size="sm" variant="ghost" onClick={() => setEditingProduct(product)}>
-                          Edit
-                        </Button>
+              <div className="grid grid-cols-2 gap-2 sm:hidden">
+                {(state.data?.items || []).map((product) => (
+                  <Card key={product.id} size="sm">
+                    <CardContent className="space-y-1.5 px-2.5 py-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-white">{product.name}</p>
+                          <p className="line-clamp-2 text-[10px] text-slate-400">{product.description || "—"}</p>
+                        </div>
+                        <p className="shrink-0 text-xs text-white">{formatMoney(product.price)}</p>
                       </div>
-                    ) : null}
-                  </div>
+                      <p className="text-[10px] text-slate-400">{formatDate(product.createdAt)}</p>
+                      {currentRole === "Admin" ? (
+                        <div className="flex justify-end">
+                          <RowActionMenu
+                            items={[
+                              shouldShowDescriptionDisclosure(product.description)
+                                ? { label: "See description", onSelect: () => setDescriptionProduct(product) }
+                                : null,
+                              { label: "Edit", onSelect: () => setEditingProduct(product) },
+                            ]}
+                          />
+                        </div>
+                      ) : shouldShowDescriptionDisclosure(product.description) ? (
+                        <div className="flex justify-end">
+                          <Button
+                            className="h-7 px-2 text-[10px]"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDescriptionProduct(product)}
+                          >
+                            See more
+                          </Button>
+                        </div>
+                      ) : null}
+                    </CardContent>
+                  </Card>
                 ))}
-              />
+              </div>
+              <div className="hidden sm:block">
+                <RowTable
+                  columns={currentRole === "Admin" ? ["Product", "Description", "Price", "Created", "Actions"] : ["Product", "Description", "Price", "Created"]}
+                  rows={(state.data?.items || []).map((product) => (
+                    <TableRow key={product.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                      <TableCell className="w-[22%] px-3 py-3 font-medium text-white">{product.name}</TableCell>
+                      <TableCell className="w-[42%] max-w-0 px-3 py-3 text-slate-400">
+                        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                          <span className="min-w-0 truncate">{product.description || "—"}</span>
+                          {shouldShowDescriptionDisclosure(product.description) ? (
+                            <Button
+                              className="h-7 shrink-0 rounded-full border border-[rgba(59,179,255,0.28)] bg-[rgba(18,86,215,0.12)] px-2.5 text-[11px] text-blue-100 hover:bg-[rgba(18,86,215,0.24)] hover:text-white"
+                              size="sm"
+                              type="button"
+                              variant="outline"
+                              onClick={() => setDescriptionProduct(product)}
+                            >
+                              See more
+                            </Button>
+                          ) : null}
+                        </div>
+                      </TableCell>
+                      <TableCell className="w-[13%] px-3 py-3 text-white">{formatMoney(product.price)}</TableCell>
+                      <TableCell className="w-[13%] px-3 py-3 text-slate-400">{formatDate(product.createdAt)}</TableCell>
+                      {currentRole === "Admin" ? (
+                        <TableCell className="px-3 py-3">
+                          <RowActionMenu items={[{ label: "Edit", onSelect: () => setEditingProduct(product) }]} />
+                        </TableCell>
+                      ) : null}
+                    </TableRow>
+                  ))}
+                />
+              </div>
               <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
             </DataShell>
           </TableCard>
-          {currentRole === "Admin" ? (
-              <ChartCard
-                title="Highest grossing products"
-                description=""
-                items={state.top}
-                labelKey="productName"
-                valueKey="revenue"
-            />
-          ) : null}
         </div>
       )}
+      <Dialog open={Boolean(descriptionProduct)} onOpenChange={(open) => !open && setDescriptionProduct(null)}>
+        <DialogContent className="w-[min(94vw,620px)]">
+          {descriptionProduct ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>Product description</DialogDescription>
+                <DialogTitle>{descriptionProduct.name}</DialogTitle>
+              </DialogHeader>
+              <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-4 text-sm leading-6 text-slate-200">
+                {descriptionProduct.description || "No description provided."}
+              </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <Dialog open={modal} onOpenChange={setModal}>
-        <DialogContent>
+        <DialogContent className="w-[min(94vw,560px)]">
           <DialogHeader>
             <DialogTitle>Create product</DialogTitle>
             <DialogDescription>Admin-only catalog creation.</DialogDescription>
@@ -3525,9 +5144,8 @@ function ProductsPage({ api, currentRole, toast }) {
                 });
                 setModal(false);
                 toast.show("Product created.");
-                const data = await api.getProducts({ page, pageSize: 12 });
-                const top = currentRole === "Admin" ? await api.getHighestGrossingProducts({ limit: 8 }).catch(() => []) : [];
-                setState({ data, top, error: "", loading: false });
+                const data = await api.getProducts({ page, pageSize: operationalPageSize });
+                setState({ data, error: "", loading: false });
               } catch (error) {
                 toast.show(error instanceof Error ? error.message : String(error), "danger");
               } finally {
@@ -3556,7 +5174,7 @@ function ProductsPage({ api, currentRole, toast }) {
         </DialogContent>
       </Dialog>
       <Dialog open={Boolean(editingProduct)} onOpenChange={(open) => !open && setEditingProduct(null)}>
-        <DialogContent>
+        <DialogContent className="w-[min(94vw,560px)]">
           <DialogHeader>
             <DialogTitle>Edit product</DialogTitle>
           </DialogHeader>
@@ -3582,8 +5200,7 @@ function ProductsPage({ api, currentRole, toast }) {
                   });
                   setEditingProduct(null);
                   toast.show("Product updated.");
-                  const data = await api.getProducts({ page, pageSize: 12 });
-                  const top = currentRole === "Admin" ? await api.getHighestGrossingProducts({ limit: 8 }).catch(() => []) : [];
+                  const data = await api.getProducts({ page, pageSize: operationalPageSize });
                   setState({
                     data: {
                       ...data,
@@ -3591,7 +5208,6 @@ function ProductsPage({ api, currentRole, toast }) {
                         product.id === updatedProduct.id ? { ...product, ...updatedProduct } : product
                       ),
                     },
-                    top,
                     error: "",
                     loading: false,
                   });
@@ -3637,24 +5253,25 @@ function ProductsPage({ api, currentRole, toast }) {
 
 function CompaniesPage({ api, currentRole, toast }) {
   const [page, setPage] = useState(1);
-  const [state, setState] = useState({ data: null, top: [], error: "", loading: true });
+  const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeCompany, setActiveCompany] = useState(null);
+  const [companyContactQuery, setCompanyContactQuery] = useState("");
+  const deferredCompanyContactQuery = useDeferredValue(companyContactQuery);
   const [modal, setModal] = useState(false);
+  const [nclTarget, setNclTarget] = useState(null);
 
   useEffect(() => {
     let active = true;
     setState((current) => ({ ...current, loading: true, error: "" }));
 
-    Promise.all([
-      api.getCompanies({ page, pageSize: 12 }),
-      currentRole === "Admin" ? api.getRevenueByCompany({}).catch(() => []) : Promise.resolve([]),
-    ])
-      .then(([data, top]) => {
+    api
+      .getCompanies({ page, pageSize: operationalPageSize })
+      .then((data) => {
         if (!active) {
           return;
         }
 
-        setState({ data, top, error: "", loading: false });
+        setState({ data, error: "", loading: false });
       })
       .catch((error) => {
         if (!active) {
@@ -3663,7 +5280,6 @@ function CompaniesPage({ api, currentRole, toast }) {
 
         setState({
           data: null,
-          top: [],
           error: error instanceof Error ? error.message : String(error),
           loading: false,
         });
@@ -3672,16 +5288,27 @@ function CompaniesPage({ api, currentRole, toast }) {
     return () => {
       active = false;
     };
-  }, [api, currentRole, page]);
+  }, [api, page]);
 
-  async function openCompany(company, contactsPage = 1, ordersPage = 1) {
+  async function openCompany(company, contactsPage = 1, ordersPage = 1, contactSearch = companyContactQuery) {
     try {
+      const isSameCompany = Number(activeCompany?.base?.id) === Number(company.id);
+      const normalizedContactSearch = isSameCompany ? contactSearch.trim() : "";
+
+      if (!isSameCompany) {
+        setCompanyContactQuery("");
+      }
+
       const [contacts, orders] = await Promise.all([
         currentRole === "SalesRep"
           ? Promise.resolve({ items: [] })
-          : api.getContactsByCompany(company.id, { page: contactsPage, pageSize: 8 }).catch(() => ({ items: [], totalPages: 1, page: contactsPage })),
+          : api.getContactsByCompany(company.id, {
+              page: contactsPage,
+              pageSize: operationalPageSize,
+              search: normalizedContactSearch || null,
+            }).catch(() => ({ items: [], totalPages: 1, page: contactsPage })),
         currentRole === "Admin"
-          ? api.getOrdersByCompany(company.id, { page: ordersPage, pageSize: 8 }).catch(() => ({ items: [], totalPages: 1, page: ordersPage }))
+          ? api.getOrdersByCompany(company.id, { page: ordersPage, pageSize: operationalPageSize }).catch(() => ({ items: [], totalPages: 1, page: ordersPage }))
           : Promise.resolve({ items: [] }),
       ]);
 
@@ -3694,6 +5321,53 @@ function CompaniesPage({ api, currentRole, toast }) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
   }
+
+  async function refreshCompanyDetails() {
+    if (!activeCompany?.base) {
+      return;
+    }
+
+    await openCompany(
+      activeCompany.base,
+      activeCompany.contacts.page || 1,
+      activeCompany.orders.page || 1,
+      companyContactQuery
+    );
+  }
+
+  useEffect(() => {
+    if (!activeCompany || currentRole === "SalesRep") {
+      return undefined;
+    }
+
+    let active = true;
+    api
+      .getContactsByCompany(activeCompany.base.id, {
+        page: 1,
+        pageSize: operationalPageSize,
+        search: deferredCompanyContactQuery.trim() || null,
+      })
+      .then((contacts) => {
+        if (!active) {
+          return;
+        }
+
+        setActiveCompany((current) =>
+          current && Number(current.base.id) === Number(activeCompany.base.id)
+            ? { ...current, contacts }
+            : current
+        );
+      })
+      .catch((error) => {
+        if (active) {
+          toast.show(error instanceof Error ? error.message : String(error), "danger");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, activeCompany?.base?.id, currentRole, deferredCompanyContactQuery, toast]);
 
   return (
     <Page
@@ -3711,128 +5385,289 @@ function CompaniesPage({ api, currentRole, toast }) {
       {state.error ? (
         <EmptyState title="Companies unavailable" description={state.error} />
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-          <TableCard title="Company directory">
+        <div className="space-y-3">
+          <OperationalCue
+            items={[
+              { label: "Accounts", description: "Browse company coverage", icon: Building2 },
+              { label: "Contacts", description: "Open details for people", icon: Users },
+              { label: "Revenue context", description: "Admin detail includes orders", icon: ShoppingCart },
+            ]}
+          />
+          <TableCard title="Company directory" className="w-full max-w-[1280px] border-white/8 shadow-none">
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
-              <RowTable
-                columns={currentRole === "SalesRep" ? ["Company", "Industry", "Created"] : ["Company", "Industry", "Created", "Actions"]}
-                template={currentRole === "SalesRep" ? "1.2fr 0.8fr 0.8fr" : "1.2fr 0.8fr 0.8fr 0.7fr"}
-                rows={(state.data?.items || []).map((company) => (
-                  <div
-                    key={company.id}
-                    className="table-row"
-                    style={{
-                      gridTemplateColumns:
-                        currentRole === "SalesRep"
-                          ? "1.2fr 0.8fr 0.8fr"
-                          : "1.2fr 0.8fr 0.8fr 0.7fr",
-                    }}
-                  >
-                    <div className="font-medium text-white">{company.name}</div>
-                    <div className="text-[var(--muted-foreground)]">{formatIndustry(company.industry)}</div>
-                    <div className="text-[var(--muted-foreground)]">{formatDate(company.createdAt)}</div>
-                    {currentRole === "SalesRep" ? null : (
-                      <div>
-                        <Button variant="ghost" size="sm" onClick={() => openCompany(company)}>
-                          Detail
-                        </Button>
+              <div className="grid grid-cols-2 gap-2 sm:hidden">
+                {(state.data?.items || []).map((company) => (
+                  <Card key={company.id} size="sm">
+                    <CardContent className="space-y-1.5 px-2.5 py-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-white">{company.name}</p>
+                          <p className="truncate text-[10px] text-slate-400">{formatIndustry(company.industry)}</p>
+                        </div>
+                        <p className="shrink-0 text-[10px] text-slate-400">{formatDate(company.createdAt)}</p>
                       </div>
-                    )}
-                  </div>
+                      {currentRole === "SalesRep" ? null : (
+                        <div className="flex justify-end">
+                          <RowActionMenu items={[{ label: "Details", onSelect: () => openCompany(company) }]} />
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
                 ))}
-              />
+              </div>
+              <div className="hidden sm:block">
+                <RowTable
+                  columns={currentRole === "SalesRep" ? ["Company", "Industry", "Created"] : ["Company", "Industry", "Created", "Actions"]}
+                  rows={(state.data?.items || []).map((company) => (
+                    <TableRow key={company.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                      <TableCell className="px-3 py-3 font-medium text-white">{company.name}</TableCell>
+                      <TableCell className="px-3 py-3 text-slate-400">{formatIndustry(company.industry)}</TableCell>
+                      <TableCell className="px-3 py-3 text-slate-400">{formatDate(company.createdAt)}</TableCell>
+                      {currentRole === "SalesRep" ? null : (
+                        <TableCell className="px-3 py-3">
+                          <RowActionMenu items={[{ label: "Detail", onSelect: () => openCompany(company) }]} />
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                />
+              </div>
               <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
             </DataShell>
           </TableCard>
-          {currentRole === "Admin" ? (
-              <ChartCard
-                title="Top company revenue"
-                description=""
-                items={(state.top || []).slice(0, 8)}
-                labelKey="companyName"
-                valueKey="revenue"
-            />
-          ) : null}
         </div>
       )}
-      {activeCompany ? (
-        <Card className="mt-5">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div>
-                <CardDescription>Company detail</CardDescription>
-                <CardTitle>{activeCompany.base.name}</CardTitle>
-                <CardDescription>{formatIndustry(activeCompany.base.industry)}</CardDescription>
-              </div>
-              <Button variant="ghost" onClick={() => setActiveCompany(null)}>
-                Close detail
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="grid gap-5 lg:grid-cols-2">
-            <TableCard title="Contacts">
-              {currentRole === "SalesRep" ? (
-                <p className="text-sm text-[var(--muted-foreground)]">
-                  Contacts are not directly accessible for sales reps in this view.
-                </p>
-              ) : activeCompany.contacts.items?.length ? (
-                <div className="space-y-3">
-                  {activeCompany.contacts.items.map((contact) => (
-                    <div
-                      key={contact.id}
-                      className="rounded-[22px] border border-white/8 bg-white/[0.03] p-4"
-                    >
-                      <p className="font-medium text-white">{contact.name}</p>
-                      <p className="text-sm text-[var(--muted-foreground)]">
-                        {contact.email}
-                        {contact.phone ? ` · ${contact.phone}` : ""}
-                      </p>
-                    </div>
-                  ))}
-                  <Pager
-                    page={activeCompany.contacts.page || 1}
-                    setPage={(next) => openCompany(activeCompany.base, typeof next === "function" ? next(activeCompany.contacts.page || 1) : next, activeCompany.orders.page || 1)}
-                    totalPages={activeCompany.contacts.totalPages || 1}
-                  />
-                </div>
-              ) : (
-                <p className="text-sm text-[var(--muted-foreground)]">No contacts returned.</p>
-              )}
-            </TableCard>
-            {currentRole === "Admin" ? (
-              <TableCard title="Company orders">
-                {activeCompany.orders.items?.length ? (
-                  <div className="space-y-3">
-                    {activeCompany.orders.items.map((order) => (
-                      <div
-                        key={order.id}
-                        className="rounded-[22px] border border-white/8 bg-white/[0.03] p-4"
-                      >
-                        <p className="font-medium text-white">Order #{order.id}</p>
-                        <p className="text-sm text-[var(--muted-foreground)]">
-                          {order.leadName} · {formatMoney(order.totalAmount)}
-                        </p>
-                      </div>
-                    ))}
-                    <Pager
-                      page={activeCompany.orders.page || 1}
-                      setPage={(next) => openCompany(activeCompany.base, activeCompany.contacts.page || 1, typeof next === "function" ? next(activeCompany.orders.page || 1) : next)}
-                      totalPages={activeCompany.orders.totalPages || 1}
-                    />
+      <Dialog open={Boolean(activeCompany)} onOpenChange={(open) => !open && setActiveCompany(null)}>
+        <DialogContent
+          className={cn(
+            "max-h-[90vh] overflow-y-auto sm:max-w-none",
+            currentRole === "Admin" ? "!w-[min(98vw,1380px)]" : "!w-[min(96vw,760px)]"
+          )}
+        >
+          {activeCompany ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>Company detail</DialogDescription>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <DialogTitle>{activeCompany.base.name}</DialogTitle>
+                    <DialogDescription>{formatIndustry(activeCompany.base.industry)}</DialogDescription>
                   </div>
-                ) : (
-                  <p className="text-sm text-[var(--muted-foreground)]">No company orders returned.</p>
+                  <Button
+                    className="w-full sm:w-auto"
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setNclTarget({
+                        companyId: activeCompany.base.id,
+                        label: activeCompany.base.name,
+                        type: "company",
+                      })
+                    }
+                  >
+                    <PhoneOff className="h-4 w-4" />
+                    Add company to NCL
+                  </Button>
+                </div>
+              </DialogHeader>
+              <div
+                className={cn(
+                  "mx-auto grid w-full gap-4",
+                  currentRole === "Admin" ? "max-w-[1280px] lg:grid-cols-2" : "max-w-[700px]"
                 )}
-              </TableCard>
-            ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
+              >
+                <TableCard
+                  title="Contacts"
+                  action={
+                    currentRole === "SalesRep" ? null : (
+                      <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] lg:w-[260px]">
+                        <InputGroupAddon>
+                          <Search className="h-3.5 w-3.5" />
+                        </InputGroupAddon>
+                        <InputGroupInput
+                          className="h-8 text-xs text-white placeholder:text-slate-500"
+                          placeholder="Search contacts"
+                          value={companyContactQuery}
+                          onChange={(event) => setCompanyContactQuery(event.target.value)}
+                        />
+                      </InputGroup>
+                    )
+                  }
+                >
+                  {currentRole === "SalesRep" ? (
+                    <p className="text-xs text-[var(--muted-foreground)]">
+                      Contacts are not directly accessible for sales reps in this view.
+                    </p>
+                  ) : activeCompany.contacts.items?.length ? (
+                    <>
+                      <div className="space-y-2 lg:hidden">
+                        {activeCompany.contacts.items.map((contact) => (
+                          <Card key={contact.id} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                            <CardContent className="space-y-1 px-3 py-3">
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <p className="truncate text-sm font-medium text-white">{contact.name}</p>
+                                  <p className="truncate text-xs text-[var(--muted-foreground)]">
+                                    {contact.email}
+                                    {contact.phone ? ` · ${contact.phone}` : ""}
+                                  </p>
+                                </div>
+                                <Button
+                                  aria-label="Add contact to no-call list"
+                                  className="shrink-0"
+                                  size="icon-sm"
+                                  type="button"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    setNclTarget({
+                                      contactId: contact.id,
+                                      label: contact.name,
+                                      subtitle: contact.email,
+                                      type: "contact",
+                                    })
+                                  }
+                                >
+                                  <PhoneOff className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                      <div className="hidden lg:block">
+                        <RowTable
+                          columns={["Contact", "Email", "Phone", "Actions"]}
+                          rows={activeCompany.contacts.items.map((contact) => (
+                            <TableRow key={contact.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                              <TableCell className="max-w-[180px] truncate px-3 py-3 font-medium text-white">{contact.name}</TableCell>
+                              <TableCell className="max-w-[260px] truncate px-3 py-3 text-slate-400">{contact.email}</TableCell>
+                              <TableCell className="max-w-[140px] truncate px-3 py-3 text-slate-400">{contact.phone || "—"}</TableCell>
+                              <TableCell className="px-3 py-3">
+                                <RowActionMenu
+                                  items={[
+                                    {
+                                      label: "Add to NCL",
+                                      onSelect: () =>
+                                        setNclTarget({
+                                          contactId: contact.id,
+                                          label: contact.name,
+                                          subtitle: contact.email,
+                                          type: "contact",
+                                        }),
+                                    },
+                                  ]}
+                                />
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        />
+                        <Pager
+                          page={activeCompany.contacts.page || 1}
+                          setPage={(next) =>
+                            openCompany(
+                              activeCompany.base,
+                              typeof next === "function" ? next(activeCompany.contacts.page || 1) : next,
+                              activeCompany.orders.page || 1,
+                              companyContactQuery
+                            )
+                          }
+                          totalPages={activeCompany.contacts.totalPages || 1}
+                        />
+                      </div>
+                      <Pager
+                        className="lg:hidden"
+                        page={activeCompany.contacts.page || 1}
+                        setPage={(next) =>
+                          openCompany(
+                            activeCompany.base,
+                            typeof next === "function" ? next(activeCompany.contacts.page || 1) : next,
+                            activeCompany.orders.page || 1,
+                            companyContactQuery
+                          )
+                        }
+                        totalPages={activeCompany.contacts.totalPages || 1}
+                      />
+                    </>
+                  ) : (
+                    <p className="text-xs text-[var(--muted-foreground)]">
+                      {companyContactQuery.trim() ? "No contacts match this search." : "No contacts returned."}
+                    </p>
+                  )}
+                </TableCard>
+                {currentRole === "Admin" ? (
+                  <TableCard title="Company orders">
+                    {activeCompany.orders.items?.length ? (
+                      <>
+                        <div className="space-y-2 lg:hidden">
+                          {activeCompany.orders.items.map((order) => (
+                            <Card key={order.id} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                              <CardContent className="space-y-1 px-3 py-3">
+                                <p className="text-sm font-medium text-white">Order #{order.id}</p>
+                                <p className="text-xs text-[var(--muted-foreground)]">
+                                  {order.leadName} · {formatMoney(order.totalAmount)}
+                                </p>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                        <div className="hidden lg:block">
+                          <RowTable
+                            columns={["Order", "Lead", "Total"]}
+                            rows={activeCompany.orders.items.map((order) => (
+                              <TableRow key={order.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                                <TableCell className="px-3 py-3 font-medium text-white">#{order.id}</TableCell>
+                                <TableCell className="max-w-[320px] truncate px-3 py-3 text-slate-400">{order.leadName}</TableCell>
+                                <TableCell className="px-3 py-3 text-slate-400">{formatMoney(order.totalAmount)}</TableCell>
+                              </TableRow>
+                            ))}
+                          />
+                          <Pager
+                            page={activeCompany.orders.page || 1}
+                            setPage={(next) =>
+                              openCompany(
+                                activeCompany.base,
+                                activeCompany.contacts.page || 1,
+                                typeof next === "function" ? next(activeCompany.orders.page || 1) : next
+                              )
+                            }
+                            totalPages={activeCompany.orders.totalPages || 1}
+                          />
+                        </div>
+                        <Pager
+                          className="lg:hidden"
+                          page={activeCompany.orders.page || 1}
+                          setPage={(next) =>
+                            openCompany(
+                              activeCompany.base,
+                              activeCompany.contacts.page || 1,
+                              typeof next === "function" ? next(activeCompany.orders.page || 1) : next
+                            )
+                          }
+                          totalPages={activeCompany.orders.totalPages || 1}
+                        />
+                      </>
+                    ) : (
+                      <p className="text-xs text-[var(--muted-foreground)]">No company orders returned.</p>
+                    )}
+                  </TableCard>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <CreateCompanyDialog api={api} modal={modal} setModal={setModal} toast={toast} onRefresh={async () => {
-        const data = await api.getCompanies({ page, pageSize: 12 });
-        const top = currentRole === "Admin" ? await api.getRevenueByCompany({}).catch(() => []) : [];
-        setState({ data, top, error: "", loading: false });
+        const data = await api.getCompanies({ page, pageSize: operationalPageSize });
+        setState({ data, error: "", loading: false });
       }} />
+      <NoCallEntryDialog
+        api={api}
+        target={nclTarget}
+        setTarget={setNclTarget}
+        toast={toast}
+        onRefresh={refreshCompanyDetails}
+      />
     </Page>
   );
 }
@@ -3894,11 +5729,99 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
   );
 }
 
-function NoCallPage({ api }) {
+function NoCallEntryDialog({ api, target, onRefresh, setTarget, toast }) {
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <Dialog open={Boolean(target)} onOpenChange={(open) => !open && setTarget(null)}>
+      <DialogContent className="w-[min(94vw,520px)]">
+        {target ? (
+          <>
+            <DialogHeader>
+              <DialogDescription>No-call compliance</DialogDescription>
+              <DialogTitle>Add {target.type} to NCL</DialogTitle>
+              <DialogDescription>
+                {target.label}
+                {target.subtitle ? ` · ${target.subtitle}` : ""}
+              </DialogDescription>
+            </DialogHeader>
+            <Alert className="border-sky-300/20 bg-sky-400/10 text-sky-50">
+              <PhoneOff className="h-4 w-4" />
+              <AlertTitle>Restriction becomes active immediately</AlertTitle>
+              <AlertDescription>
+                Future lead creation or follow-up workflows for this target will be blocked by backend compliance checks.
+              </AlertDescription>
+            </Alert>
+            <form
+              className="space-y-4"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const formData = new FormData(event.currentTarget);
+                setSaving(true);
+                try {
+                  await api.addNoCallListEntry({
+                    companyId: target.companyId || null,
+                    contactId: target.contactId || null,
+                    reason: formData.get("reason"),
+                  });
+                  toast.show("No-call entry added.");
+                  setTarget(null);
+                  await onRefresh?.();
+                } catch (error) {
+                  toast.show(error instanceof Error ? error.message : String(error), "danger");
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              <Field label="Reason">
+                <Textarea
+                  className="min-h-24"
+                  name="reason"
+                  placeholder="Legal request, explicit refusal, compliance escalation..."
+                  required
+                />
+              </Field>
+              <div className="flex justify-end gap-3">
+                <Button variant="ghost" type="button" onClick={() => setTarget(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Adding..." : "Add to NCL"}
+                </Button>
+              </div>
+            </form>
+          </>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NoCallPage({ api, currentRole, toast }) {
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
+
+  async function removeEntry(entry) {
+    if (!window.confirm(`Remove ${entry.contactName || entry.companyName || "this entry"} from the no-call list?`)) {
+      return;
+    }
+
+    try {
+      await api.removeNoCallListEntry(entry.id);
+      toast.show("No-call entry removed.");
+      const data = await api.getNoCallList({
+        page,
+        pageSize: operationalPageSize,
+        search: deferredQuery.trim() || null,
+      });
+      setState({ data, error: "", loading: false });
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
 
   useEffect(() => {
     setPage(1);
@@ -3909,7 +5832,7 @@ function NoCallPage({ api }) {
     setState({ data: null, error: "", loading: true });
 
     api
-      .getNoCallList({ page, pageSize: 12, search: deferredQuery.trim() || null })
+      .getNoCallList({ page, pageSize: operationalPageSize, search: deferredQuery.trim() || null })
       .then((data) => {
         if (!active) {
           return;
@@ -3938,54 +5861,397 @@ function NoCallPage({ api }) {
     <Page
       title="No-call compliance"
       description=""
-      action={
-        <label className="w-[200px]">
-          <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-            Search
-          </span>
-          <Input
-            placeholder="Search entries"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-      }
     >
       {state.error ? (
         <EmptyState title="No-call list unavailable" description={state.error} />
       ) : (
-        <TableCard title="Blocked contacts and companies">
-          <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
-            <RowTable
-              columns={["Entity", "Reason", "Created", "Expires", "Created by"]}
-              template="1.4fr 1fr 0.8fr 0.8fr 1fr"
-              rows={(state.data?.items || []).map((entry) => (
-                <div
-                  key={entry.id}
-                  className="table-row"
-                  style={{ gridTemplateColumns: "1.4fr 1fr 0.8fr 0.8fr 1fr" }}
-                >
-                  <div>
-                    <p className="font-medium text-white">
-                      {entry.contactName || entry.companyName || "Unknown"}
-                    </p>
-                    <p className="text-sm text-[var(--muted-foreground)]">{entry.contactEmail || "—"}</p>
-                  </div>
-                  <div className="text-[var(--muted-foreground)]">{entry.reason}</div>
-                  <div className="text-[var(--muted-foreground)]">{formatDate(entry.createdAt)}</div>
-                  <div className="text-[var(--muted-foreground)]">{formatDate(entry.expiresAt)}</div>
-                  <div className="text-[var(--muted-foreground)]">
-                    {entry.createdByEmail || `Employee #${entry.createdBy}`}
-                  </div>
-                </div>
+        <div className="space-y-3">
+          <OperationalCue
+            items={[
+              { label: "Compliance", description: "Blocked outreach targets", icon: PhoneOff },
+              { label: "Expiration", description: "Review active restrictions", icon: CalendarDays },
+              { label: "Audit trail", description: "Track who added entries", icon: ClipboardList },
+            ]}
+          />
+          <TableCard
+            title="Blocked contacts and companies"
+            className="w-full max-w-[1280px] border-white/8 shadow-none"
+            action={
+              <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[240px]">
+                <InputGroupAddon>
+                  <Search className="h-3.5 w-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  className="h-8 text-xs text-white placeholder:text-slate-500"
+                  placeholder="Search entries"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </InputGroup>
+            }
+          >
+            <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
+            <div className="space-y-2 sm:hidden">
+              {(state.data?.items || []).map((entry) => (
+                <Card key={entry.id} size="sm">
+                  <CardContent className="space-y-1.5 px-2.5 py-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-medium text-white">{entry.contactName || entry.companyName || "Unknown"}</p>
+                        <p className="truncate text-[10px] text-slate-400">{entry.contactEmail || "—"}</p>
+                      </div>
+                      <p className="shrink-0 text-[10px] text-slate-400">{formatDate(entry.createdAt)}</p>
+                    </div>
+                    <p className="line-clamp-2 text-[10px] text-slate-400">{entry.reason}</p>
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                      <span>{formatDate(entry.expiresAt)}</span>
+                      <span className="truncate">{entry.createdByEmail || `Employee #${entry.createdBy}`}</span>
+                    </div>
+                    {currentRole === "Admin" ? (
+                      <div className="flex justify-end">
+                        <Button
+                          className="h-7 px-2 text-[10px] text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          size="sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={() => removeEntry(entry)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
               ))}
-            />
+            </div>
+            <div className="hidden sm:block">
+              <RowTable
+                columns={
+                  currentRole === "Admin"
+                    ? ["Entity", "Reason", "Created", "Expires", "Created by", "Actions"]
+                    : ["Entity", "Reason", "Created", "Expires", "Created by"]
+                }
+                rows={(state.data?.items || []).map((entry) => (
+                  <TableRow key={entry.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                    <TableCell className="px-3 py-3">
+                      <div className="space-y-0.5">
+                        <p className="font-medium text-white">{entry.contactName || entry.companyName || "Unknown"}</p>
+                        <p className="text-sm text-slate-400">{entry.contactEmail || "—"}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-sm px-3 py-3 text-slate-400 whitespace-normal">{entry.reason}</TableCell>
+                    <TableCell className="px-3 py-3 text-slate-400">{formatDate(entry.createdAt)}</TableCell>
+                    <TableCell className="px-3 py-3 text-slate-400">{formatDate(entry.expiresAt)}</TableCell>
+                    <TableCell className="px-3 py-3 text-slate-400">
+                      {entry.createdByEmail || `Employee #${entry.createdBy}`}
+                    </TableCell>
+                    {currentRole === "Admin" ? (
+                      <TableCell className="px-3 py-3">
+                        <Button
+                          aria-label="Remove no-call entry"
+                          className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          size="icon-sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={() => removeEntry(entry)}
+                        >
+                          <Trash2 className="h-[18px] w-[18px]" />
+                        </Button>
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))}
+              />
+            </div>
             <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
-          </DataShell>
-        </TableCard>
+            </DataShell>
+          </TableCard>
+        </div>
       )}
     </Page>
   );
+}
+
+function AutomationPage({ api }) {
+  const [state, setState] = useState({ data: [], error: "", loading: true });
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    let active = true;
+    setState((current) => ({ ...current, error: "", loading: true }));
+
+    api
+      .getAutomationJobs()
+      .then((data) => {
+        if (!active) {
+          return;
+        }
+
+        setState({ data: data || [], error: "", loading: false });
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        setState({
+          data: [],
+          error: error instanceof Error ? error.message : String(error),
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const jobs = state.data || [];
+  const registeredJobCount = jobs.filter((job) => job.hangfireRegistered).length;
+  const isUsingLiveHangfire = jobs.length > 0 && registeredJobCount === jobs.length;
+  const nextJob = jobs
+    .map((job) => ({ ...job, remainingMs: getAutomationRemainingMs(job, now) }))
+    .sort((first, second) => first.remainingMs - second.remainingMs)[0];
+
+  return (
+    <Page
+      className="w-full max-w-[1280px]"
+      title="Automation monitor"
+      description="Recurring jobs, next execution windows, and the data each automation updates"
+    >
+      {state.error ? (
+        <EmptyState title="Automation unavailable" description={state.error} />
+      ) : (
+        <div className="space-y-3">
+          <Card className="overflow-hidden border-white/10 bg-[linear-gradient(135deg,rgba(18,86,215,0.16),transparent_38%),var(--panel)] shadow-xl">
+            <CardContent className="grid gap-3 px-3 py-3 md:grid-cols-[1.15fr_0.85fr] md:px-4 md:py-4">
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary" className="border-sky-300/20 bg-sky-400/10 text-sky-100">
+                    Hangfire Orchestrator
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "border-white/10 bg-white/5 text-[10px]",
+                      isUsingLiveHangfire ? "text-emerald-100" : "text-amber-100"
+                    )}
+                  >
+                    {isUsingLiveHangfire ? "Live schedule" : "Configured schedule"}
+                  </Badge>
+                  <span className="text-xs text-[var(--muted-foreground)]">
+                    {registeredJobCount}/{jobs.length || 0} jobs confirmed
+                  </span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-white sm:text-base">
+                    Live countdowns are driven by backend recurring job metadata.
+                  </p>
+                  <p className="mt-1 max-w-3xl text-xs leading-5 text-[var(--muted-foreground)] sm:text-sm">
+                    The API reads Hangfire recurring jobs when Redis is available and falls back to the version-controlled schedule in `RecurringJobRegistrar`.
+                  </p>
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] px-3 py-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full border border-sky-300/20 bg-sky-400/10 text-sky-100">
+                    <Clock3 className="h-3.5 w-3.5" />
+                  </div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">Next automation</p>
+                </div>
+                {nextJob ? (
+                  <div className="mt-2 flex items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-white">{nextJob.title}</p>
+                      <p className="truncate text-xs text-slate-400">{nextJob.kind}</p>
+                    </div>
+                    <p className="font-mono text-lg font-semibold text-sky-100 sm:text-2xl">
+                      {formatCountdown(nextJob.remainingMs)}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-slate-400">Loading schedule...</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <DataShell
+            loading={state.loading}
+            skeleton={
+              <div className="grid gap-3 lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <Skeleton key={index} className="h-44" />
+                ))}
+              </div>
+            }
+          >
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {jobs.map((job) => {
+                const Icon = getAutomationIcon(job);
+                const remainingMs = getAutomationRemainingMs(job, now);
+                const progress = getAutomationProgress(job, now);
+
+                return (
+                  <Card key={job.id} className="border-white/10 bg-[var(--panel)] shadow-xl" size="sm">
+                    <CardHeader className="px-3 pb-0 md:px-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-300/20 bg-sky-400/10 text-sky-100">
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <CardTitle className="truncate text-sm text-white">{job.title}</CardTitle>
+                            <CardDescription className="truncate text-xs">{job.kind}</CardDescription>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="shrink-0 border-white/10 bg-white/5 text-[10px] text-slate-300">
+                          {job.cadence}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-3 px-3 py-3 md:px-4">
+                      <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] px-3 py-2.5">
+                        <div className="flex items-end justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sky-300/20 bg-sky-400/10 text-sky-100">
+                              <Clock3 className="h-4 w-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">Next run in</p>
+                              <p className="mt-1 font-mono text-xl font-semibold text-white">
+                                {formatCountdown(remainingMs)}
+                              </p>
+                            </div>
+                          </div>
+                          <p className="text-right text-xs text-slate-400">{job.lastState || "Pending"}</p>
+                        </div>
+                        <Progress value={progress} className="mt-2 h-1.5" />
+                      </div>
+                      <p className="min-h-10 text-xs leading-5 text-[var(--muted-foreground)]">{job.description}</p>
+                      <Separator className="bg-white/10" />
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="min-w-0">
+                          <p className="text-slate-500">Touches</p>
+                          <p className="truncate text-slate-300">{job.touches}</p>
+                        </div>
+                        <div className="min-w-0 text-right">
+                          <p className="text-slate-500">Last state</p>
+                          <p className="truncate text-slate-300">{job.lastState || "Pending"}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          </DataShell>
+        </div>
+      )}
+    </Page>
+  );
+}
+
+function getAutomationIcon(job) {
+  if (job.id?.includes("no-call")) {
+    return PhoneOff;
+  }
+
+  if (job.id?.includes("lead")) {
+    return ClipboardList;
+  }
+
+  if (job.id?.includes("report")) {
+    return Download;
+  }
+
+  if (job.id?.includes("reviewer")) {
+    return Users;
+  }
+
+  if (job.id?.includes("leaderboard") || job.id?.includes("summary")) {
+    return BarChart3;
+  }
+
+  return RefreshCw;
+}
+
+function getAutomationRemainingMs(job, now) {
+  const nextTime = getEffectiveAutomationNextTime(job, now);
+  if (!Number.isFinite(nextTime)) {
+    return 0;
+  }
+
+  return Math.max(0, nextTime - now);
+}
+
+function getEffectiveAutomationNextTime(job, now) {
+  const configuredNext = new Date(job.nextExecutionUtc).getTime();
+  if (!Number.isFinite(configuredNext)) {
+    return Number.NaN;
+  }
+
+  if (configuredNext > now) {
+    return configuredNext;
+  }
+
+  if (job.cron?.startsWith("*/5")) {
+    const intervalMs = 5 * 60 * 1000;
+    const elapsedIntervals = Math.floor((now - configuredNext) / intervalMs) + 1;
+    return configuredNext + elapsedIntervals * intervalMs;
+  }
+
+  if (job.cron === "0 2 1 * *") {
+    const next = new Date(configuredNext);
+    while (next.getTime() <= now) {
+      next.setUTCMonth(next.getUTCMonth() + 1);
+    }
+    return next.getTime();
+  }
+
+  const dayMs = 24 * 60 * 60 * 1000;
+  const elapsedDays = Math.floor((now - configuredNext) / dayMs) + 1;
+  return configuredNext + elapsedDays * dayMs;
+}
+
+function getAutomationCadenceMs(job, now) {
+  if (job.cron?.startsWith("*/5")) {
+    return 5 * 60 * 1000;
+  }
+
+  if (job.cron === "0 2 1 * *") {
+    const next = new Date(getEffectiveAutomationNextTime(job, now));
+    const previous = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() - 1, 1, 2, 0, 0));
+    return Math.max(1, next.getTime() - previous.getTime());
+  }
+
+  return 24 * 60 * 60 * 1000;
+}
+
+function getAutomationProgress(job, now) {
+  const cadenceMs = getAutomationCadenceMs(job, now);
+  const remainingMs = getAutomationRemainingMs(job, now);
+  return Math.max(0, Math.min(100, 100 - (remainingMs / cadenceMs) * 100));
+}
+
+function formatCountdown(ms) {
+  if (ms <= 0) {
+    return "00:00:00";
+  }
+
+  const totalSeconds = Math.floor(ms / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const time = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+
+  return days ? `${days}d ${time}` : time;
 }
 
 function ReportsPage({
@@ -4030,7 +6296,7 @@ function ReportsPage({
   }, [currentRole, currentUser.employeeId, focusEmployee, me?.name, modal]);
 
   async function loadReports(currentPage = page) {
-    const data = await api.getActivityReports({ page: currentPage, pageSize: 12 });
+    const data = await api.getActivityReports({ page: currentPage, pageSize: operationalPageSize });
     setState({ data, error: "", loading: false });
   }
 
@@ -4039,7 +6305,7 @@ function ReportsPage({
     setState({ data: null, error: "", loading: true });
 
     api
-      .getActivityReports({ page, pageSize: 12 })
+      .getActivityReports({ page, pageSize: operationalPageSize })
       .then((data) => {
         if (!active) {
           return;
@@ -4069,14 +6335,8 @@ function ReportsPage({
       title="Activity reports"
       description="Queue, monitor, and download reports"
       action={
-        <div className="flex flex-col gap-3 md:flex-row md:items-end">
-          <FocusToolbar
-            api={api}
-            currentRole={currentRole}
-            focusEmployee={focusEmployee}
-            setWorkspace={setWorkspace}
-          />
-          <Button onClick={() => setModal(true)}>
+        <div className="flex flex-col gap-2 md:flex-row md:items-end">
+          <Button className="h-8 px-3 text-[11px] sm:h-9 sm:px-4" onClick={() => setModal(true)}>
             <Plus className="h-4 w-4" />
             Request activity report
           </Button>
@@ -4086,85 +6346,156 @@ function ReportsPage({
       {state.error ? (
         <EmptyState title="Reports unavailable" description={state.error} />
       ) : (
-        <TableCard title="Requested reports">
-          <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
-            <RowTable
-              columns={["Employee", "Range", "Status", "Created", "Actions"]}
-              template="1fr 1.2fr 0.8fr 0.8fr 1fr"
-              rows={(state.data?.items || []).map((report) => (
-                <div
-                  key={report.reportId}
-                  className="table-row"
-                  style={{ gridTemplateColumns: "1fr 1.2fr 0.8fr 0.8fr 1fr" }}
-                >
-                  <div className="text-white">
-                    {report.employeeName || `Employee #${report.employeeId}`}
-                  </div>
-                  <div className="text-[var(--muted-foreground)]">
-                    {formatDate(report.startDate)} – {formatDate(report.endDate)}
-                  </div>
-                  <div>
-                    <Badge variant={reportBadgeVariant(report.status)}>
-                      {formatReportStatus(report.status)}
-                    </Badge>
-                  </div>
-                  <div className="text-[var(--muted-foreground)]">{formatDate(report.createdAt)}</div>
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={async () => {
-                        try {
-                          const latest = await api.getActivityReport(report.reportId);
-                          setState((current) => ({
-                            ...current,
-                            data: {
-                              ...current.data,
-                              items: current.data.items.map((item) =>
-                                item.reportId === report.reportId ? { ...item, ...latest } : item
-                              ),
+        <div className="space-y-3">
+          <OperationalCue
+            items={[
+              { label: "Queue", description: "Monitor report status", icon: ClipboardList },
+              { label: "Exports", description: "Download completed files", icon: Download },
+              { label: "Scope", description: "Generated per employee", icon: Users },
+            ]}
+          />
+          <TableCard title="Requested reports" className="w-full max-w-[1280px] border-white/8 shadow-none">
+            <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
+            <div className="space-y-2 sm:hidden">
+              {(state.data?.items || []).map((report) => (
+                <Card key={report.reportId} size="sm">
+                  <CardContent className="space-y-1 px-2 py-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-medium text-white">
+                          {report.employeeName || `Employee #${report.employeeId}`}
+                        </p>
+                        <p className="text-[9px] text-slate-400">
+                          {formatDate(report.startDate)} - {formatDate(report.endDate)}
+                        </p>
+                      </div>
+                      <StatusPill tone={reportBadgeVariant(report.status)}>
+                        {formatReportStatus(report.status)}
+                      </StatusPill>
+                    </div>
+                    <p className="text-[9px] text-slate-400">{formatDate(report.createdAt)}</p>
+                    <div className="flex justify-end">
+                      <RowActionMenu
+                        items={[
+                          {
+                            label: "Refresh",
+                            onSelect: async () => {
+                              try {
+                                const latest = await api.getActivityReport(report.reportId);
+                                setState((current) => ({
+                                  ...current,
+                                  data: {
+                                    ...current.data,
+                                    items: current.data.items.map((item) =>
+                                      item.reportId === report.reportId ? { ...item, ...latest } : item
+                                    ),
+                                  },
+                                }));
+                              } catch (error) {
+                                toast.show(error instanceof Error ? error.message : String(error), "danger");
+                              }
                             },
-                          }));
-                        } catch (error) {
-                          toast.show(error instanceof Error ? error.message : String(error), "danger");
-                        }
-                      }}
-                    >
-                      <RefreshCw className="h-4 w-4" />
-                    </Button>
-                    {formatReportStatus(report.status) === "Completed" ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={async () => {
-                          try {
-                            const { blob, fileName } = await api.downloadActivityReport(report.reportId);
-                            const url = URL.createObjectURL(blob);
-                            const link = document.createElement("a");
-                            link.href = url;
-                            link.download = fileName;
-                            document.body.appendChild(link);
-                            link.click();
-                            link.remove();
-                            URL.revokeObjectURL(url);
-                          } catch (error) {
-                            toast.show(error instanceof Error ? error.message : String(error), "danger");
-                          }
-                        }}
-                      >
-                        <Download className="h-4 w-4" />
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
+                          },
+                          formatReportStatus(report.status) === "Completed"
+                            ? {
+                                label: "Download",
+                                onSelect: async () => {
+                                  try {
+                                    const { blob, fileName } = await api.downloadActivityReport(report.reportId);
+                                    const url = URL.createObjectURL(blob);
+                                    const link = document.createElement("a");
+                                    link.href = url;
+                                    link.download = fileName;
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    link.remove();
+                                    URL.revokeObjectURL(url);
+                                  } catch (error) {
+                                    toast.show(error instanceof Error ? error.message : String(error), "danger");
+                                  }
+                                },
+                              }
+                            : null,
+                        ]}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
-            />
+            </div>
+            <div className="hidden sm:block">
+              <RowTable
+                columns={["Employee", "Range", "Status", "Created", "Actions"]}
+                rows={(state.data?.items || []).map((report) => (
+                  <TableRow key={report.reportId} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                    <TableCell className="px-3 py-3 text-white">
+                      {report.employeeName || `Employee #${report.employeeId}`}
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-slate-400">
+                      {formatDate(report.startDate)} – {formatDate(report.endDate)}
+                    </TableCell>
+                    <TableCell className="px-3 py-3">
+                      <StatusPill tone={reportBadgeVariant(report.status)}>
+                        {formatReportStatus(report.status)}
+                      </StatusPill>
+                    </TableCell>
+                    <TableCell className="px-3 py-3 text-slate-400">{formatDate(report.createdAt)}</TableCell>
+                    <TableCell className="px-3 py-3">
+                      <RowActionMenu
+                        items={[
+                          {
+                            label: "Refresh",
+                            onSelect: async () => {
+                              try {
+                                const latest = await api.getActivityReport(report.reportId);
+                                setState((current) => ({
+                                  ...current,
+                                  data: {
+                                    ...current.data,
+                                    items: current.data.items.map((item) =>
+                                      item.reportId === report.reportId ? { ...item, ...latest } : item
+                                    ),
+                                  },
+                                }));
+                              } catch (error) {
+                                toast.show(error instanceof Error ? error.message : String(error), "danger");
+                              }
+                            },
+                          },
+                          formatReportStatus(report.status) === "Completed"
+                            ? {
+                                label: "Download",
+                                onSelect: async () => {
+                                  try {
+                                    const { blob, fileName } = await api.downloadActivityReport(report.reportId);
+                                    const url = URL.createObjectURL(blob);
+                                    const link = document.createElement("a");
+                                    link.href = url;
+                                    link.download = fileName;
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    link.remove();
+                                    URL.revokeObjectURL(url);
+                                  } catch (error) {
+                                    toast.show(error instanceof Error ? error.message : String(error), "danger");
+                                  }
+                                },
+                              }
+                            : null,
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              />
+            </div>
             <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
-          </DataShell>
-        </TableCard>
+            </DataShell>
+          </TableCard>
+        </div>
       )}
       <Dialog open={modal} onOpenChange={setModal}>
-        <DialogContent>
+        <DialogContent className="w-[min(94vw,560px)]">
             <DialogHeader>
               <DialogTitle>Request activity report</DialogTitle>
             </DialogHeader>
@@ -4203,10 +6534,10 @@ function ReportsPage({
               selectedEmployee={reportEmployee}
             />
             <Field label="Start date">
-              <Input defaultValue={todayInputValue()} name="startDate" required type="date" />
+              <DatePickerField defaultValue={todayInputValue()} name="startDate" required />
             </Field>
             <Field label="End date">
-              <Input defaultValue={todayInputValue()} name="endDate" required type="date" />
+              <DatePickerField defaultValue={todayInputValue()} name="endDate" required />
             </Field>
             <div className="flex justify-end gap-3">
               <Button variant="ghost" type="button" onClick={() => setModal(false)}>
@@ -4223,36 +6554,453 @@ function ReportsPage({
   );
 }
 
-function ChartCard({ description, items, labelKey, title, valueKey }) {
-  const max = Math.max(...items.map((item) => Number(item[valueKey] || 0)), 1);
+function truncateChartLabel(value, maxLength = 18) {
+  const label = String(value ?? "");
+  return label.length > maxLength ? `${label.slice(0, maxLength - 1)}...` : label;
+}
+
+function DashboardCurrentScopeCard({
+  commissionProgress,
+  dueToday,
+  focusName,
+  isManagerScope,
+  metrics,
+  tooltip,
+}) {
+  return (
+    <Card className="min-w-0 border-white/10 bg-[var(--panel)] shadow-xl backdrop-blur-xl">
+      <CardHeader className="px-3 pb-0 md:px-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-1.5">
+              <CardTitle className="text-sm text-white sm:text-base">Current scope</CardTitle>
+              {tooltip ? <InfoTooltip content={tooltip} /> : null}
+            </div>
+            <CardDescription className="truncate text-slate-400">{focusName}</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="min-w-0 space-y-3 px-3 py-3 md:px-4 md:py-4">
+        <ScopeMetricsCard items={metrics} />
+        <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
+              Commission progress
+            </p>
+            <span className="text-xs text-slate-400">
+              {commissionProgress.nextRatePercent
+                ? `Next tier ${formatPercent(commissionProgress.nextRatePercent)}`
+                : "Top tier reached"}
+            </span>
+          </div>
+          <Progress
+            value={commissionProgress.progressPercent}
+            className="mt-3 h-2 bg-[rgba(26,105,255,0.16)] [&_[data-slot=progress-indicator]]:bg-[linear-gradient(90deg,#1a69ff,#3bb3ff)]"
+          />
+          <p className="mt-3 text-xs text-slate-400">
+            {commissionProgress.nextThreshold
+              ? `${formatMoney(commissionProgress.remainingRevenue)} to reach ${formatPercent(commissionProgress.nextRatePercent)}`
+              : `Current rate ${formatPercent(commissionProgress.currentRatePercent)} is the highest available tier.`}
+          </p>
+        </div>
+        {!isManagerScope && dueToday.length ? (
+          <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-3">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">Due today</p>
+            <div className="mt-2 flex flex-col gap-2">
+              {dueToday.map((item) => (
+                <div key={item.id} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-white">{item.contactName}</p>
+                    <p className="truncate text-xs text-slate-400">
+                      {item.companyName} · {formatDateTime(item.dueAt)}
+                    </p>
+                  </div>
+                  <StatusPill tone={item.isOverdue ? "danger" : "accent"}>
+                    {item.isOverdue ? "Overdue" : "Today"}
+                  </StatusPill>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-400">
+            No due-today items returned for the current focus.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function LeadTrendCard({ leadTrendPage, rows, setLeadTrendPage, tooltip }) {
+  const pageSize = 10;
+  const sortedRows = [...rows].sort((left, right) => new Date(right.date || 0) - new Date(left.date || 0));
+  const visibleRows = sortedRows.slice((leadTrendPage - 1) * pageSize, leadTrendPage * pageSize);
+  const chartRows = [...visibleRows].reverse().map((row) => ({
+    count: Number(row.count || 0),
+    date: formatDate(row.date),
+  }));
+  const chartConfig = {
+    count: {
+      label: "Logged leads",
+      color: "#3bb3ff",
+    },
+  };
 
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="min-w-0 space-y-4">
-        {items.length ? (
-          items.map((item) => {
-            const value = Number(item[valueKey] || 0);
-            const width = `${Math.max((value / max) * 100, 4)}%`;
-
-            return (
-              <div key={`${item[labelKey]}-${value}`} className="min-w-0 space-y-2">
-                <div className="flex min-w-0 items-center justify-between gap-3">
-                  <p className="min-w-0 truncate text-sm font-medium text-white">{item[labelKey]}</p>
-                  <p className="shrink-0 text-sm text-[var(--muted-foreground)]">{formatMoney(value)}</p>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/6">
-                  <div
-                    className="h-full rounded-full bg-[linear-gradient(90deg,var(--accent),#3bb3ff)]"
-                    style={{ width }}
+    <TableCard title="Lead trend" tooltip={tooltip}>
+      <div className="sm:hidden">
+        <div className="overflow-hidden rounded-xl border border-white/10 bg-[var(--panel-soft)]">
+          {visibleRows.map((row, index) => (
+            <div
+              key={`${row.date}-${row.count}`}
+              className={cn(
+                "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 text-xs",
+                index % 2 === 0 ? "bg-[var(--panel-soft)]" : "bg-[var(--panel-soft-strong)]"
+              )}
+            >
+              <p className="truncate text-sm font-medium text-white">{formatDate(row.date)}</p>
+              <p className="shrink-0 text-sm text-slate-300">
+                <AnimatedStatValue value={row.count} />
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="hidden sm:block">
+        <RowTable
+          columns={["Date", "Count"]}
+          rows={visibleRows.map((row) => (
+            <TableRow
+              key={`${row.date}-${row.count}`}
+              className="border-white/10 odd:bg-[var(--panel-soft)] even:bg-[var(--panel-soft-strong)] hover:bg-[var(--panel-soft-strong)]"
+            >
+              <TableCell className="px-3 py-3 text-white">{formatDate(row.date)}</TableCell>
+              <TableCell className="px-3 py-3 text-slate-400">
+                <AnimatedStatValue value={row.count} />
+              </TableCell>
+            </TableRow>
+          ))}
+        />
+      </div>
+      {visibleRows.length ? (
+        <>
+          <Separator className="bg-white/8" />
+          <ChartContainer
+            config={chartConfig}
+            className="aspect-auto h-[180px] w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-400"
+          >
+            <AreaChart data={chartRows} margin={{ left: 0, right: 10, top: 12, bottom: 0 }}>
+              <defs>
+                <linearGradient id="leadTrendFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#3bb3ff" stopOpacity={0.38} />
+                  <stop offset="55%" stopColor="#1a69ff" stopOpacity={0.14} />
+                  <stop offset="100%" stopColor="#1a69ff" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.08)" />
+              <XAxis
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+                tick={{ fontSize: 10 }}
+              />
+              <YAxis hide domain={[0, "dataMax + 1"]} />
+              <ChartTooltip
+                cursor={{ stroke: "rgba(59,179,255,0.35)", strokeWidth: 1 }}
+                content={
+                  <ChartTooltipContent
+                    className="border-white/10 bg-[var(--panel)] text-white"
+                    formatter={(value) => (
+                      <div className="flex min-w-28 items-center justify-between gap-3">
+                        <span className="text-slate-400">Logged leads</span>
+                        <span className="font-mono text-white">{Number(value || 0)}</span>
+                      </div>
+                    )}
                   />
+                }
+              />
+              <Area
+                type="monotone"
+                dataKey="count"
+                stroke="#3bb3ff"
+                strokeWidth={2.5}
+                fill="url(#leadTrendFill)"
+                fillOpacity={1}
+                dot={{ r: 2.5, strokeWidth: 1.5, fill: "#071426", stroke: "#3bb3ff" }}
+                activeDot={{ r: 4, strokeWidth: 0, fill: "#7dd3fc" }}
+              />
+            </AreaChart>
+          </ChartContainer>
+        </>
+      ) : null}
+      <Pager
+        page={leadTrendPage}
+        setPage={setLeadTrendPage}
+        totalPages={Math.max(1, Math.ceil((rows.length || 0) / pageSize))}
+      />
+    </TableCard>
+  );
+}
+
+function DashboardLeaderboardCard({ rows }) {
+  return (
+    <DetailSection
+      description="Quarterly revenue"
+      title="Leaderboard"
+      tooltip="Leaderboard values are generated by a recurring background job, so recent order item additions or deletions may not be reflected immediately."
+    >
+      <LeaderboardList rows={rows} />
+    </DetailSection>
+  );
+}
+
+function RevenueGroupingCard({
+  grouping,
+  groupingValue,
+  options,
+  page,
+  setPage,
+  setGroupingValue,
+  tooltip,
+}) {
+  const description =
+    grouping.value === "company"
+      ? "Top 10 grossing companies"
+      : grouping.value === "product"
+        ? "Top 5 grossing products"
+        : `Grouped by ${grouping.label.toLowerCase()}`;
+
+  return (
+    <Card className="min-w-0 border-white/10 bg-[var(--panel)] shadow-xl backdrop-blur-xl">
+      <CardHeader className="px-3 pb-0 md:px-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-1.5">
+              <CardTitle className="text-sm text-white sm:text-base">Revenue by grouping</CardTitle>
+              <InfoTooltip content={tooltip} />
+            </div>
+            <CardDescription className="text-slate-400">{description}</CardDescription>
+          </div>
+          <div className="w-32 shrink-0">
+            <SelectField
+              className="h-8 text-[10px]"
+              value={groupingValue}
+              onChange={(event) => setGroupingValue(event.target.value)}
+            >
+              {options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="min-w-0 px-3 py-3 md:px-4 md:py-4">
+        <RevenueGroupingChart grouping={grouping} page={page} setPage={setPage} />
+      </CardContent>
+    </Card>
+  );
+}
+
+function RevenueGroupingChart({ grouping, page, setPage }) {
+  const pageSize = grouping.value === "salesRep" ? 10 : 6;
+  const colors = ["#1a69ff", "#3bb3ff", "#42b983", "#f0b45c", "#ee6d5e", "#7dd3fc"];
+  const items = grouping.items || [];
+  const pagedItems =
+    grouping.value === "salesRep"
+      ? items.slice((page - 1) * pageSize, page * pageSize)
+      : items;
+  const chartData = pagedItems.map((item, index) => ({
+    chartLabel: grouping.labelFormatter
+      ? grouping.labelFormatter(item[grouping.labelKey])
+      : String(item[grouping.labelKey] ?? "Unknown"),
+    chartValue: Number(item[grouping.valueKey] || 0),
+    fill: colors[index % colors.length],
+  }));
+  const chartConfig = {
+    primary: { label: grouping.label, color: "#1a69ff" },
+    secondary: { label: grouping.label, color: "#3bb3ff" },
+  };
+
+  if (!chartData.length) {
+    return <p className="text-sm text-[var(--muted-foreground)]">No rows returned.</p>;
+  }
+
+  const total = chartData.reduce((sum, item) => sum + item.chartValue, 0);
+  const progressDenominator =
+    grouping.value === "salesRep" || grouping.value === "company"
+      ? Math.max(...chartData.map((item) => item.chartValue), 0)
+      : total;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-2">
+        {chartData.map((item) => (
+          <div key={`${item.chartLabel}-summary`} className="space-y-1.5 rounded-lg border border-white/8 bg-[var(--panel-soft)] px-2.5 py-2.5">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="flex min-w-0 items-center gap-2 text-slate-400">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.fill }} />
+                <span className="truncate">{item.chartLabel}</span>
+              </span>
+              <span className="shrink-0 font-medium text-white">{formatMoney(item.chartValue)}</span>
+            </div>
+            <Progress
+              value={progressDenominator ? (item.chartValue / progressDenominator) * 100 : 0}
+              style={{ "--bar-color": item.fill }}
+              className="h-2 bg-[rgba(26,105,255,0.14)] [&_[data-slot=progress-indicator]]:bg-[var(--bar-color)]"
+            />
+          </div>
+        ))}
+      </div>
+      {grouping.value === "salesRep" ? (
+        <Pager
+          page={page}
+          setPage={setPage}
+          totalPages={Math.max(1, Math.ceil((items.length || 0) / pageSize))}
+          compact
+        />
+      ) : grouping.value === "company" ? null : (
+        <div className="border-t border-white/8 pt-4">
+        <ChartContainer config={chartConfig} className="mx-auto h-[240px] w-full max-w-[300px]">
+          <PieChart>
+            <ChartTooltip
+              cursor={false}
+              content={
+                <ChartTooltipContent
+                  className="border-white/10 bg-[var(--panel)] text-white"
+                  formatter={(value, name, item) => (
+                    <div className="flex min-w-36 items-center justify-between gap-3">
+                      <span className="truncate text-slate-400">{item.payload.chartLabel}</span>
+                      <span className="font-mono text-white">{formatMoney(Number(value || 0))}</span>
+                    </div>
+                  )}
+                  hideLabel
+                />
+              }
+            />
+            <Pie
+              data={chartData}
+              dataKey="chartValue"
+              nameKey="chartLabel"
+              innerRadius={62}
+              outerRadius={98}
+              paddingAngle={2}
+              strokeWidth={0}
+            >
+              {chartData.map((slice) => (
+                <Cell key={`${slice.chartLabel}-pie`} fill={slice.fill} />
+              ))}
+            </Pie>
+          </PieChart>
+        </ChartContainer>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ChartCard({
+  className = "",
+  description,
+  footer,
+  items,
+  labelKey,
+  labelFormatter = (value) => String(value ?? "Unknown"),
+  title,
+  tooltip,
+  valueFormatter = formatMoney,
+  valueKey,
+}) {
+  const chartData = items.map((item, index) => ({
+    ...item,
+    chartLabel: labelFormatter(item[labelKey]),
+    chartValue: Number(item[valueKey] || 0),
+    fill: index % 2 === 0 ? "var(--color-primary)" : "var(--color-secondary)",
+  }));
+  const chartConfig = {
+    primary: {
+      label: title || "Value",
+      color: "#1a69ff",
+    },
+    secondary: {
+      label: title || "Value",
+      color: "#3bb3ff",
+    },
+  };
+  const chartHeight = Math.max(190, chartData.length * 34);
+
+  return (
+    <Card className={cn("min-w-0 border-white/10 bg-[var(--panel)] shadow-xl backdrop-blur-xl", className)}>
+      <CardHeader className="px-4 pb-0">
+        <div className="flex items-center gap-1.5">
+          <CardTitle className="text-white">{title}</CardTitle>
+          {tooltip ? <InfoTooltip content={tooltip} /> : null}
+        </div>
+        {description ? <CardDescription className="text-slate-400">{description}</CardDescription> : null}
+      </CardHeader>
+      <CardContent className="min-w-0 space-y-3 px-3 py-3 md:px-4 md:py-4">
+        {chartData.length ? (
+          <>
+            <ChartContainer
+              config={chartConfig}
+              className="aspect-auto w-full min-w-0 [&_.recharts-cartesian-axis-tick_text]:fill-slate-400"
+              style={{ height: chartHeight }}
+            >
+              <BarChart
+                data={chartData}
+                layout="vertical"
+                margin={{ left: 0, right: 12, top: 4, bottom: 4 }}
+              >
+                <CartesianGrid horizontal={false} stroke="rgba(255,255,255,0.08)" />
+                <XAxis
+                  type="number"
+                  hide
+                />
+                <YAxis
+                  dataKey="chartLabel"
+                  type="category"
+                  tickLine={false}
+                  axisLine={false}
+                  width={92}
+                  tickMargin={8}
+                  tickFormatter={(value) => truncateChartLabel(value)}
+                  tick={{ fontSize: 11 }}
+                />
+                <ChartTooltip
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                  content={
+                    <ChartTooltipContent
+                      className="border-white/10 bg-[var(--panel)] text-white"
+                      formatter={(value, name, item) => (
+                        <div className="flex min-w-36 items-center justify-between gap-3">
+                          <span className="truncate text-slate-400">{item.payload.chartLabel}</span>
+                          <span className="font-mono text-white">{valueFormatter(Number(value || 0))}</span>
+                        </div>
+                      )}
+                      hideLabel
+                    />
+                  }
+                />
+                <Bar dataKey="chartValue" radius={[0, 6, 6, 0]} barSize={14}>
+                  {chartData.map((entry) => (
+                    <Cell key={`${entry.chartLabel}-${entry.chartValue}`} fill={entry.fill} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ChartContainer>
+            <div className="grid gap-1.5">
+              {chartData.slice(0, 4).map((item) => (
+                <div key={`${item.chartLabel}-summary`} className="flex items-center justify-between gap-3 text-xs">
+                  <span className="min-w-0 truncate text-slate-400">{item.chartLabel}</span>
+                  <span className="shrink-0 font-medium text-white">{valueFormatter(item.chartValue)}</span>
                 </div>
-              </div>
-            );
-          })
+              ))}
+            </div>
+            {footer}
+          </>
         ) : (
           <p className="text-sm text-[var(--muted-foreground)]">No rows returned.</p>
         )}
@@ -4261,18 +7009,70 @@ function ChartCard({ description, items, labelKey, title, valueKey }) {
   );
 }
 
-function PieChartCard({ items, labelKey, title, valueKey }) {
-  const total = items.reduce((sum, item) => sum + Number(item[valueKey] || 0), 0);
+function LeaderboardList({ rows }) {
+  if (!rows.length) {
+    return <p className="text-sm text-slate-400">No leaderboard rows returned.</p>;
+  }
+
+  const visibleRows = rows.slice(0, 10);
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-[var(--panel-soft)]">
+      <div className="divide-y divide-white/8">
+        {visibleRows.map((entry) => {
+          const rankStyle = getLeaderboardRankStyle(entry.rank);
+
+          return (
+              <div key={`${entry.rank}-${entry.employeeName}`} className={cn("grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-3.5", rankStyle.row)}>
+                <Badge variant="outline" className={cn("justify-center rounded-full px-2 text-[10px]", rankStyle.badge)}>
+                    #{entry.rank}
+                  </Badge>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">{entry.employeeName}</p>
+                  <p className="truncate text-[11px] text-slate-400">
+                    {entry.managerName ? `Managed by ${entry.managerName}` : "Top performer"}
+                  </p>
+                </div>
+                <span className="text-right text-xs font-semibold text-white sm:text-sm">
+                  <AnimatedStatValue value={formatMoneyFixed(entry.revenue)} />
+                </span>
+              </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ScopeMetricsCard({ items }) {
+  return (
+    <Card className="overflow-hidden border-white/10 bg-[var(--panel-soft)]" size="sm">
+      <CardContent className="p-0">
+        <div className="divide-y divide-white/8">
+          {items.map((item) => (
+            <div key={item.label} className="flex min-w-0 items-center justify-between gap-3 px-3 py-2.5">
+              <p className="truncate text-[10px] uppercase tracking-[0.14em] text-slate-500">{item.label}</p>
+              <p className="shrink-0 truncate text-sm font-semibold text-white sm:text-base">
+                <AnimatedStatValue value={item.value} />
+              </p>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function PieChartCard({ items, labelKey, title, tooltip, valueKey }) {
   const colors = ["#1a69ff", "#3bb3ff", "#42b983", "#f0b45c", "#ee6d5e", "#7dd3fc"];
-  let offset = 0;
-
-  const slices = items.map((item, index) => {
+  const chartConfig = {
+    value: {
+      label: title,
+      color: "#1a69ff",
+    },
+  };
+  const chartData = items.map((item, index) => {
     const value = Number(item[valueKey] || 0);
-    const fraction = total > 0 ? value / total : 0;
-    const dash = `${fraction * 100} ${100 - fraction * 100}`;
-    const currentOffset = offset;
-    offset -= fraction * 100;
-
     const rawLabel = item[labelKey];
     const label =
       labelKey === "industry" || String(labelKey).toLowerCase().includes("industry")
@@ -4281,75 +7081,102 @@ function PieChartCard({ items, labelKey, title, valueKey }) {
 
     return {
       color: colors[index % colors.length],
-      dash,
       label,
-      offset: currentOffset,
       value,
     };
   });
 
   return (
-    <Card className="min-w-0">
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
+    <Card className="min-w-0 border-white/10 bg-[var(--panel)] shadow-xl backdrop-blur-xl">
+      <CardHeader className="px-4 pb-0">
+        <div className="flex items-center gap-1.5">
+          <CardTitle className="text-white">{title}</CardTitle>
+          {tooltip ? <InfoTooltip content={tooltip} /> : null}
+        </div>
       </CardHeader>
-      <CardContent className="grid min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center">
-        <div className="mx-auto">
-          <svg viewBox="0 0 42 42" className="h-40 w-40 -rotate-90 sm:h-52 sm:w-52">
-            <circle cx="21" cy="21" r="15.9155" fill="transparent" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
-            {slices.map((slice) => (
-              <circle
-                key={slice.label}
-                cx="21"
-                cy="21"
-                r="15.9155"
-                fill="transparent"
-                stroke={slice.color}
-                strokeDasharray={slice.dash}
-                strokeDashoffset={slice.offset}
-                strokeWidth="4"
-              />
-            ))}
-          </svg>
-        </div>
-        <div className="min-w-0 space-y-3">
-          {slices.length ? (
-            slices.map((slice) => (
-              <div
-                key={slice.label}
-                className="flex min-w-0 items-center justify-between gap-3 rounded-[20px] border border-white/8 bg-white/[0.03] px-4 py-3"
-              >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="h-3 w-3 rounded-full" style={{ backgroundColor: slice.color }} />
-                  <span className="truncate text-sm font-medium text-white">{slice.label}</span>
+      <CardContent className="min-w-0 space-y-3 px-3 py-3 md:px-4 md:py-4">
+        {chartData.length ? (
+          <>
+            <ChartContainer config={chartConfig} className="mx-auto h-[180px] w-full max-w-[280px]">
+              <PieChart>
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
+                      className="border-white/10 bg-[var(--panel)] text-white"
+                      formatter={(value, name, item) => (
+                        <div className="flex min-w-36 items-center justify-between gap-3">
+                          <span className="truncate text-slate-400">{item.payload.label}</span>
+                          <span className="font-mono text-white">{formatMoney(Number(value || 0))}</span>
+                        </div>
+                      )}
+                      hideLabel
+                    />
+                  }
+                />
+                <Pie
+                  data={chartData}
+                  dataKey="value"
+                  nameKey="label"
+                  innerRadius={48}
+                  outerRadius={76}
+                  paddingAngle={2}
+                  strokeWidth={0}
+                >
+                  {chartData.map((slice) => (
+                    <Cell key={slice.label} fill={slice.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ChartContainer>
+            <div className="min-w-0 space-y-2">
+              {chartData.map((slice) => (
+                <div
+                  key={slice.label}
+                  className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-white/8 bg-[var(--panel-soft)] px-3 py-2"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: slice.color }} />
+                    <span className="truncate text-xs font-medium text-white sm:text-sm">{slice.label}</span>
+                  </div>
+                  <div className="shrink-0 text-xs text-[var(--muted-foreground)] sm:text-sm">
+                    {formatMoney(slice.value)}
+                  </div>
                 </div>
-                <div className="shrink-0 text-sm text-[var(--muted-foreground)]">{formatMoney(slice.value)}</div>
-              </div>
-            ))
-          ) : (
-            <p className="text-sm text-[var(--muted-foreground)]">No rows returned.</p>
-          )}
-        </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-[var(--muted-foreground)]">No rows returned.</p>
+        )}
       </CardContent>
     </Card>
   );
 }
 
-function Metric({ label, value }) {
+function Metric({ compact = false, label, value }) {
   return (
-    <div className="rounded-[22px] border border-white/8 bg-white/[0.03] p-4">
-      <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted-foreground)]">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-white">{value}</p>
+    <div className="rounded-lg border border-white/10 bg-[var(--panel-soft)] p-2 sm:rounded-xl sm:p-3">
+      <p className="text-[9px] uppercase tracking-[0.12em] text-slate-500 sm:text-[11px] sm:tracking-[0.16em]">{label}</p>
+      <p
+        className={
+          compact
+            ? "mt-1 truncate text-sm font-medium text-white sm:mt-1.5 sm:text-sm"
+            : "mt-1 text-sm font-semibold text-white sm:mt-1.5 sm:text-xl"
+        }
+      >
+        {value}
+      </p>
     </div>
   );
 }
 
 function Field({ children, className, label }) {
   return (
-    <div className={cn("space-y-2", className)}>
-      <Label>{label}</Label>
-      {children}
-    </div>
+    <UiField className={className}>
+      <FieldLabel className="text-slate-200">{label}</FieldLabel>
+      <FieldContent>{children}</FieldContent>
+    </UiField>
   );
 }
 

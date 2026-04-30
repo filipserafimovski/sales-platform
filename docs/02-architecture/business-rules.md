@@ -81,6 +81,14 @@ Completing a Follow-Up will:
 - Refresh the No-Call List cooldown window
 - Immediately create an Order when the outcome converts the Lead to **Won**
 
+### Notes And Deletion
+- Updating a Follow-Up appends new note text to the existing notes history instead of replacing the prior note body.
+- Follow-Ups can be deleted by:
+  - an Admin
+  - the Lead owner
+  - the employee assigned to the Follow-Up
+- Follow-Up deletion is soft deletion and remains subject to access guards.
+
 ### Qualification Rule
 - If a Follow-Up results in a **Qualified** Lead:
   - A new Follow-Up **must** be scheduled
@@ -95,6 +103,20 @@ Completing a Follow-Up will:
 - A Lead can have **at most one Order**
 - Converting a Lead to **Won** enforces Order creation immediately
 - Attempting to create a second Order for the same Lead is rejected
+
+### Order Locking Rule
+- Orders can be locked or unlocked only by:
+  - the Sales Representative who owns the Order
+  - an Admin
+- Sales Managers can view Orders for their direct reports, but they cannot unlock or lock those Orders unless they are also the owner/admin in the current session.
+- When an Order is locked:
+  - Order Items remain visible
+  - adding Order Items is rejected
+  - deleting individual Order Items is rejected
+  - bulk-deleting all Order Items is rejected
+- Even when an Order is unlocked, Order Item mutations are limited to the Order owner or an Admin. Sales Managers can view managed Orders but cannot change their line items.
+- When Order Items are deleted on an unlocked Order, the Order total is recalculated immediately.
+- Revenue analytics based on live order totals update immediately. The quarterly leaderboard can lag because it is materialized by a recurring background job.
 
 ---
 

@@ -173,7 +173,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                     cancellationToken
                 );
             }
-            catch (ContactAlreadyBlockedException ex)
+            catch (EntityAlreadyBlockedException ex)
             {
                 throw new InvalidOperationException(ex.Message);
             }

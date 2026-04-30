@@ -19,6 +19,7 @@ The public reviewer flow does not rely on fixed shared demo credentials. Each re
 
 Once the session is ready, the page shows:
 
+- A compact SaaS-style login/reviewer workspace entry point
 - Admin credentials
 - Manager credentials
 - Sales rep credentials
@@ -47,10 +48,12 @@ Use this on the public reviewer deployment:
 1. Provision a reviewer session and wait for `Ready`.
 2. Sign in with the generated admin account.
 3. Create or update a clearly identifiable record.
-4. Reload the public landing page and confirm the same reviewer session is restored while still active.
-5. Sign out and confirm the reviewer credentials remain available while the reviewer session is still active.
-6. Let the session expire and confirm the old credentials are no longer usable.
-7. Start a fresh reviewer session and confirm a new tenant database and new generated credentials are issued.
+4. Convert a won lead into an order, add an order item, lock the order, and verify line-item mutation is blocked until an owner/admin unlocks it.
+5. Delete one order item or bulk-clear order items on an unlocked order and confirm the order total refreshes.
+6. Reload the public landing page and confirm the same reviewer session is restored while still active.
+7. Sign out and confirm the reviewer credentials remain available while the reviewer session is still active.
+8. Let the session expire and confirm the old credentials are no longer usable.
+9. Start a fresh reviewer session and confirm a new tenant database and new generated credentials are issued.
 
 ## Operational Notes
 

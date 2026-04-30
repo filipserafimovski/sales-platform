@@ -37,7 +37,7 @@ public class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiExceptionMi
             case InvalidOperationException:
             case ArgumentException:
             case ValidationException:
-            case ContactAlreadyBlockedException:
+            case EntityAlreadyBlockedException:
                 statusCode = StatusCodes.Status400BadRequest;
                 response = new { error = exception.Message };
                 break;

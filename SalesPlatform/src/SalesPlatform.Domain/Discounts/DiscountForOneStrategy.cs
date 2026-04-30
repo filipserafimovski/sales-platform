@@ -1,12 +1,18 @@
 ﻿namespace SalesPlatform.Domain.Discounts
 {
-    public sealed class DiscountForOneStrategy : IDiscountStrategy
+    public sealed class DiscountForOneStrategy(
+        int maxDiscountPercent = DiscountPolicyDefaults.SingleItemMaxPercent
+    ) : IDiscountStrategy
     {
         public void EnsureAllowed(int discountPercent)
         {
-            if (discountPercent != 0)
+            if (discountPercent > maxDiscountPercent)
             {
-                throw new ArgumentException("Discount is not allowed when quantity is 1.");
+                throw new ArgumentException(
+                    maxDiscountPercent == 0
+                        ? "Discount is not allowed when quantity is 1."
+                        : $"Discount cannot exceed {maxDiscountPercent}% when quantity is 1."
+                );
             }
         }
     }

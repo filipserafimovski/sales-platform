@@ -110,6 +110,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(fetched!.LeadName, Is.EqualTo("Alice"));
                 Assert.That(fetched.SalesRepName, Is.EqualTo("John Doe"));
                 Assert.That(fetched.TotalAmount, Is.EqualTo(1500m));
+                Assert.That(fetched.IsLocked, Is.False);
             });
         }
 
@@ -270,6 +271,42 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var rows = await _repository.Orders.UpdateTotalAmount(id, 999m, CancellationToken.None);
 
             Assert.That(rows, Is.EqualTo(0));
+        }
+
+        [Test]
+        public async Task UpdateLockState_Works_And_IgnoresDeletedOrder()
+        {
+            var order = new Order
+            {
+                LeadId = _leadId,
+                SalesRepId = _salesRepId,
+                CreatedAt = DateTime.UtcNow,
+            };
+
+            var id = await _repository.Orders.Create(order, CancellationToken.None);
+
+            var lockedRows = await _repository.Orders.UpdateLockState(
+                id,
+                true,
+                CancellationToken.None
+            );
+            var locked = await _repository.Orders.GetById(id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(lockedRows, Is.EqualTo(1));
+                Assert.That(locked, Is.Not.Null);
+                Assert.That(locked!.IsLocked, Is.True);
+            });
+
+            await _repository.Orders.Delete(id, CancellationToken.None);
+            var deletedRows = await _repository.Orders.UpdateLockState(
+                id,
+                false,
+                CancellationToken.None
+            );
+
+            Assert.That(deletedRows, Is.EqualTo(0));
         }
 
         [Test]

@@ -168,6 +168,83 @@ namespace SalesPlatform.Application.Tests.OrderItems
         }
 
         [Test]
+        public void CreateOrderItem_Throws_When_Order_Locked()
+        {
+            var order = new Order
+            {
+                Id = 10,
+                SalesRepId = 2,
+                IsLocked = true,
+            };
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee { Id = 2, CurrentProductId = 20 });
+            _productRepo
+                .Setup(x => x.GetById(20, CancellationToken.None))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _createHandler.Handle(
+                    new CreateOrderItemCommand(10, 20, 1, 0),
+                    CancellationToken.None
+                )
+            );
+
+            _orderItemRepo.Verify(
+                x => x.Create(It.IsAny<OrderItem>(), CancellationToken.None),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void CreateOrderItem_Throws_When_Manager_Can_View_But_Is_Not_Owner()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(5);
+
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(2, 5, CancellationToken.None))
+                .ReturnsAsync(true);
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(new Employee { Id = 2, CurrentProductId = 20 });
+            _productRepo
+                .Setup(x => x.GetById(20, CancellationToken.None))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 20,
+                        Name = "",
+                        Description = "",
+                        Price = 20m,
+                    }
+                );
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _createHandler.Handle(
+                    new CreateOrderItemCommand(10, 20, 1, 0),
+                    CancellationToken.None
+                )
+            );
+
+            _orderItemRepo.Verify(
+                x => x.Create(It.IsAny<OrderItem>(), CancellationToken.None),
+                Times.Never
+            );
+        }
+
+        [Test]
         public async Task GetOrderItemsByOrderId_ReturnsItems_WhenAuthorized()
         {
             var order = new Order { Id = 10, SalesRepId = 2 };
@@ -267,6 +344,49 @@ namespace SalesPlatform.Application.Tests.OrderItems
                     CancellationToken.None
                 )
             );
+        }
+
+        [Test]
+        public void DeleteOrderItemsByOrderId_Throws_When_Order_Locked()
+        {
+            var order = new Order
+            {
+                Id = 10,
+                SalesRepId = 2,
+                IsLocked = true,
+            };
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteByOrderIdHandler.Handle(
+                    new DeleteOrderItemsByOrderIdCommand(10),
+                    CancellationToken.None
+                )
+            );
+
+            _orderItemRepo.Verify(x => x.DeleteByOrderId(10, CancellationToken.None), Times.Never);
+        }
+
+        [Test]
+        public void DeleteOrderItemsByOrderId_Throws_When_Manager_Can_View_But_Is_Not_Owner()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(5);
+
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(2, 5, CancellationToken.None))
+                .ReturnsAsync(true);
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteByOrderIdHandler.Handle(
+                    new DeleteOrderItemsByOrderIdCommand(10),
+                    CancellationToken.None
+                )
+            );
+
+            _orderItemRepo.Verify(x => x.DeleteByOrderId(10, CancellationToken.None), Times.Never);
         }
 
         [Test]
@@ -388,6 +508,49 @@ namespace SalesPlatform.Application.Tests.OrderItems
             Assert.ThrowsAsync<ForbiddenException>(() =>
                 _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None)
             );
+        }
+
+        [Test]
+        public void DeleteOrderItem_Throws_When_Order_Locked()
+        {
+            var order = new Order
+            {
+                Id = 10,
+                SalesRepId = 2,
+                IsLocked = true,
+            };
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
+            _orderItemRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new OrderItem { Id = 10, OrderId = 10 });
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None)
+            );
+
+            _orderItemRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Never);
+        }
+
+        [Test]
+        public void DeleteOrderItem_Throws_When_Manager_Can_View_But_Is_Not_Owner()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(5);
+
+            var order = new Order { Id = 10, SalesRepId = 2 };
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync(order);
+            _employeeRepo
+                .Setup(x => x.IsManagedBy(2, 5, CancellationToken.None))
+                .ReturnsAsync(true);
+            _orderItemRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new OrderItem { Id = 10, OrderId = 10 });
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None)
+            );
+
+            _orderItemRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Never);
         }
 
         [Test]

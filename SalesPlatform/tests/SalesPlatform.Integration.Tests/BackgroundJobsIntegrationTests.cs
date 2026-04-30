@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Common;
@@ -495,6 +496,141 @@ namespace SalesPlatform.Integration.Tests
         }
 
         [Test]
+        public async Task ReassignEmployees_DoesNotMoveHistoricalManagerRevenueOrCommission()
+        {
+            var now = DateTime.UtcNow;
+            var manager1Id = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Original Manager",
+                    Email = "original.manager@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = now,
+                },
+                CancellationToken.None
+            );
+            var manager2Id = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "New Manager",
+                    Email = "new.manager@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesManager,
+                    CreatedAt = now,
+                },
+                CancellationToken.None
+            );
+            var repId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Rep",
+                    Email = "historical.rep@test.com",
+                    PasswordHash = "x",
+                    Role = EmployeeRole.SalesRep,
+                    ManagerId = manager1Id,
+                    CreatedAt = now,
+                },
+                CancellationToken.None
+            );
+            var companyId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Historical Revenue Co",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = now,
+                },
+                CancellationToken.None
+            );
+            var contactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    Name = "Historical Buyer",
+                    Email = "buyer@test.com",
+                    Phone = "123",
+                    CompanyId = companyId,
+                    CreatedBy = repId,
+                    CreatedAt = now,
+                },
+                CancellationToken.None
+            );
+            var leadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = repId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = now,
+                },
+                CancellationToken.None
+            );
+
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = leadId,
+                    SalesRepId = repId,
+                    OverseenByManagerId = manager1Id,
+                    TotalAmount = 10_000m,
+                    CreatedAt = now,
+                },
+                CancellationToken.None
+            );
+
+            var reassignHandler = new ReassignEmployeesHandler(
+                NullLogger<ReassignEmployeesHandler>.Instance,
+                _repository,
+                Cache
+            );
+            await reassignHandler.Handle(
+                new ReassignEmployeesCommand(manager1Id, manager2Id),
+                CancellationToken.None
+            );
+
+            var start = new DateTime(now.Year, now.Month, 1);
+            var end = start.AddMonths(1);
+            var originalManagerRevenue = await _repository.Analytics.GetRevenueBySalesManager(
+                start,
+                end,
+                CancellationToken.None,
+                manager1Id
+            );
+            var newManagerRevenue = await _repository.Analytics.GetRevenueBySalesManager(
+                start,
+                end,
+                CancellationToken.None,
+                manager2Id
+            );
+            var commissionHandler = new GetCommissionPreviewHandler(
+                NullLogger<GetCommissionPreviewHandler>.Instance,
+                new TestCurrentUser(999, EmployeeRole.Admin),
+                _repository
+            );
+            var originalManagerCommission = await commissionHandler.Handle(
+                new SalesPlatform.Application.Analytics.Queries.GetCommissionPreviewQuery(
+                    manager1Id
+                ),
+                CancellationToken.None
+            );
+            var newManagerCommission = await commissionHandler.Handle(
+                new SalesPlatform.Application.Analytics.Queries.GetCommissionPreviewQuery(
+                    manager2Id
+                ),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(originalManagerRevenue.Single().Revenue, Is.EqualTo(10_000m));
+                Assert.That(newManagerRevenue, Is.Empty);
+                Assert.That(originalManagerCommission.TotalRevenue, Is.EqualTo(10_000m));
+                Assert.That(originalManagerCommission.Commission, Is.GreaterThan(0m));
+                Assert.That(newManagerCommission.TotalRevenue, Is.EqualTo(0m));
+                Assert.That(newManagerCommission.Commission, Is.EqualTo(0m));
+            });
+        }
+
+        [Test]
         public async Task ReassignEmployees_FromNonManager_Throws()
         {
             var nonManagerId = await _repository.Employees.Create(
@@ -572,6 +708,13 @@ namespace SalesPlatform.Integration.Tests
                     CancellationToken.None
                 )
             );
+        }
+
+        private sealed class TestCurrentUser(long employeeId, EmployeeRole role) : ICurrentUser
+        {
+            public long EmployeeId { get; } = employeeId;
+
+            public EmployeeRole Role { get; } = role;
         }
     }
 }

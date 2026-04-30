@@ -29,6 +29,7 @@ namespace SalesPlatform.Application.Tests.Orders
         private GetOrderByIdHandler _getByIdHandler = null!;
         private GetOrdersByCompanyIdHandler _getByCompanyIdHandler = null!;
         private GetAllOrdersHandler _getAllHandler = null!;
+        private UpdateOrderLockHandler _updateLockHandler = null!;
 
         [SetUp]
         public void SetUp()
@@ -84,6 +85,11 @@ namespace SalesPlatform.Application.Tests.Orders
                 _currentUser.Object,
                 _repo.Object
             );
+            _updateLockHandler = new UpdateOrderLockHandler(
+                new Mock<ILogger<UpdateOrderLockHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
         }
 
         [Test]
@@ -100,6 +106,16 @@ namespace SalesPlatform.Application.Tests.Orders
                         CreatedAt = DateTime.UtcNow,
                     }
                 );
+            _employeeRepo
+                .Setup(x => x.GetById(2, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 2,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 5,
+                    }
+                );
 
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
 
@@ -113,6 +129,7 @@ namespace SalesPlatform.Application.Tests.Orders
                         It.Is<Order>(o =>
                             o.LeadId == 10
                             && o.SalesRepId == 2
+                            && o.OverseenByManagerId == 5
                             && o.TotalAmount == 0
                             && o.CreatedAt != default
                         ),
@@ -250,6 +267,82 @@ namespace SalesPlatform.Application.Tests.Orders
             );
 
             Assert.That(result.Items, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public async Task UpdateOrderLock_Updates_When_Admin()
+        {
+            _orderRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new Order { Id = 10, SalesRepId = 2 });
+            _orderRepo
+                .Setup(x => x.UpdateLockState(10, true, CancellationToken.None))
+                .ReturnsAsync(1);
+
+            await _updateLockHandler.Handle(
+                new UpdateOrderLockCommand(10, true),
+                CancellationToken.None
+            );
+
+            _orderRepo.Verify(x => x.UpdateLockState(10, true, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public async Task UpdateOrderLock_Updates_When_Owner()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
+            _orderRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new Order { Id = 10, SalesRepId = 2 });
+            _orderRepo
+                .Setup(x => x.UpdateLockState(10, false, CancellationToken.None))
+                .ReturnsAsync(1);
+
+            await _updateLockHandler.Handle(
+                new UpdateOrderLockCommand(10, false),
+                CancellationToken.None
+            );
+
+            _orderRepo.Verify(
+                x => x.UpdateLockState(10, false, CancellationToken.None),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public void UpdateOrderLock_Denies_Manager()
+        {
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(4);
+            _orderRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(new Order { Id = 10, SalesRepId = 2 });
+
+            Assert.ThrowsAsync<ForbiddenException>(() =>
+                _updateLockHandler.Handle(
+                    new UpdateOrderLockCommand(10, true),
+                    CancellationToken.None
+                )
+            );
+
+            _orderRepo.Verify(
+                x => x.UpdateLockState(It.IsAny<long>(), It.IsAny<bool>(), CancellationToken.None),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void UpdateOrderLock_Throws_When_OrderMissing()
+        {
+            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync((Order?)null);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _updateLockHandler.Handle(
+                    new UpdateOrderLockCommand(10, true),
+                    CancellationToken.None
+                )
+            );
         }
     }
 }

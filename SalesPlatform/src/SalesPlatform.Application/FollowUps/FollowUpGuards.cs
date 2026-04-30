@@ -134,8 +134,16 @@ public static class FollowUpGuards
         }
     }
 
-    public static void EnsureCanDelete(ICurrentUser user)
+    public static void EnsureCanDelete(ICurrentUser user, FollowUp followUp, Lead lead)
     {
-        AuthorizationGuard.RequireAdmin(user);
+        switch (user.Role)
+        {
+            case EmployeeRole.Admin:
+            case EmployeeRole.SalesRep
+                when user.EmployeeId == followUp.AssignedTo || user.EmployeeId == lead.SalesRepId:
+                return;
+            default:
+                throw new ForbiddenException("You cannot delete this follow-up.");
+        }
     }
 }

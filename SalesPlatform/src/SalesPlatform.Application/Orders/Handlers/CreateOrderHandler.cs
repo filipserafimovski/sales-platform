@@ -38,10 +38,15 @@ namespace SalesPlatform.Application.Orders.Handlers
 
             OrderGuards.EnsureCanCreate(currentUser, lead.SalesRepId);
 
+            var salesRep =
+                await repository.Employees.GetById(lead.SalesRepId, cancellationToken)
+                ?? throw new NotFoundException($"SalesRep with Id = {lead.SalesRepId} not found");
+
             var order = new Order
             {
                 LeadId = command.LeadId,
                 SalesRepId = lead.SalesRepId,
+                OverseenByManagerId = salesRep.ManagerId,
                 TotalAmount = 0,
                 CreatedAt = DateTime.UtcNow,
             };

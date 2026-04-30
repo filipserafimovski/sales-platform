@@ -1,15 +1,18 @@
 import {
   ArrowRight,
-  CheckCircle2,
   ClipboardCopy,
   Clock3,
   LoaderCircle,
   ShieldCheck,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Input, Label } from "./ui";
-import { createApi } from "../lib/api";
-import { cn, decodeJwt, normalizeRole } from "../lib/utils";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field as UiField, FieldContent, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { createApi } from "@/lib/api";
+import { cn, decodeJwt, normalizeRole } from "@/lib/utils";
 
 const reviewerSessionKey = "sales-platform-ui-v2-reviewer-session";
 const defaultWorkspace = { dashboardRange: 30, focusEmployee: null, focusEmployeeId: null };
@@ -221,6 +224,15 @@ function formatReviewerExpiresAt(expiresAtUtc) {
   }).format(expiresAt);
 }
 
+function Field({ children, label }) {
+  return (
+    <UiField className="gap-2">
+      <FieldLabel className="text-slate-200">{label}</FieldLabel>
+      <FieldContent>{children}</FieldContent>
+    </UiField>
+  );
+}
+
 export function PublicAccessPage({ context }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -424,65 +436,98 @@ export function PublicAccessPage({ context }) {
   const showSessionRestoreMessage = loadingSession && !reviewerReady && effectiveStage === "restoring";
   return (
     <main className="app-shell flex min-h-screen items-center justify-center">
-      <div className="grid w-full max-w-7xl gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <Card className="overflow-hidden">
-          <CardContent className="relative p-8 md:p-12">
-            <div className="absolute inset-x-0 top-0 h-44 bg-[radial-gradient(circle_at_top_left,rgba(26,105,255,0.25),transparent_60%)]" />
-            <div className="relative space-y-10">
-              <div className="space-y-4">
-                <p className="text-[11px] uppercase tracking-[0.28em] text-[var(--muted-foreground)]">
-                  Reviewer Access
-                </p>
-                <h1 className="max-w-3xl font-['Iowan_Old_Style','Georgia',serif] text-5xl font-semibold leading-none text-white">
-                  Provision an isolated workspace, inspect the seeded accounts, then sign in.
-                </h1>
-                <p className="max-w-3xl text-base text-[var(--muted-foreground)]">
-                  Each reviewer session receives its own MySQL database, seeded users, and a
-                  one-hour lifetime. Existing product screens stay unchanged after sign-in.
-                </p>
-              </div>
-              <div className="grid gap-4 md:grid-cols-3">
-                {[
-                  {
-                    icon: ShieldCheck,
-                    label: "Verification",
-                    text: "Cloudflare Turnstile must pass before provisioning begins.",
-                  },
-                  {
-                    icon: LoaderCircle,
-                    label: "Isolation",
-                    text: "Provisioning creates a fresh reviewer database and seed set.",
-                  },
-                  {
-                    icon: Clock3,
-                    label: "TTL",
-                    text: "Each reviewer session expires automatically after one hour.",
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <div
-                      key={item.label}
-                      className="rounded-[24px] border border-white/8 bg-white/[0.03] p-5"
-                    >
-                      <Icon className="mb-3 h-5 w-5 text-[var(--accent-soft)]" />
-                      <p className="mb-2 text-sm font-semibold text-white">{item.label}</p>
-                      <p className="text-sm text-[var(--muted-foreground)]">{item.text}</p>
+      <div className="w-full max-w-5xl">
+        <Card className="overflow-hidden border-white/10 bg-[var(--panel)] shadow-2xl ring-1 ring-white/5 backdrop-blur-xl">
+          <CardHeader className="px-4 pb-0 pt-4 md:px-6 md:pt-5">
+            <div className="flex flex-col gap-2">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+                Reviewer Access
+              </p>
+              <CardTitle className="text-xl text-white md:text-3xl">
+                Provision an isolated workspace, then sign in.
+              </CardTitle>
+              <CardDescription className="max-w-3xl text-sm text-slate-400">
+                Each reviewer session receives its own MySQL database, seeded users, and a one-hour
+                lifetime. Existing product screens stay unchanged after sign-in.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 px-4 pb-5 pt-4 md:px-6 md:pb-6 md:pt-5">
+            <Card className="overflow-hidden border-[rgba(59,179,255,0.24)] bg-[linear-gradient(135deg,rgba(18,86,215,0.22),transparent_42%),var(--panel-soft)] shadow-none" size="sm">
+              <CardContent className="grid gap-3 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-4 md:py-4">
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-[rgba(59,179,255,0.28)] bg-[rgba(18,86,215,0.18)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-blue-100">
+                      Sales Platform Demo
+                    </span>
+                    <span className="text-[11px] text-slate-400">by Filip Serafimovski</span>
+                  </div>
+                  <h2 className="text-base font-semibold text-white md:text-xl">
+                    Welcome to my B2B sales operations demo.
+                  </h2>
+                  <p className="max-w-3xl text-xs leading-5 text-slate-400 md:text-sm">
+                    This app simulates a SaaS sales workspace with role-based access, lead workflows,
+                    follow-ups, orders, catalog management, reporting, and revenue analytics.
+                  </p>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center sm:w-[260px]">
+                  {[
+                    { label: "Roles", value: "3" },
+                    { label: "Workspace", value: "Isolated" },
+                    { label: "TTL", value: "1h" },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-xl border border-white/10 bg-[rgba(7,15,27,0.62)] px-2 py-2">
+                      <p className="text-sm font-semibold text-white md:text-base">{item.value}</p>
+                      <p className="text-[9px] uppercase tracking-[0.12em] text-slate-500">{item.label}</p>
                     </div>
-                  );
-                })}
-              </div>
-              <Card className="border-white/8 bg-white/[0.03] shadow-none">
-                <CardHeader>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+            <div className="grid gap-2 md:grid-cols-3">
+              {[
+                {
+                  icon: ShieldCheck,
+                  label: "Verification",
+                  text: "Cloudflare Turnstile must pass before provisioning begins.",
+                },
+                {
+                  icon: LoaderCircle,
+                  label: "Isolation",
+                  text: "Provisioning creates a fresh reviewer database and seed set.",
+                },
+                {
+                  icon: Clock3,
+                  label: "TTL",
+                  text: "Each reviewer session expires automatically after one hour.",
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <Card key={item.label} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                    <CardContent className="flex items-start gap-2.5 px-2.5 py-2.5 md:gap-3 md:px-4 md:py-4">
+                      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-slate-300 md:h-5 md:w-5" />
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs font-medium text-white md:text-sm">{item.label}</p>
+                        <p className="text-xs text-slate-400 md:text-sm">{item.text}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+            <div className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+              <Card className="border-white/10 bg-[var(--panel-soft)]">
+                <CardHeader className="px-4 pb-0">
                   <CardDescription>Provisioning</CardDescription>
-                  <CardTitle>Reviewer Session</CardTitle>
+                  <CardTitle className="text-lg text-white md:text-xl">Reviewer Session</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-5">
-                  <div className="flex flex-wrap items-center gap-3">
+                <CardContent className="space-y-3 px-4 py-4">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={cn(
-                        "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium uppercase tracking-[0.16em]",
+                        "inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em]",
                         getStatusTone(effectiveStage) === "success"
                           ? "bg-[color:rgba(66,185,131,0.16)] text-[var(--success)]"
                           : getStatusTone(effectiveStage) === "danger"
@@ -494,9 +539,12 @@ export function PublicAccessPage({ context }) {
                     >
                       {getStatusLabel(effectiveStage)}
                     </span>
+                    {reviewerReady ? (
+                      <span className="text-[10px] text-slate-400">Expires {expiresAt}</span>
+                    ) : null}
                   </div>
 
-                  <p className="text-sm text-[var(--muted-foreground)]">
+                  <p className="text-xs text-slate-400 md:text-sm">
                     {reviewerExpired
                       ? "This reviewer session has expired. Start a fresh one to continue."
                       : getStatusDescription(effectiveStage)}
@@ -504,15 +552,16 @@ export function PublicAccessPage({ context }) {
 
                   {turnstileSiteKey && canProvisionNewSession ? (
                     <div className="space-y-3">
-                      <div className="overflow-hidden rounded-[22px] border border-dashed border-white/10 bg-[color:rgba(7,15,27,0.82)] px-2 py-3 sm:px-3">
-                        <div className="overflow-x-auto">
+                      <div className="overflow-hidden rounded-xl border border-dashed border-white/10 bg-[color:rgba(7,15,27,0.82)] px-2 py-3 sm:px-3">
+                        <ScrollArea className="w-full">
                           <div
                             ref={hostRef}
-                            className="mx-auto flex min-h-[66px] min-w-[300px] justify-center"
+                            className="mx-auto flex min-h-[60px] min-w-[240px] justify-center"
                           />
-                        </div>
+                          <ScrollBar orientation="horizontal" />
+                        </ScrollArea>
                       </div>
-                      <div className="flex flex-wrap gap-3">
+                      <div className="flex flex-wrap gap-2">
                         <Button
                           type="button"
                           disabled={!canStartProvisioning}
@@ -528,169 +577,171 @@ export function PublicAccessPage({ context }) {
                       </div>
                     </div>
                   ) : hasActiveSession ? (
-                    <div className="rounded-[24px] border border-white/8 bg-white/[0.03] px-4 py-4 text-sm text-[var(--muted-foreground)]">
-                      This browser already has an active reviewer session. Keep using the generated
-                      credentials below until the session expires.
-                    </div>
+                    <Card className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                      <CardContent className="px-3 py-3 text-xs text-slate-400 md:px-4 md:py-4 md:text-sm">
+                        This browser already has an active reviewer session. Keep using the generated
+                        credentials below until the session expires.
+                      </CardContent>
+                    </Card>
                   ) : (
-                    <div className="rounded-[24px] border border-[color:rgba(238,109,94,0.18)] bg-[color:rgba(34,13,15,0.7)] px-4 py-4 text-sm text-[var(--danger)]">
-                      Turnstile is not configured for this UI environment yet.
-                    </div>
+                    <Card className="border-red-500/20 bg-red-950/40" size="sm">
+                      <CardContent className="px-3 py-3 text-xs text-red-200 md:px-4 md:py-4 md:text-sm">
+                        Turnstile is not configured for this UI environment yet.
+                      </CardContent>
+                    </Card>
                   )}
 
                   {provisioningError ? (
-                    <div className="rounded-[24px] border border-[color:rgba(238,109,94,0.26)] bg-[color:rgba(34,13,15,0.86)] px-4 py-3 text-sm text-[var(--danger)]">
+                    <div className="rounded-xl border border-[color:rgba(238,109,94,0.26)] bg-[color:rgba(34,13,15,0.86)] px-3 py-2.5 text-xs text-[var(--danger)] md:px-4 md:py-3 md:text-sm">
                       {provisioningError}
                     </div>
                   ) : null}
 
                   {showSessionRestoreMessage ? (
-                    <p className="text-sm text-[var(--muted-foreground)]">
-                      Updating reviewer session status...
-                    </p>
-                  ) : null}
-
-                  {reviewerReady ? (
-                    <div className="space-y-4">
-                      <div className="rounded-[24px] border border-[color:rgba(66,185,131,0.22)] bg-[color:rgba(11,31,24,0.92)] px-4 py-4 text-sm text-[var(--success)]">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4" />
-                          <span>Ready. This reviewer environment expires at {expiresAt}.</span>
-                        </div>
-                      </div>
-                      <div className="grid min-w-0 gap-3">
-                        {[
-                          {
-                            email: sessionState.credentials.adminEmail,
-                            label: "Admin",
-                            password: sessionState.credentials.adminPassword,
-                          },
-                          {
-                            email: sessionState.credentials.managerEmail,
-                            label: "Manager",
-                            password: sessionState.credentials.managerPassword,
-                          },
-                          {
-                            email: sessionState.credentials.salesRepEmail,
-                            label: "Sales rep",
-                            password: sessionState.credentials.salesRepPassword,
-                          },
-                        ].map((account) => (
-                          <div
-                            key={account.label}
-                            className="min-w-0 overflow-hidden rounded-[24px] border border-white/8 bg-white/[0.03] p-4"
-                          >
-                            <div className="mb-3 flex items-center justify-between gap-3">
-                              <p className="text-sm font-semibold text-white">{account.label}</p>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => useCredentials(account.email, account.password)}
-                              >
-                                Use
-                              </Button>
-                            </div>
-                            <div className="space-y-3 text-sm">
-                              <div className="min-w-0 overflow-hidden rounded-2xl border border-white/8 bg-[color:rgba(7,15,27,0.88)] px-3 py-3">
-                                <p className="mb-1 text-[11px] uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                                  Email
-                                </p>
-                                <div className="flex min-w-0 items-center justify-between gap-3">
-                                  <span className="min-w-0 truncate text-white">{account.email}</span>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    className="shrink-0"
-                                    variant="ghost"
-                                    onClick={() => copyValue(account.email, `${account.label} email`)}
-                                  >
-                                    <ClipboardCopy className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </div>
-                              <div className="min-w-0 overflow-hidden rounded-2xl border border-white/8 bg-[color:rgba(7,15,27,0.88)] px-3 py-3">
-                                <p className="mb-1 text-[11px] uppercase tracking-[0.18em] text-[var(--muted-foreground)]">
-                                  Password
-                                </p>
-                                <div className="flex min-w-0 items-center justify-between gap-3">
-                                  <span className="min-w-0 truncate text-white">{account.password}</span>
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    className="shrink-0"
-                                    variant="ghost"
-                                    onClick={() => copyValue(account.password, `${account.label} password`)}
-                                  >
-                                    <ClipboardCopy className="h-4 w-4" />
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                    <p className="text-xs text-slate-400 md:text-sm">Updating reviewer session status...</p>
                   ) : null}
                 </CardContent>
               </Card>
+
+              <Card className="border-white/10 bg-[var(--panel-soft)]">
+                <CardHeader className="px-4 pb-0">
+                  <CardDescription>Access</CardDescription>
+                  <CardTitle className="text-lg text-white md:text-xl">Enter Workspace</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 px-4 py-4">
+                  <form className="space-y-3" onSubmit={onLogin}>
+                    <Field label="Email">
+                      <Input
+                        id="email"
+                        type="email"
+                        placeholder="Enter your email"
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        required
+                      />
+                    </Field>
+                    <Field label="Password">
+                      <Input
+                        id="password"
+                        type="password"
+                        placeholder="Enter your password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        required
+                      />
+                    </Field>
+
+                    <Card className="border-white/10 bg-[var(--panel-soft-strong)]" size="sm">
+                      <CardContent className="px-3 py-2.5 text-xs text-slate-400 md:px-4 md:py-3 md:text-sm">
+                        {reviewerReady
+                          ? "Use one of the generated reviewer accounts above. The login request will be routed to that isolated database automatically."
+                          : reviewerExpired
+                            ? "This reviewer session has expired. Start a fresh reviewer session to get a new isolated workspace."
+                            : "If you already have seeded credentials for the default environment, you can still sign in directly here."}
+                      </CardContent>
+                    </Card>
+
+                    {loginError ? (
+                      <div className="rounded-xl border border-[color:rgba(238,109,94,0.26)] bg-[color:rgba(34,13,15,0.86)] px-3 py-2.5 text-xs text-[var(--danger)] md:px-4 md:py-3 md:text-sm">
+                        {loginError}
+                      </div>
+                    ) : null}
+                    <Button className="w-full" type="submit" disabled={loginLoading || reviewerExpired}>
+                      {loginLoading
+                        ? "Signing in..."
+                        : reviewerProvisioning
+                          ? "Waiting for reviewer workspace..."
+                          : reviewerReady
+                            ? "Enter reviewer workspace"
+                            : reviewerExpired
+                              ? "Session expired"
+                            : "Open workspace"}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
             </div>
-          </CardContent>
-        </Card>
-        <Card className="overflow-hidden">
-          <CardHeader>
-            <CardDescription>Access</CardDescription>
-            <CardTitle>Enter Workspace</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-5" onSubmit={onLogin}>
-              <div>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  required
-                />
-              </div>
-              <div className="rounded-[24px] border border-white/8 bg-white/[0.03] px-4 py-4 text-sm text-[var(--muted-foreground)]">
-                {reviewerReady
-                  ? "Use one of the generated reviewer accounts above. The login request will be routed to that isolated database automatically."
-                  : reviewerExpired
-                    ? "This reviewer session has expired. Start a fresh reviewer session to get a new isolated workspace."
-                  : "If you already have seeded credentials for the default environment, you can still sign in directly here."}
-              </div>
-              {loginError ? (
-                <div className="rounded-2xl border border-[color:rgba(238,109,94,0.26)] bg-[color:rgba(34,13,15,0.86)] px-4 py-3 text-sm text-[var(--danger)]">
-                  {loginError}
-                </div>
-              ) : null}
-              <Button className="w-full" type="submit" disabled={loginLoading || reviewerExpired}>
-                {loginLoading
-                  ? "Signing in..."
-                  : reviewerProvisioning
-                    ? "Waiting for reviewer workspace..."
-                    : reviewerReady
-                      ? "Enter reviewer workspace"
-                      : reviewerExpired
-                        ? "Session expired"
-                      : "Open workspace"}
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </form>
+
+            {reviewerReady ? (
+              <Card className="border-white/10 bg-[var(--panel-soft)]">
+                <CardHeader className="px-4 pb-0">
+                  <CardDescription>Generated Credentials</CardDescription>
+                  <CardTitle className="text-lg text-white md:text-xl">Quick Access Accounts</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-2.5 px-4 py-4 md:grid-cols-3">
+                  {[
+                    {
+                      email: sessionState.credentials.adminEmail,
+                      label: "Admin",
+                      password: sessionState.credentials.adminPassword,
+                    },
+                    {
+                      email: sessionState.credentials.managerEmail,
+                      label: "Manager",
+                      password: sessionState.credentials.managerPassword,
+                    },
+                    {
+                      email: sessionState.credentials.salesRepEmail,
+                      label: "Sales rep",
+                      password: sessionState.credentials.salesRepPassword,
+                    },
+                  ].map((account) => (
+                    <Card key={account.label} className="border-white/10 bg-[var(--panel-soft-strong)]" size="sm">
+                      <CardContent className="space-y-2.5 px-3 py-3 md:px-4 md:py-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <p className="text-xs font-medium text-white md:text-sm">{account.label}</p>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => useCredentials(account.email, account.password)}
+                          >
+                            Use
+                          </Button>
+                        </div>
+                        <div className="space-y-2.5 text-sm">
+                          <div className="rounded-xl border border-white/10 bg-[color:rgba(7,15,27,0.88)] px-3 py-2.5">
+                            <p className="mb-1 text-[10px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+                              Email
+                            </p>
+                            <div className="flex min-w-0 items-center justify-between gap-3">
+                              <span className="min-w-0 truncate text-white">{account.email}</span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="shrink-0"
+                                variant="ghost"
+                                onClick={() => copyValue(account.email, `${account.label} email`)}
+                              >
+                                <ClipboardCopy className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="rounded-xl border border-white/10 bg-[color:rgba(7,15,27,0.88)] px-3 py-2.5">
+                            <p className="mb-1 text-[10px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+                              Password
+                            </p>
+                            <div className="flex min-w-0 items-center justify-between gap-3">
+                              <span className="min-w-0 truncate text-white">{account.password}</span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="shrink-0"
+                                variant="ghost"
+                                onClick={() => copyValue(account.password, `${account.label} password`)}
+                              >
+                                <ClipboardCopy className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </CardContent>
+              </Card>
+            ) : null}
           </CardContent>
         </Card>
       </div>

@@ -163,6 +163,7 @@ public static class Program
                 faker,
                 leads,
                 salesRepProductMap,
+                salesRepManagerMap,
                 leadConversionMap,
                 wonLeadIds
             );
@@ -567,6 +568,7 @@ public static class Program
         Faker faker,
         List<LeadRow> leads,
         Dictionary<long, long> salesRepProductMap,
+        Dictionary<long, long> salesRepManagerMap,
         Dictionary<long, DateTime> leadConversionMap,
         ISet<long> wonLeadIds
     )
@@ -574,13 +576,21 @@ public static class Program
         var orderRows = new List<object[]>();
         var orderInfos = new List<OrderInfo>();
 
-        BuildOrders(leads, leadConversionMap, wonLeadIds, faker, orderRows, orderInfos);
+        BuildOrders(
+            leads,
+            salesRepManagerMap,
+            leadConversionMap,
+            wonLeadIds,
+            faker,
+            orderRows,
+            orderInfos
+        );
 
         var orderIds = BulkInsert(
             connection,
             transaction,
             "operations_Orders",
-            ["LeadId", "SalesRepId", "TotalAmount", "CreatedAt"],
+            ["LeadId", "SalesRepId", "OverseenByManagerId", "TotalAmount", "CreatedAt"],
             orderRows
         );
 
@@ -938,6 +948,7 @@ public static class Program
 
     private static void BuildOrders(
         List<LeadRow> leads,
+        Dictionary<long, long> salesRepManagerMap,
         Dictionary<long, DateTime> leadConversionMap,
         ISet<long> wonLeadIds,
         Faker faker,
@@ -961,7 +972,13 @@ public static class Program
 
             var itemCount = faker.Random.Int(1, 5);
 
-            orderRows.Add([lead.Id, lead.SalesRepId, 0m, orderCreatedAt]);
+            var overseenByManagerId = salesRepManagerMap.TryGetValue(
+                lead.SalesRepId,
+                out var managerId
+            )
+                ? (object)managerId
+                : DBNull.Value;
+            orderRows.Add([lead.Id, lead.SalesRepId, overseenByManagerId, 0m, orderCreatedAt]);
             orderInfos.Add(new OrderInfo(lead.SalesRepId, itemCount));
         }
     }

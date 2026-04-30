@@ -111,6 +111,36 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    assignEmployeeManager(employeeId, managerId) {
+      return request(`/Employees/${employeeId}/assign-manager`, {
+        body: JSON.stringify({ managerId }),
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    deactivateEmployee(employeeId) {
+      return request(`/Employees/${employeeId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    reassignEmployees(fromManagerId, toManagerId) {
+      return request("/Employees/reassign", {
+        body: JSON.stringify({ fromManagerId, toManagerId }),
+        method: "POST",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    getBusinessPolicy() {
+      return request("/BusinessPolicy", { token, tenantSessionId });
+    },
+
     getLeadsBySalesRep(employeeId, params = {}) {
       return request(`/Leads/by-salesrep/${employeeId}${buildSearch(params)}`, {
         paged: true,
@@ -192,6 +222,14 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    deleteFollowUp(id) {
+      return request(`/FollowUps/${id}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getOrders(params = {}) {
       return request(`/Orders${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
@@ -213,10 +251,35 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    updateOrderLock(orderId, isLocked) {
+      return request(`/Orders/${orderId}/lock`, {
+        body: JSON.stringify({ isLocked }),
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
     createOrderItem(payload) {
       return request("/OrderItems", {
         body: JSON.stringify(payload),
         method: "POST",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    deleteOrderItem(id) {
+      return request(`/OrderItems/${id}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    deleteOrderItemsByOrder(orderId) {
+      return request(`/OrderItems/order/${orderId}`, {
+        method: "DELETE",
         token,
         tenantSessionId,
       });
@@ -275,6 +338,27 @@ export function createApi(token, tenantSessionId = null) {
 
     getNoCallList(params = {}) {
       return request(`/NoCallList${buildSearch(params)}`, { paged: true, token, tenantSessionId });
+    },
+
+    getAutomationJobs() {
+      return request("/Automation/recurring", { token, tenantSessionId });
+    },
+
+    addNoCallListEntry(payload) {
+      return request("/NoCallList", {
+        body: JSON.stringify(payload),
+        method: "POST",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    removeNoCallListEntry(id) {
+      return request(`/NoCallList/${id}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
     },
 
     getQuarterlyLeaderboard() {

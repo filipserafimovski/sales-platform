@@ -179,7 +179,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            Assert.ThrowsAsync<ContactAlreadyBlockedException>(async () =>
+            Assert.ThrowsAsync<EntityAlreadyBlockedException>(async () =>
                 await _repository.NoCallList.AddContactEntry(
                     contactId: _contactId,
                     reason: "Reason 2",
@@ -196,7 +196,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var ex2 = Assert.ThrowsAsync<MySqlException>(async () =>
+            var ex2 = Assert.ThrowsAsync<EntityAlreadyBlockedException>(async () =>
                 await _repository.NoCallList.AddCompanyEntry(
                     companyId: _companyId,
                     reason: "Reason B",
@@ -205,7 +205,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 )
             );
 
-            Assert.That(ex2!.Message, Does.Contain("Duplicate"));
+            Assert.That(ex2!.Message, Does.Contain("Company is already on the No-Call-List"));
         }
 
         [Test]
