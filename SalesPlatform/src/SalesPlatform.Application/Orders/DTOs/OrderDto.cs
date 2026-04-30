@@ -8,5 +8,6 @@ public sealed class OrderDto
     public string LeadEmail { get; init; } = null!;
     public string SalesRepName { get; init; } = null!;
     public decimal TotalAmount { get; init; }
+    public bool IsLocked { get; init; }
     public DateTime CreatedAt { get; init; }
 }

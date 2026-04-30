@@ -56,6 +56,7 @@ Refer to the ERD diagram: `./diagrams/database-erd.png`
 
 - Linked to a `Lead` and `SalesRep`  
 - Tracks total amount of order  
+- `IsLocked` prevents line item mutation while preserving visibility  
 - Soft delete via `IsDeleted`
 
 ### OrderItems (`operations_OrderItems`)
@@ -63,6 +64,7 @@ Refer to the ERD diagram: `./diagrams/database-erd.png`
 - Line items of orders  
 - References `Orders` and `Products`  
 - Supports quantity, unit price, and discount percentage  
+- Soft deletion is used for item removal; order totals are recalculated after item mutations  
 - On order deletion, items cascade
 
 ---

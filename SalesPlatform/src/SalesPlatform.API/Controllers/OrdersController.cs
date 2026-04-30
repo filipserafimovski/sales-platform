@@ -84,5 +84,21 @@ namespace SalesPlatform.Api.Controllers
             await dispatcher.Send(new DeleteOrderCommand(id), cancellationToken);
             return NoContent();
         }
+
+        [HttpPatch("{id:long}/lock")]
+        public async Task<IActionResult> UpdateLockState(
+            long id,
+            [FromBody] UpdateOrderLockRequest request,
+            CancellationToken cancellationToken
+        )
+        {
+            await dispatcher.Send(
+                new UpdateOrderLockCommand(id, request.IsLocked),
+                cancellationToken
+            );
+            return NoContent();
+        }
+
+        public sealed record UpdateOrderLockRequest(bool IsLocked);
     }
 }

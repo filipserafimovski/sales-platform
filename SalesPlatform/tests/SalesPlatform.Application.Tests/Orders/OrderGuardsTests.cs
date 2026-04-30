@@ -51,6 +51,54 @@ namespace SalesPlatform.Application.Tests.Orders
             );
 
         [Test]
+        public void ToggleLock_Allows_Admin() =>
+            Assert.DoesNotThrow(() =>
+                OrderGuards.EnsureCanToggleLock(User(EmployeeRole.Admin), Order(99))
+            );
+
+        [Test]
+        public void ToggleLock_Allows_Owner() =>
+            Assert.DoesNotThrow(() =>
+                OrderGuards.EnsureCanToggleLock(User(EmployeeRole.SalesRep, 5), Order(5))
+            );
+
+        [Test]
+        public void ToggleLock_Denies_Manager() =>
+            Assert.Throws<ForbiddenException>(() =>
+                OrderGuards.EnsureCanToggleLock(User(EmployeeRole.SalesManager, 10), Order(5))
+            );
+
+        [Test]
+        public void ToggleLock_Denies_NonOwnerSalesRep() =>
+            Assert.Throws<ForbiddenException>(() =>
+                OrderGuards.EnsureCanToggleLock(User(EmployeeRole.SalesRep, 10), Order(5))
+            );
+
+        [Test]
+        public void MutateOrderItems_Allows_Admin() =>
+            Assert.DoesNotThrow(() =>
+                OrderGuards.EnsureCanMutateOrderItems(User(EmployeeRole.Admin), Order(99))
+            );
+
+        [Test]
+        public void MutateOrderItems_Allows_Owner() =>
+            Assert.DoesNotThrow(() =>
+                OrderGuards.EnsureCanMutateOrderItems(User(EmployeeRole.SalesRep, 5), Order(5))
+            );
+
+        [Test]
+        public void MutateOrderItems_Denies_Manager() =>
+            Assert.Throws<ForbiddenException>(() =>
+                OrderGuards.EnsureCanMutateOrderItems(User(EmployeeRole.SalesManager, 10), Order(5))
+            );
+
+        [Test]
+        public void MutateOrderItems_Denies_NonOwnerSalesRep() =>
+            Assert.Throws<ForbiddenException>(() =>
+                OrderGuards.EnsureCanMutateOrderItems(User(EmployeeRole.SalesRep, 10), Order(5))
+            );
+
+        [Test]
         public void View_Allows_Admin() =>
             Assert.DoesNotThrowAsync(async () =>
                 await OrderGuards.EnsureCanView(User(EmployeeRole.Admin), Order(99))

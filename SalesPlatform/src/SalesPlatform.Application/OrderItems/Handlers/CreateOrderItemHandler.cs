@@ -48,6 +48,14 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 repository.Employees.IsManagedBy,
                 cancellationToken
             );
+            OrderGuards.EnsureCanMutateOrderItems(currentUser, order);
+
+            if (order.IsLocked)
+            {
+                throw new ForbiddenException(
+                    "Order is locked and its line items cannot be changed."
+                );
+            }
 
             if (command.ProductId != salesRep.CurrentProductId)
             {

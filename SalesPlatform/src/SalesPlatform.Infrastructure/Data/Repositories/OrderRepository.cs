@@ -16,9 +16,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var sql = $"""
                 INSERT INTO operations_Orders
-                    (LeadId, SalesRepId, TotalAmount, CreatedAt)
+                    (LeadId, SalesRepId, TotalAmount, IsLocked, CreatedAt)
                 VALUES
-                    (@leadId, @salesRepId, @totalAmount, @createdAt);
+                    (@leadId, @salesRepId, @totalAmount, @isLocked, @createdAt);
                 SELECT LAST_INSERT_ID();
                 """;
 
@@ -26,6 +26,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@leadId", order.LeadId);
             cmd.AddParameter("@salesRepId", order.SalesRepId);
             cmd.AddParameter("@totalAmount", order.TotalAmount);
+            cmd.AddParameter("@isLocked", order.IsLocked);
             cmd.AddParameter("@createdAt", order.CreatedAt);
 
             return Convert.ToInt64(await cmd.ExecuteScalarAsync(cancellationToken));
@@ -320,6 +321,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return false;
         }
 
+        public async Task<int> UpdateLockState(
+            long orderId,
+            bool isLocked,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = $"""
+                UPDATE operations_Orders
+                SET IsLocked = @isLocked
+                WHERE Id = @orderId
+                    AND IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@isLocked", isLocked);
+            cmd.AddParameter("@orderId", orderId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         private static void AppendOrderSelect(StringBuilder sb, bool asDto = false)
         {
             sb.AppendLine(
@@ -329,6 +350,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     o.LeadId,
                     o.SalesRepId,
                     o.TotalAmount,
+                    o.IsLocked,
                     o.CreatedAt
                 """
             );
@@ -370,6 +392,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 LeadId = reader.GetInt64("LeadId"),
                 SalesRepId = reader.GetInt64("SalesRepId"),
                 TotalAmount = reader.GetDecimal("TotalAmount"),
+                IsLocked = reader.GetBoolean("IsLocked"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }
@@ -384,6 +407,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 LeadEmail = reader.GetString("LeadEmail"),
                 SalesRepName = reader.GetString("SalesRepName"),
                 TotalAmount = reader.GetDecimal("TotalAmount"),
+                IsLocked = reader.GetBoolean("IsLocked"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
             };
         }

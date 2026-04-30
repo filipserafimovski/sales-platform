@@ -28,6 +28,34 @@ namespace SalesPlatform.Application.Orders
             AuthorizationGuard.RequireAdmin(user);
         }
 
+        public static void EnsureCanToggleLock(ICurrentUser user, Order order)
+        {
+            switch (user.Role)
+            {
+                case EmployeeRole.Admin:
+                case EmployeeRole.SalesRep when user.EmployeeId == order.SalesRepId:
+                    return;
+                default:
+                    throw new ForbiddenException(
+                        "Only the order owner or an admin can lock or unlock this order."
+                    );
+            }
+        }
+
+        public static void EnsureCanMutateOrderItems(ICurrentUser user, Order order)
+        {
+            switch (user.Role)
+            {
+                case EmployeeRole.Admin:
+                case EmployeeRole.SalesRep when user.EmployeeId == order.SalesRepId:
+                    return;
+                default:
+                    throw new ForbiddenException(
+                        "Only the order owner or an admin can change order line items."
+                    );
+            }
+        }
+
         // Delegate tells us whether the order's SalesRep is actually managed by this SalesManager
         public static async Task EnsureCanView(
             ICurrentUser user,

@@ -230,6 +230,15 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    updateOrderLock(orderId, isLocked) {
+      return request(`/Orders/${orderId}/lock`, {
+        body: JSON.stringify({ isLocked }),
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
     createOrderItem(payload) {
       return request("/OrderItems", {
         body: JSON.stringify(payload),
@@ -241,6 +250,14 @@ export function createApi(token, tenantSessionId = null) {
 
     deleteOrderItem(id) {
       return request(`/OrderItems/${id}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    deleteOrderItemsByOrder(orderId) {
+      return request(`/OrderItems/order/${orderId}`, {
         method: "DELETE",
         token,
         tenantSessionId,

@@ -12,6 +12,7 @@ import {
   Download,
   Info,
   LayoutDashboard,
+  Lock,
   LogOut,
   Menu,
   MoreHorizontal,
@@ -21,6 +22,7 @@ import {
   Search,
   ShoppingCart,
   Trash2,
+  Unlock,
   Users,
 } from "lucide-react";
 import {
@@ -166,6 +168,7 @@ import {
 
 const sessionKey = "sales-platform-ui-v2-session";
 const workspaceKey = "sales-platform-ui-v2-workspace";
+const operationalPageSize = 10;
 
 const industries = [
   { label: "Tech", value: 0 },
@@ -959,6 +962,7 @@ function AuthenticatedApp({ context }) {
                 <OrdersPage
                   api={context.api}
                   currentRole={currentRole}
+                  currentUser={context.session.user}
                   me={context.me}
                   focusEmployee={focusedEmployee}
                   setWorkspace={context.setWorkspace}
@@ -1295,7 +1299,7 @@ function EmployeeSearchField({
     setState((current) => ({ ...current, loading: true }));
 
     api
-      .getEmployees({ page, pageSize: 8, search: deferredSearch })
+      .getEmployees({ page, pageSize: operationalPageSize, search: deferredSearch })
       .then((data) => {
         if (!active) {
           return;
@@ -2552,7 +2556,7 @@ function LeadsPage({
   toast,
   workspace,
 }) {
-  const leadsPageSize = 8;
+  const leadsPageSize = operationalPageSize;
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -2667,6 +2671,16 @@ function LeadsPage({
   }
 
   async function deleteLeadOrderItem(item) {
+    if (activeLeadDetail?.order?.isLocked) {
+      toast.show("Order is locked. Unlock it from order details before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateLeadOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
     if (!window.confirm(`Delete ${item.productName || `Product #${item.productId}`} from this order?`)) {
       return;
     }
@@ -2678,6 +2692,66 @@ function LeadsPage({
         ...current,
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
       }));
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function deleteAllLeadOrderItems() {
+    if (!activeLeadDetail?.order || !activeLead) {
+      return;
+    }
+
+    if (activeLeadDetail.order.isLocked) {
+      toast.show("Order is locked. Unlock it from order details before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateLeadOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
+    if (!activeLeadDetail.orderItems.length) {
+      return;
+    }
+
+    if (!window.confirm(`Delete all ${activeLeadDetail.orderItems.length} line items from Order #${activeLeadDetail.order.id}?`)) {
+      return;
+    }
+
+    try {
+      await api.deleteOrderItemsByOrder(activeLeadDetail.order.id);
+      toast.show("All order items deleted.");
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function toggleLeadOrderLock() {
+    if (!activeLeadDetail?.order || !activeLead) {
+      return;
+    }
+
+    const canToggle =
+      currentRole === "Admin" ||
+      Number(activeLeadDetail.order.salesRepId) === Number(currentUser?.employeeId);
+
+    if (!canToggle) {
+      toast.show("Only the order owner or an admin can lock or unlock this order.", "danger");
+      return;
+    }
+
+    const nextLocked = !activeLeadDetail.order.isLocked;
+    try {
+      await api.updateOrderLock(activeLeadDetail.order.id, nextLocked);
+      toast.show(nextLocked ? "Order locked." : "Order unlocked.");
       await openLead(activeLead.base);
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
@@ -2769,6 +2843,12 @@ function LeadsPage({
 
     return leadStatuses.filter((status) => (allowedTransitions[current] || [current]).includes(status.value));
   })();
+  const activeLeadOrderLocked = Boolean(activeLeadDetail?.order?.isLocked);
+  const canToggleLeadOrderLock =
+    Boolean(activeLeadDetail?.order) &&
+    (currentRole === "Admin" ||
+      Number(activeLeadDetail?.order?.salesRepId) === Number(currentUser?.employeeId));
+  const canMutateLeadOrderItems = canToggleLeadOrderLock;
 
   return (
     <Page
@@ -3058,6 +3138,57 @@ function LeadsPage({
                           </Card>
                         ) : (
                           <DetailSection
+                            action={
+                              canMutateLeadOrderItems ? (
+                                <div className="flex items-center gap-2">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        aria-label={activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                        size="icon-sm"
+                                        type="button"
+                                        variant={activeLeadOrderLocked ? "secondary" : "outline"}
+                                        onClick={toggleLeadOrderLock}
+                                      >
+                                        {activeLeadOrderLocked ? (
+                                          <Unlock className="h-4 w-4" />
+                                        ) : (
+                                          <Lock className="h-4 w-4" />
+                                        )}
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      {activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                  <Button
+                                    aria-label="Delete all order items"
+                                    className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                    disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={deleteAllLeadOrderItems}
+                                  >
+                                    <Trash2 className="h-[18px] w-[18px]" />
+                                  </Button>
+                                  <Button
+                                    aria-label="Add order item"
+                                    disabled={activeLeadOrderLocked}
+                                    variant="secondary"
+                                    size="icon-sm"
+                                    onClick={() =>
+                                      setModal({
+                                        type: "create-order-item",
+                                        orderId: activeLeadDetail.order.id,
+                                      })
+                                    }
+                                  >
+                                    <Plus className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              ) : null
+                            }
                             description="Won leads expose a linked order"
                             title={`Order #${activeLeadDetail.order.id}`}
                           >
@@ -3067,9 +3198,21 @@ function LeadsPage({
                                 <Metric label="Items" value={activeLeadDetail.orderItems.length || 0} />
                                 <Metric
                                   label="Status"
-                                  value={activeLeadDetail.orderItems.length ? "Active" : "Empty"}
+                                  value={
+                                    activeLeadDetail.order.isLocked
+                                      ? "Locked"
+                                      : activeLeadDetail.orderItems.length
+                                        ? "Active"
+                                        : "Empty"
+                                  }
                                 />
                               </div>
+                              {activeLeadDetail.order.isLocked ? (
+                                <div className="flex items-center gap-2 rounded-lg border border-sky-300/20 bg-sky-400/10 px-3 py-2 text-xs font-medium text-sky-100">
+                                  <Lock className="h-3.5 w-3.5" />
+                                  Order items are visible but locked.
+                                </div>
+                              ) : null}
                               <div className="space-y-2">
                                 {activeLeadDetail.orderItems.length ? (
                                   activeLeadDetail.orderItems.map((item) => (
@@ -3088,16 +3231,19 @@ function LeadsPage({
                                             {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
                                           </p>
                                         </div>
-                                        <Button
-                                          aria-label="Delete order item"
-                                          className="shrink-0 text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                                          size="icon-sm"
-                                          type="button"
-                                          variant="ghost"
-                                          onClick={() => deleteLeadOrderItem(item)}
-                                        >
-                                          <Trash2 className="h-[18px] w-[18px]" />
-                                        </Button>
+                                        {canMutateLeadOrderItems ? (
+                                          <Button
+                                            aria-label="Delete order item"
+                                            className="shrink-0 text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                            disabled={activeLeadDetail.order.isLocked}
+                                            size="icon-sm"
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => deleteLeadOrderItem(item)}
+                                          >
+                                            <Trash2 className="h-[18px] w-[18px]" />
+                                          </Button>
+                                        ) : null}
                                       </CardContent>
                                     </Card>
                                   ))
@@ -3105,19 +3251,6 @@ function LeadsPage({
                                   <p className="text-sm text-slate-400">No order items yet.</p>
                                 )}
                               </div>
-                              <Button
-                                aria-label="Add order item"
-                                variant="secondary"
-                                size="icon-sm"
-                                onClick={() =>
-                                  setModal({
-                                    type: "create-order-item",
-                                    orderId: activeLeadDetail.order.id,
-                                  })
-                                }
-                              >
-                                <Plus className="h-4 w-4" />
-                              </Button>
                             </div>
                           </DetailSection>
                         )}
@@ -3772,12 +3905,12 @@ function FollowUpsPage({
     const pendingPromise = api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
       excludeDueToday: true,
       page: pendingPage,
-      pageSize: 12,
+      pageSize: operationalPageSize,
     });
     const todayPromise = api.getFollowUpsToday({
       employeeId: scope.employeeId || currentUser.employeeId,
       page: todayPage,
-      pageSize: 12,
+      pageSize: operationalPageSize,
     });
 
     Promise.all([pendingPromise, todayPromise])
@@ -4012,12 +4145,12 @@ function FollowUpsPage({
           const pending = await api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
             excludeDueToday: true,
             page: pendingPage,
-            pageSize: 12,
+            pageSize: operationalPageSize,
           });
           const today = await api.getFollowUpsToday({
             employeeId: scope.employeeId || currentUser.employeeId,
             page: todayPage,
-            pageSize: 12,
+            pageSize: operationalPageSize,
           });
 
           setState({
@@ -4037,7 +4170,7 @@ function FollowUpsPage({
   );
 }
 
-function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast, workspace }) {
+function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorkspace, toast, workspace }) {
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeOrder, setActiveOrder] = useState(null);
@@ -4049,10 +4182,10 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast, 
 
     const query =
       focusEmployee?.role === "SalesRep"
-        ? { page, pageSize: 12, salesRepId: focusEmployee.id }
+        ? { page, pageSize: operationalPageSize, salesRepId: focusEmployee.id }
         : focusEmployee?.role === "SalesManager"
-          ? { page, pageSize: 12, managerId: focusEmployee.id }
-          : { page, pageSize: 12 };
+          ? { page, pageSize: operationalPageSize, managerId: focusEmployee.id }
+          : { page, pageSize: operationalPageSize };
 
     api
       .getOrders(query)
@@ -4129,6 +4262,16 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast, 
   }
 
   async function deleteOrderItem(item) {
+    if (activeOrder?.summary?.isLocked) {
+      toast.show("Order is locked. Unlock it before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateActiveOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
     if (!window.confirm(`Delete ${item.productName || `Product #${item.productId}`} from this order?`)) {
       return;
     }
@@ -4141,6 +4284,66 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast, 
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
       }));
       toast.show("Order item deleted.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function deleteAllOrderItems() {
+    if (!activeOrder) {
+      return;
+    }
+
+    if (activeOrder.summary.isLocked) {
+      toast.show("Order is locked. Unlock it before changing line items.", "danger");
+      return;
+    }
+
+    if (!canMutateActiveOrderItems) {
+      toast.show("Only the order owner or an admin can change order line items.", "danger");
+      return;
+    }
+
+    if (!activeOrder.items.length) {
+      return;
+    }
+
+    if (!window.confirm(`Delete all ${activeOrder.items.length} line items from Order #${activeOrder.summary.id}?`)) {
+      return;
+    }
+
+    try {
+      await api.deleteOrderItemsByOrder(activeOrder.summary.id);
+      await refreshActiveOrder(activeOrder.summary.id);
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+      toast.show("All order items deleted.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function toggleOrderLock() {
+    if (!activeOrder) {
+      return;
+    }
+
+    const canToggle =
+      currentRole === "Admin" ||
+      Number(activeOrder.summary.salesRepId) === Number(currentUser?.employeeId);
+
+    if (!canToggle) {
+      toast.show("Only the order owner or an admin can lock or unlock this order.", "danger");
+      return;
+    }
+
+    const nextLocked = !activeOrder.summary.isLocked;
+    try {
+      await api.updateOrderLock(activeOrder.summary.id, nextLocked);
+      await refreshActiveOrder(activeOrder.summary.id);
+      toast.show(nextLocked ? "Order locked." : "Order unlocked.");
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
@@ -4159,6 +4362,13 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast, 
     );
     openOrder({ id: pendingOrderId });
   }, [workspace?.pendingOrderDetailId]);
+
+  const activeOrderLocked = Boolean(activeOrder?.summary?.isLocked);
+  const canToggleActiveOrderLock =
+    Boolean(activeOrder) &&
+    (currentRole === "Admin" ||
+      Number(activeOrder?.summary?.salesRepId) === Number(currentUser?.employeeId));
+  const canMutateActiveOrderItems = canToggleActiveOrderLock;
 
   return (
     <Page
@@ -4254,16 +4464,59 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast, 
                 </DetailSection>
                 <TableCard
                   title="Order items"
+                  description={
+                    activeOrderLocked
+                      ? "LOCKED: line item addition and deletion are disabled."
+                      : "Add, remove, or clear order line items."
+                  }
                   action={
-                    <Button
-                      aria-label="Add order item"
-                      size="icon-sm"
-                      onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </Button>
+                    canMutateActiveOrderItems ? (
+                      <div className="flex items-center gap-2">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              aria-label={activeOrderLocked ? "Unlock order" : "Lock order"}
+                              size="icon-sm"
+                              type="button"
+                              variant={activeOrderLocked ? "secondary" : "outline"}
+                              onClick={toggleOrderLock}
+                            >
+                              {activeOrderLocked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {activeOrderLocked ? "Unlock order" : "Lock order"}
+                          </TooltipContent>
+                        </Tooltip>
+                        <Button
+                          aria-label="Delete all order items"
+                          className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          disabled={activeOrderLocked || !activeOrder.items.length}
+                          size="icon-sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={deleteAllOrderItems}
+                        >
+                          <Trash2 className="h-[18px] w-[18px]" />
+                        </Button>
+                        <Button
+                          aria-label="Add order item"
+                          disabled={activeOrderLocked}
+                          size="icon-sm"
+                          onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : null
                   }
                 >
+                  {activeOrderLocked ? (
+                    <div className="flex items-center gap-2 rounded-lg border border-sky-300/20 bg-sky-400/10 px-3 py-2 text-xs font-medium text-sky-100">
+                      <Lock className="h-3.5 w-3.5" />
+                      This order is locked. Line items remain visible, but mutations are disabled.
+                    </div>
+                  ) : null}
                   {activeOrder.items.length ? (
                     <div className="space-y-3">
                       {activeOrder.items.map((item) => (
@@ -4278,16 +4531,19 @@ function OrdersPage({ api, currentRole, me, focusEmployee, setWorkspace, toast, 
                                 {item.discountPercent ? ` · ${item.discountPercent}% discount` : ""}
                               </p>
                             </div>
-                            <Button
-                              aria-label="Delete order item"
-                              className="shrink-0 text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                              size="icon-sm"
-                              type="button"
-                              variant="ghost"
-                              onClick={() => deleteOrderItem(item)}
-                            >
-                              <Trash2 className="h-[18px] w-[18px]" />
-                            </Button>
+                            {canMutateActiveOrderItems ? (
+                              <Button
+                                aria-label="Delete order item"
+                                className="shrink-0 text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                disabled={activeOrderLocked}
+                                size="icon-sm"
+                                type="button"
+                                variant="ghost"
+                                onClick={() => deleteOrderItem(item)}
+                              >
+                                <Trash2 className="h-[18px] w-[18px]" />
+                              </Button>
+                            ) : null}
                           </CardContent>
                         </Card>
                       ))}
@@ -4433,7 +4689,7 @@ function ProductsPage({ api, currentRole, toast }) {
     setState((current) => ({ ...current, loading: true, error: "" }));
 
     api
-      .getProducts({ page, pageSize: 12 })
+      .getProducts({ page, pageSize: operationalPageSize })
       .then((data) => {
         if (!active) {
           return;
@@ -4596,7 +4852,7 @@ function ProductsPage({ api, currentRole, toast }) {
                 });
                 setModal(false);
                 toast.show("Product created.");
-                const data = await api.getProducts({ page, pageSize: 12 });
+                const data = await api.getProducts({ page, pageSize: operationalPageSize });
                 setState({ data, error: "", loading: false });
               } catch (error) {
                 toast.show(error instanceof Error ? error.message : String(error), "danger");
@@ -4652,7 +4908,7 @@ function ProductsPage({ api, currentRole, toast }) {
                   });
                   setEditingProduct(null);
                   toast.show("Product updated.");
-                  const data = await api.getProducts({ page, pageSize: 12 });
+                  const data = await api.getProducts({ page, pageSize: operationalPageSize });
                   setState({
                     data: {
                       ...data,
@@ -4716,7 +4972,7 @@ function CompaniesPage({ api, currentRole, toast }) {
     setState((current) => ({ ...current, loading: true, error: "" }));
 
     api
-      .getCompanies({ page, pageSize: 12 })
+      .getCompanies({ page, pageSize: operationalPageSize })
       .then((data) => {
         if (!active) {
           return;
@@ -4755,11 +5011,11 @@ function CompaniesPage({ api, currentRole, toast }) {
           ? Promise.resolve({ items: [] })
           : api.getContactsByCompany(company.id, {
               page: contactsPage,
-              pageSize: 8,
+              pageSize: operationalPageSize,
               search: normalizedContactSearch || null,
             }).catch(() => ({ items: [], totalPages: 1, page: contactsPage })),
         currentRole === "Admin"
-          ? api.getOrdersByCompany(company.id, { page: ordersPage, pageSize: 8 }).catch(() => ({ items: [], totalPages: 1, page: ordersPage }))
+          ? api.getOrdersByCompany(company.id, { page: ordersPage, pageSize: operationalPageSize }).catch(() => ({ items: [], totalPages: 1, page: ordersPage }))
           : Promise.resolve({ items: [] }),
       ]);
 
@@ -4782,7 +5038,7 @@ function CompaniesPage({ api, currentRole, toast }) {
     api
       .getContactsByCompany(activeCompany.base.id, {
         page: 1,
-        pageSize: 8,
+        pageSize: operationalPageSize,
         search: deferredCompanyContactQuery.trim() || null,
       })
       .then((contacts) => {
@@ -5039,7 +5295,7 @@ function CompaniesPage({ api, currentRole, toast }) {
         </DialogContent>
       </Dialog>
       <CreateCompanyDialog api={api} modal={modal} setModal={setModal} toast={toast} onRefresh={async () => {
-        const data = await api.getCompanies({ page, pageSize: 12 });
+        const data = await api.getCompanies({ page, pageSize: operationalPageSize });
         setState({ data, error: "", loading: false });
       }} />
     </Page>
@@ -5118,7 +5374,7 @@ function NoCallPage({ api }) {
     setState({ data: null, error: "", loading: true });
 
     api
-      .getNoCallList({ page, pageSize: 12, search: deferredQuery.trim() || null })
+      .getNoCallList({ page, pageSize: operationalPageSize, search: deferredQuery.trim() || null })
       .then((data) => {
         if (!active) {
           return;
@@ -5269,7 +5525,7 @@ function ReportsPage({
   }, [currentRole, currentUser.employeeId, focusEmployee, me?.name, modal]);
 
   async function loadReports(currentPage = page) {
-    const data = await api.getActivityReports({ page: currentPage, pageSize: 12 });
+    const data = await api.getActivityReports({ page: currentPage, pageSize: operationalPageSize });
     setState({ data, error: "", loading: false });
   }
 
@@ -5278,7 +5534,7 @@ function ReportsPage({
     setState({ data: null, error: "", loading: true });
 
     api
-      .getActivityReports({ page, pageSize: 12 })
+      .getActivityReports({ page, pageSize: operationalPageSize })
       .then((data) => {
         if (!active) {
           return;

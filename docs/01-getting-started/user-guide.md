@@ -30,6 +30,7 @@ The workspace is intentionally role-aware. Each role sees a different slice of t
 - **Lead**: A sales opportunity tied to a contact and company.
 - **Follow-up**: The core operational task used to move a lead forward.
 - **Order**: A confirmed sale created from a won lead.
+- **Locked Order**: An order whose line items are visible but cannot be added, deleted, or bulk-cleared until the owner or an admin unlocks it.
 - **Leaderboard**: A revenue ranking for sales reps in the current quarter.
 - **No-Call List**: Compliance protection for contacts or companies that should not be contacted.
 - **Focus workspace**: A reviewer-facing drilldown feature that lets admins and managers pivot the whole UI to a specific employee context.
@@ -93,6 +94,8 @@ The live demo is more useful if you know what to look for.
   - managers see their team
   - admins see everything
 - Orders drive revenue analytics and leaderboard placement.
+- Order line item deletion and bulk clearing recalculate order totals and revenue analytics immediately. The quarterly leaderboard is materialized by a recurring job, so it can lag behind the latest order item changes.
+- Locked orders keep their line items visible but block add/delete/bulk-clear workflows until unlocked by the order owner or an admin.
 - No-Call List restrictions block invalid outreach workflows.
 - Discount rules are enforced by the backend. Product assignment guides the selling workflow, but orders remain audit records of what was actually sold and may include a different catalog product.
 
@@ -154,6 +157,8 @@ This tab exists to prevent missed callbacks, forgotten outreach, and revenue lea
 - **Due today** gives reps an immediate list of work that should not be missed.
 - **Pending queue** helps them see what is coming and prepare for future outreach.
 - Follow-ups can also be assigned to a teammate under the same manager, which demonstrates delegated execution without breaking ownership boundaries.
+- Updating a follow-up appends new notes to the existing note history instead of silently replacing the original context.
+- Follow-ups can be deleted by an admin, the lead owner, or the assigned employee, which fits the isolated reviewer environment while still preserving role boundaries.
 
 This is one of the most important workflow tabs because missed follow-ups directly translate to missed sales opportunities.
 
@@ -164,6 +169,8 @@ Orders are the commercial proof that a lead actually converted.
 - Reviewers can inspect who closed the business, when it closed, and how much revenue it produced.
 - Sales reps can use it as an audit trail of their contribution.
 - Managers and admins can use it to understand whether pipeline activity is translating into actual revenue.
+- Order items can be added, deleted one by one, or cleared in bulk while the order is unlocked.
+- The lock icon freezes the order items section. Only the order owner or an admin can lock or unlock an order; managers may still view managed orders but cannot unlock someone else's order.
 
 The page is intentionally simple: it is there to verify conversion outcomes and revenue contribution, not to simulate a full ERP.
 
@@ -185,6 +192,7 @@ This tab gives context around where business already exists and where more oppor
 
 - Existing company relationships can signal expansion opportunity.
 - If product X was already sold into company Y, there may be other contacts inside that same company worth approaching.
+- Company details include backend-backed contact search so reviewers can check whether a person is still associated with that company beyond the current page of contacts.
 - Admins can create companies, while other roles mainly use the page for context and lookup.
 
 It is also useful for reviewers because it ties together contacts, leads, and commercial outcomes in a way that feels more operationally grounded than isolated test records.
@@ -217,6 +225,7 @@ This demo is seeded and intended to be reset periodically.
 
 It is primarily meant to showcase:
 
+- a compact shadcn/ui browser workspace
 - role-based access control
 - operational workflow design
 - background processing

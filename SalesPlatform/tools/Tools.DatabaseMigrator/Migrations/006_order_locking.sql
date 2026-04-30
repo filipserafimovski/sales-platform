@@ -1,0 +1,2 @@
+ALTER TABLE operations_Orders
+    ADD COLUMN IsLocked BOOLEAN NOT NULL DEFAULT 0;

@@ -47,6 +47,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
+        Task<int> UpdateLockState(long orderId, bool isLocked, CancellationToken cancellationToken);
+
         Task<bool> ExistsForLead(long leadId, CancellationToken cancellationToken);
     }
 }
