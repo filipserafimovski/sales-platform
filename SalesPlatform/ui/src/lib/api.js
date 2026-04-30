@@ -319,6 +319,10 @@ export function createApi(token, tenantSessionId = null) {
       return request(`/NoCallList${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
 
+    getAutomationJobs() {
+      return request("/Automation/recurring", { token, tenantSessionId });
+    },
+
     addNoCallListEntry(payload) {
       return request("/NoCallList", {
         body: JSON.stringify(payload),
