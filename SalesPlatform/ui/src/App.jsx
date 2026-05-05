@@ -5137,6 +5137,8 @@ function ProductsPage({ api, currentRole, toast }) {
   const [saving, setSaving] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [descriptionProduct, setDescriptionProduct] = useState(null);
+  const [deletingProduct, setDeletingProduct] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -5167,6 +5169,29 @@ function ProductsPage({ api, currentRole, toast }) {
       active = false;
     };
   }, [api, page]);
+
+  async function refreshProducts() {
+    const data = await api.getProducts({ page, pageSize: operationalPageSize });
+    setState({ data, error: "", loading: false });
+  }
+
+  async function confirmDeleteProduct() {
+    if (!deletingProduct || deleting) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await api.deleteProduct(deletingProduct.id);
+      setDeletingProduct(null);
+      toast.show("Product deleted.");
+      await refreshProducts();
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <Page
@@ -5214,6 +5239,7 @@ function ProductsPage({ api, currentRole, toast }) {
                                 ? { label: "See description", onSelect: () => setDescriptionProduct(product) }
                                 : null,
                               { label: "Edit", onSelect: () => setEditingProduct(product) },
+                              { label: "Delete", destructive: true, onSelect: () => setDeletingProduct(product) },
                             ]}
                           />
                         </div>
@@ -5259,7 +5285,12 @@ function ProductsPage({ api, currentRole, toast }) {
                       <TableCell className="w-[13%] px-3 py-3 text-slate-400">{formatDate(product.createdAt)}</TableCell>
                       {currentRole === "Admin" ? (
                         <TableCell className="px-3 py-3">
-                          <RowActionMenu items={[{ label: "Edit", onSelect: () => setEditingProduct(product) }]} />
+                          <RowActionMenu
+                            items={[
+                              { label: "Edit", onSelect: () => setEditingProduct(product) },
+                              { label: "Delete", destructive: true, onSelect: () => setDeletingProduct(product) },
+                            ]}
+                          />
                         </TableCell>
                       ) : null}
                     </TableRow>
@@ -5306,8 +5337,7 @@ function ProductsPage({ api, currentRole, toast }) {
                 });
                 setModal(false);
                 toast.show("Product created.");
-                const data = await api.getProducts({ page, pageSize: operationalPageSize });
-                setState({ data, error: "", loading: false });
+                await refreshProducts();
               } catch (error) {
                 toast.show(error instanceof Error ? error.message : String(error), "danger");
               } finally {
@@ -5362,17 +5392,7 @@ function ProductsPage({ api, currentRole, toast }) {
                   });
                   setEditingProduct(null);
                   toast.show("Product updated.");
-                  const data = await api.getProducts({ page, pageSize: operationalPageSize });
-                  setState({
-                    data: {
-                      ...data,
-                      items: (data.items || []).map((product) =>
-                        product.id === updatedProduct.id ? { ...product, ...updatedProduct } : product
-                      ),
-                    },
-                    error: "",
-                    loading: false,
-                  });
+                  await refreshProducts();
                 } catch (error) {
                   toast.show(error instanceof Error ? error.message : String(error), "danger");
                 } finally {
@@ -5409,6 +5429,18 @@ function ProductsPage({ api, currentRole, toast }) {
           ) : null}
         </DialogContent>
       </Dialog>
+      <ConfirmationDialog
+        open={Boolean(deletingProduct)}
+        onOpenChange={(open) => !open && setDeletingProduct(null)}
+        title="Delete product?"
+        description={
+          deletingProduct
+            ? `Delete ${deletingProduct.name}? The backend will block this if any active employees are still assigned to the product.`
+            : "Delete this product?"
+        }
+        confirmLabel={deleting ? "Deleting..." : "Delete product"}
+        onConfirm={confirmDeleteProduct}
+      />
     </Page>
   );
 }

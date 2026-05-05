@@ -232,6 +232,59 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task CountAssignedToProduct_OnlyCountsActiveEmployees()
+        {
+            var productId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Assigned Product",
+                    Description = "Used for assignment counting",
+                    Price = 100,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var activeEmployeeId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Active Rep",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "active-rep@test.com",
+                    CurrentProductId = productId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var inactiveEmployeeId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Inactive Rep",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "inactive-rep@test.com",
+                    CurrentProductId = productId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await _repository.Employees.Deactivate(inactiveEmployeeId, CancellationToken.None);
+
+            var count = await _repository.Employees.CountAssignedToProduct(
+                productId,
+                CancellationToken.None
+            );
+
+            Assert.That(count, Is.EqualTo(1));
+            Assert.That(
+                await _repository.Employees.GetById(activeEmployeeId, CancellationToken.None),
+                Is.Not.Null
+            );
+        }
+
+        [Test]
         public async Task Update_InactiveEmployee_DoesNotAffectRow()
         {
             var employee = new Employee

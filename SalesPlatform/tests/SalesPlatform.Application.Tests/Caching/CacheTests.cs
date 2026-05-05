@@ -321,6 +321,19 @@ public sealed class CacheTests
         _productRepository
             .Setup(x => x.Update(It.IsAny<Product>(), CancellationToken.None))
             .ReturnsAsync(1);
+        _productRepository
+            .Setup(x => x.GetById(1, CancellationToken.None))
+            .ReturnsAsync(
+                new Product
+                {
+                    Id = 1,
+                    Name = "B",
+                    Price = 11m,
+                }
+            );
+        _employeeRepository
+            .Setup(x => x.CountAssignedToProduct(1, CancellationToken.None))
+            .ReturnsAsync(0);
         _productRepository.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
 
         var createHandler = new CreateProductHandler(

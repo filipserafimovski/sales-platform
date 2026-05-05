@@ -56,6 +56,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
+        Task<int> CountAssignedToProduct(long productId, CancellationToken cancellationToken);
+
         Task<int> ReassignManager(
             long fromManagerId,
             long toManagerId,

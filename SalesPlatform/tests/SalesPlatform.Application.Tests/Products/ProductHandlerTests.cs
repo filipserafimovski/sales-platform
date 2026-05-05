@@ -4,6 +4,7 @@ using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Products.Commands;
 using SalesPlatform.Application.Products.Handlers;
 using SalesPlatform.Application.Products.Queries;
@@ -20,6 +21,7 @@ namespace SalesPlatform.Application.Tests.Products
         private Mock<ICache> _cache = null!;
 
         private Mock<IRepository> _repo = null!;
+        private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<IProductRepository> _productRepo = null!;
 
         private CreateProductHandler _createHandler = null!;
@@ -40,6 +42,9 @@ namespace SalesPlatform.Application.Tests.Products
                 .Setup(x => x.Create(It.IsAny<Product>(), CancellationToken.None))
                 .ReturnsAsync(999L);
 
+            _employeeRepo = new Mock<IEmployeeRepository>();
+
+            _repo.SetupGet(x => x.Employees).Returns(_employeeRepo.Object);
             _repo.SetupGet(x => x.Products).Returns(_productRepo.Object);
 
             _currentUser = new Mock<ICurrentUser>();
@@ -129,11 +134,75 @@ namespace SalesPlatform.Application.Tests.Products
         [Test]
         public async Task DeleteProduct_CallsRepository()
         {
+            _productRepo
+                .Setup(x => x.GetById(5, CancellationToken.None))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 5,
+                        Name = "To delete",
+                        Price = 10m,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.CountAssignedToProduct(5, CancellationToken.None))
+                .ReturnsAsync(0);
             _productRepo.Setup(x => x.Delete(5, CancellationToken.None)).ReturnsAsync(1);
 
             await _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None);
 
             _productRepo.Verify(x => x.Delete(5, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public void DeleteProduct_ThrowsIfAssignedToActiveEmployees()
+        {
+            _productRepo
+                .Setup(x => x.GetById(5, CancellationToken.None))
+                .ReturnsAsync(
+                    new Product
+                    {
+                        Id = 5,
+                        Name = "Assigned",
+                        Price = 10m,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.CountAssignedToProduct(5, CancellationToken.None))
+                .ReturnsAsync(2);
+
+            var ex = Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None)
+            );
+
+            Assert.That(
+                ex!.Message,
+                Is.EqualTo("Product cannot be deleted while assigned to 2 active employee(s).")
+            );
+            _productRepo.Verify(
+                x => x.Delete(It.IsAny<long>(), CancellationToken.None),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void DeleteProduct_ThrowsIfNotFound()
+        {
+            _productRepo
+                .Setup(x => x.GetById(5, CancellationToken.None))
+                .ReturnsAsync((Product?)null);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None)
+            );
+            _employeeRepo.Verify(
+                x => x.CountAssignedToProduct(It.IsAny<long>(), CancellationToken.None),
+                Times.Never
+            );
+            _productRepo.Verify(
+                x => x.Delete(It.IsAny<long>(), CancellationToken.None),
+                Times.Never
+            );
         }
 
         [Test]

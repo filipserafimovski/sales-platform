@@ -307,6 +307,14 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    deleteProduct(productId) {
+      return request(`/Products/${productId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getCompanies(params = {}) {
       return request(`/Companies${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },

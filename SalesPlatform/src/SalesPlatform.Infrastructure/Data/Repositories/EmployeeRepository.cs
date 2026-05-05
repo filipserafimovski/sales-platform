@@ -406,6 +406,24 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        public async Task<int> CountAssignedToProduct(
+            long productId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM operations_Employees
+                WHERE CurrentProductId = @productId
+                    AND IsActive = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@productId", productId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
         public async Task<int> ReassignManager(
             long fromManagerId,
             long toManagerId,

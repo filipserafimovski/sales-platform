@@ -20,6 +20,23 @@ namespace SalesPlatform.Application.Products.Handlers
         {
             ProductGuards.EnsureCanDelete(currentUser);
 
+            var product = await repository.Products.GetById(command.Id, cancellationToken);
+            if (product == null)
+            {
+                throw new NotFoundException($"Product with Id = {command.Id} not found");
+            }
+
+            var assignedEmployeeCount = await repository.Employees.CountAssignedToProduct(
+                command.Id,
+                cancellationToken
+            );
+            if (assignedEmployeeCount > 0)
+            {
+                throw new BusinessRuleException(
+                    $"Product cannot be deleted while assigned to {assignedEmployeeCount} active employee(s)."
+                );
+            }
+
             var affectedRows = await repository.Products.Delete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
