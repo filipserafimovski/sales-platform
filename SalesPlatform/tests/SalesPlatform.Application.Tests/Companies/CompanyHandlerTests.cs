@@ -162,7 +162,7 @@ namespace SalesPlatform.Application.Tests.Companies
                 },
             };
             _companyRepo
-                .Setup(x => x.GetAll(1, 50, CancellationToken.None))
+                .Setup(x => x.GetAll(1, 50, null, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<Company>(list, 1, 50, list.Count));
 
             var result = await _getAllHandler.Handle(
@@ -176,6 +176,21 @@ namespace SalesPlatform.Application.Tests.Companies
                 Assert.That(result.TotalCount, Is.EqualTo(2));
                 Assert.That(result.Items.Any(c => c.Name == "Co1"));
             });
+        }
+
+        [Test]
+        public async Task GetAllCompanies_PassesSearchToRepository()
+        {
+            _companyRepo
+                .Setup(x => x.GetAll(1, 50, "Acme", CancellationToken.None))
+                .ReturnsAsync(new PagedResult<Company>([], 1, 50, 0));
+
+            await _getAllHandler.Handle(
+                new GetAllCompaniesQuery(1, 50, "Acme"),
+                CancellationToken.None
+            );
+
+            _companyRepo.Verify(x => x.GetAll(1, 50, "Acme", CancellationToken.None), Times.Once);
         }
 
         [Test]

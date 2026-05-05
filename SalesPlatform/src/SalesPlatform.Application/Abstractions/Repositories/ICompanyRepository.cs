@@ -6,7 +6,12 @@ namespace SalesPlatform.Application.Abstractions.Repositories;
 
 public interface ICompanyRepository
 {
-    Task<PagedResult<Company>> GetAll(int page, int pageSize, CancellationToken cancellationToken);
+    Task<PagedResult<Company>> GetAll(
+        int page,
+        int pageSize,
+        string? search,
+        CancellationToken cancellationToken
+    );
 
     Task<Company?> GetById(long id, CancellationToken cancellationToken);
 

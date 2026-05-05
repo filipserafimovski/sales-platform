@@ -58,7 +58,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var companies = await _repository.Companies.GetAll(1, 50, CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(1, 50, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -175,7 +175,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             await _repository.Companies.Delete(id1, CancellationToken.None);
 
-            var companies = await _repository.Companies.GetAll(1, 50, CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(1, 50, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -284,7 +284,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 );
             }
 
-            var page = await _repository.Companies.GetAll(2, 1, CancellationToken.None);
+            var page = await _repository.Companies.GetAll(2, 1, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -293,6 +293,46 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(page.Page, Is.EqualTo(2));
                 Assert.That(page.PageSize, Is.EqualTo(1));
                 Assert.That(page.TotalPages, Is.EqualTo(3));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithSearch_FiltersBeforePagination()
+        {
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Atlas Electricity",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Utilities",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Acme Tech",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var byName = await _repository.Companies.GetAll(1, 50, "atlas", CancellationToken.None);
+            var byCustomIndustry = await _repository.Companies.GetAll(
+                1,
+                50,
+                "utilities",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(byName.Items, Has.Count.EqualTo(1));
+                Assert.That(byName.Items[0].Name, Is.EqualTo("Atlas Electricity"));
+                Assert.That(byCustomIndustry.Items, Has.Count.EqualTo(1));
+                Assert.That(byCustomIndustry.Items[0].CustomIndustryName, Is.EqualTo("Utilities"));
             });
         }
     }

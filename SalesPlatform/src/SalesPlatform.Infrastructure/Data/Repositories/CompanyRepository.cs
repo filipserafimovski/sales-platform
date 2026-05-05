@@ -14,19 +14,34 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     public async Task<PagedResult<Company>> GetAll(
         int page,
         int pageSize,
+        string? search,
         CancellationToken cancellationToken
     )
     {
-        var countSql = """
+        var normalizedSearch = string.IsNullOrWhiteSpace(search)
+            ? null
+            : $"%{search.Trim().ToLowerInvariant()}%";
+        var searchPredicate = normalizedSearch is null
+            ? ""
+            : """
+                    AND (
+                        LOWER(Name) LIKE @search
+                        OR LOWER(COALESCE(CustomIndustryName, '')) LIKE @search
+                    )
+                """;
+
+        var countSql = $"""
             SELECT COUNT(*)
             FROM operations_Companies
-            WHERE IsDeleted = 0;
+            WHERE IsDeleted = 0
+                {searchPredicate};
             """;
 
-        var sql = """
+        var sql = $"""
             SELECT Id, Name, Industry, CustomIndustryName, CreatedAt
             FROM operations_Companies
             WHERE IsDeleted = 0
+                {searchPredicate}
             ORDER BY Name ASC, Id ASC
             LIMIT @limit OFFSET @offset;
             """;
@@ -35,11 +50,20 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         var offset = (page - 1) * pageSize;
 
         await using var countCmd = await CreateCommand(countSql, cancellationToken);
+        if (normalizedSearch is not null)
+        {
+            countCmd.AddParameter("@search", normalizedSearch);
+        }
+
         var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
         await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@limit", pageSize);
         cmd.AddParameter("@offset", offset);
+        if (normalizedSearch is not null)
+        {
+            cmd.AddParameter("@search", normalizedSearch);
+        }
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))

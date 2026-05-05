@@ -2128,6 +2128,9 @@ function DashboardPage({
     setRevenueGroupingPage(1);
   }, [revenueGrouping]);
 
+  const dashboardCardCount =
+    (showCurrentScope ? 1 : 0) + 2 + (selectedRevenueGrouping ? 1 : 0);
+
   return (
     <Page
       title="Revenue, pipeline, and team health"
@@ -2194,9 +2197,11 @@ function DashboardPage({
             <div
               className={cn(
                 "grid w-full gap-4",
-                showCurrentScope
+                dashboardCardCount === 4
                   ? "xl:grid-cols-4"
-                  : "mx-auto max-w-[1120px] xl:grid-cols-3"
+                  : dashboardCardCount === 3
+                    ? "mx-auto max-w-[1120px] xl:grid-cols-3"
+                    : "mx-auto max-w-[760px] xl:grid-cols-2"
               )}
             >
               {showCurrentScope ? (
@@ -5410,6 +5415,8 @@ function ProductsPage({ api, currentRole, toast }) {
 
 function CompaniesPage({ api, currentRole, toast }) {
   const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeCompany, setActiveCompany] = useState(null);
   const [companyContactQuery, setCompanyContactQuery] = useState("");
@@ -5418,11 +5425,15 @@ function CompaniesPage({ api, currentRole, toast }) {
   const [nclTarget, setNclTarget] = useState(null);
 
   useEffect(() => {
+    setPage(1);
+  }, [deferredQuery]);
+
+  useEffect(() => {
     let active = true;
     setState((current) => ({ ...current, loading: true, error: "" }));
 
     api
-      .getCompanies({ page, pageSize: operationalPageSize })
+      .getCompanies({ page, pageSize: operationalPageSize, search: deferredQuery.trim() || null })
       .then((data) => {
         if (!active) {
           return;
@@ -5445,7 +5456,7 @@ function CompaniesPage({ api, currentRole, toast }) {
     return () => {
       active = false;
     };
-  }, [api, page]);
+  }, [api, deferredQuery, page]);
 
   async function openCompany(company, contactsPage = 1, ordersPage = 1, contactSearch = companyContactQuery) {
     try {
@@ -5550,7 +5561,23 @@ function CompaniesPage({ api, currentRole, toast }) {
               { label: "Revenue context", description: "Admin detail includes orders", icon: ShoppingCart },
             ]}
           />
-          <TableCard title="Company directory" className="w-full max-w-[1280px] border-white/8 shadow-none">
+          <TableCard
+            title="Company directory"
+            className="w-full max-w-[1280px] border-white/8 shadow-none"
+            action={
+              <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[260px]">
+                <InputGroupAddon>
+                  <Search className="h-3.5 w-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  className="h-8 text-xs text-white placeholder:text-slate-500"
+                  placeholder="Search companies"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </InputGroup>
+            }
+          >
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
               <div className="grid grid-cols-2 gap-2 sm:hidden">
                 {(state.data?.items || []).map((company) => (
@@ -5817,7 +5844,11 @@ function CompaniesPage({ api, currentRole, toast }) {
         </DialogContent>
       </Dialog>
       <CreateCompanyDialog api={api} modal={modal} setModal={setModal} toast={toast} onRefresh={async () => {
-        const data = await api.getCompanies({ page, pageSize: operationalPageSize });
+        const data = await api.getCompanies({
+          page,
+          pageSize: operationalPageSize,
+          search: deferredQuery.trim() || null,
+        });
         setState({ data, error: "", loading: false });
       }} />
       <NoCallEntryDialog
@@ -5981,14 +6012,21 @@ function NoCallPage({ api, currentRole, toast }) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
+  const [removingEntry, setRemovingEntry] = useState(null);
+  const [removing, setRemoving] = useState(false);
 
   async function removeEntry(entry) {
-    if (!window.confirm(`Remove ${entry.contactName || entry.companyName || "this entry"} from the no-call list?`)) {
+    setRemovingEntry(entry);
+  }
+
+  async function confirmRemoveEntry() {
+    if (!removingEntry) {
       return;
     }
 
+    setRemoving(true);
     try {
-      await api.removeNoCallListEntry(entry.id);
+      await api.removeNoCallListEntry(removingEntry.id);
       toast.show("No-call entry removed.");
       const data = await api.getNoCallList({
         page,
@@ -5996,8 +6034,11 @@ function NoCallPage({ api, currentRole, toast }) {
         search: deferredQuery.trim() || null,
       });
       setState({ data, error: "", loading: false });
+      setRemovingEntry(null);
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -6146,6 +6187,41 @@ function NoCallPage({ api, currentRole, toast }) {
           </TableCard>
         </div>
       )}
+      <Dialog open={Boolean(removingEntry)} onOpenChange={(open) => !open && setRemovingEntry(null)}>
+        <DialogContent className="w-[min(94vw,480px)]">
+          {removingEntry ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>No-call compliance</DialogDescription>
+                <DialogTitle>Remove NCL entry?</DialogTitle>
+                <DialogDescription>
+                  {removingEntry.contactName || removingEntry.companyName || "This entry"} will no longer block outreach.
+                </DialogDescription>
+              </DialogHeader>
+              <Alert className="border-red-400/20 bg-red-500/10 text-red-50">
+                <Trash2 className="h-4 w-4" />
+                <AlertTitle>Compliance restriction will be removed</AlertTitle>
+                <AlertDescription>
+                  Future lead creation checks can pass for this target unless another active NCL entry exists.
+                </AlertDescription>
+              </Alert>
+              <DialogFooter>
+                <Button variant="ghost" type="button" onClick={() => setRemovingEntry(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  className="bg-red-500 text-white hover:bg-red-400"
+                  disabled={removing}
+                  type="button"
+                  onClick={confirmRemoveEntry}
+                >
+                  {removing ? "Removing..." : "Remove entry"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </Page>
   );
 }

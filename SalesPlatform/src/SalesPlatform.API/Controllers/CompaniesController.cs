@@ -34,13 +34,15 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
         var companies = await dispatcher.Send(
             new GetAllCompaniesQuery(
                 pagedRequest.GetNormalizedPage(),
-                pagedRequest.GetNormalizedPageSize()
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
             ),
             cancellationToken
         );
