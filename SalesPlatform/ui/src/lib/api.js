@@ -162,6 +162,14 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    deleteLead(leadId) {
+      return request(`/Leads/${leadId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     updateLeadStatus(id, status) {
       return request(`/Leads/${id}/status`, {
         body: JSON.stringify({ status }),

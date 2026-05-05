@@ -2891,6 +2891,7 @@ function LeadsPage({
   const [modal, setModal] = useState(null);
   const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
   const [confirmDeleteLeadOrder, setConfirmDeleteLeadOrder] = useState(false);
+  const [confirmDeleteLead, setConfirmDeleteLead] = useState(false);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
   const employees = employeeState.employees;
   const myTeam = employeeState.myTeam;
@@ -3118,6 +3119,54 @@ function LeadsPage({
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
       }));
       await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  function deleteLead() {
+    if (!activeLeadDetail) {
+      return;
+    }
+
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete leads.", "danger");
+      return;
+    }
+
+    setConfirmDeleteLead(true);
+  }
+
+  async function confirmDeleteLeadAction() {
+    if (!activeLeadDetail) {
+      setConfirmDeleteLead(false);
+      return;
+    }
+
+    try {
+      await api.deleteLead(activeLeadDetail.id);
+      toast.show("Lead deleted.");
+      setConfirmDeleteLead(false);
+      setActiveLead(null);
+
+      if (scope.valid) {
+        const refreshed = await api.getLeadsBySalesRep(scope.employeeId, {
+          page,
+          pageSize: leadsPageSize,
+          search: deferredSearch.trim() || null,
+        });
+
+        if (!(refreshed.items || []).length && page > 1) {
+          setPage(page - 1);
+        } else {
+          setState({ data: refreshed, error: "", loading: false });
+        }
+      }
+
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
@@ -3421,7 +3470,21 @@ function LeadsPage({
                 <>
                   <DialogHeader>
                     <DialogDescription>Lead detail</DialogDescription>
-                    <DialogTitle>{activeLeadDetail.contactName}</DialogTitle>
+                    <div className="flex items-start justify-between gap-3">
+                      <DialogTitle>{activeLeadDetail.contactName}</DialogTitle>
+                      {currentRole === "Admin" ? (
+                        <Button
+                          className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          size="sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={deleteLead}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </Button>
+                      ) : null}
+                    </div>
                     <DialogDescription>
                       {activeLeadDetail.companyName} · {activeLeadDetail.contactEmail}
                     </DialogDescription>
@@ -3775,6 +3838,18 @@ function LeadsPage({
         }
         confirmLabel="Delete order"
         onConfirm={confirmDeleteLeadOrderAction}
+      />
+      <ConfirmationDialog
+        open={confirmDeleteLead}
+        onOpenChange={setConfirmDeleteLead}
+        title="Delete lead?"
+        description={
+          activeLeadDetail
+            ? `Delete ${activeLeadDetail.contactName}'s lead? Related follow-ups and orders will be removed from operational views. Revenue history for soft-deleted orders remains available until hard deletion.`
+            : "Delete this lead?"
+        }
+        confirmLabel="Delete lead"
+        onConfirm={confirmDeleteLeadAction}
       />
     </Page>
   );

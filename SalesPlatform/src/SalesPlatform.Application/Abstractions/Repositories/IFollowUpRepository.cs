@@ -34,6 +34,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<int> Delete(long id, CancellationToken cancellationToken);
 
+        Task<int> DeleteByLeadId(long leadId, CancellationToken cancellationToken);
+
         Task<PagedResult<FollowUpDto>> GetDueBetween(
             long employeeId,
             DateTime from,

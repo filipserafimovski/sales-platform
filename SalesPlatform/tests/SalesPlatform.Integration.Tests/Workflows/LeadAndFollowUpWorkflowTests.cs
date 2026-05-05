@@ -645,6 +645,103 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
+        public async Task DeleteLead_SoftDeletesLeadFollowUpsAndOrders()
+        {
+            var leadId = await CreateLead();
+            await _repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(2),
+                    Notes = "Second follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repo.Leads.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
+
+            var orderId = await new CreateOrderHandler(
+                NullLogger<CreateOrderHandler>.Instance,
+                new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
+                _repo
+            ).Handle(new CreateOrderCommand(leadId), CancellationToken.None);
+
+            var productId = await _repo.Products.Create(
+                new Product
+                {
+                    Name = "Workflow product",
+                    Description = "Workflow test product",
+                    Price = 100m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await _repo.OrderItems.Create(
+                new OrderItem
+                {
+                    OrderId = orderId,
+                    ProductId = productId,
+                    Quantity = 2,
+                    UnitPrice = 100m,
+                    DiscountPercent = 0,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await new DeleteLeadHandler(
+                NullLogger<DeleteLeadHandler>.Instance,
+                new CurrentUserMock(_employeeId, EmployeeRole.Admin),
+                UnitOfWork,
+                _repo
+            ).Handle(new DeleteLeadCommand(leadId), CancellationToken.None);
+
+            var visibleLead = await _repo.Leads.GetById(leadId, CancellationToken.None);
+            var visibleFollowUps = await _repo.FollowUps.GetByLeadId(
+                leadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleOrders = await _repo.Orders.GetByLeadId(
+                leadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+
+            var deletedLeadCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Leads WHERE Id = @id AND IsDeleted = 1;",
+                ("@id", leadId)
+            );
+            var deletedFollowUpCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_FollowUps WHERE LeadId = @leadId AND IsDeleted = 1;",
+                ("@leadId", leadId)
+            );
+            var deletedOrderCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_Orders WHERE LeadId = @leadId AND IsDeleted = 1;",
+                ("@leadId", leadId)
+            );
+            var orderItemCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_OrderItems WHERE OrderId = @orderId;",
+                ("@orderId", orderId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(visibleLead, Is.Null);
+                Assert.That(visibleFollowUps.Items, Is.Empty);
+                Assert.That(visibleOrders.Items, Is.Empty);
+                Assert.That(deletedLeadCount, Is.EqualTo(1));
+                Assert.That(deletedFollowUpCount, Is.EqualTo(2));
+                Assert.That(deletedOrderCount, Is.EqualTo(1));
+                Assert.That(orderItemCount, Is.EqualTo(1));
+            });
+        }
+
+        [Test]
         public async Task CompletingFollowUp_AssignedToOtherRep_Throws()
         {
             var otherRep = await _repo.Employees.Create(
@@ -723,6 +820,26 @@ namespace SalesPlatform.Integration.Tests.Workflows
                     ),
                     CancellationToken.None
                 );
+        }
+
+        private async Task<int> CountRows(
+            string sql,
+            params (string Name, object Value)[] parameters
+        )
+        {
+            await using var connection = await Factory.OpenConnectionAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+
+            foreach (var (name, value) in parameters)
+            {
+                var parameter = command.CreateParameter();
+                parameter.ParameterName = name;
+                parameter.Value = value;
+                command.Parameters.Add(parameter);
+            }
+
+            return Convert.ToInt32(await command.ExecuteScalarAsync());
         }
     }
 

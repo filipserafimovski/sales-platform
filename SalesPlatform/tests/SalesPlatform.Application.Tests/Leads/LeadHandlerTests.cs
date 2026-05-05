@@ -26,6 +26,8 @@ namespace SalesPlatform.Application.Tests.Leads
         private Mock<INoCallListRepository> _nclRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<IFollowUpRepository> _followUpRepo = null!;
+        private Mock<IOrderRepository> _orderRepo = null!;
+        private Mock<IUnitOfWork> _unitOfWork = null!;
         private Mock<IBackgroundJobScheduler> _scheduler = null!;
         private CreateLeadHandler _createHandler = null!;
         private UpdateLeadStatusHandler _updateHandler = null!;
@@ -68,6 +70,15 @@ namespace SalesPlatform.Application.Tests.Leads
             _followUpRepo
                 .Setup(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None))
                 .ReturnsAsync(201L);
+            _orderRepo = new Mock<IOrderRepository>();
+            _unitOfWork = new Mock<IUnitOfWork>();
+            _unitOfWork
+                .Setup(x => x.BeginTransactionAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork
+                .Setup(x => x.CommitAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.RollbackAsync()).Returns(Task.CompletedTask);
             _scheduler = new Mock<IBackgroundJobScheduler>();
 
             _repo = new Mock<IRepository>();
@@ -77,6 +88,7 @@ namespace SalesPlatform.Application.Tests.Leads
             _repo.Setup(x => x.NoCallList).Returns(_nclRepo.Object);
             _repo.Setup(x => x.Employees).Returns(_employeeRepo.Object);
             _repo.Setup(x => x.FollowUps).Returns(_followUpRepo.Object);
+            _repo.Setup(x => x.Orders).Returns(_orderRepo.Object);
 
             _createHandler = new CreateLeadHandler(
                 new Mock<ILogger<CreateLeadHandler>>().Object,
@@ -93,6 +105,7 @@ namespace SalesPlatform.Application.Tests.Leads
             _deleteHandler = new DeleteLeadHandler(
                 new Mock<ILogger<DeleteLeadHandler>>().Object,
                 _currentUser.Object,
+                _unitOfWork.Object,
                 _repo.Object
             );
             _getByIdHandler = new GetLeadByIdHandler(
@@ -178,14 +191,40 @@ namespace SalesPlatform.Application.Tests.Leads
         }
 
         [Test]
-        public void DeleteLead_ThrowsIfNotFound()
+        public async Task DeleteLead_SoftDeletesLeadAndRelatedDataInTransaction()
         {
-            _leadRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Lead?)null);
+            _leadRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo.Setup(x => x.DeleteByLeadId(1, CancellationToken.None)).ReturnsAsync(2);
+            _orderRepo.Setup(x => x.DeleteByLeadId(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _deleteHandler.Handle(new DeleteLeadCommand(1), CancellationToken.None);
+
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.DeleteByLeadId(1, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.DeleteByLeadId(1, CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
+        }
+
+        [Test]
+        public void DeleteLead_ThrowsIfNotFound_AndRollsBack()
+        {
+            _leadRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(0);
             var command = new DeleteLeadCommand(1);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
                 _deleteHandler.Handle(command, CancellationToken.None)
             );
+            _followUpRepo.Verify(
+                x => x.DeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _orderRepo.Verify(
+                x => x.DeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
         }
 
         [Test]

@@ -10,6 +10,7 @@ namespace SalesPlatform.Application.Leads.Handlers
     public class DeleteLeadHandler(
         ILogger<DeleteLeadHandler> logger,
         ICurrentUser currentUser,
+        IUnitOfWork unitOfWork,
         IRepository repository
     ) : ICommandHandler<DeleteLeadCommand>
     {
@@ -17,17 +18,43 @@ namespace SalesPlatform.Application.Leads.Handlers
         {
             LeadGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repository.Leads.Delete(command.Id, cancellationToken);
-            if (affectedRows <= 0)
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            try
             {
-                throw new NotFoundException($"Lead with Id = {command.Id} not found");
-            }
+                var affectedRows = await repository.Leads.Delete(command.Id, cancellationToken);
+                if (affectedRows <= 0)
+                {
+                    throw new NotFoundException($"Lead with Id = {command.Id} not found");
+                }
 
-            logger.LogInformation(
-                "Lead {LeadId} deleted by employee {EmployeeId}",
-                command.Id,
-                currentUser.EmployeeId
-            );
+                var deletedFollowUps = await repository.FollowUps.DeleteByLeadId(
+                    command.Id,
+                    cancellationToken
+                );
+
+                var deletedOrders = await repository.Orders.DeleteByLeadId(
+                    command.Id,
+                    cancellationToken
+                );
+
+                await unitOfWork.CommitAsync(cancellationToken);
+
+                logger.LogInformation(
+                    "Lead {LeadId} deleted by employee {EmployeeId}. FollowUps={FollowUpCount}, Orders={OrderCount}",
+                    command.Id,
+                    currentUser.EmployeeId,
+                    deletedFollowUps,
+                    deletedOrders
+                );
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "DeleteLead {LeadId} unsuccessful", command.Id);
+
+                await unitOfWork.RollbackAsync();
+
+                throw;
+            }
         }
     }
 }
