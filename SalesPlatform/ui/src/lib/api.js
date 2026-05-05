@@ -260,6 +260,14 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    deleteOrder(orderId) {
+      return request(`/Orders/${orderId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     createOrderItem(payload) {
       return request("/OrderItems", {
         body: JSON.stringify(payload),

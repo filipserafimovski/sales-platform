@@ -2890,6 +2890,7 @@ function LeadsPage({
   const [mobileLeadStage, setMobileLeadStage] = useState("Contacted");
   const [modal, setModal] = useState(null);
   const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
+  const [confirmDeleteLeadOrder, setConfirmDeleteLeadOrder] = useState(false);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
   const employees = employeeState.employees;
   const myTeam = employeeState.myTeam;
@@ -3083,6 +3084,39 @@ function LeadsPage({
     try {
       await api.updateOrderLock(activeLeadDetail.order.id, nextLocked);
       toast.show(nextLocked ? "Order locked." : "Order unlocked.");
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  function deleteLeadOrder() {
+    if (!activeLeadDetail?.order) {
+      return;
+    }
+
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete orders.", "danger");
+      return;
+    }
+
+    setConfirmDeleteLeadOrder(true);
+  }
+
+  async function confirmDeleteLeadOrderAction() {
+    if (!activeLeadDetail?.order || !activeLead) {
+      setConfirmDeleteLeadOrder(false);
+      return;
+    }
+
+    try {
+      await api.deleteOrder(activeLeadDetail.order.id);
+      toast.show("Order deleted.");
+      setConfirmDeleteLeadOrder(false);
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
       await openLead(activeLead.base);
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
@@ -3470,53 +3504,69 @@ function LeadsPage({
                         ) : (
                           <DetailSection
                             action={
-                              canMutateLeadOrderItems ? (
+                              canMutateLeadOrderItems || currentRole === "Admin" ? (
                                 <div className="flex items-center gap-2">
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
+                                  {canMutateLeadOrderItems ? (
+                                    <>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button
+                                            aria-label={activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                            size="icon-sm"
+                                            type="button"
+                                            variant={activeLeadOrderLocked ? "secondary" : "outline"}
+                                            onClick={toggleLeadOrderLock}
+                                          >
+                                            {activeLeadOrderLocked ? (
+                                              <Unlock className="h-4 w-4" />
+                                            ) : (
+                                              <Lock className="h-4 w-4" />
+                                            )}
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                          {activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                        </TooltipContent>
+                                      </Tooltip>
                                       <Button
-                                        aria-label={activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                        aria-label="Delete all order items"
+                                        className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                        disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
                                         size="icon-sm"
                                         type="button"
-                                        variant={activeLeadOrderLocked ? "secondary" : "outline"}
-                                        onClick={toggleLeadOrderLock}
+                                        variant="ghost"
+                                        onClick={deleteAllLeadOrderItems}
                                       >
-                                        {activeLeadOrderLocked ? (
-                                          <Unlock className="h-4 w-4" />
-                                        ) : (
-                                          <Lock className="h-4 w-4" />
-                                        )}
+                                        <Trash2 className="h-[18px] w-[18px]" />
                                       </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      {activeLeadOrderLocked ? "Unlock order" : "Lock order"}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                  <Button
-                                    aria-label="Delete all order items"
-                                    className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                                    disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
-                                    size="icon-sm"
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={deleteAllLeadOrderItems}
-                                  >
-                                    <Trash2 className="h-[18px] w-[18px]" />
-                                  </Button>
-                                  <Button
-                                    aria-label="Add order item"
-                                    disabled={activeLeadOrderLocked}
-                                    variant="secondary"
-                                    size="icon-sm"
-                                    onClick={() =>
-                                      setModal({
-                                        type: "create-order-item",
-                                        orderId: activeLeadDetail.order.id,
-                                      })
-                                    }
-                                  >
-                                    <Plus className="h-4 w-4" />
-                                  </Button>
+                                      <Button
+                                        aria-label="Add order item"
+                                        disabled={activeLeadOrderLocked}
+                                        variant="secondary"
+                                        size="icon-sm"
+                                        onClick={() =>
+                                          setModal({
+                                            type: "create-order-item",
+                                            orderId: activeLeadDetail.order.id,
+                                          })
+                                        }
+                                      >
+                                        <Plus className="h-4 w-4" />
+                                      </Button>
+                                    </>
+                                  ) : null}
+                                  {currentRole === "Admin" ? (
+                                    <Button
+                                      aria-label="Delete order"
+                                      className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                      size="icon-sm"
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={deleteLeadOrder}
+                                    >
+                                      <Trash2 className="h-[18px] w-[18px]" />
+                                    </Button>
+                                  ) : null}
                                 </div>
                               ) : null
                             }
@@ -3713,6 +3763,18 @@ function LeadsPage({
         }
         confirmLabel="Delete all items"
         onConfirm={confirmDeleteAllLeadOrderItems}
+      />
+      <ConfirmationDialog
+        open={confirmDeleteLeadOrder}
+        onOpenChange={setConfirmDeleteLeadOrder}
+        title="Delete order?"
+        description={
+          activeLeadDetail?.order
+            ? `Delete Order #${activeLeadDetail.order.id}? It will be removed from operational order lists, while soft-deleted revenue history remains available for analytics.`
+            : "Delete this order?"
+        }
+        confirmLabel="Delete order"
+        onConfirm={confirmDeleteLeadOrderAction}
       />
     </Page>
   );
@@ -4541,20 +4603,25 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
   const [activeOrder, setActiveOrder] = useState(null);
   const [modal, setModal] = useState(null);
   const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
+  const [confirmDeleteOrder, setConfirmDeleteOrder] = useState(null);
+
+  function buildOrdersQuery(targetPage = page) {
+    return focusEmployee?.role === "SalesRep"
+      ? { page: targetPage, pageSize: operationalPageSize, salesRepId: focusEmployee.id }
+      : focusEmployee?.role === "SalesManager"
+        ? { page: targetPage, pageSize: operationalPageSize, managerId: focusEmployee.id }
+        : { page: targetPage, pageSize: operationalPageSize };
+  }
+
+  function loadOrders(targetPage = page) {
+    return api.getOrders(buildOrdersQuery(targetPage));
+  }
 
   useEffect(() => {
     let active = true;
     setState({ data: null, error: "", loading: true });
 
-    const query =
-      focusEmployee?.role === "SalesRep"
-        ? { page, pageSize: operationalPageSize, salesRepId: focusEmployee.id }
-        : focusEmployee?.role === "SalesManager"
-          ? { page, pageSize: operationalPageSize, managerId: focusEmployee.id }
-          : { page, pageSize: operationalPageSize };
-
-    api
-      .getOrders(query)
+    loadOrders(page)
       .then((data) => {
         if (!active) {
           return;
@@ -4721,6 +4788,48 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
   }
 
+  function deleteOrder(order) {
+    if (!order) {
+      return;
+    }
+
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete orders.", "danger");
+      return;
+    }
+
+    setConfirmDeleteOrder(order);
+  }
+
+  async function confirmDeleteOrderAction() {
+    if (!confirmDeleteOrder) {
+      return;
+    }
+
+    try {
+      await api.deleteOrder(confirmDeleteOrder.id);
+      toast.show("Order deleted.");
+      setConfirmDeleteOrder(null);
+      setActiveOrder((current) =>
+        Number(current?.summary?.id) === Number(confirmDeleteOrder.id) ? null : current
+      );
+
+      const refreshed = await loadOrders(page);
+      if (!(refreshed.items || []).length && page > 1) {
+        setPage(page - 1);
+      } else {
+        setState({ data: refreshed, error: "", loading: false });
+      }
+
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
   useEffect(() => {
     const pendingOrderId = workspace?.pendingOrderDetailId;
     if (!pendingOrderId) {
@@ -4789,7 +4898,14 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                       <p className="truncate text-[10px] text-slate-400">{order.salesRepName}</p>
                       <p className="text-[10px] text-slate-400">{formatDate(order.createdAt)}</p>
                       <div className="flex justify-end">
-                        <RowActionMenu items={[{ label: "Details", onSelect: () => openOrder(order) }]} />
+                        <RowActionMenu
+                          items={[
+                            { label: "Details", onSelect: () => openOrder(order) },
+                            currentRole === "Admin"
+                              ? { label: "Delete", destructive: true, onSelect: () => deleteOrder(order) }
+                              : null,
+                          ]}
+                        />
                       </div>
                     </CardContent>
                   </Card>
@@ -4822,7 +4938,14 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                       </TableCell>
                       <TableCell className="px-3 py-3 text-slate-400">{formatDate(order.createdAt)}</TableCell>
                       <TableCell className="px-3 py-3">
-                        <RowActionMenu items={[{ label: "Details", onSelect: () => openOrder(order) }]} />
+                        <RowActionMenu
+                          items={[
+                            { label: "Details", onSelect: () => openOrder(order) },
+                            currentRole === "Admin"
+                              ? { label: "Delete", destructive: true, onSelect: () => deleteOrder(order) }
+                              : null,
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -4839,7 +4962,21 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
             <>
               <DialogHeader>
                 <DialogDescription>Order detail</DialogDescription>
-                <DialogTitle>Order #{activeOrder.summary.id}</DialogTitle>
+                <div className="flex items-start justify-between gap-3">
+                  <DialogTitle>Order #{activeOrder.summary.id}</DialogTitle>
+                  {currentRole === "Admin" ? (
+                    <Button
+                      className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                      onClick={() => deleteOrder(activeOrder.summary)}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
+                    </Button>
+                  ) : null}
+                </div>
                 <DialogDescription>
                   {activeOrder.summary.leadName} · {activeOrder.summary.salesRepName}
                 </DialogDescription>
@@ -5007,6 +5144,18 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
         }
         confirmLabel="Delete all items"
         onConfirm={confirmDeleteAllOrderItemsAction}
+      />
+      <ConfirmationDialog
+        open={Boolean(confirmDeleteOrder)}
+        onOpenChange={(open) => !open && setConfirmDeleteOrder(null)}
+        title="Delete order?"
+        description={
+          confirmDeleteOrder
+            ? `Delete Order #${confirmDeleteOrder.id}? It will be removed from operational order lists, while soft-deleted revenue history remains available for analytics.`
+            : "Delete this order?"
+        }
+        confirmLabel="Delete order"
+        onConfirm={confirmDeleteOrderAction}
       />
     </Page>
   );

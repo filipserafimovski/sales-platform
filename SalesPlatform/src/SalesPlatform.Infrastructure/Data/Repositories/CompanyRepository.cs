@@ -21,13 +21,14 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         var normalizedSearch = string.IsNullOrWhiteSpace(search)
             ? null
             : $"%{search.Trim().ToLowerInvariant()}%";
+
         var searchPredicate = normalizedSearch is null
             ? ""
             : """
-                    AND (
-                        LOWER(Name) LIKE @search
-                        OR LOWER(COALESCE(CustomIndustryName, '')) LIKE @search
-                    )
+                AND (
+                    LOWER(Name) LIKE @search
+                    OR LOWER(COALESCE(CustomIndustryName, '')) LIKE @search
+                )
                 """;
 
         var countSql = $"""

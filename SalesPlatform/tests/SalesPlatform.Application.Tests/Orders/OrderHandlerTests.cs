@@ -142,14 +142,24 @@ namespace SalesPlatform.Application.Tests.Orders
         }
 
         [Test]
+        public async Task DeleteOrder_DeletesExistingOrder()
+        {
+            _orderRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _deleteHandler.Handle(new DeleteOrderCommand(1), CancellationToken.None);
+
+            _orderRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
         public void DeleteOrder_ThrowsIfNotFound()
         {
-            _orderRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Order?)null);
-            var command = new DeleteOrderCommand(1);
+            _orderRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(0);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
-                _deleteHandler.Handle(command, CancellationToken.None)
+                _deleteHandler.Handle(new DeleteOrderCommand(1), CancellationToken.None)
             );
+            _orderRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
         }
 
         [Test]
