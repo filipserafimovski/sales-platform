@@ -84,6 +84,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -1132,20 +1133,69 @@ function StatsGrid({ items }) {
 
 function InfoTooltip({ content }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white"
-          aria-label="More information"
+    <>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white sm:hidden"
+            aria-label="More information"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="center"
+          side="top"
+          className="w-[min(16rem,calc(100vw-2rem))] border-white/10 bg-[var(--panel)] text-xs leading-relaxed text-white shadow-xl"
         >
-          <Info className="h-3.5 w-3.5" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64 border-white/10 bg-[var(--panel)] text-xs text-white">
-        {content}
-      </TooltipContent>
-    </Tooltip>
+          {content}
+        </PopoverContent>
+      </Popover>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="hidden size-4 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white sm:inline-flex"
+            aria-label="More information"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-64 border-white/10 bg-[var(--panel)] text-xs text-white">
+          {content}
+        </TooltipContent>
+      </Tooltip>
+    </>
+  );
+}
+
+function ConfirmationDialog({
+  confirmLabel = "Confirm",
+  description,
+  onConfirm,
+  onOpenChange,
+  open,
+  title,
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(92vw,440px)]">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="button" variant="destructive" onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1483,6 +1533,7 @@ function StatusPill({ children, tone = "neutral" }) {
     danger: "border-red-400/20 bg-red-500/12 text-red-200",
     neutral: "border-white/10 bg-white/6 text-slate-300",
     success: "border-emerald-400/20 bg-emerald-500/12 text-emerald-200",
+    warning: "border-amber-300/25 bg-amber-400/12 text-amber-100",
   }[tone];
 
   return (
@@ -1644,6 +1695,18 @@ function reportBadgeVariant(status) {
 }
 
 function RowActionMenu({ items }) {
+  const defaultIcons = {
+    Complete: CheckCircle2,
+    Deactivate: UserX,
+    Delete: Trash2,
+    Detail: ArrowRight,
+    Details: ArrowRight,
+    Download,
+    Edit: Pencil,
+    Focus: Target,
+    Refresh: RefreshCw,
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -1663,7 +1726,14 @@ function RowActionMenu({ items }) {
                 : "cursor-pointer gap-2 text-slate-200 focus:bg-[rgba(18,86,215,0.18)] focus:text-white"
             }
           >
-            {item.icon ? item.icon : null}
+            {item.icon
+              ? item.icon
+              : defaultIcons[item.label]
+                ? (() => {
+                    const Icon = defaultIcons[item.label];
+                    return <Icon className={cn("h-3.5 w-3.5", item.destructive && "text-red-400")} />;
+                  })()
+                : null}
             {item.label}
           </DropdownMenuItem>
         ))}
@@ -1965,8 +2035,14 @@ function DashboardPage({
           : []),
       ]
     : [];
-  const isManagerScope =
-    currentRole === "SalesManager" || focusEmployee?.role === "SalesManager";
+  const effectiveScopeRole =
+    currentRole === "SalesRep"
+      ? "SalesRep"
+      : focusEmployee?.role || (currentRole === "SalesManager" ? "SalesManager" : "Admin");
+  const isManagerScope = effectiveScopeRole === "SalesManager";
+  const isAdminFocusScope =
+    currentRole === "Admin" && (!focusEmployee || focusEmployee.role === "Admin");
+  const showCurrentScope = !isAdminFocusScope;
   const timeWindowTooltip = "Values in this card are calculated from the selected Time window.";
   const leadTrendTooltip =
     "Lead trend depends on the selected Time window and the number of leads accessible to the focused employee. When a manager is focused, this aggregates subordinate sales rep leads.";
@@ -2115,16 +2191,25 @@ function DashboardPage({
         ) : state.data ? (
           <div className="space-y-5">
             <StatsGrid items={stats} />
-            <div className="grid w-full gap-4 xl:grid-cols-4">
-              <DashboardCurrentScopeCard
-                commissionProgress={commissionProgress}
-                currentRole={currentRole}
-                dueToday={state.data.dueToday}
-                focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
-                isManagerScope={isManagerScope}
-                metrics={scopeMetrics}
-                tooltip={currentScopeTooltip}
-              />
+            <div
+              className={cn(
+                "grid w-full gap-4",
+                showCurrentScope
+                  ? "xl:grid-cols-4"
+                  : "mx-auto max-w-[1120px] xl:grid-cols-3"
+              )}
+            >
+              {showCurrentScope ? (
+                <DashboardCurrentScopeCard
+                  commissionProgress={commissionProgress}
+                  currentRole={currentRole}
+                  dueToday={state.data.dueToday}
+                  focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
+                  isManagerScope={isManagerScope}
+                  metrics={scopeMetrics}
+                  tooltip={currentScopeTooltip}
+                />
+              ) : null}
               <LeadTrendCard
                 leadTrendPage={leadTrendPage}
                 rows={state.data.dailyLeads || []}
@@ -2799,6 +2884,7 @@ function LeadsPage({
   const [activeLead, setActiveLead] = useState(null);
   const [mobileLeadStage, setMobileLeadStage] = useState("Contacted");
   const [modal, setModal] = useState(null);
+  const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
   const employees = employeeState.employees;
   const myTeam = employeeState.myTeam;
@@ -2932,7 +3018,7 @@ function LeadsPage({
     }
   }
 
-  async function deleteAllLeadOrderItems() {
+  function deleteAllLeadOrderItems() {
     if (!activeLeadDetail?.order || !activeLead) {
       return;
     }
@@ -2951,13 +3037,19 @@ function LeadsPage({
       return;
     }
 
-    if (!window.confirm(`Delete all ${activeLeadDetail.orderItems.length} line items from Order #${activeLeadDetail.order.id}?`)) {
+    setConfirmDeleteAllOrderItems(true);
+  }
+
+  async function confirmDeleteAllLeadOrderItems() {
+    if (!activeLeadDetail?.order || !activeLead || !activeLeadDetail.orderItems.length) {
+      setConfirmDeleteAllOrderItems(false);
       return;
     }
 
     try {
       await api.deleteOrderItemsByOrder(activeLeadDetail.order.id);
       toast.show("All order items deleted.");
+      setConfirmDeleteAllOrderItems(false);
       setWorkspace((current) => ({
         ...current,
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
@@ -3447,6 +3539,15 @@ function LeadsPage({
                                   Order items are visible but locked.
                                 </div>
                               ) : null}
+                              {!activeLeadDetail.orderItems.length ? (
+                                <Alert className="border-amber-300/25 bg-amber-400/10 text-amber-50">
+                                  <ShoppingCart className="h-4 w-4" />
+                                  <AlertTitle>Empty order</AlertTitle>
+                                  <AlertDescription>
+                                    This won lead has an order with no line items, so revenue is currently 0.
+                                  </AlertDescription>
+                                </Alert>
+                              ) : null}
                               <div className="space-y-2">
                                 {activeLeadDetail.orderItems.length ? (
                                   activeLeadDetail.orderItems.map((item) => (
@@ -3596,6 +3697,18 @@ function LeadsPage({
         setWorkspace={setWorkspace}
         toast={toast}
       />
+      <ConfirmationDialog
+        open={confirmDeleteAllOrderItems}
+        onOpenChange={setConfirmDeleteAllOrderItems}
+        title="Clear order items?"
+        description={
+          activeLeadDetail?.order
+            ? `Delete all ${activeLeadDetail.orderItems.length} line item(s) from Order #${activeLeadDetail.order.id}? The order will remain visible as empty.`
+            : "Delete all line items from this order?"
+        }
+        confirmLabel="Delete all items"
+        onConfirm={confirmDeleteAllLeadOrderItems}
+      />
     </Page>
   );
 }
@@ -3627,7 +3740,7 @@ function LeadDialogs({
   return (
     <>
       <Dialog open={modal?.type === "create-lead"} onOpenChange={(open) => !open && setModal(null)}>
-        <DialogContent className="w-[min(96vw,980px)] sm:max-w-none">
+        <DialogContent className="max-h-[92dvh] w-[min(96vw,980px)] overflow-y-auto sm:max-w-none">
           <DialogHeader>
             <DialogTitle>Log lead</DialogTitle>
             <DialogDescription>
@@ -3769,21 +3882,6 @@ function FollowupDialogs({
 
   const followup = modal?.followup || null;
   const completionResult = Number(modal?.result ?? 0);
-  const refreshEditedFollowup = async (followupId) => {
-    if (!activeLead?.detail?.id) {
-      return;
-    }
-
-    const data = await api.getFollowUpsByLead(activeLead.detail.id, { page: 1, pageSize: 50 });
-    const updatedFollowup = (data.items || []).find((item) => Number(item.id) === Number(followupId));
-    if (updatedFollowup) {
-      setModal((current) =>
-        current?.type === "edit-followup"
-          ? { ...current, followup: updatedFollowup }
-          : current
-      );
-    }
-  };
 
   return (
     <>
@@ -3874,7 +3972,16 @@ function FollowupDialogs({
                 const form = event.currentTarget;
                 const formData = new FormData(form);
                 const nextNotes = String(formData.get("notes") || "").trim();
-                const nextDueAt = new Date(formData.get("dueAt")).toISOString();
+                const nextDueAtInput = String(formData.get("dueAt") || "");
+                const nextDueAt = new Date(nextDueAtInput).toISOString();
+                const currentDueAtInput = toDatetimeLocal(followup.dueAt);
+
+                if (!nextNotes && nextDueAtInput === currentDueAtInput) {
+                  toast.show("No follow-up changes to save.");
+                  setModal(null);
+                  return;
+                }
+
                 setSaving(true);
                 try {
                   await api.updateFollowUp(followup.id, {
@@ -3883,26 +3990,7 @@ function FollowupDialogs({
                   });
                   toast.show("Follow-up updated.");
                   await onRefresh();
-                  await refreshEditedFollowup(followup.id);
-                  if (!activeLead?.detail?.id) {
-                    setModal((current) =>
-                      current?.type === "edit-followup"
-                        ? {
-                            ...current,
-                            followup: {
-                              ...current.followup,
-                              dueAt: nextDueAt,
-                              notes: nextNotes
-                                ? current.followup.notes
-                                  ? `${current.followup.notes}\n${nextNotes}`
-                                  : nextNotes
-                                : current.followup.notes,
-                            },
-                          }
-                        : current
-                    );
-                  }
-                  form.reset();
+                  setModal(null);
                 } catch (error) {
                   toast.show(error instanceof Error ? error.message : String(error), "danger");
                 } finally {
@@ -4424,6 +4512,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeOrder, setActiveOrder] = useState(null);
   const [modal, setModal] = useState(null);
+  const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -4538,7 +4627,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
   }
 
-  async function deleteAllOrderItems() {
+  function deleteAllOrderItems() {
     if (!activeOrder) {
       return;
     }
@@ -4557,7 +4646,12 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
       return;
     }
 
-    if (!window.confirm(`Delete all ${activeOrder.items.length} line items from Order #${activeOrder.summary.id}?`)) {
+    setConfirmDeleteAllOrderItems(true);
+  }
+
+  async function confirmDeleteAllOrderItemsAction() {
+    if (!activeOrder || !activeOrder.items.length) {
+      setConfirmDeleteAllOrderItems(false);
       return;
     }
 
@@ -4568,6 +4662,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
         ...current,
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
       }));
+      setConfirmDeleteAllOrderItems(false);
       toast.show("All order items deleted.");
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
@@ -4647,14 +4742,21 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
               <div className="grid grid-cols-2 gap-2 sm:hidden">
                 {(state.data?.items || []).map((order) => (
-                  <Card key={order.id} size="sm">
+                  <Card
+                    key={order.id}
+                    size="sm"
+                    className={cn(Number(order.totalAmount || 0) === 0 && "border-amber-300/25 bg-amber-400/8")}
+                  >
                     <CardContent className="space-y-1.5 px-2.5 py-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-medium text-white">Order #{order.id}</p>
                           <p className="truncate text-[10px] text-slate-400">{order.leadName}</p>
                         </div>
-                        <p className="shrink-0 text-xs text-white">{formatMoneyFixed(order.totalAmount)}</p>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <p className="text-xs text-white">{formatMoneyFixed(order.totalAmount)}</p>
+                          {Number(order.totalAmount || 0) === 0 ? <StatusPill tone="warning">Empty</StatusPill> : null}
+                        </div>
                       </div>
                       <p className="truncate text-[10px] text-slate-400">{order.salesRepName}</p>
                       <p className="text-[10px] text-slate-400">{formatDate(order.createdAt)}</p>
@@ -4669,7 +4771,13 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                 <RowTable
                   columns={["Order", "Lead", "Sales rep", "Total", "Created", "Actions"]}
                   rows={(state.data?.items || []).map((order) => (
-                    <TableRow key={order.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                    <TableRow
+                      key={order.id}
+                      className={cn(
+                        "border-white/10 hover:bg-[var(--panel-soft-strong)]",
+                        Number(order.totalAmount || 0) === 0 && "bg-amber-400/6"
+                      )}
+                    >
                       <TableCell className="px-3 py-3 font-medium text-white">#{order.id}</TableCell>
                       <TableCell className="px-3 py-3">
                         <div className="space-y-0.5">
@@ -4678,7 +4786,12 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                         </div>
                       </TableCell>
                       <TableCell className="px-3 py-3 text-slate-400">{order.salesRepName}</TableCell>
-                      <TableCell className="px-3 py-3 text-white">{formatMoneyFixed(order.totalAmount)}</TableCell>
+                      <TableCell className="px-3 py-3 text-white">
+                        <div className="flex items-center gap-2">
+                          {formatMoneyFixed(order.totalAmount)}
+                          {Number(order.totalAmount || 0) === 0 ? <StatusPill tone="warning">Empty</StatusPill> : null}
+                        </div>
+                      </TableCell>
                       <TableCell className="px-3 py-3 text-slate-400">{formatDate(order.createdAt)}</TableCell>
                       <TableCell className="px-3 py-3">
                         <RowActionMenu items={[{ label: "Details", onSelect: () => openOrder(order) }]} />
@@ -4766,6 +4879,15 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                       This order is locked. Line items remain visible, but mutations are disabled.
                     </div>
                   ) : null}
+                  {!activeOrder.items.length ? (
+                    <Alert className="border-amber-300/25 bg-amber-400/10 text-amber-50">
+                      <ShoppingCart className="h-4 w-4" />
+                      <AlertTitle>Empty order</AlertTitle>
+                      <AlertDescription>
+                        This order has no line items, so its total is 0. Add an item or leave it clearly marked for cleanup.
+                      </AlertDescription>
+                    </Alert>
+                  ) : null}
                   {activeOrder.items.length ? (
                     <div className="space-y-3">
                       {activeOrder.items.map((item) => (
@@ -4845,6 +4967,18 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
         }}
         setModal={setModal}
         toast={toast}
+      />
+      <ConfirmationDialog
+        open={confirmDeleteAllOrderItems}
+        onOpenChange={setConfirmDeleteAllOrderItems}
+        title="Clear order items?"
+        description={
+          activeOrder
+            ? `Delete all ${activeOrder.items.length} line item(s) from Order #${activeOrder.summary.id}? The order stays visible and will be marked empty.`
+            : "Delete all line items from this order?"
+        }
+        confirmLabel="Delete all items"
+        onConfirm={confirmDeleteAllOrderItemsAction}
       />
     </Page>
   );
@@ -5441,7 +5575,7 @@ function CompaniesPage({ api, currentRole, toast }) {
         <DialogContent
           className={cn(
             "max-h-[90vh] overflow-y-auto sm:max-w-none",
-            currentRole === "Admin" ? "!w-[min(98vw,1380px)]" : "!w-[min(96vw,760px)]"
+            currentRole === "Admin" ? "!w-[min(98vw,1560px)]" : "!w-[min(96vw,940px)]"
           )}
         >
           {activeCompany ? (
@@ -5474,7 +5608,9 @@ function CompaniesPage({ api, currentRole, toast }) {
               <div
                 className={cn(
                   "mx-auto grid w-full gap-4",
-                  currentRole === "Admin" ? "max-w-[1280px] lg:grid-cols-2" : "max-w-[700px]"
+                  currentRole === "Admin"
+                    ? "max-w-[1460px] lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]"
+                    : "max-w-[880px]"
                 )}
               >
                 <TableCard
@@ -6254,6 +6390,20 @@ function formatCountdown(ms) {
   return days ? `${days}d ${time}` : time;
 }
 
+async function downloadActivityReportFile(api, reportId) {
+  const { blob, fileName } = await api.downloadActivityReport(reportId);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function ReportsPage({
   api,
   currentRole,
@@ -6401,15 +6551,7 @@ function ReportsPage({
                                 label: "Download",
                                 onSelect: async () => {
                                   try {
-                                    const { blob, fileName } = await api.downloadActivityReport(report.reportId);
-                                    const url = URL.createObjectURL(blob);
-                                    const link = document.createElement("a");
-                                    link.href = url;
-                                    link.download = fileName;
-                                    document.body.appendChild(link);
-                                    link.click();
-                                    link.remove();
-                                    URL.revokeObjectURL(url);
+                                    await downloadActivityReportFile(api, report.reportId);
                                   } catch (error) {
                                     toast.show(error instanceof Error ? error.message : String(error), "danger");
                                   }
@@ -6467,15 +6609,7 @@ function ReportsPage({
                                 label: "Download",
                                 onSelect: async () => {
                                   try {
-                                    const { blob, fileName } = await api.downloadActivityReport(report.reportId);
-                                    const url = URL.createObjectURL(blob);
-                                    const link = document.createElement("a");
-                                    link.href = url;
-                                    link.download = fileName;
-                                    document.body.appendChild(link);
-                                    link.click();
-                                    link.remove();
-                                    URL.revokeObjectURL(url);
+                                    await downloadActivityReportFile(api, report.reportId);
                                   } catch (error) {
                                     toast.show(error instanceof Error ? error.message : String(error), "danger");
                                   }
@@ -6817,6 +6951,7 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
     chartLabel: grouping.labelFormatter
       ? grouping.labelFormatter(item[grouping.labelKey])
       : String(item[grouping.labelKey] ?? "Unknown"),
+    chartRank: `#${index + 1}`,
     chartValue: Number(item[grouping.valueKey] || 0),
     fill: colors[index % colors.length],
   }));
@@ -6834,6 +6969,7 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
     grouping.value === "salesRep" || grouping.value === "company"
       ? Math.max(...chartData.map((item) => item.chartValue), 0)
       : total;
+  const showPieChart = !["salesRep", "company"].includes(grouping.value);
 
   return (
     <div className="space-y-4">
@@ -6862,8 +6998,9 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
           totalPages={Math.max(1, Math.ceil((items.length || 0) / pageSize))}
           compact
         />
-      ) : grouping.value === "company" ? null : (
-        <div className="border-t border-white/8 pt-4">
+      ) : null}
+      <div className="border-t border-white/8 pt-4">
+      {showPieChart ? (
         <ChartContainer config={chartConfig} className="mx-auto h-[240px] w-full max-w-[300px]">
           <PieChart>
             <ChartTooltip
@@ -6896,8 +7033,54 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
             </Pie>
           </PieChart>
         </ChartContainer>
-        </div>
+      ) : (
+        <ChartContainer config={chartConfig} className="h-[220px] w-full">
+          <AreaChart data={chartData} margin={{ bottom: 0, left: 4, right: 12, top: 12 }}>
+            <defs>
+              <linearGradient id={`revenueGroupingFill-${grouping.value}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#3bb3ff" stopOpacity={0.34} />
+                <stop offset="58%" stopColor="#1a69ff" stopOpacity={0.12} />
+                <stop offset="100%" stopColor="#1a69ff" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.08)" />
+            <XAxis
+              axisLine={false}
+              dataKey="chartRank"
+              tick={{ fill: "#94a3b8", fontSize: 10 }}
+              tickLine={false}
+              tickMargin={8}
+            />
+            <YAxis hide domain={[0, "dataMax"]} />
+            <ChartTooltip
+              cursor={{ stroke: "rgba(59,179,255,0.35)", strokeWidth: 1 }}
+              content={
+                <ChartTooltipContent
+                  className="border-white/10 bg-[var(--panel)] text-white"
+                  formatter={(value, name, item) => (
+                    <div className="flex min-w-36 items-center justify-between gap-3">
+                      <span className="truncate text-slate-400">{item.payload.chartLabel}</span>
+                      <span className="font-mono text-white">{formatMoney(Number(value || 0))}</span>
+                    </div>
+                  )}
+                  hideLabel
+                />
+              }
+            />
+            <Area
+              dataKey="chartValue"
+              fill={`url(#revenueGroupingFill-${grouping.value})`}
+              fillOpacity={1}
+              stroke="#3bb3ff"
+              strokeWidth={2.5}
+              type="monotone"
+              dot={{ r: 2.5, strokeWidth: 1.5, fill: "#071426", stroke: "#3bb3ff" }}
+              activeDot={{ r: 4, strokeWidth: 0, fill: "#7dd3fc" }}
+            />
+          </AreaChart>
+        </ChartContainer>
       )}
+      </div>
     </div>
   );
 }
