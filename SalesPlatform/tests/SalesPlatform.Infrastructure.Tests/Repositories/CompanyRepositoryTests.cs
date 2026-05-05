@@ -92,6 +92,30 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetById_WithCustomIndustry_ReturnsCustomIndustry()
+        {
+            var id = await _repository.Companies.Create(
+                new Company()
+                {
+                    Name = "CustomCo",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Biotechnology",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var company = await _repository.Companies.GetById(id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(company, Is.Not.Null);
+                Assert.That(company!.Industry, Is.EqualTo(CompanyIndustry.Other));
+                Assert.That(company.CustomIndustryName, Is.EqualTo("Biotechnology"));
+            });
+        }
+
+        [Test]
         public async Task Update_ReturnsUpdatedCompany()
         {
             var id = await _repository.Companies.Create(
@@ -177,6 +201,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var result = await _repository.Companies.GetByNameAndIndustry(
                 "Facebook",
                 CompanyIndustry.Tech,
+                null,
                 CancellationToken.None
             );
 
@@ -185,6 +210,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var resultAfterDeletion = await _repository.Companies.GetByNameAndIndustry(
                 "Facebook",
                 CompanyIndustry.Tech,
+                null,
                 CancellationToken.None
             );
 
@@ -192,6 +218,53 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Assert.That(result, Is.Not.Null);
                 Assert.That(resultAfterDeletion, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task GetByNameAndIndustry_WithCustomIndustry_DistinguishesOtherCompanies()
+        {
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Acme",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Biotechnology",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Acme",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Utilities",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var biotech = await _repository.Companies.GetByNameAndIndustry(
+                "Acme",
+                CompanyIndustry.Other,
+                "Biotechnology",
+                CancellationToken.None
+            );
+            var utilities = await _repository.Companies.GetByNameAndIndustry(
+                "Acme",
+                CompanyIndustry.Other,
+                "Utilities",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(biotech, Is.Not.Null);
+                Assert.That(biotech!.CustomIndustryName, Is.EqualTo("Biotechnology"));
+                Assert.That(utilities, Is.Not.Null);
+                Assert.That(utilities!.CustomIndustryName, Is.EqualTo("Utilities"));
+                Assert.That(utilities.Id, Is.Not.EqualTo(biotech.Id));
             });
         }
 

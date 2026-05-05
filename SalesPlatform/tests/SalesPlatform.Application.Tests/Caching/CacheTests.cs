@@ -502,7 +502,6 @@ public sealed class CacheTests
         var order = new Order { SalesRepId = 20, OverseenByManagerId = 10 };
 
         await HandlerHelpers.InvalidateCachedRevenueCollections(
-            _repository.Object,
             _cache.Object,
             order,
             CancellationToken.None

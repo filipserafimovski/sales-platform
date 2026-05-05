@@ -9,6 +9,7 @@ public static class Program
     private const int SalesRepRole = 0;
     private const int ManagerRole = 1;
     private const int AdminRole = 2;
+    private const int IndustryOther = 4;
     private const int LeadStatusContacted = 1;
     private const int LeadStatusQualified = 2;
     private const int LeadStatusLost = 3;
@@ -19,6 +20,7 @@ public static class Program
     private const int ContactsCount = 10_000;
     private const int LeadsCount = 20_000;
     private const int ProductsCount = 5;
+    private const string SeedCustomIndustryName = "Utilities";
     private static readonly DateTime Now = DateTime.UtcNow;
     private const string DefaultSeedPassword = "Admin123!";
     private static readonly string AdminEmail = GetSetting(
@@ -364,16 +366,22 @@ public static class Program
     {
         var companyRows = new List<object[]>();
 
-        for (var i = 0; i < CompaniesCount; i++)
+        companyRows.Add(["Atlas Electricity", IndustryOther, SeedCustomIndustryName]);
+
+        for (var i = 0; i < CompaniesCount - 1; i++)
         {
-            companyRows.Add([$"{faker.Company.CompanyName()} {i + 1}", faker.Random.Int(0, 4)]);
+            companyRows.Add([
+                $"{faker.Company.CompanyName()} {i + 1}",
+                faker.Random.Int(0, 3),
+                DBNull.Value,
+            ]);
         }
 
         return BulkInsert(
             connection,
             transaction,
             "operations_Companies",
-            ["Name", "Industry"],
+            ["Name", "Industry", "CustomIndustryName"],
             companyRows
         );
     }

@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Validation;
@@ -20,15 +21,21 @@ namespace SalesPlatform.Application.Companies.Handlers
 
             CompanyValidator.Validate(command.Name);
 
+            var normalizedCustomIndustryName = CompanyIndustryHelpers.NormalizeCustomIndustryName(
+                command.Industry,
+                command.CustomIndustryName
+            );
+
             var existing = await repository.Companies.GetByNameAndIndustry(
                 command.Name,
                 command.Industry,
+                normalizedCustomIndustryName,
                 cancellationToken
             );
             if (existing != null && existing.Id != command.Id)
             {
                 throw new BusinessRuleException(
-                    $"Company '{command.Name}' already exists in industry '{command.Industry}'"
+                    $"Company '{command.Name}' already exists in industry '{CompanyIndustryHelpers.FormatIndustry(command.Industry, normalizedCustomIndustryName)}'"
                 );
             }
 
@@ -37,6 +44,7 @@ namespace SalesPlatform.Application.Companies.Handlers
                 {
                     Id = command.Id,
                     Name = command.Name,
+                    CustomIndustryName = normalizedCustomIndustryName,
                     Industry = command.Industry,
                 },
                 cancellationToken

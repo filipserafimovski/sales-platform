@@ -100,6 +100,52 @@ namespace SalesPlatform.Application.Tests.Contacts
         }
 
         [Test]
+        public async Task CreateContact_WithOtherIndustry_CreatesCompanyWithCustomIndustry()
+        {
+            var command = new CreateContactCommand(
+                "ACME",
+                CompanyIndustry.Other,
+                "Alice",
+                "alice-other@test.com",
+                "123",
+                "  Biotechnology  "
+            );
+
+            _companyRepo
+                .Setup(x => x.Create(It.IsAny<Company>(), CancellationToken.None))
+                .Callback<Company, CancellationToken>((company, _) => company.Id = 88)
+                .ReturnsAsync(88L);
+            _contactRepo
+                .Setup(x => x.Create(It.IsAny<Contact>(), CancellationToken.None))
+                .ReturnsAsync(42L);
+
+            await _createHandler.Handle(command, CancellationToken.None);
+
+            _companyRepo.Verify(
+                x =>
+                    x.GetByNameAndIndustry(
+                        "ACME",
+                        CompanyIndustry.Other,
+                        "Biotechnology",
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _companyRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Company>(company =>
+                            company.Name == "ACME"
+                            && company.Industry == CompanyIndustry.Other
+                            && company.CustomIndustryName == "Biotechnology"
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
         public async Task GetContactById_ReturnsContact()
         {
             _contactRepo

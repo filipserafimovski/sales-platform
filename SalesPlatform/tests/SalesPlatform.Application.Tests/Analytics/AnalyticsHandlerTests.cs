@@ -117,7 +117,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                         CancellationToken.None
                     )
                 )
-                .ReturnsAsync(new List<RevenueByIndustry> { new((CompanyIndustry)1, 20000m) });
+                .ReturnsAsync(new List<RevenueByIndustry> { new("Finance", 20000m) });
 
             _analyticsRepo
                 .Setup(x =>

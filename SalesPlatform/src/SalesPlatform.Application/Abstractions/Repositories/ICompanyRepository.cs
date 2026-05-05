@@ -13,6 +13,7 @@ public interface ICompanyRepository
     Task<Company?> GetByNameAndIndustry(
         string name,
         CompanyIndustry industry,
+        string? customIndustryName,
         CancellationToken cancellationToken
     );
 

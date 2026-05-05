@@ -3,5 +3,10 @@ using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Companies.Commands
 {
-    public record UpdateCompanyCommand(long Id, string Name, CompanyIndustry Industry) : ICommand;
+    public record UpdateCompanyCommand(
+        long Id,
+        string Name,
+        CompanyIndustry Industry,
+        string? CustomIndustryName = null
+    ) : ICommand;
 }

@@ -12,12 +12,18 @@ namespace SalesPlatform.Application.Common
             IRepository repository,
             string name,
             CompanyIndustry industry,
+            string? customIndustryName,
             CancellationToken cancellationToken
         )
         {
+            var normalizedCustomIndustryName = CompanyIndustryHelpers.NormalizeCustomIndustryName(
+                industry,
+                customIndustryName
+            );
             var company = await repository.Companies.GetByNameAndIndustry(
                 name,
                 industry,
+                normalizedCustomIndustryName,
                 cancellationToken
             );
             if (company != null)
@@ -26,6 +32,7 @@ namespace SalesPlatform.Application.Common
                 {
                     Id = company.Id,
                     CreatedAt = company.CreatedAt,
+                    CustomIndustryName = company.CustomIndustryName,
                     Industry = company.Industry,
                     Name = company.Name,
                 };
@@ -34,6 +41,7 @@ namespace SalesPlatform.Application.Common
             var newCompany = new Company
             {
                 Name = name,
+                CustomIndustryName = normalizedCustomIndustryName,
                 Industry = industry,
                 CreatedAt = DateTime.UtcNow,
             };
@@ -44,7 +52,6 @@ namespace SalesPlatform.Application.Common
         }
 
         public static async Task InvalidateCachedRevenueCollections(
-            IRepository repository,
             ICache cache,
             Order order,
             CancellationToken cancellationToken

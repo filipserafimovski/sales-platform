@@ -3729,6 +3729,7 @@ function LeadDialogs({
 }) {
   const [saving, setSaving] = useState(false);
   const [complianceError, setComplianceError] = useState("");
+  const [leadCompanyIndustry, setLeadCompanyIndustry] = useState("0");
 
   const leadInitialRepId =
     currentRole === "SalesRep"
@@ -3736,6 +3737,12 @@ function LeadDialogs({
       : scopeEmployee?.role === "SalesRep"
         ? scopeEmployee.id
         : repChoices[0]?.id || "";
+
+  useEffect(() => {
+    if (modal?.type === "create-lead") {
+      setLeadCompanyIndustry("0");
+    }
+  }, [modal?.type]);
 
   return (
     <>
@@ -3752,11 +3759,14 @@ function LeadDialogs({
             onSubmit={async (event) => {
               event.preventDefault();
               const formData = new FormData(event.currentTarget);
+              const companyIndustry = Number(formData.get("companyIndustry"));
               setSaving(true);
               setComplianceError("");
               try {
                 await api.createLead({
-                  companyIndustry: Number(formData.get("companyIndustry")),
+                  companyCustomIndustryName:
+                    companyIndustry === 4 ? formData.get("companyCustomIndustryName") : null,
+                  companyIndustry,
                   companyName: formData.get("companyName"),
                   email: formData.get("email"),
                   initialFollowUpDueAt: new Date(formData.get("initialFollowUpDueAt")).toISOString(),
@@ -3802,7 +3812,11 @@ function LeadDialogs({
               <Input name="companyName" required />
             </Field>
             <Field label="Industry">
-              <SelectField defaultValue={0} name="companyIndustry">
+              <SelectField
+                name="companyIndustry"
+                value={leadCompanyIndustry}
+                onChange={(event) => setLeadCompanyIndustry(event.target.value)}
+              >
                 {industries.map((industry) => (
                   <option key={industry.value} value={industry.value}>
                     {industry.label}
@@ -3810,6 +3824,15 @@ function LeadDialogs({
                 ))}
               </SelectField>
             </Field>
+            {Number(leadCompanyIndustry) === 4 ? (
+              <Field label="Custom industry">
+                <Input
+                  name="companyCustomIndustryName"
+                  placeholder="e.g. Biotechnology"
+                  required
+                />
+              </Field>
+            ) : null}
             <Field label="Initial status">
               <SelectField defaultValue={1} name="status">
                 {leadStatuses.map((status) => (
@@ -5810,6 +5833,13 @@ function CompaniesPage({ api, currentRole, toast }) {
 
 function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
   const [saving, setSaving] = useState(false);
+  const [industry, setIndustry] = useState("0");
+
+  useEffect(() => {
+    if (modal) {
+      setIndustry("0");
+    }
+  }, [modal]);
 
   return (
     <Dialog open={modal} onOpenChange={setModal}>
@@ -5823,10 +5853,13 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
           onSubmit={async (event) => {
             event.preventDefault();
             const formData = new FormData(event.currentTarget);
+            const selectedIndustry = Number(formData.get("industry"));
             setSaving(true);
             try {
               await api.createCompany({
-                industry: Number(formData.get("industry")),
+                customIndustryName:
+                  selectedIndustry === 4 ? formData.get("customIndustryName") : null,
+                industry: selectedIndustry,
                 name: formData.get("name"),
               });
               setModal(false);
@@ -5843,7 +5876,11 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
             <Input name="name" required />
           </Field>
           <Field label="Industry">
-            <SelectField name="industry" defaultValue={0}>
+            <SelectField
+              name="industry"
+              value={industry}
+              onChange={(event) => setIndustry(event.target.value)}
+            >
               {industries.map((industry) => (
                 <option key={industry.value} value={industry.value}>
                   {industry.label}
@@ -5851,6 +5888,11 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
               ))}
             </SelectField>
           </Field>
+          {Number(industry) === 4 ? (
+            <Field label="Custom industry">
+              <Input name="customIndustryName" placeholder="e.g. Biotechnology" required />
+            </Field>
+          ) : null}
           <div className="flex justify-end gap-3">
             <Button variant="ghost" type="button" onClick={() => setModal(false)}>
               Cancel

@@ -24,7 +24,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             """;
 
         var sql = """
-            SELECT Id, Name, Industry, CreatedAt
+            SELECT Id, Name, Industry, CustomIndustryName, CreatedAt
             FROM operations_Companies
             WHERE IsDeleted = 0
             ORDER BY Name ASC, Id ASC
@@ -53,7 +53,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     public async Task<Company?> GetById(long id, CancellationToken cancellationToken)
     {
         var sql = $"""
-            SELECT Id, Name, Industry, CreatedAt
+            SELECT Id, Name, Industry, CustomIndustryName, CreatedAt
             FROM operations_Companies
             WHERE Id = @id
                 AND IsDeleted = 0;
@@ -74,20 +74,23 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     public async Task<Company?> GetByNameAndIndustry(
         string name,
         CompanyIndustry industry,
+        string? customIndustryName,
         CancellationToken cancellationToken
     )
     {
         var sql = $"""
-            SELECT Id, Name, Industry, CreatedAt
+            SELECT Id, Name, Industry, CustomIndustryName, CreatedAt
             FROM operations_Companies
             WHERE Name = @name
                 AND Industry = @industry
+                AND CustomIndustryKey = COALESCE(@customIndustryName, '')
                 AND IsDeleted = 0;
             """;
 
         await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@name", name);
         cmd.AddParameter("@industry", (int)industry);
+        cmd.AddParameter("@customIndustryName", customIndustryName);
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
@@ -101,14 +104,15 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     public async Task<long> Create(Company company, CancellationToken cancellationToken)
     {
         var sql = $"""
-            INSERT INTO operations_Companies (Name, Industry, CreatedAt)
-            VALUES (@name, @industry, @createdAt);
+            INSERT INTO operations_Companies (Name, Industry, CustomIndustryName, CreatedAt)
+            VALUES (@name, @industry, @customIndustryName, @createdAt);
             SELECT LAST_INSERT_ID();
             """;
 
         await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
+        cmd.AddParameter("@customIndustryName", company.CustomIndustryName);
         cmd.AddParameter("@createdAt", company.CreatedAt);
 
         var result = await cmd.ExecuteScalarAsync(cancellationToken);
@@ -122,7 +126,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             UPDATE operations_Companies
             SET
                 Name = @name,
-                Industry = @industry
+                Industry = @industry,
+                CustomIndustryName = @customIndustryName
             WHERE Id = @id
                 AND IsDeleted = 0;
             """;
@@ -131,6 +136,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         cmd.AddParameter("@id", company.Id);
         cmd.AddParameter("@name", company.Name);
         cmd.AddParameter("@industry", (int)company.Industry);
+        cmd.AddParameter("@customIndustryName", company.CustomIndustryName);
 
         return await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -157,6 +163,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             Id = reader.GetInt64("Id"),
             Name = reader.GetString("Name"),
             Industry = (CompanyIndustry)reader.GetInt16("Industry"),
+            CustomIndustryName = reader.GetNullableString("CustomIndustryName"),
             CreatedAt = reader.GetDateTime("CreatedAt"),
         };
     }

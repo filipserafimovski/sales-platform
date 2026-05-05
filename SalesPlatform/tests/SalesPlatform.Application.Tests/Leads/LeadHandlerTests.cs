@@ -414,7 +414,12 @@ namespace SalesPlatform.Application.Tests.Leads
 
             _companyRepo
                 .Setup(x =>
-                    x.GetByNameAndIndustry("NewCo", CompanyIndustry.Finance, CancellationToken.None)
+                    x.GetByNameAndIndustry(
+                        "NewCo",
+                        CompanyIndustry.Finance,
+                        null,
+                        CancellationToken.None
+                    )
                 )
                 .ReturnsAsync((Company?)null);
 
@@ -463,6 +468,72 @@ namespace SalesPlatform.Application.Tests.Leads
         }
 
         [Test]
+        public async Task CreateLead_WithOtherIndustry_CreatesCompanyWithCustomIndustry()
+        {
+            _contactRepo
+                .Setup(x => x.GetByEmail("custom@test.com", CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
+
+            _companyRepo
+                .Setup(x =>
+                    x.GetByNameAndIndustry(
+                        "CustomCo",
+                        CompanyIndustry.Other,
+                        "Biotechnology",
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync((Company?)null);
+
+            _companyRepo
+                .Setup(x => x.Create(It.IsAny<Company>(), CancellationToken.None))
+                .Callback<Company, CancellationToken>((c, _) => c.Id = 99)
+                .ReturnsAsync(99L);
+
+            _contactRepo
+                .Setup(x => x.Create(It.IsAny<Contact>(), CancellationToken.None))
+                .Callback<Contact, CancellationToken>((c, _) => c.Id = 100)
+                .ReturnsAsync(100L);
+
+            var command = new CreateLeadCommand(
+                Name: "Bob",
+                Email: "custom@test.com",
+                Phone: "123",
+                CompanyName: "CustomCo",
+                CompanyIndustry: CompanyIndustry.Other,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
+                SalesRepId: 2,
+                CompanyCustomIndustryName: "  Biotechnology  "
+            );
+
+            var result = await _createHandler.Handle(command, CancellationToken.None);
+
+            _companyRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Company>(c =>
+                            c.Name == "CustomCo"
+                            && c.Industry == CompanyIndustry.Other
+                            && c.CustomIndustryName == "Biotechnology"
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _contactRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Contact>(c => c.Email == "custom@test.com" && c.CompanyId == 99),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+
+            Assert.That(result, Is.EqualTo(101L));
+        }
+
+        [Test]
         public void CreateLead_ThrowsIfContactOrCompanyOnNoCallList()
         {
             var command = new CreateLeadCommand(
@@ -485,6 +556,7 @@ namespace SalesPlatform.Application.Tests.Leads
                     x.GetByNameAndIndustry(
                         "BlockedCo",
                         CompanyIndustry.Tech,
+                        null,
                         CancellationToken.None
                     )
                 )

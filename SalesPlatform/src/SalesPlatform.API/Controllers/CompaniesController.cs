@@ -58,7 +58,12 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     )
     {
         await dispatcher.Send(
-            new UpdateCompanyCommand(id, request.Name, request.Industry),
+            new UpdateCompanyCommand(
+                id,
+                request.Name,
+                request.Industry,
+                request.CustomIndustryName
+            ),
             cancellationToken
         );
         return NoContent();

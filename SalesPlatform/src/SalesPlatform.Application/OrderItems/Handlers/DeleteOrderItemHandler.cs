@@ -60,7 +60,6 @@ public class DeleteOrderItemHandler(
             await unitOfWork.CommitAsync(cancellationToken);
 
             await HandlerHelpers.InvalidateCachedRevenueCollections(
-                repository,
                 cache,
                 order,
                 cancellationToken

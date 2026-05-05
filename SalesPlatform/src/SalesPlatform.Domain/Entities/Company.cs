@@ -7,6 +7,7 @@ namespace SalesPlatform.Domain.Entities
         public long Id { get; set; }
         public string Name { get; set; } = null!;
         public CompanyIndustry Industry { get; set; }
+        public string? CustomIndustryName { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }

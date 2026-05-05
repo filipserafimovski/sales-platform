@@ -88,6 +88,60 @@ namespace SalesPlatform.Application.Tests.Companies
         }
 
         [Test]
+        public async Task CreateCompany_WithOtherIndustry_PersistsCustomIndustryName()
+        {
+            _companyRepo
+                .Setup(x => x.Create(It.IsAny<Company>(), CancellationToken.None))
+                .ReturnsAsync(43L);
+
+            var command = new CreateCompanyCommand(
+                "TestCo",
+                CompanyIndustry.Other,
+                "  Biotechnology  "
+            );
+
+            var result = await _createHandler.Handle(command, CancellationToken.None);
+
+            _companyRepo.Verify(
+                x =>
+                    x.GetByNameAndIndustry(
+                        "TestCo",
+                        CompanyIndustry.Other,
+                        "Biotechnology",
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _companyRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Company>(c =>
+                            c.Name == "TestCo"
+                            && c.Industry == CompanyIndustry.Other
+                            && c.CustomIndustryName == "Biotechnology"
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            Assert.That(result, Is.EqualTo(43L));
+        }
+
+        [Test]
+        public void CreateCompany_WithOtherIndustryMissingCustomIndustry_Throws()
+        {
+            var command = new CreateCompanyCommand("TestCo", CompanyIndustry.Other);
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+            _companyRepo.Verify(
+                x => x.Create(It.IsAny<Company>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
         public async Task GetAllCompanies_ReturnsList()
         {
             var list = new List<Company>
@@ -158,10 +212,62 @@ namespace SalesPlatform.Application.Tests.Companies
                 .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync((Company?)null);
 
-            var command = new UpdateCompanyCommand(1, "NewName", CompanyIndustry.Other);
+            var command = new UpdateCompanyCommand(1, "NewName", CompanyIndustry.Tech);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
                 _updateHandler.Handle(command, CancellationToken.None)
+            );
+        }
+
+        [Test]
+        public async Task UpdateCompany_WithOtherIndustry_PersistsCustomIndustryName()
+        {
+            _companyRepo
+                .Setup(x => x.GetById(1, CancellationToken.None))
+                .ReturnsAsync(
+                    new Company
+                    {
+                        Id = 1,
+                        Name = "OldCo",
+                        Industry = CompanyIndustry.Tech,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
+            _companyRepo
+                .Setup(x => x.Update(It.IsAny<Company>(), CancellationToken.None))
+                .ReturnsAsync(1);
+
+            var command = new UpdateCompanyCommand(
+                1,
+                "NewCo",
+                CompanyIndustry.Other,
+                "  Life Sciences  "
+            );
+
+            await _updateHandler.Handle(command, CancellationToken.None);
+
+            _companyRepo.Verify(
+                x =>
+                    x.GetByNameAndIndustry(
+                        "NewCo",
+                        CompanyIndustry.Other,
+                        "Life Sciences",
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _companyRepo.Verify(
+                x =>
+                    x.Update(
+                        It.Is<Company>(c =>
+                            c.Id == 1
+                            && c.Name == "NewCo"
+                            && c.Industry == CompanyIndustry.Other
+                            && c.CustomIndustryName == "Life Sciences"
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
             );
         }
 

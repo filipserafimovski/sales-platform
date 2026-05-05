@@ -233,7 +233,18 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
     {
         var sql = $"""
             SELECT
-                c.Industry,
+                CASE
+                    WHEN c.Industry = 4 AND c.CustomIndustryName IS NOT NULL
+                        THEN c.CustomIndustryName
+                    ELSE
+                        CASE c.Industry
+                            WHEN 0 THEN 'Tech'
+                            WHEN 1 THEN 'Finance'
+                            WHEN 2 THEN 'Healthcare'
+                            WHEN 3 THEN 'Retail'
+                            ELSE 'Other'
+                        END
+                END AS Industry,
                 SUM(o.TotalAmount) AS Revenue
             FROM operations_Orders o
             JOIN sales_Leads l ON l.Id = o.LeadId
@@ -241,7 +252,19 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
             JOIN operations_Companies c ON c.Id = ct.CompanyId
             WHERE o.CreatedAt >= @startDate
               AND o.CreatedAt < @endDate
-            GROUP BY c.Industry
+            GROUP BY
+                CASE
+                    WHEN c.Industry = 4 AND c.CustomIndustryName IS NOT NULL
+                        THEN c.CustomIndustryName
+                    ELSE
+                        CASE c.Industry
+                            WHEN 0 THEN 'Tech'
+                            WHEN 1 THEN 'Finance'
+                            WHEN 2 THEN 'Healthcare'
+                            WHEN 3 THEN 'Retail'
+                            ELSE 'Other'
+                        END
+                END
             ORDER BY Revenue DESC;
             """;
 
@@ -259,10 +282,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         while (await reader.ReadAsync(cancellationToken))
         {
             list.Add(
-                new RevenueByIndustry(
-                    (CompanyIndustry)reader.GetInt16("Industry"),
-                    reader.GetDecimal("Revenue")
-                )
+                new RevenueByIndustry(reader.GetString("Industry"), reader.GetDecimal("Revenue"))
             );
         }
 

@@ -216,6 +216,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 repository,
                 createLeadCommand.CompanyName,
                 createLeadCommand.CompanyIndustry,
+                createLeadCommand.CompanyCustomIndustryName,
                 cancellationToken
             );
 
