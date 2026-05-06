@@ -4,8 +4,6 @@ using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common;
-using SalesPlatform.Application.Common.Caching;
-using SalesPlatform.Application.Common.Deletion;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Exceptions;
 
@@ -47,7 +45,12 @@ namespace SalesPlatform.Application.Companies.Handlers
 
                 await unitOfWork.CommitAsync(cancellationToken);
 
-                await InvalidateAffectedCaches(deleteResult, cancellationToken);
+                await HandlerHelpers.InvalidateAffectedCaches(
+                    cache,
+                    repository,
+                    deleteResult.NoCallListEntries,
+                    cancellationToken
+                );
 
                 logger.LogInformation(
                     "Company {CompanyId} hard deleted by employee {EmployeeId}. Contacts={ContactCount}, Leads={LeadCount}, FollowUps={FollowUpCount}, Orders={OrderCount}, OrderItems={OrderItemCount}, NoCallListEntries={NoCallListEntryCount}",
@@ -69,41 +72,6 @@ namespace SalesPlatform.Application.Companies.Handlers
 
                 throw;
             }
-        }
-
-        private async Task InvalidateAffectedCaches(
-            CompanyCascadeHardDeleteResult deleteResult,
-            CancellationToken cancellationToken
-        )
-        {
-            if (deleteResult.NoCallListEntries > 0)
-            {
-                await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
-            }
-
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueByCompanyPrefix(),
-                cancellationToken
-            );
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueByIndustryPrefix(),
-                cancellationToken
-            );
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesRepPrefix(),
-                cancellationToken
-            );
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesManagerPrefix(null),
-                cancellationToken
-            );
-
-            var (quarterStart, quarterEnd) = DateTimeHelpers.GetCurrentQuarter();
-            await repository.Analytics.RebuildQuarterlyLeaderboard(
-                quarterStart,
-                quarterEnd,
-                cancellationToken
-            );
         }
     }
 }

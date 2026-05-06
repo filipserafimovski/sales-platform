@@ -152,7 +152,7 @@ namespace SalesPlatform.Application.Common
             );
         }
 
-        private static async Task<ContactCascadeHardDeleteResult> HardDeleteContactGraph(
+        public static async Task<ContactCascadeHardDeleteResult> HardDeleteContactGraph(
             IRepository repository,
             long contactId,
             CancellationToken cancellationToken
@@ -186,6 +186,10 @@ namespace SalesPlatform.Application.Common
                 contactId,
                 cancellationToken
             );
+            if (deletedContacts <= 0)
+            {
+                throw new NotFoundException($"Deleted contact with Id = {contactId} not found");
+            }
 
             return new ContactCascadeHardDeleteResult(
                 deletedContacts,
@@ -286,6 +290,43 @@ namespace SalesPlatform.Application.Common
 
             await cache.RemoveByPrefixAsync(
                 CacheKeys.Analytics.RevenueBySalesManagerPrefix(order.OverseenByManagerId),
+                cancellationToken
+            );
+        }
+
+        public static async Task InvalidateAffectedCaches(
+            ICache cache,
+            IRepository repository,
+            int noCallListEntries,
+            CancellationToken cancellationToken
+        )
+        {
+            if (noCallListEntries > 0)
+            {
+                await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
+            }
+
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueByCompanyPrefix(),
+                cancellationToken
+            );
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueByIndustryPrefix(),
+                cancellationToken
+            );
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueBySalesRepPrefix(),
+                cancellationToken
+            );
+            await cache.RemoveByPrefixAsync(
+                CacheKeys.Analytics.RevenueBySalesManagerPrefix(null),
+                cancellationToken
+            );
+
+            var (quarterStart, quarterEnd) = DateTimeHelpers.GetCurrentQuarter();
+            await repository.Analytics.RebuildQuarterlyLeaderboard(
+                quarterStart,
+                quarterEnd,
                 cancellationToken
             );
         }

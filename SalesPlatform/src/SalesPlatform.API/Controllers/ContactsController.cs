@@ -53,6 +53,28 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
         return Ok(contacts.Items);
     }
 
+    [Authorize(Roles = "Admin")]
+    [HttpGet("deleted")]
+    public async Task<IActionResult> GetSoftDeleted(
+        [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
+        CancellationToken cancellationToken
+    )
+    {
+        var contacts = await dispatcher.Send(
+            new GetSoftDeletedContactsQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(contacts);
+
+        return Ok(contacts.Items);
+    }
+
     [HttpPut("{id:long}")]
     public async Task<IActionResult> Update(
         long id,
@@ -79,6 +101,22 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
     public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
     {
         await dispatcher.Send(new SoftDeleteContactCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("{id:long}/restore")]
+    public async Task<IActionResult> Restore(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new RestoreContactCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("{id:long}/hard")]
+    public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new HardDeleteContactCommand(id), cancellationToken);
         return NoContent();
     }
 }

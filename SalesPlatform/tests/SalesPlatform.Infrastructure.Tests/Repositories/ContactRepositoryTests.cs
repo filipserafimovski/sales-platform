@@ -143,6 +143,51 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetAll_WithDeletedOnly_ReturnsSoftDeletedContactsOnly()
+        {
+            await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Active Contact",
+                    Email = "active-all-contact@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Deleted Contact",
+                    Email = "deleted-all-contact@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.SoftDelete(deletedContactId, CancellationToken.None);
+
+            var deletedContacts = await _repository.Contacts.GetAll(
+                1,
+                50,
+                "deleted",
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedContacts.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedContacts.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedContacts.Items[0].Id, Is.EqualTo(deletedContactId));
+            });
+        }
+
+        [Test]
         public async Task GetIdsByCompanyId_ReturnsOnlyActiveContactIds()
         {
             var activeContactId = await _repository.Contacts.Create(
@@ -177,6 +222,44 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             );
 
             Assert.That(contactIds, Is.EqualTo(new[] { activeContactId }));
+        }
+
+        [Test]
+        public async Task GetIdsByCompanyId_WithIncludeSoftDeleted_ReturnsAllContactIds()
+        {
+            var activeContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Active Included",
+                    Email = "active-included@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Deleted Included",
+                    Email = "deleted-included@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.SoftDelete(deletedContactId, CancellationToken.None);
+
+            var contactIds = await _repository.Contacts.GetIdsByCompanyId(
+                _companyId,
+                CancellationToken.None,
+                includeSoftDeleted: true
+            );
+
+            Assert.That(contactIds, Is.EqualTo(new[] { activeContactId, deletedContactId }));
         }
 
         [Test]
@@ -285,6 +368,90 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var deleted = await _repository.Contacts.GetById(id, CancellationToken.None);
 
             Assert.That(deleted, Is.Null);
+        }
+
+        [Test]
+        public async Task Restore_RestoresSoftDeletedContact()
+        {
+            var id = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Restore Contact",
+                    Email = "restore-contact@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.SoftDelete(id, CancellationToken.None);
+
+            var affectedRows = await _repository.Contacts.Restore(id, CancellationToken.None);
+            var restored = await _repository.Contacts.GetById(id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(affectedRows, Is.EqualTo(1));
+                Assert.That(restored, Is.Not.Null);
+                Assert.That(restored!.Name, Is.EqualTo("Restore Contact"));
+            });
+        }
+
+        [Test]
+        public async Task HardDelete_RemovesSoftDeletedContactOnly()
+        {
+            var activeContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Active Hard Delete",
+                    Email = "active-hard-delete-contact@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Deleted Hard Delete",
+                    Email = "deleted-hard-delete-contact@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.SoftDelete(deletedContactId, CancellationToken.None);
+
+            var activeRows = await _repository.Contacts.HardDelete(
+                activeContactId,
+                CancellationToken.None
+            );
+            var deletedRows = await _repository.Contacts.HardDelete(
+                deletedContactId,
+                CancellationToken.None
+            );
+            var activeContact = await _repository.Contacts.GetById(
+                activeContactId,
+                CancellationToken.None
+            );
+            var deletedContact = await _repository.Contacts.GetById(
+                deletedContactId,
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeRows, Is.EqualTo(0));
+                Assert.That(deletedRows, Is.EqualTo(1));
+                Assert.That(activeContact, Is.Not.Null);
+                Assert.That(deletedContact, Is.Null);
+            });
         }
 
         [Test]

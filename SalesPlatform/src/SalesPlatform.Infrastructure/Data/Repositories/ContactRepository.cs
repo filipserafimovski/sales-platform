@@ -35,7 +35,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(id);
         }
 
-        public async Task<Contact?> GetById(long id, CancellationToken cancellationToken)
+        public async Task<Contact?> GetById(
+            long id,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        )
         {
             var sb = new StringBuilder();
             AppendContactSelect(sb);
@@ -43,12 +47,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine(
                 """
                 WHERE con.Id = @id
-                    AND con.IsDeleted = 0;
+                    AND con.IsDeleted = @deletedOnly;
                 """
             );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
@@ -57,6 +62,75 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return null;
+        }
+
+        public async Task<PagedResult<ContactDto>> GetAll(
+            int page,
+            int pageSize,
+            string? search,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        )
+        {
+            var normalizedSearch = string.IsNullOrWhiteSpace(search)
+                ? null
+                : $"%{search.Trim().ToLowerInvariant()}%";
+            var searchPredicate = normalizedSearch is null
+                ? ""
+                : """
+                        AND (
+                            LOWER(con.Name) LIKE @search
+                            OR LOWER(con.Email) LIKE @search
+                            OR LOWER(COALESCE(con.Phone, '')) LIKE @search
+                            OR LOWER(com.Name) LIKE @search
+                        )
+                    """;
+
+            var countSql = $"""
+                SELECT COUNT(*)
+                FROM sales_Contacts con
+                INNER JOIN operations_Companies com
+                    ON con.CompanyId = com.Id
+                WHERE con.IsDeleted = @deletedOnly
+                    {searchPredicate};
+                """;
+
+            var sb = new StringBuilder();
+            AppendContactSelect(sb, asDto: true);
+
+            sb.AppendLine(
+                $"""
+                WHERE con.IsDeleted = @deletedOnly
+                    {searchPredicate}
+                ORDER BY con.Name, con.Id
+                LIMIT @limit OFFSET @offset;
+                """
+            );
+
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@deletedOnly", deletedOnly);
+            if (normalizedSearch is not null)
+            {
+                cmd.AddParameter("@search", normalizedSearch);
+                countCmd.AddParameter("@search", normalizedSearch);
+            }
+
+            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+
+            var list = new List<ContactDto>();
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                list.Add(ConstructContactDto(reader));
+            }
+
+            return new PagedResult<ContactDto>(list, page, pageSize, totalCount);
         }
 
         public async Task<ContactDto?> GetDtoById(long id, CancellationToken cancellationToken)
@@ -217,12 +291,28 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        public async Task<int> Restore(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                UPDATE sales_Contacts
+                SET IsDeleted = 0
+                WHERE Id = @id
+                    AND IsDeleted = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
         {
             var sql = """
                 DELETE
                 FROM sales_Contacts
-                WHERE Id = @id;
+                WHERE Id = @id
+                    AND IsDeleted = 1;
                 """;
 
             await using var cmd = await CreateCommand(sql, cancellationToken);

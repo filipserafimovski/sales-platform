@@ -251,6 +251,107 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
+        public async Task HardDeleteContact_HardDeletesContactAndAllRelatedLeadGraphs()
+        {
+            var firstLeadId = await CreateLead();
+            var firstLead = await Repo.Leads.GetById(firstLeadId, CancellationToken.None);
+            var contactId = firstLead!.ContactId;
+
+            var secondLeadId = await Repo.Leads.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = EmployeeId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await Repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = secondLeadId,
+                    AssignedTo = EmployeeId,
+                    DueAt = DateTime.UtcNow.AddDays(2),
+                    Notes = "Second lead hard-delete follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await Repo.Leads.UpdateStatus(firstLeadId, LeadStatus.Won, CancellationToken.None);
+
+            var firstOrderId = await CreateOrder(firstLeadId);
+            var secondOrderId = await CreateOrder(secondLeadId);
+            await AddOrderItem(firstOrderId);
+            await AddOrderItem(secondOrderId);
+            await new SoftDeleteContactHandler(
+                NullLogger<SoftDeleteContactHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Cache,
+                UnitOfWork,
+                Repo
+            ).Handle(new SoftDeleteContactCommand(contactId), CancellationToken.None);
+
+            await new HardDeleteContactHandler(
+                NullLogger<HardDeleteContactHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Cache,
+                UnitOfWork,
+                Repo
+            ).Handle(new HardDeleteContactCommand(contactId), CancellationToken.None);
+
+            var contactCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Contacts WHERE Id = @id;",
+                ("@id", contactId)
+            );
+            var leadCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Leads WHERE ContactId = @contactId;",
+                ("@contactId", contactId)
+            );
+            var followUpCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_FollowUps
+                WHERE LeadId IN (@firstLeadId, @secondLeadId);
+                """,
+                ("@firstLeadId", firstLeadId),
+                ("@secondLeadId", secondLeadId)
+            );
+            var orderCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_Orders
+                WHERE LeadId IN (@firstLeadId, @secondLeadId);
+                """,
+                ("@firstLeadId", firstLeadId),
+                ("@secondLeadId", secondLeadId)
+            );
+            var orderItemCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_OrderItems
+                WHERE OrderId IN (@firstOrderId, @secondOrderId);
+                """,
+                ("@firstOrderId", firstOrderId),
+                ("@secondOrderId", secondOrderId)
+            );
+            var noCallListCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_NoCallList WHERE ContactId = @contactId;",
+                ("@contactId", contactId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(contactCount, Is.EqualTo(0));
+                Assert.That(leadCount, Is.EqualTo(0));
+                Assert.That(followUpCount, Is.EqualTo(0));
+                Assert.That(orderCount, Is.EqualTo(0));
+                Assert.That(orderItemCount, Is.EqualTo(0));
+                Assert.That(noCallListCount, Is.EqualTo(0));
+            });
+        }
+
+        [Test]
         public async Task SoftDeleteCompany_SoftDeletesCompanyAndAllRelatedContactGraphs()
         {
             var companyId = await Repo.Companies.Create(
