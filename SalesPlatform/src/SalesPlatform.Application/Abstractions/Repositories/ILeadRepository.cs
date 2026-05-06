@@ -32,6 +32,11 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<int> Delete(long id, CancellationToken cancellationToken);
 
+        Task<IReadOnlyList<long>> GetIdsByContactId(
+            long contactId,
+            CancellationToken cancellationToken
+        );
+
         Task<int> ClearInactiveLeads(CancellationToken cancellationToken);
     }
 }

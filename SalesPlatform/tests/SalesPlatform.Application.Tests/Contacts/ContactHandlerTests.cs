@@ -21,6 +21,10 @@ namespace SalesPlatform.Application.Tests.Contacts
         private Mock<IRepository> _repo = null!;
         private Mock<IContactRepository> _contactRepo = null!;
         private Mock<ICompanyRepository> _companyRepo = null!;
+        private Mock<ILeadRepository> _leadRepo = null!;
+        private Mock<IFollowUpRepository> _followUpRepo = null!;
+        private Mock<IOrderRepository> _orderRepo = null!;
+        private Mock<IUnitOfWork> _unitOfWork = null!;
 
         private CreateContactHandler _createHandler = null!;
         private UpdateContactHandler _updateHandler = null!;
@@ -37,9 +41,23 @@ namespace SalesPlatform.Application.Tests.Contacts
             _repo = new Mock<IRepository>();
             _contactRepo = new Mock<IContactRepository>();
             _companyRepo = new Mock<ICompanyRepository>();
+            _leadRepo = new Mock<ILeadRepository>();
+            _followUpRepo = new Mock<IFollowUpRepository>();
+            _orderRepo = new Mock<IOrderRepository>();
+            _unitOfWork = new Mock<IUnitOfWork>();
+            _unitOfWork
+                .Setup(x => x.BeginTransactionAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork
+                .Setup(x => x.CommitAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.RollbackAsync()).Returns(Task.CompletedTask);
 
             _repo.SetupGet(x => x.Contacts).Returns(_contactRepo.Object);
             _repo.SetupGet(x => x.Companies).Returns(_companyRepo.Object);
+            _repo.SetupGet(x => x.Leads).Returns(_leadRepo.Object);
+            _repo.SetupGet(x => x.FollowUps).Returns(_followUpRepo.Object);
+            _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
 
             _createHandler = new CreateContactHandler(
                 new Mock<ILogger<CreateContactHandler>>().Object,
@@ -54,6 +72,7 @@ namespace SalesPlatform.Application.Tests.Contacts
             _deleteHandler = new DeleteContactHandler(
                 new Mock<ILogger<DeleteContactHandler>>().Object,
                 _currentUser.Object,
+                _unitOfWork.Object,
                 _repo.Object
             );
             _getByIdHandler = new GetContactByIdHandler(
@@ -219,17 +238,55 @@ namespace SalesPlatform.Application.Tests.Contacts
         }
 
         [Test]
-        public void DeleteContact_ThrowsIfNotFound()
+        public async Task DeleteContact_SoftDeletesContactAndRelatedLeadGraphsInTransaction()
         {
-            _contactRepo
-                .Setup(x => x.GetById(1, CancellationToken.None))
-                .ReturnsAsync((Contact?)null);
+            _leadRepo
+                .Setup(x => x.GetIdsByContactId(1, CancellationToken.None))
+                .ReturnsAsync([10, 11]);
+            _contactRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.Delete(10, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.Delete(11, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo.Setup(x => x.DeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(2);
+            _followUpRepo.Setup(x => x.DeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.DeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.DeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(0);
 
-            var command = new DeleteContactCommand(1);
+            await _deleteHandler.Handle(new DeleteContactCommand(1), CancellationToken.None);
+
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
+            _contactRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.Delete(11, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.DeleteByLeadId(10, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.DeleteByLeadId(11, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.DeleteByLeadId(10, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.DeleteByLeadId(11, CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
+        }
+
+        [Test]
+        public void DeleteContact_ThrowsIfNotFound_AndRollsBack()
+        {
+            _leadRepo.Setup(x => x.GetIdsByContactId(1, CancellationToken.None)).ReturnsAsync([10]);
+            _contactRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(0);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
-                _deleteHandler.Handle(command, CancellationToken.None)
+                _deleteHandler.Handle(new DeleteContactCommand(1), CancellationToken.None)
             );
+            _leadRepo.Verify(
+                x => x.Delete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _followUpRepo.Verify(
+                x => x.DeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _orderRepo.Verify(
+                x => x.DeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
         }
     }
 }

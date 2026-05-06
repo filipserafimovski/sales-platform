@@ -136,6 +136,39 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetIdsByContactId_ReturnsOnlyActiveLeadIds()
+        {
+            var activeLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Qualified,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Leads.Delete(deletedLeadId, CancellationToken.None);
+
+            var leadIds = await _repository.Leads.GetIdsByContactId(
+                _contactId,
+                CancellationToken.None
+            );
+
+            Assert.That(leadIds, Is.EqualTo(new[] { activeLeadId }));
+        }
+
+        [Test]
         public async Task GetBySalesRepId_ReturnsLeads()
         {
             await _repository.Leads.Create(

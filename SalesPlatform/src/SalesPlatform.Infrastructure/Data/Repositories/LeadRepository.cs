@@ -226,6 +226,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<long>> GetIdsByContactId(
+            long contactId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = $"""
+                SELECT Id
+                FROM sales_Leads
+                WHERE ContactId = @contactId
+                    AND IsDeleted = 0
+                ORDER BY Id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@contactId", contactId);
+
+            var leadIds = new List<long>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                leadIds.Add(reader.GetInt64("Id"));
+            }
+
+            return leadIds;
+        }
+
         public async Task<int> ClearInactiveLeads(CancellationToken cancellationToken)
         {
             var sql = """

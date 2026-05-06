@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Leads.Commands;
 
@@ -27,12 +28,8 @@ namespace SalesPlatform.Application.Leads.Handlers
                     throw new NotFoundException($"Lead with Id = {command.Id} not found");
                 }
 
-                var deletedFollowUps = await repository.FollowUps.DeleteByLeadId(
-                    command.Id,
-                    cancellationToken
-                );
-
-                var deletedOrders = await repository.Orders.DeleteByLeadId(
+                var deleteResult = await HandlerHelpers.DeleteLeadGraph(
+                    repository,
                     command.Id,
                     cancellationToken
                 );
@@ -43,8 +40,8 @@ namespace SalesPlatform.Application.Leads.Handlers
                     "Lead {LeadId} deleted by employee {EmployeeId}. FollowUps={FollowUpCount}, Orders={OrderCount}",
                     command.Id,
                     currentUser.EmployeeId,
-                    deletedFollowUps,
-                    deletedOrders
+                    deleteResult.FollowUps,
+                    deleteResult.Orders
                 );
             }
             catch (Exception ex)

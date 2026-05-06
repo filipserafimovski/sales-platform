@@ -5679,6 +5679,8 @@ function CompaniesPage({ api, currentRole, toast }) {
   const deferredCompanyContactQuery = useDeferredValue(companyContactQuery);
   const [modal, setModal] = useState(false);
   const [nclTarget, setNclTarget] = useState(null);
+  const [deletingContact, setDeletingContact] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     setPage(1);
@@ -5757,6 +5759,33 @@ function CompaniesPage({ api, currentRole, toast }) {
       activeCompany.orders.page || 1,
       companyContactQuery
     );
+  }
+
+  function deleteContact(contact) {
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete contacts.", "danger");
+      return;
+    }
+
+    setDeletingContact(contact);
+  }
+
+  async function confirmDeleteContact() {
+    if (!deletingContact) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await api.deleteContact(deletingContact.id);
+      toast.show("Contact deleted.");
+      setDeletingContact(null);
+      await refreshCompanyDetails();
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeleting(false);
+    }
   }
 
   useEffect(() => {
@@ -5955,23 +5984,36 @@ function CompaniesPage({ api, currentRole, toast }) {
                                     {contact.phone ? ` · ${contact.phone}` : ""}
                                   </p>
                                 </div>
-                                <Button
-                                  aria-label="Add contact to no-call list"
-                                  className="shrink-0"
-                                  size="icon-sm"
-                                  type="button"
-                                  variant="ghost"
-                                  onClick={() =>
-                                    setNclTarget({
-                                      contactId: contact.id,
-                                      label: contact.name,
-                                      subtitle: contact.email,
-                                      type: "contact",
-                                    })
-                                  }
-                                >
-                                  <PhoneOff className="h-4 w-4" />
-                                </Button>
+                                <div className="flex shrink-0 items-center gap-1">
+                                  <Button
+                                    aria-label="Add contact to no-call list"
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() =>
+                                      setNclTarget({
+                                        contactId: contact.id,
+                                        label: contact.name,
+                                        subtitle: contact.email,
+                                        type: "contact",
+                                      })
+                                    }
+                                  >
+                                    <PhoneOff className="h-4 w-4" />
+                                  </Button>
+                                  {currentRole === "Admin" ? (
+                                    <Button
+                                      aria-label="Delete contact"
+                                      className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                      size="icon-sm"
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={() => deleteContact(contact)}
+                                    >
+                                      <Trash2 className="h-[18px] w-[18px]" />
+                                    </Button>
+                                  ) : null}
+                                </div>
                               </div>
                             </CardContent>
                           </Card>
@@ -5990,6 +6032,7 @@ function CompaniesPage({ api, currentRole, toast }) {
                                   items={[
                                     {
                                       label: "Add to NCL",
+                                      icon: <PhoneOff className="h-4 w-4" />,
                                       onSelect: () =>
                                         setNclTarget({
                                           contactId: contact.id,
@@ -5998,6 +6041,13 @@ function CompaniesPage({ api, currentRole, toast }) {
                                           type: "contact",
                                         }),
                                     },
+                                    currentRole === "Admin"
+                                      ? {
+                                          label: "Delete",
+                                          destructive: true,
+                                          onSelect: () => deleteContact(contact),
+                                        }
+                                      : null,
                                   ]}
                                 />
                               </TableCell>
@@ -6113,6 +6163,18 @@ function CompaniesPage({ api, currentRole, toast }) {
         setTarget={setNclTarget}
         toast={toast}
         onRefresh={refreshCompanyDetails}
+      />
+      <ConfirmationDialog
+        open={Boolean(deletingContact)}
+        onOpenChange={(open) => !open && setDeletingContact(null)}
+        title="Delete contact?"
+        description={
+          deletingContact
+            ? `Delete ${deletingContact.name}? Related leads, follow-ups, and orders will be removed from operational views. Soft-deleted order items remain for revenue history until hard deletion.`
+            : "Delete this contact?"
+        }
+        confirmLabel={deleting ? "Deleting..." : "Delete contact"}
+        onConfirm={confirmDeleteContact}
       />
     </Page>
   );

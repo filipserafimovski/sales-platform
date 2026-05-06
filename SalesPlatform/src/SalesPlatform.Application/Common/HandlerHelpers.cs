@@ -51,6 +51,21 @@ namespace SalesPlatform.Application.Common
             return newCompany;
         }
 
+        public static async Task<LeadCascadeDeleteResult> DeleteLeadGraph(
+            IRepository repository,
+            long leadId,
+            CancellationToken cancellationToken
+        )
+        {
+            var deletedFollowUps = await repository.FollowUps.DeleteByLeadId(
+                leadId,
+                cancellationToken
+            );
+            var deletedOrders = await repository.Orders.DeleteByLeadId(leadId, cancellationToken);
+
+            return new LeadCascadeDeleteResult(deletedFollowUps, deletedOrders);
+        }
+
         public static async Task InvalidateCachedRevenueCollections(
             ICache cache,
             Order order,
@@ -120,4 +135,6 @@ namespace SalesPlatform.Application.Common
             }
         }
     }
+
+    public readonly record struct LeadCascadeDeleteResult(int FollowUps, int Orders);
 }

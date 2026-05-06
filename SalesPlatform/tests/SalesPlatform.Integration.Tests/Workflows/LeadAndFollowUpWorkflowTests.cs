@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
+using SalesPlatform.Application.Contacts.Commands;
+using SalesPlatform.Application.Contacts.Handlers;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.Commands;
 using SalesPlatform.Application.FollowUps.Handlers;
@@ -742,6 +744,135 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
+        public async Task DeleteContact_SoftDeletesContactAndAllRelatedLeadGraphs()
+        {
+            var firstLeadId = await CreateLead();
+            var firstLead = await _repo.Leads.GetById(firstLeadId, CancellationToken.None);
+            var contactId = firstLead!.ContactId;
+
+            var secondLeadId = await _repo.Leads.Create(
+                new Lead
+                {
+                    ContactId = contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = secondLeadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(2),
+                    Notes = "Second lead follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repo.Leads.UpdateStatus(firstLeadId, LeadStatus.Won, CancellationToken.None);
+            await _repo.Leads.UpdateStatus(secondLeadId, LeadStatus.Won, CancellationToken.None);
+
+            var firstOrderId = await CreateOrder(firstLeadId);
+            var secondOrderId = await CreateOrder(secondLeadId);
+            await AddOrderItem(firstOrderId);
+            await AddOrderItem(secondOrderId);
+
+            await new DeleteContactHandler(
+                NullLogger<DeleteContactHandler>.Instance,
+                new CurrentUserMock(_employeeId, EmployeeRole.Admin),
+                UnitOfWork,
+                _repo
+            ).Handle(new DeleteContactCommand(contactId), CancellationToken.None);
+
+            var visibleContact = await _repo.Contacts.GetById(contactId, CancellationToken.None);
+            var visibleLeads = await _repo.Leads.GetByContactId(
+                contactId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleFirstFollowUps = await _repo.FollowUps.GetByLeadId(
+                firstLeadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleSecondFollowUps = await _repo.FollowUps.GetByLeadId(
+                secondLeadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleFirstOrders = await _repo.Orders.GetByLeadId(
+                firstLeadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleSecondOrders = await _repo.Orders.GetByLeadId(
+                secondLeadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+
+            var deletedContactCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Contacts WHERE Id = @id AND IsDeleted = 1;",
+                ("@id", contactId)
+            );
+            var deletedLeadCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Leads WHERE ContactId = @contactId AND IsDeleted = 1;",
+                ("@contactId", contactId)
+            );
+            var deletedFollowUpCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_FollowUps f
+                JOIN sales_Leads l ON l.Id = f.LeadId
+                WHERE l.ContactId = @contactId
+                    AND f.IsDeleted = 1;
+                """,
+                ("@contactId", contactId)
+            );
+            var deletedOrderCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                JOIN sales_Leads l ON l.Id = o.LeadId
+                WHERE l.ContactId = @contactId
+                    AND o.IsDeleted = 1;
+                """,
+                ("@contactId", contactId)
+            );
+            var orderItemCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_OrderItems
+                WHERE OrderId IN (@firstOrderId, @secondOrderId);
+                """,
+                ("@firstOrderId", firstOrderId),
+                ("@secondOrderId", secondOrderId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(visibleContact, Is.Null);
+                Assert.That(visibleLeads.Items, Is.Empty);
+                Assert.That(visibleFirstFollowUps.Items, Is.Empty);
+                Assert.That(visibleSecondFollowUps.Items, Is.Empty);
+                Assert.That(visibleFirstOrders.Items, Is.Empty);
+                Assert.That(visibleSecondOrders.Items, Is.Empty);
+                Assert.That(deletedContactCount, Is.EqualTo(1));
+                Assert.That(deletedLeadCount, Is.EqualTo(2));
+                Assert.That(deletedFollowUpCount, Is.EqualTo(2));
+                Assert.That(deletedOrderCount, Is.EqualTo(2));
+                Assert.That(orderItemCount, Is.EqualTo(2));
+            });
+        }
+
+        [Test]
         public async Task CompletingFollowUp_AssignedToOtherRep_Throws()
         {
             var otherRep = await _repo.Employees.Create(
@@ -820,6 +951,42 @@ namespace SalesPlatform.Integration.Tests.Workflows
                     ),
                     CancellationToken.None
                 );
+        }
+
+        private async Task<long> CreateOrder(long leadId)
+        {
+            return await new CreateOrderHandler(
+                NullLogger<CreateOrderHandler>.Instance,
+                new CurrentUserMock(_employeeId, EmployeeRole.SalesRep),
+                _repo
+            ).Handle(new CreateOrderCommand(leadId), CancellationToken.None);
+        }
+
+        private async Task AddOrderItem(long orderId)
+        {
+            var productId = await _repo.Products.Create(
+                new Product
+                {
+                    Name = $"Workflow product {orderId}",
+                    Description = "Workflow test product",
+                    Price = 100m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await _repo.OrderItems.Create(
+                new OrderItem
+                {
+                    OrderId = orderId,
+                    ProductId = productId,
+                    Quantity = 1,
+                    UnitPrice = 100m,
+                    DiscountPercent = 0,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
         }
 
         private async Task<int> CountRows(
