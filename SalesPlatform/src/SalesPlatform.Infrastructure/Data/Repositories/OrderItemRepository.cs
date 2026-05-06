@@ -90,6 +90,48 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<long>> GetOrderIdsByProductId(
+            long productId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT DISTINCT OrderId
+                FROM operations_OrderItems
+                WHERE ProductId = @productId
+                ORDER BY OrderId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@productId", productId);
+
+            var orderIds = new List<long>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                orderIds.Add(reader.GetInt64("OrderId"));
+            }
+
+            return orderIds;
+        }
+
+        public async Task<int> HardDeleteByProductId(
+            long productId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM operations_OrderItems
+                WHERE ProductId = @productId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@productId", productId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         public async Task<OrderItem?> GetById(long id, CancellationToken cancellationToken)
         {
             var sb = new StringBuilder();

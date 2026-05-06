@@ -232,6 +232,66 @@ public class OrderItemRepositoryTests
     }
 
     [Test]
+    public async Task HardDeleteByProductId_RemovesOnlyItemsReferencingProduct()
+    {
+        var otherProductId = await _repository.Products.Create(
+            new Product
+            {
+                Name = "Other Product",
+                Price = 75m,
+                CreatedAt = DateTime.UtcNow,
+            },
+            CancellationToken.None
+        );
+
+        await _repository.OrderItems.Create(
+            new OrderItem
+            {
+                OrderId = _orderId,
+                ProductId = _productId,
+                Quantity = 1,
+                UnitPrice = 50m,
+                DiscountPercent = 0,
+                CreatedAt = DateTime.UtcNow,
+            },
+            CancellationToken.None
+        );
+        await _repository.OrderItems.Create(
+            new OrderItem
+            {
+                OrderId = _orderId,
+                ProductId = otherProductId,
+                Quantity = 1,
+                UnitPrice = 75m,
+                DiscountPercent = 0,
+                CreatedAt = DateTime.UtcNow,
+            },
+            CancellationToken.None
+        );
+
+        var affectedOrderIds = await _repository.OrderItems.GetOrderIdsByProductId(
+            _productId,
+            CancellationToken.None
+        );
+        var deletedRows = await _repository.OrderItems.HardDeleteByProductId(
+            _productId,
+            CancellationToken.None
+        );
+        var remainingItems = await _repository.OrderItems.GetByOrderId(
+            _orderId,
+            CancellationToken.None
+        );
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(affectedOrderIds, Is.EqualTo(new[] { _orderId }));
+            Assert.That(deletedRows, Is.EqualTo(1));
+            Assert.That(remainingItems, Has.Count.EqualTo(1));
+            Assert.That(remainingItems[0].ProductName, Is.EqualTo("Other Product"));
+        });
+    }
+
+    [Test]
     public async Task GetByOrderId_ReturnsItemsOrderedByCreatedAt()
     {
         var first = new OrderItem

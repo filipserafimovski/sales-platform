@@ -7,16 +7,25 @@ namespace SalesPlatform.Application.Abstractions.Repositories
     {
         Task<long> Create(Product product, CancellationToken cancellationToken);
 
-        Task<Product?> GetById(long id, CancellationToken cancellationToken);
+        Task<Product?> GetById(
+            long id,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        );
 
         Task<PagedResult<Product>> GetAll(
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
         );
 
         Task<int> Update(Product product, CancellationToken cancellationToken);
 
         Task<int> SoftDelete(long id, CancellationToken cancellationToken);
+
+        Task<int> Restore(long id, CancellationToken cancellationToken);
+
+        Task<int> HardDelete(long id, CancellationToken cancellationToken);
     }
 }

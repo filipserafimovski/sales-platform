@@ -28,13 +28,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return Convert.ToInt64(result);
         }
 
-        public async Task<Product?> GetById(long id, CancellationToken cancellationToken)
+        public async Task<Product?> GetById(
+            long id,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        )
         {
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
                 FROM operations_Products
                 WHERE Id = @id
-                    AND IsDeleted = 0;
+                    AND IsDeleted = {Convert.ToInt32(deletedOnly)};
                 """;
 
             await using var cmd = await CreateCommand(sql, cancellationToken);
@@ -52,27 +56,30 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<PagedResult<Product>> GetAll(
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
         )
         {
             var countSql = """
                 SELECT COUNT(*)
                 FROM operations_Products
-                WHERE IsDeleted = 0;
+                WHERE IsDeleted = @deletedOnly;
                 """;
 
             var sql = $"""
                 SELECT Id, Name, Description, Price, CreatedAt
                 FROM operations_Products
-                WHERE IsDeleted = 0
+                WHERE IsDeleted = @deletedOnly
                 ORDER BY CreatedAt DESC, Id DESC
                 LIMIT @limit OFFSET @offset;
                 """;
 
             var list = new List<Product>();
             await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@deletedOnly", deletedOnly);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
             await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -101,6 +108,36 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@name", product.Name);
             cmd.AddParameter("@description", product.Description);
             cmd.AddParameter("@price", product.Price);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> Restore(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                UPDATE operations_Products
+                SET IsDeleted = 0
+                WHERE Id = @id
+                    AND IsDeleted = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM operations_Products
+                WHERE Id = @id
+                    AND IsDeleted = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }

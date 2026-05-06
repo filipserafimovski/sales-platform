@@ -23,7 +23,8 @@ namespace SalesPlatform.Application.Products.Handlers
                     var products = await repository.Products.GetAll(
                         query.Page,
                         query.PageSize,
-                        cancellationToken
+                        cancellationToken,
+                        deletedOnly: false
                     );
                     return new PagedResult<ProductDto>(
                         products.Items.Select(p => p.ToDto()).ToList(),

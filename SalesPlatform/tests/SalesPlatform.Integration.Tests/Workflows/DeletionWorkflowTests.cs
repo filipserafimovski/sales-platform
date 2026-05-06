@@ -9,6 +9,8 @@ using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.Leads.Handlers;
 using SalesPlatform.Application.Orders.Commands;
 using SalesPlatform.Application.Orders.Handlers;
+using SalesPlatform.Application.Products.Commands;
+using SalesPlatform.Application.Products.Handlers;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -217,6 +219,99 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Assert.That(orderCount, Is.EqualTo(0));
                 Assert.That(orderItemCount, Is.EqualTo(0));
                 Assert.That(leadCount, Is.EqualTo(1));
+            });
+        }
+
+        [Test]
+        public async Task HardDeleteProduct_HardDeletesReferencingOrderItemsRecalculatesOrderTotalsAndDeletesProduct()
+        {
+            var leadId = await CreateLead();
+            await Repo.Leads.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
+
+            var orderId = await CreateOrder(leadId);
+            var deletedProductId = await Repo.Products.Create(
+                new Product
+                {
+                    Name = "Deleted Product Graph",
+                    Description = "Used by product hard-delete workflow",
+                    Price = 50m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var remainingProductId = await Repo.Products.Create(
+                new Product
+                {
+                    Name = "Remaining Product Graph",
+                    Description = "Used by product hard-delete workflow",
+                    Price = 100m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await Repo.OrderItems.Create(
+                new OrderItem
+                {
+                    OrderId = orderId,
+                    ProductId = deletedProductId,
+                    Quantity = 2,
+                    UnitPrice = 50m,
+                    DiscountPercent = 0,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await Repo.OrderItems.Create(
+                new OrderItem
+                {
+                    OrderId = orderId,
+                    ProductId = remainingProductId,
+                    Quantity = 1,
+                    UnitPrice = 100m,
+                    DiscountPercent = 0,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await Repo.Orders.UpdateTotalAmount(orderId, 200m, CancellationToken.None);
+
+            await new SoftDeleteProductHandler(
+                NullLogger<SoftDeleteProductHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Repo,
+                Cache
+            ).Handle(new SoftDeleteProductCommand(deletedProductId), CancellationToken.None);
+
+            await new HardDeleteProductHandler(
+                NullLogger<HardDeleteProductHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                UnitOfWork,
+                Repo,
+                Cache
+            ).Handle(new HardDeleteProductCommand(deletedProductId), CancellationToken.None);
+
+            var productCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_Products WHERE Id = @id;",
+                ("@id", deletedProductId)
+            );
+            var deletedProductOrderItems = await CountRows(
+                "SELECT COUNT(*) FROM operations_OrderItems WHERE ProductId = @productId;",
+                ("@productId", deletedProductId)
+            );
+            var remainingProductOrderItems = await CountRows(
+                "SELECT COUNT(*) FROM operations_OrderItems WHERE ProductId = @productId;",
+                ("@productId", remainingProductId)
+            );
+            var order = await Repo.Orders.GetById(orderId, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(productCount, Is.EqualTo(0));
+                Assert.That(deletedProductOrderItems, Is.EqualTo(0));
+                Assert.That(remainingProductOrderItems, Is.EqualTo(1));
+                Assert.That(order, Is.Not.Null);
+                Assert.That(order!.TotalAmount, Is.EqualTo(100m));
             });
         }
 
