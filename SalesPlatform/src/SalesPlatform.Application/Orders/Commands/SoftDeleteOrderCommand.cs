@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.Orders.Commands
 {
-    public record DeleteOrderCommand(long Id) : ICommand;
+    public record SoftDeleteOrderCommand(long Id) : ICommand;
 }

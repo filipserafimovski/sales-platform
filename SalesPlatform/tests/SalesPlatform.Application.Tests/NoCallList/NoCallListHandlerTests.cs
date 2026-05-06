@@ -57,13 +57,13 @@ namespace SalesPlatform.Application.Tests.NoCallList
         {
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.SalesRep);
 
-            var handler = new RemoveNoCallListEntryHandler(
-                new Mock<ILogger<RemoveNoCallListEntryHandler>>().Object,
+            var handler = new HardDeleteNoCallListEntryHandler(
+                new Mock<ILogger<HardDeleteNoCallListEntryHandler>>().Object,
                 _repo.Object,
                 _currentUser.Object,
                 new NoOpCache()
             );
-            var command = new RemoveNoCallListEntryCommand(101);
+            var command = new HardDeleteNoCallListEntryCommand(101);
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
                 handler.Handle(command, CancellationToken.None)

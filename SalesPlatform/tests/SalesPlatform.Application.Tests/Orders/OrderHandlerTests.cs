@@ -25,7 +25,7 @@ namespace SalesPlatform.Application.Tests.Orders
         private Mock<ILeadRepository> _leadRepo = null!;
 
         private CreateOrderHandler _createHandler = null!;
-        private DeleteOrderHandler _deleteHandler = null!;
+        private SoftDeleteOrderHandler _deleteHandler = null!;
         private GetOrderByIdHandler _getByIdHandler = null!;
         private GetOrdersByCompanyIdHandler _getByCompanyIdHandler = null!;
         private GetAllOrdersHandler _getAllHandler = null!;
@@ -65,8 +65,8 @@ namespace SalesPlatform.Application.Tests.Orders
                 _currentUser.Object,
                 _repo.Object
             );
-            _deleteHandler = new DeleteOrderHandler(
-                new Mock<ILogger<DeleteOrderHandler>>().Object,
+            _deleteHandler = new SoftDeleteOrderHandler(
+                new Mock<ILogger<SoftDeleteOrderHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object
             );
@@ -142,24 +142,24 @@ namespace SalesPlatform.Application.Tests.Orders
         }
 
         [Test]
-        public async Task DeleteOrder_DeletesExistingOrder()
+        public async Task SoftDeleteOrder_DeletesExistingOrder()
         {
-            _orderRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
 
-            await _deleteHandler.Handle(new DeleteOrderCommand(1), CancellationToken.None);
+            await _deleteHandler.Handle(new SoftDeleteOrderCommand(1), CancellationToken.None);
 
-            _orderRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
         }
 
         [Test]
-        public void DeleteOrder_ThrowsIfNotFound()
+        public void SoftDeleteOrder_ThrowsIfNotFound()
         {
-            _orderRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(0);
+            _orderRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(0);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
-                _deleteHandler.Handle(new DeleteOrderCommand(1), CancellationToken.None)
+                _deleteHandler.Handle(new SoftDeleteOrderCommand(1), CancellationToken.None)
             );
-            _orderRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
         }
 
         [Test]

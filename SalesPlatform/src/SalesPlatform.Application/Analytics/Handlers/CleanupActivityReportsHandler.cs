@@ -40,7 +40,7 @@ public sealed class CleanupActivityReportsHandler(
             }
         }
 
-        var deletedRows = await repository.Analytics.DeleteActivityReports(
+        var deletedRows = await repository.Analytics.HardDeleteActivityReports(
             expiredReports.Select(report => report.ReportId),
             cancellationToken
         );

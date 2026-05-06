@@ -9,14 +9,14 @@ using SalesPlatform.Application.Products.Commands;
 
 namespace SalesPlatform.Application.Products.Handlers
 {
-    public class DeleteProductHandler(
-        ILogger<DeleteProductHandler> logger,
+    public class SoftDeleteProductHandler(
+        ILogger<SoftDeleteProductHandler> logger,
         ICurrentUser currentUser,
         IRepository repository,
         ICache cache
-    ) : ICommandHandler<DeleteProductCommand>
+    ) : ICommandHandler<SoftDeleteProductCommand>
     {
-        public async Task Handle(DeleteProductCommand command, CancellationToken cancellationToken)
+        public async Task Handle(SoftDeleteProductCommand command, CancellationToken cancellationToken)
         {
             ProductGuards.EnsureCanDelete(currentUser);
 
@@ -37,7 +37,7 @@ namespace SalesPlatform.Application.Products.Handlers
                 );
             }
 
-            var affectedRows = await repository.Products.Delete(command.Id, cancellationToken);
+            var affectedRows = await repository.Products.SoftDelete(command.Id, cancellationToken);
             if (affectedRows <= 0)
             {
                 throw new NotFoundException($"Product with Id = {command.Id} not found");

@@ -26,7 +26,7 @@ namespace SalesPlatform.Application.Tests.Products
 
         private CreateProductHandler _createHandler = null!;
         private UpdateProductHandler _updateHandler = null!;
-        private DeleteProductHandler _deleteHandler = null!;
+        private SoftDeleteProductHandler _deleteHandler = null!;
         private GetProductByIdHandler _getByIdHandler = null!;
         private GetAllProductsHandler _getAllHandler = null!;
 
@@ -62,8 +62,8 @@ namespace SalesPlatform.Application.Tests.Products
                 _repo.Object,
                 _cache.Object
             );
-            _deleteHandler = new DeleteProductHandler(
-                new Mock<ILogger<DeleteProductHandler>>().Object,
+            _deleteHandler = new SoftDeleteProductHandler(
+                new Mock<ILogger<SoftDeleteProductHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object,
                 _cache.Object
@@ -132,7 +132,7 @@ namespace SalesPlatform.Application.Tests.Products
         }
 
         [Test]
-        public async Task DeleteProduct_CallsRepository()
+        public async Task SoftDeleteProduct_CallsRepository()
         {
             _productRepo
                 .Setup(x => x.GetById(5, CancellationToken.None))
@@ -147,15 +147,15 @@ namespace SalesPlatform.Application.Tests.Products
             _employeeRepo
                 .Setup(x => x.CountAssignedToProduct(5, CancellationToken.None))
                 .ReturnsAsync(0);
-            _productRepo.Setup(x => x.Delete(5, CancellationToken.None)).ReturnsAsync(1);
+            _productRepo.Setup(x => x.SoftDelete(5, CancellationToken.None)).ReturnsAsync(1);
 
-            await _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None);
+            await _deleteHandler.Handle(new SoftDeleteProductCommand(5), CancellationToken.None);
 
-            _productRepo.Verify(x => x.Delete(5, CancellationToken.None), Times.Once);
+            _productRepo.Verify(x => x.SoftDelete(5, CancellationToken.None), Times.Once);
         }
 
         [Test]
-        public void DeleteProduct_ThrowsIfAssignedToActiveEmployees()
+        public void SoftDeleteProduct_ThrowsIfAssignedToActiveEmployees()
         {
             _productRepo
                 .Setup(x => x.GetById(5, CancellationToken.None))
@@ -172,7 +172,7 @@ namespace SalesPlatform.Application.Tests.Products
                 .ReturnsAsync(2);
 
             var ex = Assert.ThrowsAsync<BusinessRuleException>(() =>
-                _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None)
+                _deleteHandler.Handle(new SoftDeleteProductCommand(5), CancellationToken.None)
             );
 
             Assert.That(
@@ -180,27 +180,27 @@ namespace SalesPlatform.Application.Tests.Products
                 Is.EqualTo("Product cannot be deleted while assigned to 2 active employee(s).")
             );
             _productRepo.Verify(
-                x => x.Delete(It.IsAny<long>(), CancellationToken.None),
+                x => x.SoftDelete(It.IsAny<long>(), CancellationToken.None),
                 Times.Never
             );
         }
 
         [Test]
-        public void DeleteProduct_ThrowsIfNotFound()
+        public void SoftDeleteProduct_ThrowsIfNotFound()
         {
             _productRepo
                 .Setup(x => x.GetById(5, CancellationToken.None))
                 .ReturnsAsync((Product?)null);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
-                _deleteHandler.Handle(new DeleteProductCommand(5), CancellationToken.None)
+                _deleteHandler.Handle(new SoftDeleteProductCommand(5), CancellationToken.None)
             );
             _employeeRepo.Verify(
                 x => x.CountAssignedToProduct(It.IsAny<long>(), CancellationToken.None),
                 Times.Never
             );
             _productRepo.Verify(
-                x => x.Delete(It.IsAny<long>(), CancellationToken.None),
+                x => x.SoftDelete(It.IsAny<long>(), CancellationToken.None),
                 Times.Never
             );
         }

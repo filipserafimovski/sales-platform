@@ -8,27 +8,27 @@ using SalesPlatform.Application.Leads.Commands;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {
-    public class DeleteLeadHandler(
-        ILogger<DeleteLeadHandler> logger,
+    public class SoftDeleteLeadHandler(
+        ILogger<SoftDeleteLeadHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IRepository repository
-    ) : ICommandHandler<DeleteLeadCommand>
+    ) : ICommandHandler<SoftDeleteLeadCommand>
     {
-        public async Task Handle(DeleteLeadCommand command, CancellationToken cancellationToken)
+        public async Task Handle(SoftDeleteLeadCommand command, CancellationToken cancellationToken)
         {
             LeadGuards.EnsureCanDelete(currentUser);
 
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var affectedRows = await repository.Leads.Delete(command.Id, cancellationToken);
+                var affectedRows = await repository.Leads.SoftDelete(command.Id, cancellationToken);
                 if (affectedRows <= 0)
                 {
                     throw new NotFoundException($"Lead with Id = {command.Id} not found");
                 }
 
-                var deleteResult = await HandlerHelpers.DeleteLeadGraph(
+                var deleteResult = await HandlerHelpers.SoftDeleteLeadGraph(
                     repository,
                     command.Id,
                     cancellationToken
@@ -46,7 +46,7 @@ namespace SalesPlatform.Application.Leads.Handlers
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "DeleteLead {LeadId} unsuccessful", command.Id);
+                logger.LogError(ex, "SoftDeleteLead {LeadId} unsuccessful", command.Id);
 
                 await unitOfWork.RollbackAsync();
 

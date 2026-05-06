@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.Contacts.Commands
 {
-    public record DeleteContactCommand(long Id) : ICommand;
+    public record SoftDeleteContactCommand(long Id) : ICommand;
 }

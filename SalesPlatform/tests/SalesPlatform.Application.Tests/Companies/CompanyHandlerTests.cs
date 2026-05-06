@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Tests.Companies
 
         private CreateCompanyHandler _createHandler = null!;
         private UpdateCompanyHandler _updateHandler = null!;
-        private DeleteCompanyHandler _deleteHandler = null!;
+        private SoftDeleteCompanyHandler _deleteHandler = null!;
         private GetAllCompaniesHandler _getAllHandler = null!;
         private GetCompanyByIdHandler _getByIdHandler = null!;
 
@@ -68,8 +68,8 @@ namespace SalesPlatform.Application.Tests.Companies
                 _currentUser.Object,
                 _repo.Object
             );
-            _deleteHandler = new DeleteCompanyHandler(
-                new Mock<ILogger<DeleteCompanyHandler>>().Object,
+            _deleteHandler = new SoftDeleteCompanyHandler(
+                new Mock<ILogger<SoftDeleteCompanyHandler>>().Object,
                 _currentUser.Object,
                 _unitOfWork.Object,
                 _repo.Object
@@ -309,58 +309,64 @@ namespace SalesPlatform.Application.Tests.Companies
         }
 
         [Test]
-        public async Task DeleteCompany_SoftDeletesCompanyAndRelatedContactGraphsInTransaction()
+        public async Task SoftDeleteCompany_SoftDeletesCompanyAndRelatedContactGraphsInTransaction()
         {
             _contactRepo
                 .Setup(x => x.GetIdsByCompanyId(1, CancellationToken.None))
                 .ReturnsAsync([5, 6]);
-            _companyRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+            _companyRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
             _leadRepo.Setup(x => x.GetIdsByContactId(5, CancellationToken.None)).ReturnsAsync([10]);
             _leadRepo
                 .Setup(x => x.GetIdsByContactId(6, CancellationToken.None))
                 .ReturnsAsync([11, 12]);
-            _contactRepo.Setup(x => x.Delete(5, CancellationToken.None)).ReturnsAsync(1);
-            _contactRepo.Setup(x => x.Delete(6, CancellationToken.None)).ReturnsAsync(1);
-            _leadRepo.Setup(x => x.Delete(10, CancellationToken.None)).ReturnsAsync(1);
-            _leadRepo.Setup(x => x.Delete(11, CancellationToken.None)).ReturnsAsync(1);
-            _leadRepo.Setup(x => x.Delete(12, CancellationToken.None)).ReturnsAsync(1);
-            _followUpRepo.Setup(x => x.DeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(2);
-            _followUpRepo.Setup(x => x.DeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(1);
-            _followUpRepo.Setup(x => x.DeleteByLeadId(12, CancellationToken.None)).ReturnsAsync(0);
-            _orderRepo.Setup(x => x.DeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(1);
-            _orderRepo.Setup(x => x.DeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(1);
-            _orderRepo.Setup(x => x.DeleteByLeadId(12, CancellationToken.None)).ReturnsAsync(0);
+            _contactRepo.Setup(x => x.SoftDelete(5, CancellationToken.None)).ReturnsAsync(1);
+            _contactRepo.Setup(x => x.SoftDelete(6, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.SoftDelete(10, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.SoftDelete(11, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.SoftDelete(12, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo
+                .Setup(x => x.SoftDeleteByLeadId(10, CancellationToken.None))
+                .ReturnsAsync(2);
+            _followUpRepo
+                .Setup(x => x.SoftDeleteByLeadId(11, CancellationToken.None))
+                .ReturnsAsync(1);
+            _followUpRepo
+                .Setup(x => x.SoftDeleteByLeadId(12, CancellationToken.None))
+                .ReturnsAsync(0);
+            _orderRepo.Setup(x => x.SoftDeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.SoftDeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.SoftDeleteByLeadId(12, CancellationToken.None)).ReturnsAsync(0);
 
-            await _deleteHandler.Handle(new DeleteCompanyCommand(1), CancellationToken.None);
+            await _deleteHandler.Handle(new SoftDeleteCompanyCommand(1), CancellationToken.None);
 
             _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
-            _companyRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
-            _contactRepo.Verify(x => x.Delete(5, CancellationToken.None), Times.Once);
-            _contactRepo.Verify(x => x.Delete(6, CancellationToken.None), Times.Once);
-            _leadRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Once);
-            _leadRepo.Verify(x => x.Delete(11, CancellationToken.None), Times.Once);
-            _leadRepo.Verify(x => x.Delete(12, CancellationToken.None), Times.Once);
+            _companyRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
+            _contactRepo.Verify(x => x.SoftDelete(5, CancellationToken.None), Times.Once);
+            _contactRepo.Verify(x => x.SoftDelete(6, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.SoftDelete(10, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.SoftDelete(11, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.SoftDelete(12, CancellationToken.None), Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
             _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
         }
 
         [Test]
-        public void DeleteCompany_ThrowsIfNotFound_AndRollsBack()
+        public void SoftDeleteCompany_ThrowsIfNotFound_AndRollsBack()
         {
             _contactRepo
                 .Setup(x => x.GetIdsByCompanyId(1, CancellationToken.None))
                 .ReturnsAsync([5]);
-            _companyRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(0);
+            _companyRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(0);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
-                _deleteHandler.Handle(new DeleteCompanyCommand(1), CancellationToken.None)
+                _deleteHandler.Handle(new SoftDeleteCompanyCommand(1), CancellationToken.None)
             );
             _contactRepo.Verify(
-                x => x.Delete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                x => x.SoftDelete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
                 Times.Never
             );
             _leadRepo.Verify(
-                x => x.Delete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                x => x.SoftDelete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
                 Times.Never
             );
             _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);

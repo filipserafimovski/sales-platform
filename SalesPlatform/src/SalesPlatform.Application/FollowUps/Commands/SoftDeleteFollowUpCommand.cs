@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.FollowUps.Commands
 {
-    public record DeleteFollowUpCommand(long Id) : ICommand;
+    public record SoftDeleteFollowUpCommand(long Id) : ICommand;
 }

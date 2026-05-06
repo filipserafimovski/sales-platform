@@ -133,7 +133,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         [Test]
         public async Task RemoveEntry_DeletesEntry()
         {
-            await _repository.NoCallList.RemoveEntry(_contactId, CancellationToken.None);
+            await _repository.NoCallList.HardDeleteEntry(_contactId, CancellationToken.None);
 
             var fetched = await _repository.NoCallList.GetByContactId(
                 _contactId,

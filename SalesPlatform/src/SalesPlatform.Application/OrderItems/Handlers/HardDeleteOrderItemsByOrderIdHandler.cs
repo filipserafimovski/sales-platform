@@ -10,16 +10,16 @@ using SalesPlatform.Application.Orders;
 
 namespace SalesPlatform.Application.OrderItems.Handlers
 {
-    public class DeleteOrderItemsByOrderIdHandler(
-        ILogger<DeleteOrderItemsByOrderIdHandler> logger,
+    public class HardDeleteOrderItemsByOrderIdHandler(
+        ILogger<HardDeleteOrderItemsByOrderIdHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IRepository repository,
         ICache cache
-    ) : ICommandHandler<DeleteOrderItemsByOrderIdCommand>
+    ) : ICommandHandler<HardDeleteOrderItemsByOrderIdCommand>
     {
         public async Task Handle(
-            DeleteOrderItemsByOrderIdCommand command,
+            HardDeleteOrderItemsByOrderIdCommand command,
             CancellationToken cancellationToken
         )
         {
@@ -45,7 +45,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                await repository.OrderItems.DeleteByOrderId(command.OrderId, cancellationToken);
+                await repository.OrderItems.HardDeleteByOrderId(command.OrderId, cancellationToken);
                 await repository.Orders.UpdateTotalAmount(command.OrderId, 0, cancellationToken);
 
                 await unitOfWork.CommitAsync(cancellationToken);
@@ -66,7 +66,7 @@ namespace SalesPlatform.Application.OrderItems.Handlers
             {
                 logger.LogError(
                     ex,
-                    "DeleteOrderItemsByOrderId {OrderId} unsuccessful",
+                    "HardDeleteOrderItemsByOrderId {OrderId} unsuccessful",
                     command.OrderId
                 );
 

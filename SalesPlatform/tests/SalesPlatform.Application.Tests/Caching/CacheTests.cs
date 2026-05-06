@@ -334,7 +334,7 @@ public sealed class CacheTests
         _employeeRepository
             .Setup(x => x.CountAssignedToProduct(1, CancellationToken.None))
             .ReturnsAsync(0);
-        _productRepository.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+        _productRepository.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
 
         var createHandler = new CreateProductHandler(
             new Mock<ILogger<CreateProductHandler>>().Object,
@@ -348,8 +348,8 @@ public sealed class CacheTests
             _repository.Object,
             _cache.Object
         );
-        var deleteHandler = new DeleteProductHandler(
-            new Mock<ILogger<DeleteProductHandler>>().Object,
+        var deleteHandler = new SoftDeleteProductHandler(
+            new Mock<ILogger<SoftDeleteProductHandler>>().Object,
             _currentUser.Object,
             _repository.Object,
             _cache.Object
@@ -363,7 +363,7 @@ public sealed class CacheTests
             new UpdateProductCommand(1, "B", null, 11m),
             CancellationToken.None
         );
-        await deleteHandler.Handle(new DeleteProductCommand(1), CancellationToken.None);
+        await deleteHandler.Handle(new SoftDeleteProductCommand(1), CancellationToken.None);
 
         _cache.Verify(
             x => x.RemoveByPrefixAsync(CacheKeys.Products.GetAll(), CancellationToken.None),
@@ -389,8 +389,8 @@ public sealed class CacheTests
             _repository.Object,
             _cache.Object
         );
-        var removeHandler = new RemoveNoCallListEntryHandler(
-            new Mock<ILogger<RemoveNoCallListEntryHandler>>().Object,
+        var removeHandler = new HardDeleteNoCallListEntryHandler(
+            new Mock<ILogger<HardDeleteNoCallListEntryHandler>>().Object,
             _repository.Object,
             _currentUser.Object,
             _cache.Object
@@ -404,7 +404,10 @@ public sealed class CacheTests
             new AddNoCallListEntryCommand(null, 7, "Legal"),
             CancellationToken.None
         );
-        await removeHandler.Handle(new RemoveNoCallListEntryCommand(10), CancellationToken.None);
+        await removeHandler.Handle(
+            new HardDeleteNoCallListEntryCommand(10),
+            CancellationToken.None
+        );
 
         _cache.Verify(
             x => x.RemoveByPrefixAsync(CacheKeys.NoCallList, CancellationToken.None),

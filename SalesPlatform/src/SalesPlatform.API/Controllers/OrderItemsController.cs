@@ -36,19 +36,22 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpDelete("order/{orderId:long}")]
-        public async Task<IActionResult> DeleteByOrderId(
+        public async Task<IActionResult> HardDeleteByOrderId(
             long orderId,
             CancellationToken cancellationToken
         )
         {
-            await dispatcher.Send(new DeleteOrderItemsByOrderIdCommand(orderId), cancellationToken);
+            await dispatcher.Send(
+                new HardDeleteOrderItemsByOrderIdCommand(orderId),
+                cancellationToken
+            );
             return NoContent();
         }
 
         [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
         {
-            await dispatcher.Send(new DeleteOrderItemCommand(id), cancellationToken);
+            await dispatcher.Send(new HardDeleteOrderItemCommand(id), cancellationToken);
             return NoContent();
         }
     }

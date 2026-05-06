@@ -28,8 +28,8 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
         private CreateOrderItemHandler _createHandler = null!;
         private GetOrderItemsByOrderIdHandler _getByOrderIdHandler = null!;
-        private DeleteOrderItemsByOrderIdHandler _deleteByOrderIdHandler = null!;
-        private DeleteOrderItemHandler _deleteHandler = null!;
+        private HardDeleteOrderItemsByOrderIdHandler _deleteByOrderIdHandler = null!;
+        private HardDeleteOrderItemHandler _deleteHandler = null!;
 
         [SetUp]
         public void SetUp()
@@ -72,16 +72,16 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 _repo.Object
             );
 
-            _deleteByOrderIdHandler = new DeleteOrderItemsByOrderIdHandler(
-                new Mock<ILogger<DeleteOrderItemsByOrderIdHandler>>().Object,
+            _deleteByOrderIdHandler = new HardDeleteOrderItemsByOrderIdHandler(
+                new Mock<ILogger<HardDeleteOrderItemsByOrderIdHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _repo.Object,
                 _cache.Object
             );
 
-            _deleteHandler = new DeleteOrderItemHandler(
-                new Mock<ILogger<DeleteOrderItemHandler>>().Object,
+            _deleteHandler = new HardDeleteOrderItemHandler(
+                new Mock<ILogger<HardDeleteOrderItemHandler>>().Object,
                 _currentUser.Object,
                 MockHelpers.MockUnitOfWork(),
                 _repo.Object,
@@ -316,11 +316,14 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 .ReturnsAsync(new Employee() { Id = 2 });
 
             await _deleteByOrderIdHandler.Handle(
-                new DeleteOrderItemsByOrderIdCommand(10),
+                new HardDeleteOrderItemsByOrderIdCommand(10),
                 CancellationToken.None
             );
 
-            _orderItemRepo.Verify(x => x.DeleteByOrderId(10, CancellationToken.None), Times.Once);
+            _orderItemRepo.Verify(
+                x => x.HardDeleteByOrderId(10, CancellationToken.None),
+                Times.Once
+            );
         }
 
         [Test]
@@ -340,7 +343,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
                 _deleteByOrderIdHandler.Handle(
-                    new DeleteOrderItemsByOrderIdCommand(10),
+                    new HardDeleteOrderItemsByOrderIdCommand(10),
                     CancellationToken.None
                 )
             );
@@ -359,12 +362,15 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
                 _deleteByOrderIdHandler.Handle(
-                    new DeleteOrderItemsByOrderIdCommand(10),
+                    new HardDeleteOrderItemsByOrderIdCommand(10),
                     CancellationToken.None
                 )
             );
 
-            _orderItemRepo.Verify(x => x.DeleteByOrderId(10, CancellationToken.None), Times.Never);
+            _orderItemRepo.Verify(
+                x => x.HardDeleteByOrderId(10, CancellationToken.None),
+                Times.Never
+            );
         }
 
         [Test]
@@ -381,12 +387,15 @@ namespace SalesPlatform.Application.Tests.OrderItems
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
                 _deleteByOrderIdHandler.Handle(
-                    new DeleteOrderItemsByOrderIdCommand(10),
+                    new HardDeleteOrderItemsByOrderIdCommand(10),
                     CancellationToken.None
                 )
             );
 
-            _orderItemRepo.Verify(x => x.DeleteByOrderId(10, CancellationToken.None), Times.Never);
+            _orderItemRepo.Verify(
+                x => x.HardDeleteByOrderId(10, CancellationToken.None),
+                Times.Never
+            );
         }
 
         [Test]
@@ -467,7 +476,7 @@ namespace SalesPlatform.Application.Tests.OrderItems
         }
 
         [Test]
-        public async Task DeleteOrderItem_Deletes_WhenAuthorized()
+        public async Task HardDeleteOrderItem_Deletes_WhenAuthorized()
         {
             var order = new Order { Id = 10, SalesRepId = 2 };
 
@@ -481,13 +490,13 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 .Setup(x => x.GetById(2, CancellationToken.None))
                 .ReturnsAsync(new Employee() { Id = 2 });
 
-            await _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None);
+            await _deleteHandler.Handle(new HardDeleteOrderItemCommand(10), CancellationToken.None);
 
-            _orderItemRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Once);
+            _orderItemRepo.Verify(x => x.HardDelete(10, CancellationToken.None), Times.Once);
         }
 
         [Test]
-        public void DeleteOrderItem_Throws_When_Unauthorized()
+        public void HardDeleteOrderItem_Throws_When_Unauthorized()
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
@@ -506,12 +515,12 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 .ReturnsAsync(new OrderItem() { Id = 10, OrderId = 10 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None)
+                _deleteHandler.Handle(new HardDeleteOrderItemCommand(10), CancellationToken.None)
             );
         }
 
         [Test]
-        public void DeleteOrderItem_Throws_When_Order_Locked()
+        public void HardDeleteOrderItem_Throws_When_Order_Locked()
         {
             var order = new Order
             {
@@ -525,14 +534,14 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 .ReturnsAsync(new OrderItem { Id = 10, OrderId = 10 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None)
+                _deleteHandler.Handle(new HardDeleteOrderItemCommand(10), CancellationToken.None)
             );
 
-            _orderItemRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Never);
+            _orderItemRepo.Verify(x => x.HardDelete(10, CancellationToken.None), Times.Never);
         }
 
         [Test]
-        public void DeleteOrderItem_Throws_When_Manager_Can_View_But_Is_Not_Owner()
+        public void HardDeleteOrderItem_Throws_When_Manager_Can_View_But_Is_Not_Owner()
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(5);
@@ -547,10 +556,10 @@ namespace SalesPlatform.Application.Tests.OrderItems
                 .ReturnsAsync(new OrderItem { Id = 10, OrderId = 10 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteHandler.Handle(new DeleteOrderItemCommand(10), CancellationToken.None)
+                _deleteHandler.Handle(new HardDeleteOrderItemCommand(10), CancellationToken.None)
             );
 
-            _orderItemRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Never);
+            _orderItemRepo.Verify(x => x.HardDelete(10, CancellationToken.None), Times.Never);
         }
 
         [Test]

@@ -2997,7 +2997,7 @@ function LeadsPage({
     }
   }
 
-  async function deleteLeadOrderItem(item) {
+  async function hardDeleteLeadOrderItem(item) {
     if (activeLeadDetail?.order?.isLocked) {
       toast.show("Order is locked. Unlock it from order details before changing line items.", "danger");
       return;
@@ -3013,7 +3013,7 @@ function LeadsPage({
     }
 
     try {
-      await api.deleteOrderItem(item.id);
+      await api.hardDeleteOrderItem(item.id);
       toast.show("Order item deleted.");
       setWorkspace((current) => ({
         ...current,
@@ -3025,7 +3025,7 @@ function LeadsPage({
     }
   }
 
-  function deleteAllLeadOrderItems() {
+  function hardDeleteAllLeadOrderItems() {
     if (!activeLeadDetail?.order || !activeLead) {
       return;
     }
@@ -3054,7 +3054,7 @@ function LeadsPage({
     }
 
     try {
-      await api.deleteOrderItemsByOrder(activeLeadDetail.order.id);
+      await api.hardDeleteOrderItemsByOrder(activeLeadDetail.order.id);
       toast.show("All order items deleted.");
       setConfirmDeleteAllOrderItems(false);
       setWorkspace((current) => ({
@@ -3091,7 +3091,7 @@ function LeadsPage({
     }
   }
 
-  function deleteLeadOrder() {
+  function softDeleteLeadOrder() {
     if (!activeLeadDetail?.order) {
       return;
     }
@@ -3111,7 +3111,7 @@ function LeadsPage({
     }
 
     try {
-      await api.deleteOrder(activeLeadDetail.order.id);
+      await api.softDeleteOrder(activeLeadDetail.order.id);
       toast.show("Order deleted.");
       setConfirmDeleteLeadOrder(false);
       setWorkspace((current) => ({
@@ -3124,7 +3124,7 @@ function LeadsPage({
     }
   }
 
-  function deleteLead() {
+  function softDeleteLead() {
     if (!activeLeadDetail) {
       return;
     }
@@ -3144,7 +3144,7 @@ function LeadsPage({
     }
 
     try {
-      await api.deleteLead(activeLeadDetail.id);
+      await api.softDeleteLead(activeLeadDetail.id);
       toast.show("Lead deleted.");
       setConfirmDeleteLead(false);
       setActiveLead(null);
@@ -3172,13 +3172,13 @@ function LeadsPage({
     }
   }
 
-  async function deleteLeadFollowUp(followup) {
+  async function softDeleteLeadFollowUp(followup) {
     if (!window.confirm("Delete this follow-up?")) {
       return;
     }
 
     try {
-      await api.deleteFollowUp(followup.id);
+      await api.softDeleteFollowUp(followup.id);
       toast.show("Follow-up deleted.");
       await openLead(activeLead.base);
     } catch (error) {
@@ -3478,7 +3478,7 @@ function LeadsPage({
                           size="sm"
                           type="button"
                           variant="ghost"
-                          onClick={deleteLead}
+                          onClick={softDeleteLead}
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Delete
@@ -3598,7 +3598,7 @@ function LeadsPage({
                                         size="icon-sm"
                                         type="button"
                                         variant="ghost"
-                                        onClick={deleteAllLeadOrderItems}
+                                        onClick={hardDeleteAllLeadOrderItems}
                                       >
                                         <Trash2 className="h-[18px] w-[18px]" />
                                       </Button>
@@ -3625,7 +3625,7 @@ function LeadsPage({
                                       size="icon-sm"
                                       type="button"
                                       variant="ghost"
-                                      onClick={deleteLeadOrder}
+                                      onClick={softDeleteLeadOrder}
                                     >
                                       <Trash2 className="h-[18px] w-[18px]" />
                                     </Button>
@@ -3692,7 +3692,7 @@ function LeadsPage({
                                             size="icon-sm"
                                             type="button"
                                             variant="ghost"
-                                            onClick={() => deleteLeadOrderItem(item)}
+                                            onClick={() => hardDeleteLeadOrderItem(item)}
                                           >
                                             <Trash2 className="h-[18px] w-[18px]" />
                                           </Button>
@@ -3753,7 +3753,7 @@ function LeadsPage({
                                         size="icon-sm"
                                         type="button"
                                         variant="ghost"
-                                        onClick={() => deleteLeadFollowUp(followup)}
+                                        onClick={() => softDeleteLeadFollowUp(followup)}
                                       >
                                         <Trash2 className="h-[18px] w-[18px]" />
                                       </Button>
@@ -4479,13 +4479,13 @@ function FollowUpsPage({
       (Number(currentUser.employeeId) === Number(followup.assignedTo) ||
         Number(currentUser.employeeId) === Number(followup.leadOwnerId)));
 
-  async function deleteFollowUp(followup) {
+  async function softDeleteFollowUp(followup) {
     if (!window.confirm("Delete this follow-up?")) {
       return;
     }
 
     try {
-      await api.deleteFollowUp(followup.id);
+      await api.softDeleteFollowUp(followup.id);
       toast.show("Follow-up deleted.");
       setQueueRefreshTick((current) => current + 1);
     } catch (error) {
@@ -4581,7 +4581,7 @@ function FollowUpsPage({
                                 label: "Delete",
                                 destructive: true,
                                 icon: <Trash2 className="h-4 w-4 text-red-400" />,
-                                onSelect: () => deleteFollowUp(item),
+                                onSelect: () => softDeleteFollowUp(item),
                               }
                             : null,
                         ]}
@@ -4623,7 +4623,7 @@ function FollowUpsPage({
                                 label: "Delete",
                                 destructive: true,
                                 icon: <Trash2 className="h-4 w-4 text-red-400" />,
-                                onSelect: () => deleteFollowUp(item),
+                                onSelect: () => softDeleteFollowUp(item),
                               }
                             : null,
                         ]}
@@ -4769,7 +4769,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     );
   }
 
-  async function deleteOrderItem(item) {
+  async function hardDeleteOrderItem(item) {
     if (activeOrder?.summary?.isLocked) {
       toast.show("Order is locked. Unlock it before changing line items.", "danger");
       return;
@@ -4785,7 +4785,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
 
     try {
-      await api.deleteOrderItem(item.id);
+      await api.hardDeleteOrderItem(item.id);
       await refreshActiveOrder(item.orderId || activeOrder.summary.id);
       setWorkspace((current) => ({
         ...current,
@@ -4797,7 +4797,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
   }
 
-  function deleteAllOrderItems() {
+  function hardDeleteAllOrderItems() {
     if (!activeOrder) {
       return;
     }
@@ -4826,7 +4826,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
 
     try {
-      await api.deleteOrderItemsByOrder(activeOrder.summary.id);
+      await api.hardDeleteOrderItemsByOrder(activeOrder.summary.id);
       await refreshActiveOrder(activeOrder.summary.id);
       setWorkspace((current) => ({
         ...current,
@@ -4863,7 +4863,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
   }
 
-  function deleteOrder(order) {
+  function softDeleteOrder(order) {
     if (!order) {
       return;
     }
@@ -4882,7 +4882,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
 
     try {
-      await api.deleteOrder(confirmDeleteOrder.id);
+      await api.softDeleteOrder(confirmDeleteOrder.id);
       toast.show("Order deleted.");
       setConfirmDeleteOrder(null);
       setActiveOrder((current) =>
@@ -4977,7 +4977,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                           items={[
                             { label: "Details", onSelect: () => openOrder(order) },
                             currentRole === "Admin"
-                              ? { label: "Delete", destructive: true, onSelect: () => deleteOrder(order) }
+                              ? { label: "Delete", destructive: true, onSelect: () => softDeleteOrder(order) }
                               : null,
                           ]}
                         />
@@ -5017,7 +5017,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                           items={[
                             { label: "Details", onSelect: () => openOrder(order) },
                             currentRole === "Admin"
-                              ? { label: "Delete", destructive: true, onSelect: () => deleteOrder(order) }
+                              ? { label: "Delete", destructive: true, onSelect: () => softDeleteOrder(order) }
                               : null,
                           ]}
                         />
@@ -5045,7 +5045,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                       size="sm"
                       type="button"
                       variant="ghost"
-                      onClick={() => deleteOrder(activeOrder.summary)}
+                      onClick={() => softDeleteOrder(activeOrder.summary)}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
                       Delete
@@ -5097,7 +5097,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                           size="icon-sm"
                           type="button"
                           variant="ghost"
-                          onClick={deleteAllOrderItems}
+                          onClick={hardDeleteAllOrderItems}
                         >
                           <Trash2 className="h-[18px] w-[18px]" />
                         </Button>
@@ -5150,7 +5150,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                                 size="icon-sm"
                                 type="button"
                                 variant="ghost"
-                                onClick={() => deleteOrderItem(item)}
+                                onClick={() => hardDeleteOrderItem(item)}
                               >
                                 <Trash2 className="h-[18px] w-[18px]" />
                               </Button>
@@ -5406,7 +5406,7 @@ function ProductsPage({ api, currentRole, toast }) {
 
     setDeleting(true);
     try {
-      await api.deleteProduct(deletingProduct.id);
+      await api.softDeleteProduct(deletingProduct.id);
       setDeletingProduct(null);
       toast.show("Product deleted.");
       await refreshProducts();
@@ -5762,7 +5762,7 @@ function CompaniesPage({ api, currentRole, toast }) {
     );
   }
 
-  function deleteContact(contact) {
+  function softDeleteContact(contact) {
     if (currentRole !== "Admin") {
       toast.show("Only admins can delete contacts.", "danger");
       return;
@@ -5778,7 +5778,7 @@ function CompaniesPage({ api, currentRole, toast }) {
 
     setDeleting(true);
     try {
-      await api.deleteContact(deletingContact.id);
+      await api.softDeleteContact(deletingContact.id);
       toast.show("Contact deleted.");
       setDeletingContact(null);
       await refreshCompanyDetails();
@@ -5789,7 +5789,7 @@ function CompaniesPage({ api, currentRole, toast }) {
     }
   }
 
-  function deleteCompany(company) {
+  function softDeleteCompany(company) {
     if (currentRole !== "Admin") {
       toast.show("Only admins can delete companies.", "danger");
       return;
@@ -5805,7 +5805,7 @@ function CompaniesPage({ api, currentRole, toast }) {
 
     setDeleting(true);
     try {
-      await api.deleteCompany(deletingCompany.id);
+      await api.softDeleteCompany(deletingCompany.id);
       toast.show("Company deleted.");
       setDeletingCompany(null);
       setActiveCompany((current) =>
@@ -5925,7 +5925,7 @@ function CompaniesPage({ api, currentRole, toast }) {
                                 ? {
                                     label: "Delete",
                                     destructive: true,
-                                    onSelect: () => deleteCompany(company),
+                                    onSelect: () => softDeleteCompany(company),
                                   }
                                 : null,
                             ]}
@@ -5953,7 +5953,7 @@ function CompaniesPage({ api, currentRole, toast }) {
                                 ? {
                                     label: "Delete",
                                     destructive: true,
-                                    onSelect: () => deleteCompany(company),
+                                    onSelect: () => softDeleteCompany(company),
                                   }
                                 : null,
                             ]}
@@ -6008,7 +6008,7 @@ function CompaniesPage({ api, currentRole, toast }) {
                         size="sm"
                         type="button"
                         variant="ghost"
-                        onClick={() => deleteCompany(activeCompany.base)}
+                        onClick={() => softDeleteCompany(activeCompany.base)}
                       >
                         <Trash2 className="h-4 w-4" />
                         Delete
@@ -6085,7 +6085,7 @@ function CompaniesPage({ api, currentRole, toast }) {
                                       size="icon-sm"
                                       type="button"
                                       variant="ghost"
-                                      onClick={() => deleteContact(contact)}
+                                      onClick={() => softDeleteContact(contact)}
                                     >
                                       <Trash2 className="h-[18px] w-[18px]" />
                                     </Button>
@@ -6122,7 +6122,7 @@ function CompaniesPage({ api, currentRole, toast }) {
                                       ? {
                                           label: "Delete",
                                           destructive: true,
-                                          onSelect: () => deleteContact(contact),
+                                          onSelect: () => softDeleteContact(contact),
                                         }
                                       : null,
                                   ]}
@@ -6433,7 +6433,7 @@ function NoCallPage({ api, currentRole, toast }) {
 
     setRemoving(true);
     try {
-      await api.removeNoCallListEntry(removingEntry.id);
+      await api.hardDeleteNoCallListEntry(removingEntry.id);
       toast.show("No-call entry removed.");
       const data = await api.getNoCallList({
         page,

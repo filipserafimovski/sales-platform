@@ -169,7 +169,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _repository.Contacts.Delete(deletedContactId, CancellationToken.None);
+            await _repository.Contacts.SoftDelete(deletedContactId, CancellationToken.None);
 
             var contactIds = await _repository.Contacts.GetIdsByCompanyId(
                 _companyId,
@@ -265,7 +265,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_Works()
+        public async Task SoftDelete_Works()
         {
             var id = await _repository.Contacts.Create(
                 new Contact
@@ -280,7 +280,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Contacts.Delete(id, CancellationToken.None);
+            await _repository.Contacts.SoftDelete(id, CancellationToken.None);
 
             var deleted = await _repository.Contacts.GetById(id, CancellationToken.None);
 

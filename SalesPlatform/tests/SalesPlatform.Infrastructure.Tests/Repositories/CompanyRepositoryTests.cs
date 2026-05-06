@@ -152,7 +152,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_DeletesSpecifiedCompany()
+        public async Task SoftDelete_DeletesSpecifiedCompany()
         {
             var id1 = await _repository.Companies.Create(
                 new Company()
@@ -173,7 +173,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Companies.Delete(id1, CancellationToken.None);
+            await _repository.Companies.SoftDelete(id1, CancellationToken.None);
 
             var companies = await _repository.Companies.GetAll(1, 50, null, CancellationToken.None);
 
@@ -205,7 +205,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Companies.Delete(result!.Id, CancellationToken.None);
+            await _repository.Companies.SoftDelete(result!.Id, CancellationToken.None);
 
             var resultAfterDeletion = await _repository.Companies.GetByNameAndIndustry(
                 "Facebook",

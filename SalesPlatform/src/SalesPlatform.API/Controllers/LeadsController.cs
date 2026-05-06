@@ -42,9 +42,9 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeleteLeadCommand(id), cancellationToken);
+        await dispatcher.Send(new SoftDeleteLeadCommand(id), cancellationToken);
         return NoContent();
     }
 

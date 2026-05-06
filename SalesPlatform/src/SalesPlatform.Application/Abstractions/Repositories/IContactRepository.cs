@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<int> Update(Contact contact, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> SoftDelete(long id, CancellationToken cancellationToken);
 
         Task<Contact?> GetByEmail(string email, CancellationToken cancellationToken);
 

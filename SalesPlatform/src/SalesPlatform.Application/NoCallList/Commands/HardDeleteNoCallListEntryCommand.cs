@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.NoCallList.Commands
 {
-    public record RemoveNoCallListEntryCommand(long EntryId) : ICommand;
+    public record HardDeleteNoCallListEntryCommand(long EntryId) : ICommand;
 }

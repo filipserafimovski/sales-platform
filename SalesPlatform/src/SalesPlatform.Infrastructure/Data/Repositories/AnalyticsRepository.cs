@@ -994,7 +994,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         return reports;
     }
 
-    public async Task<int> DeleteActivityReports(
+    public async Task<int> HardDeleteActivityReports(
         IEnumerable<string> reportIds,
         CancellationToken cancellationToken
     )

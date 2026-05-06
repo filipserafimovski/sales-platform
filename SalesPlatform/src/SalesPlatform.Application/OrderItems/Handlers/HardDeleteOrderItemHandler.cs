@@ -11,15 +11,15 @@ using SalesPlatform.Application.Orders.Helpers;
 
 namespace SalesPlatform.Application.OrderItems.Handlers;
 
-public class DeleteOrderItemHandler(
-    ILogger<DeleteOrderItemHandler> logger,
+public class HardDeleteOrderItemHandler(
+    ILogger<HardDeleteOrderItemHandler> logger,
     ICurrentUser currentUser,
     IUnitOfWork unitOfWork,
     IRepository repository,
     ICache cache
-) : ICommandHandler<DeleteOrderItemCommand>
+) : ICommandHandler<HardDeleteOrderItemCommand>
 {
-    public async Task Handle(DeleteOrderItemCommand command, CancellationToken cancellationToken)
+    public async Task Handle(HardDeleteOrderItemCommand command, CancellationToken cancellationToken)
     {
         var orderItem =
             await repository.OrderItems.GetById(command.Id, cancellationToken)
@@ -47,7 +47,7 @@ public class DeleteOrderItemHandler(
         await unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            await repository.OrderItems.Delete(command.Id, cancellationToken);
+            await repository.OrderItems.HardDelete(command.Id, cancellationToken);
 
             await repository.Orders.UpdateTotalAmount(
                 order.Id,
@@ -74,7 +74,7 @@ public class DeleteOrderItemHandler(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "DeleteOrderItem {OrderItemId} unsuccessful", command.Id);
+            logger.LogError(ex, "HardDeleteOrderItem {OrderItemId} unsuccessful", command.Id);
 
             await unitOfWork.RollbackAsync();
 

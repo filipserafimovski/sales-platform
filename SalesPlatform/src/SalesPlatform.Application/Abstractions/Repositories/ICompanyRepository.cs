@@ -26,5 +26,5 @@ public interface ICompanyRepository
 
     Task<int> Update(Company company, CancellationToken cancellationToken);
 
-    Task<int> Delete(long id, CancellationToken cancellationToken);
+    Task<int> SoftDelete(long id, CancellationToken cancellationToken);
 }

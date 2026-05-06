@@ -124,7 +124,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructNoCallListEntry(reader);
         }
 
-        public async Task RemoveEntry(long id, CancellationToken cancellationToken)
+        public async Task HardDeleteEntry(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 DELETE 

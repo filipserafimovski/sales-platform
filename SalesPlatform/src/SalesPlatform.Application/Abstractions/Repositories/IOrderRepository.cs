@@ -25,9 +25,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> SoftDelete(long id, CancellationToken cancellationToken);
 
-        Task<int> DeleteByLeadId(long leadId, CancellationToken cancellationToken);
+        Task<int> SoftDeleteByLeadId(long leadId, CancellationToken cancellationToken);
 
         Task<PagedResult<OrderDto>> GetBySalesReps(
             IReadOnlyList<long> salesRepIds,

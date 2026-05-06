@@ -158,7 +158,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 },
                 CancellationToken.None
             );
-            await _repository.Leads.Delete(deletedLeadId, CancellationToken.None);
+            await _repository.Leads.SoftDelete(deletedLeadId, CancellationToken.None);
 
             var leadIds = await _repository.Leads.GetIdsByContactId(
                 _contactId,
@@ -219,7 +219,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_WorksAndPreservesContactAndEmployeeRecords()
+        public async Task SoftDelete_WorksAndPreservesContactAndEmployeeRecords()
         {
             var id = await _repository.Leads.Create(
                 new Lead
@@ -232,7 +232,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Leads.Delete(id, CancellationToken.None);
+            await _repository.Leads.SoftDelete(id, CancellationToken.None);
 
             var fetchedLead = await _repository.Leads.GetById(id, CancellationToken.None);
             var fetchedContact = await _repository.Contacts.GetById(

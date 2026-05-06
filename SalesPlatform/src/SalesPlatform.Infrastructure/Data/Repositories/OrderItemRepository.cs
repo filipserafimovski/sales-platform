@@ -61,7 +61,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task DeleteByOrderId(long orderId, CancellationToken cancellationToken)
+        public async Task HardDeleteByOrderId(long orderId, CancellationToken cancellationToken)
         {
             var sql = $"""
                 DELETE FROM operations_OrderItems 
@@ -118,7 +118,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructOrderItemDto(reader);
         }
 
-        public async Task<int> Delete(long id, CancellationToken cancellationToken)
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 DELETE 

@@ -136,7 +136,7 @@ public interface IAnalyticsRepository
         CancellationToken cancellationToken
     );
 
-    Task<int> DeleteActivityReports(
+    Task<int> HardDeleteActivityReports(
         IEnumerable<string> reportIds,
         CancellationToken cancellationToken
     );

@@ -17,6 +17,6 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<int> Update(Product product, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> SoftDelete(long id, CancellationToken cancellationToken);
     }
 }

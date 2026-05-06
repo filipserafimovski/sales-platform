@@ -110,9 +110,9 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
         {
-            await dispatcher.Send(new DeleteFollowUpCommand(id), cancellationToken);
+            await dispatcher.Send(new SoftDeleteFollowUpCommand(id), cancellationToken);
             return NoContent();
         }
 

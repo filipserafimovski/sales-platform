@@ -30,7 +30,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task UpdateStatus(long id, LeadStatus status, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> SoftDelete(long id, CancellationToken cancellationToken);
 
         Task<IReadOnlyList<long>> GetIdsByContactId(
             long contactId,

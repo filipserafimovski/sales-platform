@@ -7,21 +7,21 @@ using SalesPlatform.Application.Contacts.Commands;
 
 namespace SalesPlatform.Application.Contacts.Handlers
 {
-    public class DeleteContactHandler(
-        ILogger<DeleteContactHandler> logger,
+    public class SoftDeleteContactHandler(
+        ILogger<SoftDeleteContactHandler> logger,
         ICurrentUser currentUser,
         IUnitOfWork unitOfWork,
         IRepository repository
-    ) : ICommandHandler<DeleteContactCommand>
+    ) : ICommandHandler<SoftDeleteContactCommand>
     {
-        public async Task Handle(DeleteContactCommand command, CancellationToken cancellationToken)
+        public async Task Handle(SoftDeleteContactCommand command, CancellationToken cancellationToken)
         {
             ContactGuards.EnsureCanDelete(currentUser);
 
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
-                var deleteResult = await HandlerHelpers.DeleteContactGraph(
+                var deleteResult = await HandlerHelpers.SoftDeleteContactGraph(
                     repository,
                     command.Id,
                     cancellationToken
@@ -40,7 +40,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "DeleteContact {ContactId} unsuccessful", command.Id);
+                logger.LogError(ex, "SoftDeleteContact {ContactId} unsuccessful", command.Id);
 
                 await unitOfWork.RollbackAsync();
 

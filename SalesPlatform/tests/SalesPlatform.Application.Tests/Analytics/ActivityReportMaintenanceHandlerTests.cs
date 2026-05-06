@@ -67,7 +67,7 @@ public class ActivityReportMaintenanceHandlerTests
             .ReturnsAsync([expiredReport]);
         analyticsRepo
             .Setup(x =>
-                x.DeleteActivityReports(It.IsAny<IEnumerable<string>>(), CancellationToken.None)
+                x.HardDeleteActivityReports(It.IsAny<IEnumerable<string>>(), CancellationToken.None)
             )
             .ReturnsAsync(1);
 
@@ -91,7 +91,7 @@ public class ActivityReportMaintenanceHandlerTests
         Assert.That(File.Exists(reportPath), Is.False);
         analyticsRepo.Verify(
             x =>
-                x.DeleteActivityReports(
+                x.HardDeleteActivityReports(
                     It.Is<IEnumerable<string>>(ids => ids.Single() == "report-1"),
                     CancellationToken.None
                 ),

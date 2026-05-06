@@ -171,7 +171,7 @@ public class OrderItemRepositoryTests
     }
 
     [Test]
-    public async Task DeleteOrderItem_RecomputesTotalCorrectly()
+    public async Task HardDeleteOrderItem_RecomputesTotalCorrectly()
     {
         var id1 = await _repository.OrderItems.Create(
             new OrderItem
@@ -199,7 +199,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        await _repository.OrderItems.Delete(id1, CancellationToken.None);
+        await _repository.OrderItems.HardDelete(id1, CancellationToken.None);
 
         var items = await _repository.OrderItems.GetByOrderId(_orderId, CancellationToken.None);
 
@@ -209,7 +209,7 @@ public class OrderItemRepositoryTests
     }
 
     [Test]
-    public async Task DeleteByOrderId_RemovesAllItems()
+    public async Task HardDeleteByOrderId_RemovesAllItems()
     {
         await _repository.OrderItems.Create(
             new OrderItem
@@ -224,7 +224,7 @@ public class OrderItemRepositoryTests
             CancellationToken.None
         );
 
-        await _repository.OrderItems.DeleteByOrderId(_orderId, CancellationToken.None);
+        await _repository.OrderItems.HardDeleteByOrderId(_orderId, CancellationToken.None);
 
         var items = await _repository.OrderItems.GetByOrderId(_orderId, CancellationToken.None);
 

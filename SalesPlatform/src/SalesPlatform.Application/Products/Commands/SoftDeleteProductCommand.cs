@@ -2,5 +2,5 @@
 
 namespace SalesPlatform.Application.Products.Commands
 {
-    public record DeleteProductCommand(long Id) : ICommand;
+    public record SoftDeleteProductCommand(long Id) : ICommand;
 }

@@ -137,7 +137,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_Works()
+        public async Task SoftDelete_Works()
         {
             var id = await _repository.Products.Create(
                 new Product
@@ -150,7 +150,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Products.Delete(id, CancellationToken.None);
+            await _repository.Products.SoftDelete(id, CancellationToken.None);
 
             var fetched = await _repository.Products.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);

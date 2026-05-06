@@ -28,7 +28,7 @@ namespace SalesPlatform.Application.Tests.Contacts
 
         private CreateContactHandler _createHandler = null!;
         private UpdateContactHandler _updateHandler = null!;
-        private DeleteContactHandler _deleteHandler = null!;
+        private SoftDeleteContactHandler _deleteHandler = null!;
         private GetContactByIdHandler _getByIdHandler = null!;
         private GetContactsByCompanyIdHandler _getByCompanyIdHandler = null!;
 
@@ -69,8 +69,8 @@ namespace SalesPlatform.Application.Tests.Contacts
                 _currentUser.Object,
                 _repo.Object
             );
-            _deleteHandler = new DeleteContactHandler(
-                new Mock<ILogger<DeleteContactHandler>>().Object,
+            _deleteHandler = new SoftDeleteContactHandler(
+                new Mock<ILogger<SoftDeleteContactHandler>>().Object,
                 _currentUser.Object,
                 _unitOfWork.Object,
                 _repo.Object
@@ -238,52 +238,56 @@ namespace SalesPlatform.Application.Tests.Contacts
         }
 
         [Test]
-        public async Task DeleteContact_SoftDeletesContactAndRelatedLeadGraphsInTransaction()
+        public async Task SoftDeleteContact_SoftDeletesContactAndRelatedLeadGraphsInTransaction()
         {
             _leadRepo
                 .Setup(x => x.GetIdsByContactId(1, CancellationToken.None))
                 .ReturnsAsync([10, 11]);
-            _contactRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
-            _leadRepo.Setup(x => x.Delete(10, CancellationToken.None)).ReturnsAsync(1);
-            _leadRepo.Setup(x => x.Delete(11, CancellationToken.None)).ReturnsAsync(1);
-            _followUpRepo.Setup(x => x.DeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(2);
-            _followUpRepo.Setup(x => x.DeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(1);
-            _orderRepo.Setup(x => x.DeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(1);
-            _orderRepo.Setup(x => x.DeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(0);
+            _contactRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.SoftDelete(10, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.SoftDelete(11, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo
+                .Setup(x => x.SoftDeleteByLeadId(10, CancellationToken.None))
+                .ReturnsAsync(2);
+            _followUpRepo
+                .Setup(x => x.SoftDeleteByLeadId(11, CancellationToken.None))
+                .ReturnsAsync(1);
+            _orderRepo.Setup(x => x.SoftDeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.SoftDeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(0);
 
-            await _deleteHandler.Handle(new DeleteContactCommand(1), CancellationToken.None);
+            await _deleteHandler.Handle(new SoftDeleteContactCommand(1), CancellationToken.None);
 
             _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
-            _contactRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
-            _leadRepo.Verify(x => x.Delete(10, CancellationToken.None), Times.Once);
-            _leadRepo.Verify(x => x.Delete(11, CancellationToken.None), Times.Once);
-            _followUpRepo.Verify(x => x.DeleteByLeadId(10, CancellationToken.None), Times.Once);
-            _followUpRepo.Verify(x => x.DeleteByLeadId(11, CancellationToken.None), Times.Once);
-            _orderRepo.Verify(x => x.DeleteByLeadId(10, CancellationToken.None), Times.Once);
-            _orderRepo.Verify(x => x.DeleteByLeadId(11, CancellationToken.None), Times.Once);
+            _contactRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.SoftDelete(10, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.SoftDelete(11, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.SoftDeleteByLeadId(10, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.SoftDeleteByLeadId(11, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.SoftDeleteByLeadId(10, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.SoftDeleteByLeadId(11, CancellationToken.None), Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
             _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
         }
 
         [Test]
-        public void DeleteContact_ThrowsIfNotFound_AndRollsBack()
+        public void SoftDeleteContact_ThrowsIfNotFound_AndRollsBack()
         {
             _leadRepo.Setup(x => x.GetIdsByContactId(1, CancellationToken.None)).ReturnsAsync([10]);
-            _contactRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(0);
+            _contactRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(0);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
-                _deleteHandler.Handle(new DeleteContactCommand(1), CancellationToken.None)
+                _deleteHandler.Handle(new SoftDeleteContactCommand(1), CancellationToken.None)
             );
             _leadRepo.Verify(
-                x => x.Delete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                x => x.SoftDelete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
                 Times.Never
             );
             _followUpRepo.Verify(
-                x => x.DeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                x => x.SoftDeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
                 Times.Never
             );
             _orderRepo.Verify(
-                x => x.DeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                x => x.SoftDeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
                 Times.Never
             );
             _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);

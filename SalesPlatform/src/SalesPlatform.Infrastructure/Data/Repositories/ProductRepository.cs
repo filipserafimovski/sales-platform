@@ -105,7 +105,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Delete(long id, CancellationToken cancellationToken)
+        public async Task<int> SoftDelete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE operations_Products 

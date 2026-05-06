@@ -649,7 +649,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
-        public async Task DeleteLead_SoftDeletesLeadFollowUpsAndOrders()
+        public async Task SoftDeleteLead_SoftDeletesLeadFollowUpsAndOrders()
         {
             var leadId = await CreateLead();
             await _repo.FollowUps.Create(
@@ -695,12 +695,12 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 CancellationToken.None
             );
 
-            await new DeleteLeadHandler(
-                NullLogger<DeleteLeadHandler>.Instance,
+            await new SoftDeleteLeadHandler(
+                NullLogger<SoftDeleteLeadHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.Admin),
                 UnitOfWork,
                 _repo
-            ).Handle(new DeleteLeadCommand(leadId), CancellationToken.None);
+            ).Handle(new SoftDeleteLeadCommand(leadId), CancellationToken.None);
 
             var visibleLead = await _repo.Leads.GetById(leadId, CancellationToken.None);
             var visibleFollowUps = await _repo.FollowUps.GetByLeadId(
@@ -746,7 +746,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
-        public async Task DeleteContact_SoftDeletesContactAndAllRelatedLeadGraphs()
+        public async Task SoftDeleteContact_SoftDeletesContactAndAllRelatedLeadGraphs()
         {
             var firstLeadId = await CreateLead();
             var firstLead = await _repo.Leads.GetById(firstLeadId, CancellationToken.None);
@@ -781,12 +781,12 @@ namespace SalesPlatform.Integration.Tests.Workflows
             await AddOrderItem(firstOrderId);
             await AddOrderItem(secondOrderId);
 
-            await new DeleteContactHandler(
-                NullLogger<DeleteContactHandler>.Instance,
+            await new SoftDeleteContactHandler(
+                NullLogger<SoftDeleteContactHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.Admin),
                 UnitOfWork,
                 _repo
-            ).Handle(new DeleteContactCommand(contactId), CancellationToken.None);
+            ).Handle(new SoftDeleteContactCommand(contactId), CancellationToken.None);
 
             var visibleContact = await _repo.Contacts.GetById(contactId, CancellationToken.None);
             var visibleLeads = await _repo.Leads.GetByContactId(
@@ -875,7 +875,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
-        public async Task DeleteCompany_SoftDeletesCompanyAndAllRelatedContactGraphs()
+        public async Task SoftDeleteCompany_SoftDeletesCompanyAndAllRelatedContactGraphs()
         {
             var companyId = await _repo.Companies.Create(
                 new Company
@@ -959,12 +959,12 @@ namespace SalesPlatform.Integration.Tests.Workflows
             await AddOrderItem(firstOrderId);
             await AddOrderItem(secondOrderId);
 
-            await new DeleteCompanyHandler(
-                NullLogger<DeleteCompanyHandler>.Instance,
+            await new SoftDeleteCompanyHandler(
+                NullLogger<SoftDeleteCompanyHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.Admin),
                 UnitOfWork,
                 _repo
-            ).Handle(new DeleteCompanyCommand(companyId), CancellationToken.None);
+            ).Handle(new SoftDeleteCompanyCommand(companyId), CancellationToken.None);
 
             var visibleCompany = await _repo.Companies.GetById(companyId, CancellationToken.None);
             var visibleContacts = await _repo.Contacts.GetByCompanyId(

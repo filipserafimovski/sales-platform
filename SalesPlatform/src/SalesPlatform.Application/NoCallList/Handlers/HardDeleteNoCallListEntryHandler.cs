@@ -8,15 +8,15 @@ using SalesPlatform.Application.NoCallList.Commands;
 
 namespace SalesPlatform.Application.NoCallList.Handlers
 {
-    public class RemoveNoCallListEntryHandler(
-        ILogger<RemoveNoCallListEntryHandler> logger,
+    public class HardDeleteNoCallListEntryHandler(
+        ILogger<HardDeleteNoCallListEntryHandler> logger,
         IRepository repository,
         ICurrentUser currentUser,
         ICache cache
-    ) : ICommandHandler<RemoveNoCallListEntryCommand>
+    ) : ICommandHandler<HardDeleteNoCallListEntryCommand>
     {
         public async Task Handle(
-            RemoveNoCallListEntryCommand command,
+            HardDeleteNoCallListEntryCommand command,
             CancellationToken cancellationToken
         )
         {
@@ -28,7 +28,7 @@ namespace SalesPlatform.Application.NoCallList.Handlers
                 command.EntryId
             );
 
-            await repository.NoCallList.RemoveEntry(command.EntryId, cancellationToken);
+            await repository.NoCallList.HardDeleteEntry(command.EntryId, cancellationToken);
             await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
         }
     }

@@ -76,9 +76,9 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeleteContactCommand(id), cancellationToken);
+        await dispatcher.Send(new SoftDeleteContactCommand(id), cancellationToken);
         return NoContent();
     }
 }

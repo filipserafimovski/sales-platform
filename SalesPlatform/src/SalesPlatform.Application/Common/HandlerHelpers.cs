@@ -52,22 +52,25 @@ namespace SalesPlatform.Application.Common
             return newCompany;
         }
 
-        public static async Task<LeadCascadeDeleteResult> DeleteLeadGraph(
+        public static async Task<LeadCascadeDeleteResult> SoftDeleteLeadGraph(
             IRepository repository,
             long leadId,
             CancellationToken cancellationToken
         )
         {
-            var deletedFollowUps = await repository.FollowUps.DeleteByLeadId(
+            var deletedFollowUps = await repository.FollowUps.SoftDeleteByLeadId(
                 leadId,
                 cancellationToken
             );
-            var deletedOrders = await repository.Orders.DeleteByLeadId(leadId, cancellationToken);
+            var deletedOrders = await repository.Orders.SoftDeleteByLeadId(
+                leadId,
+                cancellationToken
+            );
 
             return new LeadCascadeDeleteResult(deletedFollowUps, deletedOrders);
         }
 
-        public static async Task<ContactCascadeDeleteResult> DeleteContactGraph(
+        public static async Task<ContactCascadeDeleteResult> SoftDeleteContactGraph(
             IRepository repository,
             long contactId,
             CancellationToken cancellationToken
@@ -75,7 +78,7 @@ namespace SalesPlatform.Application.Common
         {
             var leadIds = await repository.Leads.GetIdsByContactId(contactId, cancellationToken);
 
-            var contactRows = await repository.Contacts.Delete(contactId, cancellationToken);
+            var contactRows = await repository.Contacts.SoftDelete(contactId, cancellationToken);
             if (contactRows <= 0)
             {
                 throw new NotFoundException($"Contact with Id = {contactId} not found");
@@ -85,13 +88,13 @@ namespace SalesPlatform.Application.Common
             var deletedOrders = 0;
             foreach (var leadId in leadIds)
             {
-                var leadRows = await repository.Leads.Delete(leadId, cancellationToken);
+                var leadRows = await repository.Leads.SoftDelete(leadId, cancellationToken);
                 if (leadRows <= 0)
                 {
                     throw new NotFoundException($"Lead with Id = {leadId} not found");
                 }
 
-                var deleteResult = await DeleteLeadGraph(repository, leadId, cancellationToken);
+                var deleteResult = await SoftDeleteLeadGraph(repository, leadId, cancellationToken);
                 deletedFollowUps += deleteResult.FollowUps;
                 deletedOrders += deleteResult.Orders;
             }

@@ -29,7 +29,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         private CreateFollowUpHandler _createHandler = null!;
         private UpdateFollowUpHandler _updateHandler = null!;
         private MarkFollowUpCompletedHandler _markCompletedHandler = null!;
-        private DeleteFollowUpHandler _deleteHandler = null!;
+        private SoftDeleteFollowUpHandler _deleteHandler = null!;
         private GetFollowUpByIdHandler _getByIdHandler = null!;
         private GetFollowUpsByLeadIdHandler _getByLeadIdHandler = null!;
         private GetPendingFollowUpsByEmployeeIdHandler _getPendingHandler = null!;
@@ -80,8 +80,8 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 MockHelpers.MockUnitOfWork(),
                 _repo.Object
             );
-            _deleteHandler = new DeleteFollowUpHandler(
-                new Mock<ILogger<DeleteFollowUpHandler>>().Object,
+            _deleteHandler = new SoftDeleteFollowUpHandler(
+                new Mock<ILogger<SoftDeleteFollowUpHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object
             );
@@ -223,12 +223,12 @@ namespace SalesPlatform.Application.Tests.FollowUps
         }
 
         [Test]
-        public void DeleteFollowUp_ThrowsIfNotFound()
+        public void SoftDeleteFollowUp_ThrowsIfNotFound()
         {
             _followUpRepo
                 .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync((FollowUp?)null);
-            var command = new DeleteFollowUpCommand(1);
+            var command = new SoftDeleteFollowUpCommand(1);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
                 _deleteHandler.Handle(command, CancellationToken.None)
@@ -236,7 +236,7 @@ namespace SalesPlatform.Application.Tests.FollowUps
         }
 
         [Test]
-        public async Task DeleteFollowUp_Deletes_WhenAdmin()
+        public async Task SoftDeleteFollowUp_Deletes_WhenAdmin()
         {
             _followUpRepo
                 .Setup(x => x.GetById(1, CancellationToken.None))
@@ -251,15 +251,15 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _leadRepo
                 .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
-            _followUpRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
 
-            await _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None);
+            await _deleteHandler.Handle(new SoftDeleteFollowUpCommand(1), CancellationToken.None);
 
-            _followUpRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
         }
 
         [Test]
-        public async Task DeleteFollowUp_Deletes_WhenAssignedSalesRep()
+        public async Task SoftDeleteFollowUp_Deletes_WhenAssignedSalesRep()
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(7);
@@ -276,15 +276,15 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _leadRepo
                 .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
-            _followUpRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
 
-            await _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None);
+            await _deleteHandler.Handle(new SoftDeleteFollowUpCommand(1), CancellationToken.None);
 
-            _followUpRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
         }
 
         [Test]
-        public async Task DeleteFollowUp_Deletes_WhenLeadOwner()
+        public async Task SoftDeleteFollowUp_Deletes_WhenLeadOwner()
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(8);
@@ -301,15 +301,15 @@ namespace SalesPlatform.Application.Tests.FollowUps
             _leadRepo
                 .Setup(x => x.GetById(10, CancellationToken.None))
                 .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
-            _followUpRepo.Setup(x => x.Delete(1, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
 
-            await _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None);
+            await _deleteHandler.Handle(new SoftDeleteFollowUpCommand(1), CancellationToken.None);
 
-            _followUpRepo.Verify(x => x.Delete(1, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
         }
 
         [Test]
-        public void DeleteFollowUp_Throws_WhenUnauthorized()
+        public void SoftDeleteFollowUp_Throws_WhenUnauthorized()
         {
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
@@ -328,11 +328,11 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 .ReturnsAsync(new Lead { Id = 10, SalesRepId = 8 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
-                _deleteHandler.Handle(new DeleteFollowUpCommand(1), CancellationToken.None)
+                _deleteHandler.Handle(new SoftDeleteFollowUpCommand(1), CancellationToken.None)
             );
 
             _followUpRepo.Verify(
-                x => x.Delete(It.IsAny<long>(), CancellationToken.None),
+                x => x.SoftDelete(It.IsAny<long>(), CancellationToken.None),
                 Times.Never
             );
         }

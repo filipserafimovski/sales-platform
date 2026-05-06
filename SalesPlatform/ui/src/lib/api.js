@@ -162,7 +162,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteLead(leadId) {
+    softDeleteLead(leadId) {
       return request(`/Leads/${leadId}`, {
         method: "DELETE",
         token,
@@ -230,7 +230,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteFollowUp(id) {
+    softDeleteFollowUp(id) {
       return request(`/FollowUps/${id}`, {
         method: "DELETE",
         token,
@@ -268,7 +268,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteOrder(orderId) {
+    softDeleteOrder(orderId) {
       return request(`/Orders/${orderId}`, {
         method: "DELETE",
         token,
@@ -285,7 +285,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteOrderItem(id) {
+    hardDeleteOrderItem(id) {
       return request(`/OrderItems/${id}`, {
         method: "DELETE",
         token,
@@ -293,7 +293,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteOrderItemsByOrder(orderId) {
+    hardDeleteOrderItemsByOrder(orderId) {
       return request(`/OrderItems/order/${orderId}`, {
         method: "DELETE",
         token,
@@ -323,7 +323,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteProduct(productId) {
+    softDeleteProduct(productId) {
       return request(`/Products/${productId}`, {
         method: "DELETE",
         token,
@@ -344,7 +344,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteCompany(companyId) {
+    softDeleteCompany(companyId) {
       return request(`/Companies/${companyId}`, {
         method: "DELETE",
         token,
@@ -360,7 +360,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    deleteContact(contactId) {
+    softDeleteContact(contactId) {
       return request(`/Contacts/${contactId}`, {
         method: "DELETE",
         token,
@@ -393,7 +393,7 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
-    removeNoCallListEntry(id) {
+    hardDeleteNoCallListEntry(id) {
       return request(`/NoCallList/${id}`, {
         method: "DELETE",
         token,

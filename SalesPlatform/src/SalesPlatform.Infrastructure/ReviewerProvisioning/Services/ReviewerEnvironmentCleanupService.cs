@@ -35,7 +35,7 @@ public sealed class ReviewerEnvironmentCleanupService(
     {
         await DeleteTenantRedisKeys(session.RedisNamespace, cancellationToken);
         await reviewerDatabaseAdmin.DropDatabase(session.DatabaseName, cancellationToken);
-        await store.Delete(session.SessionId, cancellationToken);
+        await store.HardDelete(session.SessionId, cancellationToken);
     }
 
     private async Task DeleteTenantRedisKeys(

@@ -177,7 +177,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_SetsIsDeleted_AndExcludesFromQueries()
+        public async Task SoftDelete_SetsIsDeleted_AndExcludesFromQueries()
         {
             var order = new Order
             {
@@ -187,7 +187,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             };
             var id = await _repository.Orders.Create(order, CancellationToken.None);
 
-            var deletedRows = await _repository.Orders.Delete(id, CancellationToken.None);
+            var deletedRows = await _repository.Orders.SoftDelete(id, CancellationToken.None);
             Assert.That(deletedRows, Is.EqualTo(1));
 
             var fetched = await _repository.Orders.GetById(id, CancellationToken.None);
@@ -213,7 +213,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Is.True
             );
 
-            await _repository.Orders.Delete(id, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id, CancellationToken.None);
             Assert.That(
                 await _repository.Orders.ExistsForLead(_leadId, CancellationToken.None),
                 Is.False
@@ -238,7 +238,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
             var id2 = await _repository.Orders.Create(order2, CancellationToken.None);
-            await _repository.Orders.Delete(id2, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id2, CancellationToken.None);
 
             var list = await _repository.Orders.GetBySalesReps(
                 [_salesRepId],
@@ -266,7 +266,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var id = await _repository.Orders.Create(order, CancellationToken.None);
 
-            await _repository.Orders.Delete(id, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id, CancellationToken.None);
 
             var rows = await _repository.Orders.UpdateTotalAmount(id, 999m, CancellationToken.None);
 
@@ -299,7 +299,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(locked!.IsLocked, Is.True);
             });
 
-            await _repository.Orders.Delete(id, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id, CancellationToken.None);
             var deletedRows = await _repository.Orders.UpdateLockState(
                 id,
                 false,
