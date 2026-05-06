@@ -177,6 +177,50 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
+        public async Task HardDeleteOrder_HardDeletesOrderItemsThenOrder()
+        {
+            var leadId = await CreateLead();
+            await Repo.Leads.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
+
+            var orderId = await CreateOrder(leadId);
+            await AddOrderItem(orderId);
+
+            await new SoftDeleteOrderHandler(
+                NullLogger<SoftDeleteOrderHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Repo
+            ).Handle(new SoftDeleteOrderCommand(orderId), CancellationToken.None);
+
+            await new HardDeleteOrderHandler(
+                NullLogger<HardDeleteOrderHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Cache,
+                UnitOfWork,
+                Repo
+            ).Handle(new HardDeleteOrderCommand(orderId), CancellationToken.None);
+
+            var orderCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_Orders WHERE Id = @id;",
+                ("@id", orderId)
+            );
+            var orderItemCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_OrderItems WHERE OrderId = @orderId;",
+                ("@orderId", orderId)
+            );
+            var leadCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Leads WHERE Id = @id;",
+                ("@id", leadId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(orderCount, Is.EqualTo(0));
+                Assert.That(orderItemCount, Is.EqualTo(0));
+                Assert.That(leadCount, Is.EqualTo(1));
+            });
+        }
+
+        [Test]
         public async Task SoftDeleteContact_SoftDeletesContactAndAllRelatedLeadGraphs()
         {
             var firstLeadId = await CreateLead();

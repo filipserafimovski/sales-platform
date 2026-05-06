@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders.Commands;
@@ -23,12 +25,19 @@ namespace SalesPlatform.Application.Tests.Orders
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<ICompanyRepository> _companyRepo = null!;
         private Mock<ILeadRepository> _leadRepo = null!;
+        private Mock<IOrderItemRepository> _orderItemRepo = null!;
+        private Mock<IAnalyticsRepository> _analyticsRepo = null!;
+        private Mock<ICache> _cache = null!;
+        private Mock<IUnitOfWork> _unitOfWork = null!;
 
         private CreateOrderHandler _createHandler = null!;
         private SoftDeleteOrderHandler _deleteHandler = null!;
+        private RestoreOrderHandler _restoreHandler = null!;
+        private HardDeleteOrderHandler _hardDeleteHandler = null!;
         private GetOrderByIdHandler _getByIdHandler = null!;
         private GetOrdersByCompanyIdHandler _getByCompanyIdHandler = null!;
         private GetAllOrdersHandler _getAllHandler = null!;
+        private GetSoftDeletedOrdersHandler _getSoftDeletedHandler = null!;
         private UpdateOrderLockHandler _updateLockHandler = null!;
 
         [SetUp]
@@ -54,11 +63,24 @@ namespace SalesPlatform.Application.Tests.Orders
             _companyRepo = new Mock<ICompanyRepository>();
 
             _leadRepo = new Mock<ILeadRepository>();
+            _orderItemRepo = new Mock<IOrderItemRepository>();
+            _analyticsRepo = new Mock<IAnalyticsRepository>();
+            _cache = new Mock<ICache>();
+            _unitOfWork = new Mock<IUnitOfWork>();
+            _unitOfWork
+                .Setup(x => x.BeginTransactionAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork
+                .Setup(x => x.CommitAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.RollbackAsync()).Returns(Task.CompletedTask);
 
             _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
             _repo.SetupGet(x => x.Employees).Returns(_employeeRepo.Object);
             _repo.SetupGet(x => x.Companies).Returns(_companyRepo.Object);
             _repo.SetupGet(x => x.Leads).Returns(_leadRepo.Object);
+            _repo.SetupGet(x => x.OrderItems).Returns(_orderItemRepo.Object);
+            _repo.SetupGet(x => x.Analytics).Returns(_analyticsRepo.Object);
 
             _createHandler = new CreateOrderHandler(
                 new Mock<ILogger<CreateOrderHandler>>().Object,
@@ -68,6 +90,19 @@ namespace SalesPlatform.Application.Tests.Orders
             _deleteHandler = new SoftDeleteOrderHandler(
                 new Mock<ILogger<SoftDeleteOrderHandler>>().Object,
                 _currentUser.Object,
+                _repo.Object
+            );
+            _restoreHandler = new RestoreOrderHandler(
+                new Mock<ILogger<RestoreOrderHandler>>().Object,
+                _currentUser.Object,
+                _cache.Object,
+                _repo.Object
+            );
+            _hardDeleteHandler = new HardDeleteOrderHandler(
+                new Mock<ILogger<HardDeleteOrderHandler>>().Object,
+                _currentUser.Object,
+                _cache.Object,
+                _unitOfWork.Object,
                 _repo.Object
             );
             _getByIdHandler = new GetOrderByIdHandler(
@@ -85,6 +120,11 @@ namespace SalesPlatform.Application.Tests.Orders
                 _currentUser.Object,
                 _repo.Object
             );
+            _getSoftDeletedHandler = new GetSoftDeletedOrdersHandler(
+                new Mock<ILogger<GetSoftDeletedOrdersHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
             _updateLockHandler = new UpdateOrderLockHandler(
                 new Mock<ILogger<UpdateOrderLockHandler>>().Object,
                 _currentUser.Object,
@@ -96,7 +136,7 @@ namespace SalesPlatform.Application.Tests.Orders
         public async Task CreateOrder_ReturnsId()
         {
             _leadRepo
-                .Setup(x => x.GetById(10, CancellationToken.None))
+                .Setup(x => x.GetById(10, CancellationToken.None, false))
                 .ReturnsAsync(
                     new Lead
                     {
@@ -163,10 +203,169 @@ namespace SalesPlatform.Application.Tests.Orders
         }
 
         [Test]
+        public async Task GetSoftDeletedOrders_PassesSearchToRepository()
+        {
+            _orderRepo
+                .Setup(x => x.GetAll(1, 10, "Alice", CancellationToken.None, true))
+                .ReturnsAsync(new PagedResult<OrderDto>([], 1, 10, 0));
+
+            await _getSoftDeletedHandler.Handle(
+                new GetSoftDeletedOrdersQuery(1, 10, "Alice"),
+                CancellationToken.None
+            );
+
+            _orderRepo.Verify(
+                x => x.GetAll(1, 10, "Alice", CancellationToken.None, true),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public async Task RestoreOrder_RestoresSoftDeletedOrder()
+        {
+            _orderRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync(
+                    new Order
+                    {
+                        Id = 1,
+                        LeadId = 2,
+                        SalesRepId = 3,
+                    }
+                );
+            _leadRepo
+                .Setup(x => x.GetById(2, CancellationToken.None, false))
+                .ReturnsAsync(
+                    new Lead
+                    {
+                        Id = 2,
+                        SalesRepId = 3,
+                        Status = LeadStatus.Won,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
+            _orderRepo.Setup(x => x.Restore(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _restoreHandler.Handle(new RestoreOrderCommand(1), CancellationToken.None);
+
+            _orderRepo.Verify(x => x.Restore(1, CancellationToken.None), Times.Once);
+            _cache.Verify(
+                x =>
+                    x.RemoveByPrefixAsync(
+                        CacheKeys.Analytics.RevenueBySalesRepPrefix(3),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _analyticsRepo.Verify(
+                x =>
+                    x.RebuildQuarterlyLeaderboard(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public void RestoreOrder_ThrowsIfLeadIsSoftDeleted()
+        {
+            _orderRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync(
+                    new Order
+                    {
+                        Id = 1,
+                        LeadId = 2,
+                        SalesRepId = 3,
+                    }
+                );
+            _leadRepo
+                .Setup(x => x.GetById(2, CancellationToken.None, false))
+                .ReturnsAsync((Lead?)null);
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _restoreHandler.Handle(new RestoreOrderCommand(1), CancellationToken.None)
+            );
+
+            _orderRepo.Verify(x => x.Restore(1, CancellationToken.None), Times.Never);
+        }
+
+        [Test]
+        public async Task HardDeleteOrder_HardDeletesOrderItemsThenOrderInTransaction()
+        {
+            _orderRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync(
+                    new Order
+                    {
+                        Id = 1,
+                        LeadId = 2,
+                        SalesRepId = 3,
+                        OverseenByManagerId = 4,
+                        TotalAmount = 100m,
+                    }
+                );
+            _orderRepo.Setup(x => x.HardDelete(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _hardDeleteHandler.Handle(new HardDeleteOrderCommand(1), CancellationToken.None);
+
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.GetById(1, CancellationToken.None, true), Times.Once);
+            _orderItemRepo.Verify(
+                x => x.HardDeleteByOrderId(1, CancellationToken.None),
+                Times.Once
+            );
+            _orderRepo.Verify(x => x.HardDelete(1, CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
+            _analyticsRepo.Verify(
+                x =>
+                    x.RebuildQuarterlyLeaderboard(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _cache.Verify(
+                x =>
+                    x.RemoveByPrefixAsync(
+                        CacheKeys.Analytics.RevenueBySalesRepPrefix(3),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public void HardDeleteOrder_ThrowsIfSoftDeletedOrderNotFound_AndRollsBack()
+        {
+            _orderRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync((Order?)null);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _hardDeleteHandler.Handle(new HardDeleteOrderCommand(1), CancellationToken.None)
+            );
+
+            _orderItemRepo.Verify(
+                x => x.HardDeleteByOrderId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _orderRepo.Verify(
+                x => x.HardDelete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
+        }
+
+        [Test]
         public async Task GetOrderById_ReturnsOrder()
         {
             _orderRepo
-                .Setup(x => x.GetById(1, CancellationToken.None))
+                .Setup(x => x.GetById(1, CancellationToken.None, false))
                 .ReturnsAsync(
                     new Order
                     {
@@ -205,7 +404,7 @@ namespace SalesPlatform.Application.Tests.Orders
                 .Setup(x => x.GetByCompanyId(1, 1, 50, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<OrderDto>(list, 1, 50, list.Count));
             _companyRepo
-                .Setup(x => x.GetById(1, CancellationToken.None))
+                .Setup(x => x.GetById(1, CancellationToken.None, false))
                 .ReturnsAsync(
                     new Company()
                     {
@@ -238,7 +437,7 @@ namespace SalesPlatform.Application.Tests.Orders
             };
 
             _orderRepo
-                .Setup(x => x.GetAll(1, 50, CancellationToken.None))
+                .Setup(x => x.GetAll(1, 50, null, CancellationToken.None, false))
                 .ReturnsAsync(new PagedResult<OrderDto>(list, 1, 50, list.Count));
 
             var result = await _getAllHandler.Handle(
@@ -283,7 +482,7 @@ namespace SalesPlatform.Application.Tests.Orders
         public async Task UpdateOrderLock_Updates_When_Admin()
         {
             _orderRepo
-                .Setup(x => x.GetById(10, CancellationToken.None))
+                .Setup(x => x.GetById(10, CancellationToken.None, false))
                 .ReturnsAsync(new Order { Id = 10, SalesRepId = 2 });
             _orderRepo
                 .Setup(x => x.UpdateLockState(10, true, CancellationToken.None))
@@ -303,7 +502,7 @@ namespace SalesPlatform.Application.Tests.Orders
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesRep);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(2);
             _orderRepo
-                .Setup(x => x.GetById(10, CancellationToken.None))
+                .Setup(x => x.GetById(10, CancellationToken.None, false))
                 .ReturnsAsync(new Order { Id = 10, SalesRepId = 2 });
             _orderRepo
                 .Setup(x => x.UpdateLockState(10, false, CancellationToken.None))
@@ -326,7 +525,7 @@ namespace SalesPlatform.Application.Tests.Orders
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
             _currentUser.SetupGet(x => x.EmployeeId).Returns(4);
             _orderRepo
-                .Setup(x => x.GetById(10, CancellationToken.None))
+                .Setup(x => x.GetById(10, CancellationToken.None, false))
                 .ReturnsAsync(new Order { Id = 10, SalesRepId = 2 });
 
             Assert.ThrowsAsync<ForbiddenException>(() =>
@@ -345,7 +544,9 @@ namespace SalesPlatform.Application.Tests.Orders
         [Test]
         public void UpdateOrderLock_Throws_When_OrderMissing()
         {
-            _orderRepo.Setup(x => x.GetById(10, CancellationToken.None)).ReturnsAsync((Order?)null);
+            _orderRepo
+                .Setup(x => x.GetById(10, CancellationToken.None, false))
+                .ReturnsAsync((Order?)null);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
                 _updateLockHandler.Handle(

@@ -427,7 +427,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             );
 
             // Verify no order was created
-            var orders = await Repo.Orders.GetAll(1, 50, CancellationToken.None);
+            var orders = await Repo.Orders.GetAll(1, 50, null, CancellationToken.None);
             Assert.That(orders.Items, Is.Empty);
         }
 

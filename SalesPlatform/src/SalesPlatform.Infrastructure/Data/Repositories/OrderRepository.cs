@@ -36,20 +36,39 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         public async Task<PagedResult<OrderDto>> GetAll(
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            string? search,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
         )
         {
-            const string countSql = """
+            var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
+
+            var countSql = """
                 SELECT COUNT(*)
                 FROM operations_Orders o
-                WHERE o.IsDeleted = 0;
+                JOIN sales_Leads l ON o.LeadId = l.Id
+                JOIN sales_Contacts c ON l.ContactId = c.Id
+                JOIN operations_Employees e ON o.SalesRepId = e.Id
+                WHERE o.IsDeleted = @deletedOnly
+                    AND (
+                        @search IS NULL
+                        OR c.Name LIKE @search
+                        OR c.Email LIKE @search
+                        OR e.Name LIKE @search
+                    );
                 """;
 
             var sql = new StringBuilder();
             AppendOrderSelect(sql, asDto: true);
             sql.AppendLine(
                 """
-                WHERE o.IsDeleted = 0
+                WHERE o.IsDeleted = @deletedOnly
+                    AND (
+                        @search IS NULL
+                        OR c.Name LIKE @search
+                        OR c.Email LIKE @search
+                        OR e.Name LIKE @search
+                    )
                 ORDER BY o.CreatedAt DESC, o.Id DESC
                 LIMIT @limit OFFSET @offset;
                 """
@@ -59,9 +78,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var offset = (page - 1) * pageSize;
 
             await using var countCmd = await CreateCommand(countSql, cancellationToken);
+            countCmd.AddParameter("@deletedOnly", deletedOnly);
+            countCmd.AddParameter("@search", normalizedSearch);
             var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -74,14 +97,18 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new PagedResult<OrderDto>(orders, page, pageSize, totalCount);
         }
 
-        public async Task<Order?> GetById(long id, CancellationToken cancellationToken)
+        public async Task<Order?> GetById(
+            long id,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        )
         {
             var sql = new StringBuilder();
             AppendOrderSelect(sql);
             sql.AppendLine(
-                """
+                $"""
                 WHERE o.Id = @id
-                    AND o.IsDeleted = 0;
+                    AND o.IsDeleted = {Convert.ToInt32(deletedOnly)};
                 """
             );
 
@@ -174,6 +201,36 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SET IsDeleted = 1
                 WHERE Id = @id
                     AND IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> Restore(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                UPDATE operations_Orders
+                SET IsDeleted = 0
+                WHERE Id = @id
+                    AND IsDeleted = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM operations_Orders
+                WHERE Id = @id
+                    AND IsDeleted = 1;
                 """;
 
             await using var cmd = await CreateCommand(sql, cancellationToken);

@@ -11,10 +11,16 @@ namespace SalesPlatform.Application.Abstractions.Repositories
         Task<PagedResult<OrderDto>> GetAll(
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            string? search,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
         );
 
-        Task<Order?> GetById(long id, CancellationToken cancellationToken);
+        Task<Order?> GetById(
+            long id,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        );
 
         Task<OrderDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
@@ -26,6 +32,10 @@ namespace SalesPlatform.Application.Abstractions.Repositories
         );
 
         Task<int> SoftDelete(long id, CancellationToken cancellationToken);
+
+        Task<int> Restore(long id, CancellationToken cancellationToken);
+
+        Task<int> HardDelete(long id, CancellationToken cancellationToken);
 
         Task<int> SoftDeleteByLeadId(long leadId, CancellationToken cancellationToken);
 

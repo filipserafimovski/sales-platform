@@ -124,6 +124,21 @@ namespace SalesPlatform.Application.Common
             );
         }
 
+        public static async Task HardDeleteOrderGraph(
+            IRepository repository,
+            long orderId,
+            CancellationToken cancellationToken
+        )
+        {
+            await repository.OrderItems.HardDeleteByOrderId(orderId, cancellationToken);
+
+            var deletedOrders = await repository.Orders.HardDelete(orderId, cancellationToken);
+            if (deletedOrders <= 0)
+            {
+                throw new NotFoundException($"Deleted order with Id = {orderId} not found");
+            }
+        }
+
         public static async Task<LeadCascadeHardDeleteResult> HardDeleteLeadGraph(
             IRepository repository,
             long leadId,
@@ -294,6 +309,23 @@ namespace SalesPlatform.Application.Common
 
             await cache.RemoveByPrefixAsync(
                 CacheKeys.Analytics.RevenueBySalesManagerPrefix(order.OverseenByManagerId),
+                cancellationToken
+            );
+        }
+
+        public static async Task InvalidateRevenueAnalytics(
+            ICache cache,
+            IRepository repository,
+            Order order,
+            CancellationToken cancellationToken
+        )
+        {
+            await InvalidateCachedRevenueCollections(cache, order, cancellationToken);
+
+            var (quarterStart, quarterEnd) = DateTimeHelpers.GetCurrentQuarter();
+            await repository.Analytics.RebuildQuarterlyLeaderboard(
+                quarterStart,
+                quarterEnd,
                 cancellationToken
             );
         }
