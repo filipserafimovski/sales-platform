@@ -73,6 +73,29 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader);
         }
 
+        public async Task<Employee?> GetInactiveById(long id, CancellationToken cancellationToken)
+        {
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, includePassword: false, asDto: false);
+            sql.AppendLine(
+                """
+                WHERE e.Id = @id
+                    AND e.IsActive = 0;
+                """
+            );
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            return ConstructEmployee(reader);
+        }
+
         public async Task<EmployeeDto?> GetDtoById(long id, CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
@@ -235,6 +258,223 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 SET IsActive = 0
                 WHERE Id = @id
                     AND IsActive = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM operations_Employees
+                WHERE Id = @id
+                    AND IsActive = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<EmployeeHardDeleteResult> HardDeleteOperationalReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var noCallListEntries = await HardDeleteNoCallListReferences(id, cancellationToken);
+            var activityReports = await HardDeleteActivityReportReferences(id, cancellationToken);
+            var leaderboardRows = await HardDeleteLeaderboardReferences(id, cancellationToken);
+            var overseenOrdersDetached = await DetachOverseenOrders(id, cancellationToken);
+            var orderItems = await HardDeleteOrderItemReferences(id, cancellationToken);
+            var orders = await HardDeleteOrderReferences(id, cancellationToken);
+            var followUps = await HardDeleteFollowUpReferences(id, cancellationToken);
+            var leads = await HardDeleteLeadReferences(id, cancellationToken);
+            var contacts = await HardDeleteContactReferences(id, cancellationToken);
+
+            return new EmployeeHardDeleteResult(
+                noCallListEntries,
+                activityReports,
+                leaderboardRows,
+                overseenOrdersDetached,
+                orderItems,
+                orders,
+                followUps,
+                leads,
+                contacts
+            );
+        }
+
+        private async Task<int> HardDeleteNoCallListReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE ncl
+                FROM sales_NoCallList ncl
+                LEFT JOIN sales_Contacts con ON con.Id = ncl.ContactId
+                WHERE ncl.CreatedBy = @id
+                    OR con.CreatedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteActivityReportReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM analytics_ActivityReports
+                WHERE EmployeeId = @id
+                    OR RequestedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteLeaderboardReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM analytics_Leaderboard
+                WHERE EmployeeId = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> DetachOverseenOrders(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                UPDATE operations_Orders
+                SET OverseenByManagerId = NULL
+                WHERE OverseenByManagerId = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteOrderItemReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE oi
+                FROM operations_OrderItems oi
+                INNER JOIN operations_Orders o ON o.Id = oi.OrderId
+                WHERE o.SalesRepId = @id
+                    OR o.LeadId IN (
+                        SELECT l.Id
+                        FROM sales_Leads l
+                        LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                        WHERE l.SalesRepId = @id
+                            OR con.CreatedBy = @id
+                    );
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteOrderReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE o
+                FROM operations_Orders o
+                WHERE o.SalesRepId = @id
+                    OR o.LeadId IN (
+                        SELECT l.Id
+                        FROM sales_Leads l
+                        LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                        WHERE l.SalesRepId = @id
+                            OR con.CreatedBy = @id
+                    );
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteFollowUpReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE f
+                FROM sales_FollowUps f
+                LEFT JOIN sales_Leads l ON l.Id = f.LeadId
+                LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                WHERE f.AssignedTo = @id
+                    OR l.SalesRepId = @id
+                    OR con.CreatedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteLeadReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE l
+                FROM sales_Leads l
+                LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                WHERE l.SalesRepId = @id
+                    OR con.CreatedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteContactReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM sales_Contacts
+                WHERE CreatedBy = @id;
                 """;
 
             await using var cmd = await CreateCommand(sql, cancellationToken);
@@ -420,6 +660,23 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@productId", productId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
+        public async Task<int> CountAssignedEmployees(
+            long managerId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM operations_Employees
+                WHERE ManagerId = @managerId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@managerId", managerId);
 
             return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
         }

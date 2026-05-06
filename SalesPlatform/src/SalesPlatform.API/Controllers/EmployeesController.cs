@@ -68,6 +68,14 @@ public class EmployeesController(
     }
 
     [Authorize(Roles = "Admin")]
+    [HttpDelete("{id:long}/hard")]
+    public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new HardDeleteEmployeeCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
     [HttpPatch("{id:long}/assign-manager")]
     public async Task<IActionResult> AssignManager(
         long id,

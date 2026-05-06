@@ -28,6 +28,15 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         {
             var sql = $"""
                 SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE analytics_ActivityReports;
+                TRUNCATE TABLE analytics_Leaderboard;
+                TRUNCATE TABLE sales_NoCallList;
+                TRUNCATE TABLE operations_OrderItems;
+                TRUNCATE TABLE operations_Orders;
+                TRUNCATE TABLE sales_FollowUps;
+                TRUNCATE TABLE sales_Leads;
+                TRUNCATE TABLE sales_Contacts;
+                TRUNCATE TABLE operations_Companies;
                 TRUNCATE TABLE operations_Products;
                 TRUNCATE TABLE operations_Employees;
                 SET FOREIGN_KEY_CHECKS=1;
@@ -163,6 +172,50 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetInactiveById_ReturnsInactiveEmployeeOnly()
+        {
+            var activeId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Active Employee",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "active-inactive-check@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var inactiveId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Inactive Employee",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "inactive-check@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Employees.Deactivate(inactiveId, CancellationToken.None);
+
+            var activeLookup = await _repository.Employees.GetInactiveById(
+                activeId,
+                CancellationToken.None
+            );
+            var inactiveLookup = await _repository.Employees.GetInactiveById(
+                inactiveId,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeLookup, Is.Null);
+                Assert.That(inactiveLookup, Is.Not.Null);
+                Assert.That(inactiveLookup!.Id, Is.EqualTo(inactiveId));
+            });
+        }
+
+        [Test]
         public async Task AssignManager_Works()
         {
             var managerId = await _repository.Employees.Create(
@@ -282,6 +335,95 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 await _repository.Employees.GetById(activeEmployeeId, CancellationToken.None),
                 Is.Not.Null
             );
+        }
+
+        [Test]
+        public async Task CountAssignedEmployees_IncludesInactiveAssignedEmployees()
+        {
+            var managerId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Assigned Manager",
+                    Role = EmployeeRole.SalesManager,
+                    PasswordHash = string.Empty,
+                    Email = "assigned-manager@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var salesRepId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Assigned Rep",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "assigned-rep@test.com",
+                    ManagerId = managerId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Employees.Deactivate(salesRepId, CancellationToken.None);
+
+            var count = await _repository.Employees.CountAssignedEmployees(
+                managerId,
+                CancellationToken.None
+            );
+
+            Assert.That(count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task HardDelete_RemovesInactiveEmployeeOnly()
+        {
+            var activeId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Active Hard Delete",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "active-hard-delete@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var inactiveId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Inactive Hard Delete",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "inactive-hard-delete@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Employees.Deactivate(inactiveId, CancellationToken.None);
+
+            var activeRows = await _repository.Employees.HardDelete(
+                activeId,
+                CancellationToken.None
+            );
+            var inactiveRows = await _repository.Employees.HardDelete(
+                inactiveId,
+                CancellationToken.None
+            );
+            var activeEmployee = await _repository.Employees.GetById(
+                activeId,
+                CancellationToken.None
+            );
+            var inactiveEmployee = await _repository.Employees.GetInactiveById(
+                inactiveId,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeRows, Is.EqualTo(0));
+                Assert.That(inactiveRows, Is.EqualTo(1));
+                Assert.That(activeEmployee, Is.Not.Null);
+                Assert.That(inactiveEmployee, Is.Null);
+            });
         }
 
         [Test]

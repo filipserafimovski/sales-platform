@@ -3,6 +3,7 @@ using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.DTOs;
@@ -24,10 +25,12 @@ namespace SalesPlatform.Application.Tests.Employees
         private Mock<IRepository> _repo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<IProductRepository> _productRepo = null!;
+        private Mock<IUnitOfWork> _unitOfWork = null!;
 
         private CreateEmployeeHandler _createHandler = null!;
         private UpdateEmployeeHandler _updateHandler = null!;
         private DeactivateEmployeeHandler _deactivateHandler = null!;
+        private HardDeleteEmployeeHandler _hardDeleteHandler = null!;
         private GetEmployeeByIdHandler _getByIdHandler = null!;
         private GetAllEmployeesHandler _getAllHandler = null!;
         private GetCurrentEmployeeHandler _getCurrentEmployeeHandler = null!;
@@ -46,6 +49,14 @@ namespace SalesPlatform.Application.Tests.Employees
             _repo = new Mock<IRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
             _productRepo = new Mock<IProductRepository>();
+            _unitOfWork = new Mock<IUnitOfWork>();
+            _unitOfWork
+                .Setup(x => x.BeginTransactionAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork
+                .Setup(x => x.CommitAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.RollbackAsync()).Returns(Task.CompletedTask);
 
             _repo.SetupGet(x => x.Employees).Returns(_employeeRepo.Object);
             _repo.SetupGet(x => x.Products).Returns(_productRepo.Object);
@@ -65,6 +76,13 @@ namespace SalesPlatform.Application.Tests.Employees
             _deactivateHandler = new DeactivateEmployeeHandler(
                 new Mock<ILogger<DeactivateEmployeeHandler>>().Object,
                 _currentUser.Object,
+                _repo.Object,
+                _cache.Object
+            );
+            _hardDeleteHandler = new HardDeleteEmployeeHandler(
+                new Mock<ILogger<HardDeleteEmployeeHandler>>().Object,
+                _currentUser.Object,
+                _unitOfWork.Object,
                 _repo.Object,
                 _cache.Object
             );
@@ -180,23 +198,8 @@ namespace SalesPlatform.Application.Tests.Employees
                     }
                 );
             _employeeRepo
-                .Setup(x => x.GetByManagerId(10, 1, 1, CancellationToken.None, null))
-                .ReturnsAsync(
-                    new PagedResult<EmployeeDto>(
-                        [
-                            new EmployeeDto
-                            {
-                                Id = 20,
-                                Name = "Rep",
-                                Role = EmployeeRole.SalesRep,
-                                ManagerId = 10,
-                            },
-                        ],
-                        1,
-                        1,
-                        1
-                    )
-                );
+                .Setup(x => x.CountAssignedEmployees(10, CancellationToken.None))
+                .ReturnsAsync(1);
 
             Assert.ThrowsAsync<BusinessRuleException>(() =>
                 _deactivateHandler.Handle(new DeactivateEmployeeCommand(10), CancellationToken.None)
@@ -221,8 +224,8 @@ namespace SalesPlatform.Application.Tests.Employees
                     }
                 );
             _employeeRepo
-                .Setup(x => x.GetByManagerId(10, 1, 1, CancellationToken.None, null))
-                .ReturnsAsync(new PagedResult<EmployeeDto>([], 1, 1, 0));
+                .Setup(x => x.CountAssignedEmployees(10, CancellationToken.None))
+                .ReturnsAsync(0);
             _employeeRepo.Setup(x => x.Deactivate(10, CancellationToken.None)).ReturnsAsync(1);
 
             await _deactivateHandler.Handle(
@@ -231,6 +234,139 @@ namespace SalesPlatform.Application.Tests.Employees
             );
 
             _employeeRepo.Verify(x => x.Deactivate(10, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public void HardDeleteEmployee_ThrowsWhenDeletingSelf()
+        {
+            _currentUser.Setup(x => x.EmployeeId).Returns(10);
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _hardDeleteHandler.Handle(new HardDeleteEmployeeCommand(10), CancellationToken.None)
+            );
+
+            _unitOfWork.Verify(
+                x => x.BeginTransactionAsync(It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void HardDeleteEmployee_ThrowsIfInactiveEmployeeNotFound()
+        {
+            _currentUser.Setup(x => x.EmployeeId).Returns(99);
+            _employeeRepo
+                .Setup(x => x.GetInactiveById(10, CancellationToken.None))
+                .ReturnsAsync((Employee?)null);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _hardDeleteHandler.Handle(new HardDeleteEmployeeCommand(10), CancellationToken.None)
+            );
+
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
+            _employeeRepo.Verify(
+                x =>
+                    x.HardDeleteOperationalReferences(
+                        It.IsAny<long>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void HardDeleteEmployee_ThrowsIfEmployeesStillReportToTarget()
+        {
+            _currentUser.Setup(x => x.EmployeeId).Returns(99);
+            _employeeRepo
+                .Setup(x => x.GetInactiveById(10, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 10,
+                        Name = "Inactive Manager",
+                        Role = EmployeeRole.SalesManager,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.CountAssignedEmployees(10, CancellationToken.None))
+                .ReturnsAsync(1);
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _hardDeleteHandler.Handle(new HardDeleteEmployeeCommand(10), CancellationToken.None)
+            );
+
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
+            _employeeRepo.Verify(
+                x =>
+                    x.HardDeleteOperationalReferences(
+                        It.IsAny<long>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public async Task HardDeleteEmployee_CleansOperationalReferencesAndInvalidatesCaches()
+        {
+            _currentUser.Setup(x => x.EmployeeId).Returns(99);
+            _employeeRepo
+                .Setup(x => x.GetInactiveById(10, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 10,
+                        Name = "Inactive Rep",
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 5,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.CountAssignedEmployees(10, CancellationToken.None))
+                .ReturnsAsync(0);
+            _employeeRepo
+                .Setup(x => x.HardDeleteOperationalReferences(10, CancellationToken.None))
+                .ReturnsAsync(new EmployeeHardDeleteResult(1, 2, 3, 4, 5, 6, 7, 8, 9));
+            _employeeRepo.Setup(x => x.HardDelete(10, CancellationToken.None)).ReturnsAsync(1);
+
+            await _hardDeleteHandler.Handle(
+                new HardDeleteEmployeeCommand(10),
+                CancellationToken.None
+            );
+
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
+            _employeeRepo.Verify(
+                x => x.HardDeleteOperationalReferences(10, CancellationToken.None),
+                Times.Once
+            );
+            _employeeRepo.Verify(x => x.HardDelete(10, CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(CacheKeys.Employees.GetAll(), CancellationToken.None),
+                Times.Once
+            );
+            _cache.Verify(
+                x =>
+                    x.RemoveByPrefixAsync(
+                        CacheKeys.Employees.GetAllManagedBy(5),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(CacheKeys.NoCallList, CancellationToken.None),
+                Times.Once
+            );
+            _cache.Verify(
+                x =>
+                    x.RemoveByPrefixAsync(
+                        CacheKeys.Analytics.RevenueBySalesRepPrefix(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
         }
 
         [Test]
