@@ -10,10 +10,11 @@ public interface ICompanyRepository
         int page,
         int pageSize,
         string? search,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool deletedOnly = false
     );
 
-    Task<Company?> GetById(long id, CancellationToken cancellationToken);
+    Task<Company?> GetById(long id, CancellationToken cancellationToken, bool deletedOnly = false);
 
     Task<Company?> GetByNameAndIndustry(
         string name,
@@ -34,4 +35,8 @@ public interface ICompanyRepository
     Task<int> Update(Company company, CancellationToken cancellationToken);
 
     Task<int> SoftDelete(long id, CancellationToken cancellationToken);
+
+    Task<int> Restore(long id, CancellationToken cancellationToken);
+
+    Task<int> HardDelete(long id, CancellationToken cancellationToken);
 }

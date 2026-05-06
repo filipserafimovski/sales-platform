@@ -22,12 +22,15 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<IReadOnlyList<long>> GetIdsByCompanyId(
             long companyId,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            bool includeSoftDeleted = false
         );
 
         Task<int> Update(Contact contact, CancellationToken cancellationToken);
 
         Task<int> SoftDelete(long id, CancellationToken cancellationToken);
+
+        Task<int> HardDelete(long id, CancellationToken cancellationToken);
 
         Task<Contact?> GetByEmail(string email, CancellationToken cancellationToken);
 

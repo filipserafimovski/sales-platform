@@ -15,7 +15,8 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         int page,
         int pageSize,
         string? search,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        bool deletedOnly = false
     )
     {
         var normalizedSearch = string.IsNullOrWhiteSpace(search)
@@ -34,14 +35,14 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         var countSql = $"""
             SELECT COUNT(*)
             FROM operations_Companies
-            WHERE IsDeleted = 0
+            WHERE IsDeleted = @deletedOnly
                 {searchPredicate};
             """;
 
         var sql = $"""
             SELECT Id, Name, Industry, CustomIndustryName, CreatedAt
             FROM operations_Companies
-            WHERE IsDeleted = 0
+            WHERE IsDeleted = @deletedOnly
                 {searchPredicate}
             ORDER BY Name ASC, Id ASC
             LIMIT @limit OFFSET @offset;
@@ -51,6 +52,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         var offset = (page - 1) * pageSize;
 
         await using var countCmd = await CreateCommand(countSql, cancellationToken);
+        countCmd.AddParameter("@deletedOnly", deletedOnly);
         if (normalizedSearch is not null)
         {
             countCmd.AddParameter("@search", normalizedSearch);
@@ -59,6 +61,7 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
         await using var cmd = await CreateCommand(sql, cancellationToken);
+        cmd.AddParameter("@deletedOnly", deletedOnly);
         cmd.AddParameter("@limit", pageSize);
         cmd.AddParameter("@offset", offset);
         if (normalizedSearch is not null)
@@ -75,17 +78,22 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return new PagedResult<Company>(companies, page, pageSize, totalCount);
     }
 
-    public async Task<Company?> GetById(long id, CancellationToken cancellationToken)
+    public async Task<Company?> GetById(
+        long id,
+        CancellationToken cancellationToken,
+        bool deletedOnly = false
+    )
     {
         var sql = $"""
             SELECT Id, Name, Industry, CustomIndustryName, CreatedAt
             FROM operations_Companies
             WHERE Id = @id
-                AND IsDeleted = 0;
+                AND IsDeleted = @deletedOnly;
             """;
 
         await using var cmd = await CreateCommand(sql, cancellationToken);
         cmd.AddParameter("@id", id);
+        cmd.AddParameter("@deletedOnly", deletedOnly);
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
@@ -199,6 +207,36 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             SET IsDeleted = 1
             WHERE Id = @id
                 AND IsDeleted = 0;
+            """;
+
+        await using var cmd = await CreateCommand(sql, cancellationToken);
+        cmd.AddParameter("@id", id);
+
+        return await cmd.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<int> Restore(long id, CancellationToken cancellationToken)
+    {
+        var sql = """
+            UPDATE operations_Companies
+            SET IsDeleted = 0
+            WHERE Id = @id
+                AND IsDeleted = 1;
+            """;
+
+        await using var cmd = await CreateCommand(sql, cancellationToken);
+        cmd.AddParameter("@id", id);
+
+        return await cmd.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
+    {
+        var sql = """
+            DELETE
+            FROM operations_Companies
+            WHERE Id = @id
+                AND IsDeleted = 1;
             """;
 
         await using var cmd = await CreateCommand(sql, cancellationToken);

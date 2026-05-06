@@ -197,6 +197,20 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        public async Task<int> HardDeleteByLeadId(long leadId, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM operations_Orders
+                WHERE LeadId = @leadId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@leadId", leadId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         public async Task<PagedResult<OrderDto>> GetBySalesReps(
             IReadOnlyList<long> salesRepIds,
             int page,

@@ -82,6 +82,12 @@ public interface IAnalyticsRepository
         CancellationToken cancellationToken
     );
 
+    Task RebuildQuarterlyLeaderboard(
+        DateTime start,
+        DateTime end,
+        CancellationToken cancellationToken
+    );
+
     Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(
         DateTime start,
         CancellationToken cancellationToken

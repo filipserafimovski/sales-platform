@@ -14,6 +14,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task HardDeleteByOrderId(long orderId, CancellationToken cancellationToken);
 
+        Task<int> HardDeleteByLeadId(long leadId, CancellationToken cancellationToken);
+
         Task<OrderItem?> GetById(long id, CancellationToken cancellationToken);
 
         Task<OrderItemDto?> GetDtoById(long id, CancellationToken cancellationToken);

@@ -186,6 +186,120 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetAll_WithDeletedOnly_ReturnsSoftDeletedCompaniesOnly()
+        {
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Active Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Company",
+                    Industry = CompanyIndustry.Finance,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(deletedId, CancellationToken.None);
+
+            var deletedCompanies = await _repository.Companies.GetAll(
+                1,
+                50,
+                "Deleted",
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedCompanies.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedCompanies.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedCompanies.Items[0].Id, Is.EqualTo(deletedId));
+            });
+        }
+
+        [Test]
+        public async Task Restore_RestoresSoftDeletedCompany()
+        {
+            var id = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Restore Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(id, CancellationToken.None);
+
+            var affectedRows = await _repository.Companies.Restore(id, CancellationToken.None);
+            var restored = await _repository.Companies.GetById(id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(affectedRows, Is.EqualTo(1));
+                Assert.That(restored, Is.Not.Null);
+                Assert.That(restored!.Name, Is.EqualTo("Restore Company"));
+            });
+        }
+
+        [Test]
+        public async Task HardDelete_RemovesSoftDeletedCompanyOnly()
+        {
+            var activeId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Active Hard Delete Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Hard Delete Company",
+                    Industry = CompanyIndustry.Finance,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(deletedId, CancellationToken.None);
+
+            var activeRows = await _repository.Companies.HardDelete(
+                activeId,
+                CancellationToken.None
+            );
+            var deletedRows = await _repository.Companies.HardDelete(
+                deletedId,
+                CancellationToken.None
+            );
+            var activeCompany = await _repository.Companies.GetById(
+                activeId,
+                CancellationToken.None
+            );
+            var deletedCompany = await _repository.Companies.GetById(
+                deletedId,
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeRows, Is.EqualTo(0));
+                Assert.That(deletedRows, Is.EqualTo(1));
+                Assert.That(activeCompany, Is.Not.Null);
+                Assert.That(deletedCompany, Is.Null);
+            });
+        }
+
+        [Test]
         public async Task GetByNameAndIndustry_DeletedCompany_ReturnsNull()
         {
             await _repository.Companies.Create(

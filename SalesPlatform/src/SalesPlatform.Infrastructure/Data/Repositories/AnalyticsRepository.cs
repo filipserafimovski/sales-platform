@@ -594,6 +594,36 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         await ExecuteNonQueryAndClose(cmd, cancellationToken);
     }
 
+    public async Task RebuildQuarterlyLeaderboard(
+        DateTime start,
+        DateTime end,
+        CancellationToken cancellationToken
+    )
+    {
+        await DeleteQuarterlyLeaderboard(start, end, cancellationToken);
+        await UpsertQuarterlyLeaderboard(start, end, cancellationToken);
+    }
+
+    private async Task DeleteQuarterlyLeaderboard(
+        DateTime start,
+        DateTime end,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            DELETE
+            FROM analytics_Leaderboard
+            WHERE PeriodStart = @start
+                AND PeriodEnd = @end;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@start", start);
+        cmd.AddParameter("@end", end);
+
+        await ExecuteNonQueryAndClose(cmd, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<LeaderboardRow>> GetLeaderboardRows(
         DateTime start,
         CancellationToken cancellationToken

@@ -24,7 +24,9 @@ namespace SalesPlatform.Application.Tests.Companies
         private Mock<ILeadRepository> _leadRepo = null!;
         private Mock<IFollowUpRepository> _followUpRepo = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
+        private Mock<IOrderItemRepository> _orderItemRepo = null!;
         private Mock<INoCallListRepository> _nclRepo = null!;
+        private Mock<IAnalyticsRepository> _analyticsRepo = null!;
         private Mock<ICache> _cache = null!;
         private Mock<IUnitOfWork> _unitOfWork = null!;
         private Mock<IRepository> _repo = null!;
@@ -32,7 +34,10 @@ namespace SalesPlatform.Application.Tests.Companies
         private CreateCompanyHandler _createHandler = null!;
         private UpdateCompanyHandler _updateHandler = null!;
         private SoftDeleteCompanyHandler _deleteHandler = null!;
+        private RestoreCompanyHandler _restoreHandler = null!;
+        private HardDeleteCompanyHandler _hardDeleteHandler = null!;
         private GetAllCompaniesHandler _getAllHandler = null!;
+        private GetSoftDeletedCompaniesHandler _getSoftDeletedHandler = null!;
         private GetCompanyByIdHandler _getByIdHandler = null!;
 
         [SetUp]
@@ -56,7 +61,9 @@ namespace SalesPlatform.Application.Tests.Companies
             _leadRepo = new Mock<ILeadRepository>();
             _followUpRepo = new Mock<IFollowUpRepository>();
             _orderRepo = new Mock<IOrderRepository>();
+            _orderItemRepo = new Mock<IOrderItemRepository>();
             _nclRepo = new Mock<INoCallListRepository>();
+            _analyticsRepo = new Mock<IAnalyticsRepository>();
             _cache = new Mock<ICache>();
             _unitOfWork = new Mock<IUnitOfWork>();
             _unitOfWork
@@ -73,7 +80,9 @@ namespace SalesPlatform.Application.Tests.Companies
             _repo.SetupGet(x => x.Leads).Returns(_leadRepo.Object);
             _repo.SetupGet(x => x.FollowUps).Returns(_followUpRepo.Object);
             _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
+            _repo.SetupGet(x => x.OrderItems).Returns(_orderItemRepo.Object);
             _repo.SetupGet(x => x.NoCallList).Returns(_nclRepo.Object);
+            _repo.SetupGet(x => x.Analytics).Returns(_analyticsRepo.Object);
 
             _createHandler = new CreateCompanyHandler(
                 new Mock<ILogger<CreateCompanyHandler>>().Object,
@@ -92,8 +101,25 @@ namespace SalesPlatform.Application.Tests.Companies
                 _unitOfWork.Object,
                 _repo.Object
             );
+            _restoreHandler = new RestoreCompanyHandler(
+                new Mock<ILogger<RestoreCompanyHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _hardDeleteHandler = new HardDeleteCompanyHandler(
+                new Mock<ILogger<HardDeleteCompanyHandler>>().Object,
+                _currentUser.Object,
+                _cache.Object,
+                _unitOfWork.Object,
+                _repo.Object
+            );
             _getAllHandler = new GetAllCompaniesHandler(
                 new Mock<ILogger<GetAllCompaniesHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getSoftDeletedHandler = new GetSoftDeletedCompaniesHandler(
+                new Mock<ILogger<GetSoftDeletedCompaniesHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object
             );
@@ -278,6 +304,24 @@ namespace SalesPlatform.Application.Tests.Companies
         }
 
         [Test]
+        public async Task GetSoftDeletedCompanies_PassesSearchToRepository()
+        {
+            _companyRepo
+                .Setup(x => x.GetAll(1, 10, "Deleted", CancellationToken.None, true))
+                .ReturnsAsync(new PagedResult<Company>([], 1, 10, 0));
+
+            await _getSoftDeletedHandler.Handle(
+                new GetSoftDeletedCompaniesQuery(1, 10, "Deleted"),
+                CancellationToken.None
+            );
+
+            _companyRepo.Verify(
+                x => x.GetAll(1, 10, "Deleted", CancellationToken.None, true),
+                Times.Once
+            );
+        }
+
+        [Test]
         public async Task GetCompanyById_ReturnsCompany()
         {
             _companyRepo
@@ -438,6 +482,151 @@ namespace SalesPlatform.Application.Tests.Companies
             );
             _leadRepo.Verify(
                 x => x.SoftDelete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
+        }
+
+        [Test]
+        public async Task RestoreCompany_RestoresSoftDeletedCompany()
+        {
+            _companyRepo.Setup(x => x.Restore(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _restoreHandler.Handle(new RestoreCompanyCommand(1), CancellationToken.None);
+
+            _companyRepo.Verify(x => x.Restore(1, CancellationToken.None), Times.Once);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void RestoreCompany_ThrowsIfDeletedCompanyNotFound()
+        {
+            _companyRepo.Setup(x => x.Restore(1, CancellationToken.None)).ReturnsAsync(0);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _restoreHandler.Handle(new RestoreCompanyCommand(1), CancellationToken.None)
+            );
+        }
+
+        [Test]
+        public async Task HardDeleteCompany_HardDeletesCompanyGraphInTransaction()
+        {
+            _companyRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync(
+                    new Company
+                    {
+                        Id = 1,
+                        Name = "Deleted Co",
+                        Industry = CompanyIndustry.Tech,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
+            _contactRepo
+                .Setup(x => x.GetIdsByCompanyId(1, CancellationToken.None, true))
+                .ReturnsAsync([5, 6]);
+            _nclRepo.Setup(x => x.HardDeleteByCompanyId(1, CancellationToken.None)).ReturnsAsync(1);
+            _nclRepo.Setup(x => x.HardDeleteByContactId(5, CancellationToken.None)).ReturnsAsync(1);
+            _nclRepo.Setup(x => x.HardDeleteByContactId(6, CancellationToken.None)).ReturnsAsync(0);
+            _leadRepo
+                .Setup(x => x.GetIdsByContactId(5, CancellationToken.None, true))
+                .ReturnsAsync([10]);
+            _leadRepo
+                .Setup(x => x.GetIdsByContactId(6, CancellationToken.None, true))
+                .ReturnsAsync([11, 12]);
+            _orderItemRepo
+                .Setup(x => x.HardDeleteByLeadId(10, CancellationToken.None))
+                .ReturnsAsync(2);
+            _orderItemRepo
+                .Setup(x => x.HardDeleteByLeadId(11, CancellationToken.None))
+                .ReturnsAsync(1);
+            _orderItemRepo
+                .Setup(x => x.HardDeleteByLeadId(12, CancellationToken.None))
+                .ReturnsAsync(0);
+            _orderRepo.Setup(x => x.HardDeleteByLeadId(10, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.HardDeleteByLeadId(11, CancellationToken.None)).ReturnsAsync(1);
+            _orderRepo.Setup(x => x.HardDeleteByLeadId(12, CancellationToken.None)).ReturnsAsync(0);
+            _followUpRepo
+                .Setup(x => x.HardDeleteByLeadId(10, CancellationToken.None))
+                .ReturnsAsync(2);
+            _followUpRepo
+                .Setup(x => x.HardDeleteByLeadId(11, CancellationToken.None))
+                .ReturnsAsync(1);
+            _followUpRepo
+                .Setup(x => x.HardDeleteByLeadId(12, CancellationToken.None))
+                .ReturnsAsync(0);
+            _leadRepo.Setup(x => x.HardDelete(10, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.HardDelete(11, CancellationToken.None)).ReturnsAsync(1);
+            _leadRepo.Setup(x => x.HardDelete(12, CancellationToken.None)).ReturnsAsync(1);
+            _contactRepo.Setup(x => x.HardDelete(5, CancellationToken.None)).ReturnsAsync(1);
+            _contactRepo.Setup(x => x.HardDelete(6, CancellationToken.None)).ReturnsAsync(1);
+            _companyRepo.Setup(x => x.HardDelete(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _hardDeleteHandler.Handle(
+                new HardDeleteCompanyCommand(1),
+                CancellationToken.None
+            );
+
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
+            _companyRepo.Verify(x => x.GetById(1, CancellationToken.None, true), Times.Once);
+            _contactRepo.Verify(
+                x => x.GetIdsByCompanyId(1, CancellationToken.None, true),
+                Times.Once
+            );
+            _nclRepo.Verify(x => x.HardDeleteByCompanyId(1, CancellationToken.None), Times.Once);
+            _nclRepo.Verify(x => x.HardDeleteByContactId(5, CancellationToken.None), Times.Once);
+            _nclRepo.Verify(x => x.HardDeleteByContactId(6, CancellationToken.None), Times.Once);
+            _companyRepo.Verify(x => x.HardDelete(1, CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(CacheKeys.NoCallList, CancellationToken.None),
+                Times.Once
+            );
+            _cache.Verify(
+                x =>
+                    x.RemoveByPrefixAsync(
+                        CacheKeys.Analytics.RevenueBySalesRepPrefix(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _analyticsRepo.Verify(
+                x =>
+                    x.RebuildQuarterlyLeaderboard(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public void HardDeleteCompany_ThrowsIfDeletedCompanyNotFound_AndRollsBack()
+        {
+            _companyRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync((Company?)null);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _hardDeleteHandler.Handle(new HardDeleteCompanyCommand(1), CancellationToken.None)
+            );
+
+            _contactRepo.Verify(
+                x =>
+                    x.GetIdsByCompanyId(
+                        It.IsAny<long>(),
+                        It.IsAny<CancellationToken>(),
+                        It.IsAny<bool>()
+                    ),
+                Times.Never
+            );
+            _companyRepo.Verify(
+                x => x.HardDelete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
                 Times.Never
             );
             _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);

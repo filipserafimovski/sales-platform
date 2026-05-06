@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Common.Deletion;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -63,7 +64,7 @@ namespace SalesPlatform.Application.Common
             return newCompany;
         }
 
-        public static async Task<LeadCascadeDeleteResult> SoftDeleteLeadGraph(
+        public static async Task<LeadCascadeSoftDeleteResult> SoftDeleteLeadGraph(
             IRepository repository,
             long leadId,
             CancellationToken cancellationToken
@@ -78,10 +79,10 @@ namespace SalesPlatform.Application.Common
                 cancellationToken
             );
 
-            return new LeadCascadeDeleteResult(deletedFollowUps, deletedOrders);
+            return new LeadCascadeSoftDeleteResult(deletedFollowUps, deletedOrders);
         }
 
-        public static async Task<ContactCascadeDeleteResult> SoftDeleteContactGraph(
+        public static async Task<ContactCascadeSoftDeleteResult> SoftDeleteContactGraph(
             IRepository repository,
             long contactId,
             CancellationToken cancellationToken
@@ -115,10 +116,139 @@ namespace SalesPlatform.Application.Common
                 deletedOrders += deleteResult.Orders;
             }
 
-            return new ContactCascadeDeleteResult(
+            return new ContactCascadeSoftDeleteResult(
                 leadIds.Count,
                 deletedFollowUps,
                 deletedOrders,
+                deletedNoCallListEntries
+            );
+        }
+
+        private static async Task<LeadCascadeHardDeleteResult> HardDeleteLeadGraph(
+            IRepository repository,
+            long leadId,
+            CancellationToken cancellationToken
+        )
+        {
+            var deletedOrderItems = await repository.OrderItems.HardDeleteByLeadId(
+                leadId,
+                cancellationToken
+            );
+            var deletedOrders = await repository.Orders.HardDeleteByLeadId(
+                leadId,
+                cancellationToken
+            );
+            var deletedFollowUps = await repository.FollowUps.HardDeleteByLeadId(
+                leadId,
+                cancellationToken
+            );
+            var deletedLeads = await repository.Leads.HardDelete(leadId, cancellationToken);
+
+            return new LeadCascadeHardDeleteResult(
+                deletedLeads,
+                deletedFollowUps,
+                deletedOrders,
+                deletedOrderItems
+            );
+        }
+
+        private static async Task<ContactCascadeHardDeleteResult> HardDeleteContactGraph(
+            IRepository repository,
+            long contactId,
+            CancellationToken cancellationToken
+        )
+        {
+            var leadIds = await repository.Leads.GetIdsByContactId(
+                contactId,
+                cancellationToken,
+                includeSoftDeleted: true
+            );
+
+            var deletedNoCallListEntries = await repository.NoCallList.HardDeleteByContactId(
+                contactId,
+                cancellationToken
+            );
+
+            var deletedLeads = 0;
+            var deletedFollowUps = 0;
+            var deletedOrders = 0;
+            var deletedOrderItems = 0;
+            foreach (var leadId in leadIds)
+            {
+                var deleteResult = await HardDeleteLeadGraph(repository, leadId, cancellationToken);
+                deletedLeads += deleteResult.Leads;
+                deletedFollowUps += deleteResult.FollowUps;
+                deletedOrders += deleteResult.Orders;
+                deletedOrderItems += deleteResult.OrderItems;
+            }
+
+            var deletedContacts = await repository.Contacts.HardDelete(
+                contactId,
+                cancellationToken
+            );
+
+            return new ContactCascadeHardDeleteResult(
+                deletedContacts,
+                deletedLeads,
+                deletedFollowUps,
+                deletedOrders,
+                deletedOrderItems,
+                deletedNoCallListEntries
+            );
+        }
+
+        public static async Task<CompanyCascadeHardDeleteResult> HardDeleteCompanyGraph(
+            IRepository repository,
+            long companyId,
+            CancellationToken cancellationToken
+        )
+        {
+            var contactIds = await repository.Contacts.GetIdsByCompanyId(
+                companyId,
+                cancellationToken,
+                includeSoftDeleted: true
+            );
+
+            var deletedNoCallListEntries = await repository.NoCallList.HardDeleteByCompanyId(
+                companyId,
+                cancellationToken
+            );
+
+            var deletedContacts = 0;
+            var deletedLeads = 0;
+            var deletedFollowUps = 0;
+            var deletedOrders = 0;
+            var deletedOrderItems = 0;
+            foreach (var contactId in contactIds)
+            {
+                var deleteResult = await HardDeleteContactGraph(
+                    repository,
+                    contactId,
+                    cancellationToken
+                );
+                deletedContacts += deleteResult.Contacts;
+                deletedLeads += deleteResult.Leads;
+                deletedFollowUps += deleteResult.FollowUps;
+                deletedOrders += deleteResult.Orders;
+                deletedOrderItems += deleteResult.OrderItems;
+                deletedNoCallListEntries += deleteResult.NoCallListEntries;
+            }
+
+            var deletedCompanies = await repository.Companies.HardDelete(
+                companyId,
+                cancellationToken
+            );
+            if (deletedCompanies <= 0)
+            {
+                throw new NotFoundException($"Deleted company with Id = {companyId} not found");
+            }
+
+            return new CompanyCascadeHardDeleteResult(
+                deletedContacts,
+                deletedLeads,
+                deletedFollowUps,
+                deletedOrders,
+                deletedOrderItems,
                 deletedNoCallListEntries
             );
         }
@@ -192,13 +322,4 @@ namespace SalesPlatform.Application.Common
             }
         }
     }
-
-    public readonly record struct LeadCascadeDeleteResult(int FollowUps, int Orders);
-
-    public readonly record struct ContactCascadeDeleteResult(
-        int Leads,
-        int FollowUps,
-        int Orders,
-        int NoCallListEntries
-    );
 }

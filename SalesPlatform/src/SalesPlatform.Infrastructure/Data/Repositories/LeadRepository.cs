@@ -228,14 +228,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
         public async Task<IReadOnlyList<long>> GetIdsByContactId(
             long contactId,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            bool includeSoftDeleted = false
         )
         {
+            var softDeletePredicate = includeSoftDeleted ? "" : "AND IsDeleted = 0";
             var sql = $"""
                 SELECT Id
                 FROM sales_Leads
                 WHERE ContactId = @contactId
-                    AND IsDeleted = 0
+                    {softDeletePredicate}
                 ORDER BY Id;
                 """;
 
@@ -250,6 +252,20 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return leadIds;
+        }
+
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM sales_Leads
+                WHERE Id = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         public async Task<int> ClearInactiveLeads(CancellationToken cancellationToken)

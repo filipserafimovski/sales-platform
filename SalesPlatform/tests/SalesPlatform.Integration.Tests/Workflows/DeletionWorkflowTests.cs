@@ -477,6 +477,193 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
+        public async Task HardDeleteCompany_HardDeletesCompanyAndAllRelatedContactGraphs()
+        {
+            var companyId = await Repo.Companies.Create(
+                new Company
+                {
+                    Name = "Hard Delete Cascade Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var firstContactId = await Repo.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = companyId,
+                    Name = "First Hard Delete Contact",
+                    Email = "first-hard-delete-contact@test.com",
+                    Phone = "111",
+                    CreatedBy = EmployeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var secondContactId = await Repo.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = companyId,
+                    Name = "Second Hard Delete Contact",
+                    Email = "second-hard-delete-contact@test.com",
+                    Phone = "222",
+                    CreatedBy = EmployeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var firstLeadId = await Repo.Leads.Create(
+                new Lead
+                {
+                    ContactId = firstContactId,
+                    SalesRepId = EmployeeId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var secondLeadId = await Repo.Leads.Create(
+                new Lead
+                {
+                    ContactId = secondContactId,
+                    SalesRepId = EmployeeId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await Repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = firstLeadId,
+                    AssignedTo = EmployeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "First hard-delete follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await Repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = secondLeadId,
+                    AssignedTo = EmployeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Second hard-delete follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var firstOrderId = await CreateOrder(firstLeadId);
+            var secondOrderId = await CreateOrder(secondLeadId);
+            await AddOrderItem(firstOrderId);
+            await AddOrderItem(secondOrderId);
+            await Repo.NoCallList.AddCompanyEntry(
+                companyId,
+                "Manual company restriction",
+                EmployeeId,
+                CancellationToken.None
+            );
+            await Repo.NoCallList.AddContactEntry(
+                firstContactId,
+                "Manual first contact restriction",
+                EmployeeId,
+                CancellationToken.None
+            );
+            await Repo.NoCallList.AddContactEntry(
+                secondContactId,
+                "Manual second contact restriction",
+                EmployeeId,
+                CancellationToken.None
+            );
+
+            await new SoftDeleteCompanyHandler(
+                NullLogger<SoftDeleteCompanyHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Cache,
+                UnitOfWork,
+                Repo
+            ).Handle(new SoftDeleteCompanyCommand(companyId), CancellationToken.None);
+
+            await new HardDeleteCompanyHandler(
+                NullLogger<HardDeleteCompanyHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Cache,
+                UnitOfWork,
+                Repo
+            ).Handle(new HardDeleteCompanyCommand(companyId), CancellationToken.None);
+
+            var companyCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_Companies WHERE Id = @id;",
+                ("@id", companyId)
+            );
+            var contactCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Contacts WHERE CompanyId = @companyId;",
+                ("@companyId", companyId)
+            );
+            var leadCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_Leads
+                WHERE ContactId IN (@firstContactId, @secondContactId);
+                """,
+                ("@firstContactId", firstContactId),
+                ("@secondContactId", secondContactId)
+            );
+            var followUpCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_FollowUps
+                WHERE LeadId IN (@firstLeadId, @secondLeadId);
+                """,
+                ("@firstLeadId", firstLeadId),
+                ("@secondLeadId", secondLeadId)
+            );
+            var orderCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_Orders
+                WHERE LeadId IN (@firstLeadId, @secondLeadId);
+                """,
+                ("@firstLeadId", firstLeadId),
+                ("@secondLeadId", secondLeadId)
+            );
+            var orderItemCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_OrderItems
+                WHERE OrderId IN (@firstOrderId, @secondOrderId);
+                """,
+                ("@firstOrderId", firstOrderId),
+                ("@secondOrderId", secondOrderId)
+            );
+            var noCallListCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_NoCallList
+                WHERE CompanyId = @companyId
+                    OR ContactId IN (@firstContactId, @secondContactId);
+                """,
+                ("@companyId", companyId),
+                ("@firstContactId", firstContactId),
+                ("@secondContactId", secondContactId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(companyCount, Is.EqualTo(0));
+                Assert.That(contactCount, Is.EqualTo(0));
+                Assert.That(leadCount, Is.EqualTo(0));
+                Assert.That(followUpCount, Is.EqualTo(0));
+                Assert.That(orderCount, Is.EqualTo(0));
+                Assert.That(orderItemCount, Is.EqualTo(0));
+                Assert.That(noCallListCount, Is.EqualTo(0));
+            });
+        }
+
+        [Test]
         public async Task HardDeleteEmployee_DeletesOperationalGraphAndDetachesOverseenOrders()
         {
             var deletedEmployeeId = await Repo.Employees.Create(
