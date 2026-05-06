@@ -124,7 +124,7 @@ namespace SalesPlatform.Application.Common
             );
         }
 
-        private static async Task<LeadCascadeHardDeleteResult> HardDeleteLeadGraph(
+        public static async Task<LeadCascadeHardDeleteResult> HardDeleteLeadGraph(
             IRepository repository,
             long leadId,
             CancellationToken cancellationToken
@@ -143,6 +143,10 @@ namespace SalesPlatform.Application.Common
                 cancellationToken
             );
             var deletedLeads = await repository.Leads.HardDelete(leadId, cancellationToken);
+            if (deletedLeads <= 0)
+            {
+                throw new NotFoundException($"Deleted lead with Id = {leadId} not found");
+            }
 
             return new LeadCascadeHardDeleteResult(
                 deletedLeads,

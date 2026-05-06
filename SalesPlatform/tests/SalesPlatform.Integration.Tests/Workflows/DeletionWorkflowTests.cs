@@ -116,6 +116,67 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
+        public async Task HardDeleteLead_HardDeletesLeadFollowUpsOrdersAndOrderItems()
+        {
+            var leadId = await CreateLead();
+            await Repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = EmployeeId,
+                    DueAt = DateTime.UtcNow.AddDays(2),
+                    Notes = "Hard-delete lead follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await Repo.Leads.UpdateStatus(leadId, LeadStatus.Won, CancellationToken.None);
+
+            var orderId = await CreateOrder(leadId);
+            await AddOrderItem(orderId);
+
+            await new SoftDeleteLeadHandler(
+                NullLogger<SoftDeleteLeadHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                UnitOfWork,
+                Repo
+            ).Handle(new SoftDeleteLeadCommand(leadId), CancellationToken.None);
+
+            await new HardDeleteLeadHandler(
+                NullLogger<HardDeleteLeadHandler>.Instance,
+                new CurrentUserMock(EmployeeId, EmployeeRole.Admin),
+                Cache,
+                UnitOfWork,
+                Repo
+            ).Handle(new HardDeleteLeadCommand(leadId), CancellationToken.None);
+
+            var leadCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Leads WHERE Id = @id;",
+                ("@id", leadId)
+            );
+            var followUpCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_FollowUps WHERE LeadId = @leadId;",
+                ("@leadId", leadId)
+            );
+            var orderCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_Orders WHERE LeadId = @leadId;",
+                ("@leadId", leadId)
+            );
+            var orderItemCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_OrderItems WHERE OrderId = @orderId;",
+                ("@orderId", orderId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(leadCount, Is.EqualTo(0));
+                Assert.That(followUpCount, Is.EqualTo(0));
+                Assert.That(orderCount, Is.EqualTo(0));
+                Assert.That(orderItemCount, Is.EqualTo(0));
+            });
+        }
+
+        [Test]
         public async Task SoftDeleteContact_SoftDeletesContactAndAllRelatedLeadGraphs()
         {
             var firstLeadId = await CreateLead();
