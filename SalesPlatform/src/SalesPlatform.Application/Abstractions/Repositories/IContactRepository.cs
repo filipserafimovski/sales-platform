@@ -31,6 +31,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task<Contact?> GetByEmail(string email, CancellationToken cancellationToken);
 
+        Task<bool> ExistsSoftDeletedByEmail(string email, CancellationToken cancellationToken);
+
         Task<int> UpdateLastContactedOn(
             long id,
             DateTime lastContactedOn,

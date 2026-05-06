@@ -51,8 +51,23 @@ namespace SalesPlatform.Application.Tests.Leads
             _contactRepo
                 .Setup(x => x.GetByEmail("a@test.com", CancellationToken.None))
                 .ReturnsAsync(new Contact() { Id = 5, CompanyId = 1 });
+            _contactRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByEmail(It.IsAny<string>(), It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync(false);
 
             _companyRepo = new Mock<ICompanyRepository>();
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(false);
 
             _nclRepo = new Mock<INoCallListRepository>();
             _nclRepo
@@ -506,6 +521,118 @@ namespace SalesPlatform.Application.Tests.Leads
             _leadRepo.Verify(x => x.Create(It.IsAny<Lead>(), CancellationToken.None), Times.Once);
 
             Assert.That(result, Is.EqualTo(101L));
+        }
+
+        [Test]
+        public void CreateLead_WithSoftDeletedContact_ThrowsBeforeCreating()
+        {
+            _contactRepo
+                .Setup(x => x.GetByEmail("deleted-contact@test.com", CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
+            _contactRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByEmail("deleted-contact@test.com", CancellationToken.None)
+                )
+                .ReturnsAsync(true);
+
+            var command = new CreateLeadCommand(
+                Name: "Deleted Contact",
+                Email: "deleted-contact@test.com",
+                Phone: null,
+                CompanyName: "AnyCo",
+                CompanyIndustry.Tech,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
+                SalesRepId: 2
+            );
+
+            var exception = Assert.ThrowsAsync<SoftDeletedLeadTargetException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo(SoftDeletedLeadTargetException.ErrorMessage)
+            );
+            _companyRepo.Verify(
+                x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+            _contactRepo.Verify(
+                x => x.Create(It.IsAny<Contact>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _leadRepo.Verify(
+                x => x.Create(It.IsAny<Lead>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void CreateLead_WithSoftDeletedCompany_ThrowsBeforeCreating()
+        {
+            _contactRepo
+                .Setup(x => x.GetByEmail("new-at-deleted-company@test.com", CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        "DeletedCo",
+                        CompanyIndustry.Other,
+                        "Utilities",
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(true);
+
+            var command = new CreateLeadCommand(
+                Name: "New Contact",
+                Email: "new-at-deleted-company@test.com",
+                Phone: null,
+                CompanyName: "DeletedCo",
+                CompanyIndustry: CompanyIndustry.Other,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
+                SalesRepId: 2,
+                CompanyCustomIndustryName: "  Utilities  "
+            );
+
+            var exception = Assert.ThrowsAsync<SoftDeletedLeadTargetException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo(SoftDeletedLeadTargetException.ErrorMessage)
+            );
+            _companyRepo.Verify(
+                x =>
+                    x.GetByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+            _companyRepo.Verify(
+                x => x.Create(It.IsAny<Company>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _contactRepo.Verify(
+                x => x.Create(It.IsAny<Contact>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _leadRepo.Verify(
+                x => x.Create(It.IsAny<Lead>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
         }
 
         [Test]

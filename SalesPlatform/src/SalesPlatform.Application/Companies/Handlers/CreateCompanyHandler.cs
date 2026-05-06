@@ -4,6 +4,7 @@ using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Companies.Commands;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Validation;
 
@@ -35,6 +36,17 @@ namespace SalesPlatform.Application.Companies.Handlers
                 throw new InvalidOperationException(
                     $"Company '{command.Name}' already exists in industry '{CompanyIndustryHelpers.FormatIndustry(command.Industry, normalizedCustomIndustryName)}'"
                 );
+            }
+
+            var softDeletedExists = await repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                command.Name,
+                command.Industry,
+                normalizedCustomIndustryName,
+                cancellationToken
+            );
+            if (softDeletedExists)
+            {
+                throw new SoftDeletedCompanyExistsException();
             }
 
             CompanyValidator.Validate(command.Name);

@@ -179,6 +179,9 @@ import {
 const sessionKey = "sales-platform-ui-v2-session";
 const workspaceKey = "sales-platform-ui-v2-workspace";
 const operationalPageSize = 10;
+const softDeletedLeadTargetError =
+  "Contact or company already exists but is marked for deletion";
+const softDeletedCompanyError = "Company already exists but is marked for deletion";
 
 const industries = [
   { label: "Tech", value: 0 },
@@ -3926,7 +3929,16 @@ function LeadDialogs({
                 if (/no-call list/i.test(message)) {
                   setComplianceError(message);
                 }
-                toast.show(error instanceof Error ? error.message : String(error), "danger");
+                if (message === softDeletedLeadTargetError) {
+                  toast.show(
+                    currentRole === "Admin"
+                      ? `Failed to log lead. ${softDeletedLeadTargetError}`
+                      : `Failed to log lead. ${softDeletedLeadTargetError}. Contact your administrator for more information`,
+                    "danger"
+                  );
+                } else {
+                  toast.show(message, "danger");
+                }
               } finally {
                 setSaving(false);
               }
@@ -6304,7 +6316,13 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
               toast.show("Company created.");
               await onRefresh();
             } catch (error) {
-              toast.show(error instanceof Error ? error.message : String(error), "danger");
+              const message = error instanceof Error ? error.message : String(error);
+              toast.show(
+                message === softDeletedCompanyError
+                  ? `Failed to create company. ${softDeletedCompanyError}`
+                  : message,
+                "danger"
+              );
             } finally {
               setSaving(false);
             }

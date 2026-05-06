@@ -1,8 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Exceptions;
 
@@ -11,6 +13,7 @@ namespace SalesPlatform.Application.Companies.Handlers
     public class SoftDeleteCompanyHandler(
         ILogger<SoftDeleteCompanyHandler> logger,
         ICurrentUser currentUser,
+        ICache cache,
         IUnitOfWork unitOfWork,
         IRepository repository
     ) : ICommandHandler<SoftDeleteCompanyCommand>
@@ -39,6 +42,10 @@ namespace SalesPlatform.Application.Companies.Handlers
                     throw new NotFoundException($"Company with Id = {command.Id} not found");
                 }
 
+                var deletedNoCallListEntries = await repository.NoCallList.HardDeleteByCompanyId(
+                    command.Id,
+                    cancellationToken
+                );
                 var deletedLeads = 0;
                 var deletedFollowUps = 0;
                 var deletedOrders = 0;
@@ -52,18 +59,24 @@ namespace SalesPlatform.Application.Companies.Handlers
                     deletedLeads += deleteResult.Leads;
                     deletedFollowUps += deleteResult.FollowUps;
                     deletedOrders += deleteResult.Orders;
+                    deletedNoCallListEntries += deleteResult.NoCallListEntries;
                 }
 
                 await unitOfWork.CommitAsync(cancellationToken);
+                if (deletedNoCallListEntries > 0)
+                {
+                    await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
+                }
 
                 logger.LogInformation(
-                    "Company {CompanyId} deleted by employee {EmployeeId}. Contacts={ContactCount}, Leads={LeadCount}, FollowUps={FollowUpCount}, Orders={OrderCount}",
+                    "Company {CompanyId} deleted by employee {EmployeeId}. Contacts={ContactCount}, Leads={LeadCount}, FollowUps={FollowUpCount}, Orders={OrderCount}, NoCallListEntries={NoCallListEntryCount}",
                     command.Id,
                     currentUser.EmployeeId,
                     contactIds.Count,
                     deletedLeads,
                     deletedFollowUps,
-                    deletedOrders
+                    deletedOrders,
+                    deletedNoCallListEntries
                 );
             }
             catch (Exception ex)

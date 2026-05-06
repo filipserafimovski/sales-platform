@@ -222,6 +222,61 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task ExistsSoftDeletedByNameAndIndustry_ReturnsTrueOnlyForSoftDeletedCompany()
+        {
+            var activeId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Active Soft Check",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Soft Check",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Utilities",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(deletedId, CancellationToken.None);
+
+            var activeExistsAsDeleted =
+                await _repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                    "Active Soft Check",
+                    CompanyIndustry.Tech,
+                    null,
+                    CancellationToken.None
+                );
+            var deletedExistsAsDeleted =
+                await _repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                    "Deleted Soft Check",
+                    CompanyIndustry.Other,
+                    "Utilities",
+                    CancellationToken.None
+                );
+            var missingExistsAsDeleted =
+                await _repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                    "Missing Soft Check",
+                    CompanyIndustry.Tech,
+                    null,
+                    CancellationToken.None
+                );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeId, Is.GreaterThan(0));
+                Assert.That(activeExistsAsDeleted, Is.False);
+                Assert.That(deletedExistsAsDeleted, Is.True);
+                Assert.That(missingExistsAsDeleted, Is.False);
+            });
+        }
+
+        [Test]
         public async Task GetByNameAndIndustry_WithCustomIndustry_DistinguishesOtherCompanies()
         {
             await _repository.Companies.Create(

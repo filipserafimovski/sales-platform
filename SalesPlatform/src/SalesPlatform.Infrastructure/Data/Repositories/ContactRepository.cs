@@ -239,6 +239,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return null;
         }
 
+        public async Task<bool> ExistsSoftDeletedByEmail(
+            string email,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM sales_Contacts
+                    WHERE Email = @email
+                        AND IsDeleted = 1
+                );
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@email", email);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken)) == 1;
+        }
+
         public async Task<int> UpdateLastContactedOn(
             long id,
             DateTime lastContactedOn,

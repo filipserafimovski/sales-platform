@@ -22,6 +22,13 @@ public interface ICompanyRepository
         CancellationToken cancellationToken
     );
 
+    Task<bool> ExistsSoftDeletedByNameAndIndustry(
+        string name,
+        CompanyIndustry industry,
+        string? customIndustryName,
+        CancellationToken cancellationToken
+    );
+
     Task<long> Create(Company company, CancellationToken cancellationToken);
 
     Task<int> Update(Company company, CancellationToken cancellationToken);

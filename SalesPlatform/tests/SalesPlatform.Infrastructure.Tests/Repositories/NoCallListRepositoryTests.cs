@@ -143,6 +143,58 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task HardDeleteByContactId_DeletesContactEntry()
+        {
+            await _repository.NoCallList.AddContactEntry(
+                contactId: _contactId,
+                reason: "Contact restriction",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+
+            var rows = await _repository.NoCallList.HardDeleteByContactId(
+                _contactId,
+                CancellationToken.None
+            );
+            var fetched = await _repository.NoCallList.GetByContactId(
+                _contactId,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(rows, Is.EqualTo(1));
+                Assert.That(fetched, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task HardDeleteByCompanyId_DeletesCompanyEntry()
+        {
+            await _repository.NoCallList.AddCompanyEntry(
+                companyId: _companyId,
+                reason: "Company restriction",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+
+            var rows = await _repository.NoCallList.HardDeleteByCompanyId(
+                _companyId,
+                CancellationToken.None
+            );
+            var fetched = await _repository.NoCallList.GetByCompanyId(
+                _companyId,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(rows, Is.EqualTo(1));
+                Assert.That(fetched, Is.Null);
+            });
+        }
+
+        [Test]
         public async Task IsBlocked_ReturnsTrueIfExists()
         {
             await _repository.NoCallList.AddContactEntry(

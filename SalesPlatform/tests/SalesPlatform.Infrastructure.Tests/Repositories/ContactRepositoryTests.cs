@@ -286,5 +286,56 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             Assert.That(deleted, Is.Null);
         }
+
+        [Test]
+        public async Task ExistsSoftDeletedByEmail_ReturnsTrueOnlyForSoftDeletedContact()
+        {
+            var activeId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Active",
+                    Email = "active-soft-check@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Deleted",
+                    Email = "deleted-soft-check@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.SoftDelete(deletedId, CancellationToken.None);
+
+            var activeExistsAsDeleted = await _repository.Contacts.ExistsSoftDeletedByEmail(
+                "active-soft-check@test.com",
+                CancellationToken.None
+            );
+            var deletedExistsAsDeleted = await _repository.Contacts.ExistsSoftDeletedByEmail(
+                "deleted-soft-check@test.com",
+                CancellationToken.None
+            );
+            var missingExistsAsDeleted = await _repository.Contacts.ExistsSoftDeletedByEmail(
+                "missing-soft-check@test.com",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeId, Is.GreaterThan(0));
+                Assert.That(activeExistsAsDeleted, Is.False);
+                Assert.That(deletedExistsAsDeleted, Is.True);
+                Assert.That(missingExistsAsDeleted, Is.False);
+            });
+        }
     }
 }

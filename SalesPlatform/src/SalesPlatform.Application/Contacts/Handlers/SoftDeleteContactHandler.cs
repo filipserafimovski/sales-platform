@@ -1,8 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Contacts.Commands;
 
 namespace SalesPlatform.Application.Contacts.Handlers
@@ -10,6 +12,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
     public class SoftDeleteContactHandler(
         ILogger<SoftDeleteContactHandler> logger,
         ICurrentUser currentUser,
+        ICache cache,
         IUnitOfWork unitOfWork,
         IRepository repository
     ) : ICommandHandler<SoftDeleteContactCommand>
@@ -31,14 +34,19 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 );
 
                 await unitOfWork.CommitAsync(cancellationToken);
+                if (deleteResult.NoCallListEntries > 0)
+                {
+                    await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
+                }
 
                 logger.LogInformation(
-                    "Contact {ContactId} deleted by employee {EmployeeId}. Leads={LeadCount}, FollowUps={FollowUpCount}, Orders={OrderCount}",
+                    "Contact {ContactId} deleted by employee {EmployeeId}. Leads={LeadCount}, FollowUps={FollowUpCount}, Orders={OrderCount}, NoCallListEntries={NoCallListEntryCount}",
                     command.Id,
                     currentUser.EmployeeId,
                     deleteResult.Leads,
                     deleteResult.FollowUps,
-                    deleteResult.Orders
+                    deleteResult.Orders,
+                    deleteResult.NoCallListEntries
                 );
             }
             catch (Exception ex)

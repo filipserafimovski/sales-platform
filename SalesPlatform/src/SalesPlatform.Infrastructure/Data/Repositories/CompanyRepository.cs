@@ -126,6 +126,32 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         return ConstructCompany(reader);
     }
 
+    public async Task<bool> ExistsSoftDeletedByNameAndIndustry(
+        string name,
+        CompanyIndustry industry,
+        string? customIndustryName,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            SELECT EXISTS (
+                SELECT 1
+                FROM operations_Companies
+                WHERE Name = @name
+                    AND Industry = @industry
+                    AND CustomIndustryKey = COALESCE(@customIndustryName, '')
+                    AND IsDeleted = 1
+            );
+            """;
+
+        await using var cmd = await CreateCommand(sql, cancellationToken);
+        cmd.AddParameter("@name", name);
+        cmd.AddParameter("@industry", (int)industry);
+        cmd.AddParameter("@customIndustryName", customIndustryName);
+
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken)) == 1;
+    }
+
     public async Task<long> Create(Company company, CancellationToken cancellationToken)
     {
         var sql = $"""

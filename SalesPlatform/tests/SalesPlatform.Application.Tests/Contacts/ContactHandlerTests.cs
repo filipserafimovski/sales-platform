@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Contacts.Commands;
 using SalesPlatform.Application.Contacts.DTOs;
@@ -24,6 +26,8 @@ namespace SalesPlatform.Application.Tests.Contacts
         private Mock<ILeadRepository> _leadRepo = null!;
         private Mock<IFollowUpRepository> _followUpRepo = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
+        private Mock<INoCallListRepository> _nclRepo = null!;
+        private Mock<ICache> _cache = null!;
         private Mock<IUnitOfWork> _unitOfWork = null!;
 
         private CreateContactHandler _createHandler = null!;
@@ -41,9 +45,21 @@ namespace SalesPlatform.Application.Tests.Contacts
             _repo = new Mock<IRepository>();
             _contactRepo = new Mock<IContactRepository>();
             _companyRepo = new Mock<ICompanyRepository>();
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(false);
             _leadRepo = new Mock<ILeadRepository>();
             _followUpRepo = new Mock<IFollowUpRepository>();
             _orderRepo = new Mock<IOrderRepository>();
+            _nclRepo = new Mock<INoCallListRepository>();
+            _cache = new Mock<ICache>();
             _unitOfWork = new Mock<IUnitOfWork>();
             _unitOfWork
                 .Setup(x => x.BeginTransactionAsync(CancellationToken.None))
@@ -58,6 +74,7 @@ namespace SalesPlatform.Application.Tests.Contacts
             _repo.SetupGet(x => x.Leads).Returns(_leadRepo.Object);
             _repo.SetupGet(x => x.FollowUps).Returns(_followUpRepo.Object);
             _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
+            _repo.SetupGet(x => x.NoCallList).Returns(_nclRepo.Object);
 
             _createHandler = new CreateContactHandler(
                 new Mock<ILogger<CreateContactHandler>>().Object,
@@ -72,6 +89,7 @@ namespace SalesPlatform.Application.Tests.Contacts
             _deleteHandler = new SoftDeleteContactHandler(
                 new Mock<ILogger<SoftDeleteContactHandler>>().Object,
                 _currentUser.Object,
+                _cache.Object,
                 _unitOfWork.Object,
                 _repo.Object
             );
@@ -165,6 +183,50 @@ namespace SalesPlatform.Application.Tests.Contacts
         }
 
         [Test]
+        public void CreateContact_WithSoftDeletedCompany_ThrowsBeforeCreating()
+        {
+            _contactRepo
+                .Setup(x => x.GetByEmail("alice-deleted-company@test.com", CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        "ACME",
+                        CompanyIndustry.Other,
+                        "Utilities",
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(true);
+
+            var command = new CreateContactCommand(
+                "ACME",
+                CompanyIndustry.Other,
+                "Alice",
+                "alice-deleted-company@test.com",
+                "123",
+                "  Utilities  "
+            );
+
+            var exception = Assert.ThrowsAsync<SoftDeletedCompanyExistsException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo(SoftDeletedCompanyExistsException.ErrorMessage)
+            );
+            _companyRepo.Verify(
+                x => x.Create(It.IsAny<Company>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _contactRepo.Verify(
+                x => x.Create(It.IsAny<Contact>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
         public async Task GetContactById_ReturnsContact()
         {
             _contactRepo
@@ -243,6 +305,7 @@ namespace SalesPlatform.Application.Tests.Contacts
             _leadRepo
                 .Setup(x => x.GetIdsByContactId(1, CancellationToken.None))
                 .ReturnsAsync([10, 11]);
+            _nclRepo.Setup(x => x.HardDeleteByContactId(1, CancellationToken.None)).ReturnsAsync(1);
             _contactRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
             _leadRepo.Setup(x => x.SoftDelete(10, CancellationToken.None)).ReturnsAsync(1);
             _leadRepo.Setup(x => x.SoftDelete(11, CancellationToken.None)).ReturnsAsync(1);
@@ -266,6 +329,10 @@ namespace SalesPlatform.Application.Tests.Contacts
             _orderRepo.Verify(x => x.SoftDeleteByLeadId(10, CancellationToken.None), Times.Once);
             _orderRepo.Verify(x => x.SoftDeleteByLeadId(11, CancellationToken.None), Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(CacheKeys.NoCallList, CancellationToken.None),
+                Times.Once
+            );
             _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
         }
 

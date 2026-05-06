@@ -130,6 +130,114 @@ namespace SalesPlatform.Integration.Tests.Workflows
         }
 
         [Test]
+        public async Task LeadCreation_SoftDeletedContact_ThrowsControlledRule()
+        {
+            var companyId = await _repo.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Contact Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var contactId = await _repo.Contacts.Create(
+                new Contact
+                {
+                    Name = "Deleted Contact",
+                    Email = "deleted-contact-lead@test.com",
+                    Phone = "123456",
+                    CompanyId = companyId,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repo.Contacts.SoftDelete(contactId, CancellationToken.None);
+
+            var exception = Assert.ThrowsAsync<SoftDeletedLeadTargetException>(() =>
+                CreateLeadHandler()
+                    .Handle(
+                        new CreateLeadCommand(
+                            "Deleted Contact",
+                            "deleted-contact-lead@test.com",
+                            "123456",
+                            "Deleted Contact Company",
+                            CompanyIndustry.Tech,
+                            DateTime.UtcNow.AddDays(1),
+                            "Initial callback"
+                        ),
+                        CancellationToken.None
+                    )
+            );
+
+            var leadCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Leads WHERE ContactId = @contactId;",
+                ("@contactId", contactId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    exception!.Message,
+                    Is.EqualTo(SoftDeletedLeadTargetException.ErrorMessage)
+                );
+                Assert.That(leadCount, Is.EqualTo(0));
+            });
+        }
+
+        [Test]
+        public async Task LeadCreation_SoftDeletedCompany_ThrowsControlledRule()
+        {
+            var companyId = await _repo.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Company Lead Target",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Utilities",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repo.Companies.SoftDelete(companyId, CancellationToken.None);
+
+            var exception = Assert.ThrowsAsync<SoftDeletedLeadTargetException>(() =>
+                CreateLeadHandler()
+                    .Handle(
+                        new CreateLeadCommand(
+                            "New Contact",
+                            "new-contact-at-deleted-company@test.com",
+                            "123456",
+                            "Deleted Company Lead Target",
+                            CompanyIndustry.Other,
+                            DateTime.UtcNow.AddDays(1),
+                            "Initial callback",
+                            CompanyCustomIndustryName: "Utilities"
+                        ),
+                        CancellationToken.None
+                    )
+            );
+
+            var contactCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_Contacts
+                WHERE Email = @email;
+                """,
+                ("@email", "new-contact-at-deleted-company@test.com")
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    exception!.Message,
+                    Is.EqualTo(SoftDeletedLeadTargetException.ErrorMessage)
+                );
+                Assert.That(contactCount, Is.EqualTo(0));
+            });
+        }
+
+        [Test]
         public async Task CompletingFollowUp_CreatesNewFollowUpWhenQualified()
         {
             var leadId = await CreateLead();
@@ -784,6 +892,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
             await new SoftDeleteContactHandler(
                 NullLogger<SoftDeleteContactHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.Admin),
+                Cache,
                 UnitOfWork,
                 _repo
             ).Handle(new SoftDeleteContactCommand(contactId), CancellationToken.None);
@@ -817,6 +926,10 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 secondLeadId,
                 1,
                 50,
+                CancellationToken.None
+            );
+            var lingeringNoCallListEntry = await _repo.NoCallList.GetByContactId(
+                contactId,
                 CancellationToken.None
             );
 
@@ -866,6 +979,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Assert.That(visibleSecondFollowUps.Items, Is.Empty);
                 Assert.That(visibleFirstOrders.Items, Is.Empty);
                 Assert.That(visibleSecondOrders.Items, Is.Empty);
+                Assert.That(lingeringNoCallListEntry, Is.Null);
                 Assert.That(deletedContactCount, Is.EqualTo(1));
                 Assert.That(deletedLeadCount, Is.EqualTo(2));
                 Assert.That(deletedFollowUpCount, Is.EqualTo(2));
@@ -958,10 +1072,29 @@ namespace SalesPlatform.Integration.Tests.Workflows
             var secondOrderId = await CreateOrder(secondLeadId);
             await AddOrderItem(firstOrderId);
             await AddOrderItem(secondOrderId);
+            await _repo.NoCallList.AddCompanyEntry(
+                companyId,
+                "Manual company restriction",
+                _employeeId,
+                CancellationToken.None
+            );
+            await _repo.NoCallList.AddContactEntry(
+                firstContactId,
+                "Manual first contact restriction",
+                _employeeId,
+                CancellationToken.None
+            );
+            await _repo.NoCallList.AddContactEntry(
+                secondContactId,
+                "Manual second contact restriction",
+                _employeeId,
+                CancellationToken.None
+            );
 
             await new SoftDeleteCompanyHandler(
                 NullLogger<SoftDeleteCompanyHandler>.Instance,
                 new CurrentUserMock(_employeeId, EmployeeRole.Admin),
+                Cache,
                 UnitOfWork,
                 _repo
             ).Handle(new SoftDeleteCompanyCommand(companyId), CancellationToken.None);
@@ -996,6 +1129,18 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 secondLeadId,
                 1,
                 50,
+                CancellationToken.None
+            );
+            var lingeringCompanyNoCallListEntry = await _repo.NoCallList.GetByCompanyId(
+                companyId,
+                CancellationToken.None
+            );
+            var lingeringFirstContactNoCallListEntry = await _repo.NoCallList.GetByContactId(
+                firstContactId,
+                CancellationToken.None
+            );
+            var lingeringSecondContactNoCallListEntry = await _repo.NoCallList.GetByContactId(
+                secondContactId,
                 CancellationToken.None
             );
 
@@ -1057,6 +1202,9 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Assert.That(visibleSecondLeads.Items, Is.Empty);
                 Assert.That(visibleFirstOrders.Items, Is.Empty);
                 Assert.That(visibleSecondOrders.Items, Is.Empty);
+                Assert.That(lingeringCompanyNoCallListEntry, Is.Null);
+                Assert.That(lingeringFirstContactNoCallListEntry, Is.Null);
+                Assert.That(lingeringSecondContactNoCallListEntry, Is.Null);
                 Assert.That(deletedCompanyCount, Is.EqualTo(1));
                 Assert.That(deletedContactCount, Is.EqualTo(2));
                 Assert.That(deletedLeadCount, Is.EqualTo(2));

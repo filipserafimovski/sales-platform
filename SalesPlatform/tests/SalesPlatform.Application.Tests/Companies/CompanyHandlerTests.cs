@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Companies.Handlers;
@@ -22,6 +24,8 @@ namespace SalesPlatform.Application.Tests.Companies
         private Mock<ILeadRepository> _leadRepo = null!;
         private Mock<IFollowUpRepository> _followUpRepo = null!;
         private Mock<IOrderRepository> _orderRepo = null!;
+        private Mock<INoCallListRepository> _nclRepo = null!;
+        private Mock<ICache> _cache = null!;
         private Mock<IUnitOfWork> _unitOfWork = null!;
         private Mock<IRepository> _repo = null!;
 
@@ -38,10 +42,22 @@ namespace SalesPlatform.Application.Tests.Companies
             _currentUser.Setup(x => x.Role).Returns(EmployeeRole.Admin);
 
             _companyRepo = new Mock<ICompanyRepository>();
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(false);
             _contactRepo = new Mock<IContactRepository>();
             _leadRepo = new Mock<ILeadRepository>();
             _followUpRepo = new Mock<IFollowUpRepository>();
             _orderRepo = new Mock<IOrderRepository>();
+            _nclRepo = new Mock<INoCallListRepository>();
+            _cache = new Mock<ICache>();
             _unitOfWork = new Mock<IUnitOfWork>();
             _unitOfWork
                 .Setup(x => x.BeginTransactionAsync(CancellationToken.None))
@@ -57,6 +73,7 @@ namespace SalesPlatform.Application.Tests.Companies
             _repo.SetupGet(x => x.Leads).Returns(_leadRepo.Object);
             _repo.SetupGet(x => x.FollowUps).Returns(_followUpRepo.Object);
             _repo.SetupGet(x => x.Orders).Returns(_orderRepo.Object);
+            _repo.SetupGet(x => x.NoCallList).Returns(_nclRepo.Object);
 
             _createHandler = new CreateCompanyHandler(
                 new Mock<ILogger<CreateCompanyHandler>>().Object,
@@ -71,6 +88,7 @@ namespace SalesPlatform.Application.Tests.Companies
             _deleteHandler = new SoftDeleteCompanyHandler(
                 new Mock<ILogger<SoftDeleteCompanyHandler>>().Object,
                 _currentUser.Object,
+                _cache.Object,
                 _unitOfWork.Object,
                 _repo.Object
             );
@@ -147,6 +165,50 @@ namespace SalesPlatform.Application.Tests.Companies
                 Times.Once
             );
             Assert.That(result, Is.EqualTo(43L));
+        }
+
+        [Test]
+        public void CreateCompany_WithSoftDeletedSameNameAndIndustry_ThrowsBeforeCreating()
+        {
+            _companyRepo
+                .Setup(x =>
+                    x.GetByNameAndIndustry(
+                        "DeletedCo",
+                        CompanyIndustry.Other,
+                        "Utilities",
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync((Company?)null);
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        "DeletedCo",
+                        CompanyIndustry.Other,
+                        "Utilities",
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(true);
+
+            var command = new CreateCompanyCommand(
+                "DeletedCo",
+                CompanyIndustry.Other,
+                "  Utilities  "
+            );
+
+            var exception = Assert.ThrowsAsync<SoftDeletedCompanyExistsException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo(SoftDeletedCompanyExistsException.ErrorMessage)
+            );
+            _companyRepo.Verify(
+                x => x.Create(It.IsAny<Company>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
         }
 
         [Test]
@@ -315,6 +377,8 @@ namespace SalesPlatform.Application.Tests.Companies
                 .Setup(x => x.GetIdsByCompanyId(1, CancellationToken.None))
                 .ReturnsAsync([5, 6]);
             _companyRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
+            _nclRepo.Setup(x => x.HardDeleteByCompanyId(1, CancellationToken.None)).ReturnsAsync(1);
+            _nclRepo.Setup(x => x.HardDeleteByContactId(5, CancellationToken.None)).ReturnsAsync(1);
             _leadRepo.Setup(x => x.GetIdsByContactId(5, CancellationToken.None)).ReturnsAsync([10]);
             _leadRepo
                 .Setup(x => x.GetIdsByContactId(6, CancellationToken.None))
@@ -346,7 +410,14 @@ namespace SalesPlatform.Application.Tests.Companies
             _leadRepo.Verify(x => x.SoftDelete(10, CancellationToken.None), Times.Once);
             _leadRepo.Verify(x => x.SoftDelete(11, CancellationToken.None), Times.Once);
             _leadRepo.Verify(x => x.SoftDelete(12, CancellationToken.None), Times.Once);
+            _nclRepo.Verify(x => x.HardDeleteByCompanyId(1, CancellationToken.None), Times.Once);
+            _nclRepo.Verify(x => x.HardDeleteByContactId(5, CancellationToken.None), Times.Once);
+            _nclRepo.Verify(x => x.HardDeleteByContactId(6, CancellationToken.None), Times.Once);
             _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(CacheKeys.NoCallList, CancellationToken.None),
+                Times.Once
+            );
             _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
         }
 

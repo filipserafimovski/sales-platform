@@ -26,6 +26,10 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task HardDeleteEntry(long entryId, CancellationToken cancellationToken);
 
+        Task<int> HardDeleteByContactId(long contactId, CancellationToken cancellationToken);
+
+        Task<int> HardDeleteByCompanyId(long companyId, CancellationToken cancellationToken);
+
         Task<bool> IsContactBlocked(long contactId, CancellationToken cancellationToken);
 
         Task<bool> IsCompanyBlocked(long companyId, CancellationToken cancellationToken);

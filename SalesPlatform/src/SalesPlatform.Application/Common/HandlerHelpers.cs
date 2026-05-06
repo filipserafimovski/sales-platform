@@ -39,6 +39,17 @@ namespace SalesPlatform.Application.Common
                 };
             }
 
+            var softDeletedExists = await repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                name,
+                industry,
+                normalizedCustomIndustryName,
+                cancellationToken
+            );
+            if (softDeletedExists)
+            {
+                throw new SoftDeletedCompanyExistsException();
+            }
+
             var newCompany = new Company
             {
                 Name = name,
@@ -84,6 +95,11 @@ namespace SalesPlatform.Application.Common
                 throw new NotFoundException($"Contact with Id = {contactId} not found");
             }
 
+            var deletedNoCallListEntries = await repository.NoCallList.HardDeleteByContactId(
+                contactId,
+                cancellationToken
+            );
+
             var deletedFollowUps = 0;
             var deletedOrders = 0;
             foreach (var leadId in leadIds)
@@ -99,7 +115,12 @@ namespace SalesPlatform.Application.Common
                 deletedOrders += deleteResult.Orders;
             }
 
-            return new ContactCascadeDeleteResult(leadIds.Count, deletedFollowUps, deletedOrders);
+            return new ContactCascadeDeleteResult(
+                leadIds.Count,
+                deletedFollowUps,
+                deletedOrders,
+                deletedNoCallListEntries
+            );
         }
 
         public static async Task InvalidateCachedRevenueCollections(
@@ -174,5 +195,10 @@ namespace SalesPlatform.Application.Common
 
     public readonly record struct LeadCascadeDeleteResult(int FollowUps, int Orders);
 
-    public readonly record struct ContactCascadeDeleteResult(int Leads, int FollowUps, int Orders);
+    public readonly record struct ContactCascadeDeleteResult(
+        int Leads,
+        int FollowUps,
+        int Orders,
+        int NoCallListEntries
+    );
 }
