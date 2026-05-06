@@ -143,6 +143,43 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetIdsByCompanyId_ReturnsOnlyActiveContactIds()
+        {
+            var activeContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Active",
+                    Email = "active@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Deleted",
+                    Email = "deleted@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.Delete(deletedContactId, CancellationToken.None);
+
+            var contactIds = await _repository.Contacts.GetIdsByCompanyId(
+                _companyId,
+                CancellationToken.None
+            );
+
+            Assert.That(contactIds, Is.EqualTo(new[] { activeContactId }));
+        }
+
+        [Test]
         public async Task GetByCompanyId_WithSearch_FiltersContactsBeforePagination()
         {
             await _repository.Contacts.Create(

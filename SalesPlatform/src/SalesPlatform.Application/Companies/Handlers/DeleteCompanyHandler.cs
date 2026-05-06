@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Companies.Commands;
 using SalesPlatform.Application.Exceptions;
 
@@ -10,6 +11,7 @@ namespace SalesPlatform.Application.Companies.Handlers
     public class DeleteCompanyHandler(
         ILogger<DeleteCompanyHandler> logger,
         ICurrentUser currentUser,
+        IUnitOfWork unitOfWork,
         IRepository repository
     ) : ICommandHandler<DeleteCompanyCommand>
     {
@@ -17,17 +19,55 @@ namespace SalesPlatform.Application.Companies.Handlers
         {
             CompanyGuards.EnsureCanDelete(currentUser);
 
-            var affectedRows = await repository.Companies.Delete(command.Id, cancellationToken);
-            if (affectedRows <= 0)
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
+            try
             {
-                throw new NotFoundException($"Company with Id = {command.Id} not found");
-            }
+                var contactIds = await repository.Contacts.GetIdsByCompanyId(
+                    command.Id,
+                    cancellationToken
+                );
 
-            logger.LogInformation(
-                "Company {CompanyId} deleted by employee {EmployeeId}",
-                command.Id,
-                currentUser.EmployeeId
-            );
+                var affectedRows = await repository.Companies.Delete(command.Id, cancellationToken);
+                if (affectedRows <= 0)
+                {
+                    throw new NotFoundException($"Company with Id = {command.Id} not found");
+                }
+
+                var deletedLeads = 0;
+                var deletedFollowUps = 0;
+                var deletedOrders = 0;
+                foreach (var contactId in contactIds)
+                {
+                    var deleteResult = await HandlerHelpers.DeleteContactGraph(
+                        repository,
+                        contactId,
+                        cancellationToken
+                    );
+                    deletedLeads += deleteResult.Leads;
+                    deletedFollowUps += deleteResult.FollowUps;
+                    deletedOrders += deleteResult.Orders;
+                }
+
+                await unitOfWork.CommitAsync(cancellationToken);
+
+                logger.LogInformation(
+                    "Company {CompanyId} deleted by employee {EmployeeId}. Contacts={ContactCount}, Leads={LeadCount}, FollowUps={FollowUpCount}, Orders={OrderCount}",
+                    command.Id,
+                    currentUser.EmployeeId,
+                    contactIds.Count,
+                    deletedLeads,
+                    deletedFollowUps,
+                    deletedOrders
+                );
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "DeleteCompany {CompanyId} unsuccessful", command.Id);
+
+                await unitOfWork.RollbackAsync();
+
+                throw;
+            }
         }
     }
 }

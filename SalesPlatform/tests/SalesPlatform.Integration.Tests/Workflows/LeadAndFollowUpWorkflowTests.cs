@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
+using SalesPlatform.Application.Companies.Commands;
+using SalesPlatform.Application.Companies.Handlers;
 using SalesPlatform.Application.Contacts.Commands;
 using SalesPlatform.Application.Contacts.Handlers;
 using SalesPlatform.Application.Exceptions;
@@ -865,6 +867,198 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 Assert.That(visibleFirstOrders.Items, Is.Empty);
                 Assert.That(visibleSecondOrders.Items, Is.Empty);
                 Assert.That(deletedContactCount, Is.EqualTo(1));
+                Assert.That(deletedLeadCount, Is.EqualTo(2));
+                Assert.That(deletedFollowUpCount, Is.EqualTo(2));
+                Assert.That(deletedOrderCount, Is.EqualTo(2));
+                Assert.That(orderItemCount, Is.EqualTo(2));
+            });
+        }
+
+        [Test]
+        public async Task DeleteCompany_SoftDeletesCompanyAndAllRelatedContactGraphs()
+        {
+            var companyId = await _repo.Companies.Create(
+                new Company
+                {
+                    Name = "Cascade Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var firstContactId = await _repo.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = companyId,
+                    Name = "First Contact",
+                    Email = "first-contact@test.com",
+                    Phone = "111",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var secondContactId = await _repo.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = companyId,
+                    Name = "Second Contact",
+                    Email = "second-contact@test.com",
+                    Phone = "222",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var firstLeadId = await _repo.Leads.Create(
+                new Lead
+                {
+                    ContactId = firstContactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var secondLeadId = await _repo.Leads.Create(
+                new Lead
+                {
+                    ContactId = secondContactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = firstLeadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "First contact follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repo.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = secondLeadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(1),
+                    Notes = "Second contact follow-up",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var firstOrderId = await CreateOrder(firstLeadId);
+            var secondOrderId = await CreateOrder(secondLeadId);
+            await AddOrderItem(firstOrderId);
+            await AddOrderItem(secondOrderId);
+
+            await new DeleteCompanyHandler(
+                NullLogger<DeleteCompanyHandler>.Instance,
+                new CurrentUserMock(_employeeId, EmployeeRole.Admin),
+                UnitOfWork,
+                _repo
+            ).Handle(new DeleteCompanyCommand(companyId), CancellationToken.None);
+
+            var visibleCompany = await _repo.Companies.GetById(companyId, CancellationToken.None);
+            var visibleContacts = await _repo.Contacts.GetByCompanyId(
+                companyId,
+                1,
+                50,
+                null,
+                CancellationToken.None
+            );
+            var visibleFirstLeads = await _repo.Leads.GetByContactId(
+                firstContactId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleSecondLeads = await _repo.Leads.GetByContactId(
+                secondContactId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleFirstOrders = await _repo.Orders.GetByLeadId(
+                firstLeadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+            var visibleSecondOrders = await _repo.Orders.GetByLeadId(
+                secondLeadId,
+                1,
+                50,
+                CancellationToken.None
+            );
+
+            var deletedCompanyCount = await CountRows(
+                "SELECT COUNT(*) FROM operations_Companies WHERE Id = @id AND IsDeleted = 1;",
+                ("@id", companyId)
+            );
+            var deletedContactCount = await CountRows(
+                "SELECT COUNT(*) FROM sales_Contacts WHERE CompanyId = @companyId AND IsDeleted = 1;",
+                ("@companyId", companyId)
+            );
+            var deletedLeadCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_Leads l
+                JOIN sales_Contacts c ON c.Id = l.ContactId
+                WHERE c.CompanyId = @companyId
+                    AND l.IsDeleted = 1;
+                """,
+                ("@companyId", companyId)
+            );
+            var deletedFollowUpCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM sales_FollowUps f
+                JOIN sales_Leads l ON l.Id = f.LeadId
+                JOIN sales_Contacts c ON c.Id = l.ContactId
+                WHERE c.CompanyId = @companyId
+                    AND f.IsDeleted = 1;
+                """,
+                ("@companyId", companyId)
+            );
+            var deletedOrderCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                JOIN sales_Leads l ON l.Id = o.LeadId
+                JOIN sales_Contacts c ON c.Id = l.ContactId
+                WHERE c.CompanyId = @companyId
+                    AND o.IsDeleted = 1;
+                """,
+                ("@companyId", companyId)
+            );
+            var orderItemCount = await CountRows(
+                """
+                SELECT COUNT(*)
+                FROM operations_OrderItems
+                WHERE OrderId IN (@firstOrderId, @secondOrderId);
+                """,
+                ("@firstOrderId", firstOrderId),
+                ("@secondOrderId", secondOrderId)
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(visibleCompany, Is.Null);
+                Assert.That(visibleContacts.Items, Is.Empty);
+                Assert.That(visibleFirstLeads.Items, Is.Empty);
+                Assert.That(visibleSecondLeads.Items, Is.Empty);
+                Assert.That(visibleFirstOrders.Items, Is.Empty);
+                Assert.That(visibleSecondOrders.Items, Is.Empty);
+                Assert.That(deletedCompanyCount, Is.EqualTo(1));
+                Assert.That(deletedContactCount, Is.EqualTo(2));
                 Assert.That(deletedLeadCount, Is.EqualTo(2));
                 Assert.That(deletedFollowUpCount, Is.EqualTo(2));
                 Assert.That(deletedOrderCount, Is.EqualTo(2));

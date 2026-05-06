@@ -151,6 +151,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new PagedResult<ContactDto>(list, page, pageSize, totalCount);
         }
 
+        public async Task<IReadOnlyList<long>> GetIdsByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT Id
+                FROM sales_Contacts
+                WHERE CompanyId = @companyId
+                    AND IsDeleted = 0
+                ORDER BY Id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@companyId", companyId);
+
+            var contactIds = new List<long>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                contactIds.Add(reader.GetInt64("Id"));
+            }
+
+            return contactIds;
+        }
+
         public async Task<int> Update(Contact contact, CancellationToken cancellationToken)
         {
             var sql = """

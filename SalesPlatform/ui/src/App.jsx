@@ -5680,6 +5680,7 @@ function CompaniesPage({ api, currentRole, toast }) {
   const [modal, setModal] = useState(false);
   const [nclTarget, setNclTarget] = useState(null);
   const [deletingContact, setDeletingContact] = useState(null);
+  const [deletingCompany, setDeletingCompany] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -5788,6 +5789,46 @@ function CompaniesPage({ api, currentRole, toast }) {
     }
   }
 
+  function deleteCompany(company) {
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete companies.", "danger");
+      return;
+    }
+
+    setDeletingCompany(company);
+  }
+
+  async function confirmDeleteCompany() {
+    if (!deletingCompany) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await api.deleteCompany(deletingCompany.id);
+      toast.show("Company deleted.");
+      setDeletingCompany(null);
+      setActiveCompany((current) =>
+        Number(current?.base?.id) === Number(deletingCompany.id) ? null : current
+      );
+
+      const refreshed = await api.getCompanies({
+        page,
+        pageSize: operationalPageSize,
+        search: deferredQuery.trim() || null,
+      });
+      if (!(refreshed.items || []).length && page > 1) {
+        setPage(page - 1);
+      } else {
+        setState({ data: refreshed, error: "", loading: false });
+      }
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   useEffect(() => {
     if (!activeCompany || currentRole === "SalesRep") {
       return undefined;
@@ -5877,7 +5918,18 @@ function CompaniesPage({ api, currentRole, toast }) {
                       </div>
                       {currentRole === "SalesRep" ? null : (
                         <div className="flex justify-end">
-                          <RowActionMenu items={[{ label: "Details", onSelect: () => openCompany(company) }]} />
+                          <RowActionMenu
+                            items={[
+                              { label: "Details", onSelect: () => openCompany(company) },
+                              currentRole === "Admin"
+                                ? {
+                                    label: "Delete",
+                                    destructive: true,
+                                    onSelect: () => deleteCompany(company),
+                                  }
+                                : null,
+                            ]}
+                          />
                         </div>
                       )}
                     </CardContent>
@@ -5894,7 +5946,18 @@ function CompaniesPage({ api, currentRole, toast }) {
                       <TableCell className="px-3 py-3 text-slate-400">{formatDate(company.createdAt)}</TableCell>
                       {currentRole === "SalesRep" ? null : (
                         <TableCell className="px-3 py-3">
-                          <RowActionMenu items={[{ label: "Detail", onSelect: () => openCompany(company) }]} />
+                          <RowActionMenu
+                            items={[
+                              { label: "Detail", onSelect: () => openCompany(company) },
+                              currentRole === "Admin"
+                                ? {
+                                    label: "Delete",
+                                    destructive: true,
+                                    onSelect: () => deleteCompany(company),
+                                  }
+                                : null,
+                            ]}
+                          />
                         </TableCell>
                       )}
                     </TableRow>
@@ -5922,22 +5985,36 @@ function CompaniesPage({ api, currentRole, toast }) {
                     <DialogTitle>{activeCompany.base.name}</DialogTitle>
                     <DialogDescription>{formatIndustry(activeCompany.base.industry)}</DialogDescription>
                   </div>
-                  <Button
-                    className="w-full sm:w-auto"
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      setNclTarget({
-                        companyId: activeCompany.base.id,
-                        label: activeCompany.base.name,
-                        type: "company",
-                      })
-                    }
-                  >
-                    <PhoneOff className="h-4 w-4" />
-                    Add company to NCL
-                  </Button>
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                    <Button
+                      className="w-full sm:w-auto"
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        setNclTarget({
+                          companyId: activeCompany.base.id,
+                          label: activeCompany.base.name,
+                          type: "company",
+                        })
+                      }
+                    >
+                      <PhoneOff className="h-4 w-4" />
+                      Add company to NCL
+                    </Button>
+                    {currentRole === "Admin" ? (
+                      <Button
+                        className="w-full text-red-400 hover:bg-red-500/20 hover:text-red-300 sm:w-auto"
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                        onClick={() => deleteCompany(activeCompany.base)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Delete
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               </DialogHeader>
               <div
@@ -6175,6 +6252,18 @@ function CompaniesPage({ api, currentRole, toast }) {
         }
         confirmLabel={deleting ? "Deleting..." : "Delete contact"}
         onConfirm={confirmDeleteContact}
+      />
+      <ConfirmationDialog
+        open={Boolean(deletingCompany)}
+        onOpenChange={(open) => !open && setDeletingCompany(null)}
+        title="Delete company?"
+        description={
+          deletingCompany
+            ? `Delete ${deletingCompany.name}? Related contacts, leads, follow-ups, and orders will be removed from operational views. Soft-deleted order items remain for revenue history until hard deletion.`
+            : "Delete this company?"
+        }
+        confirmLabel={deleting ? "Deleting..." : "Delete company"}
+        onConfirm={confirmDeleteCompany}
       />
     </Page>
   );

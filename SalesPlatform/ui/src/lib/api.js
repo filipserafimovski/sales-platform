@@ -344,6 +344,14 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    deleteCompany(companyId) {
+      return request(`/Companies/${companyId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getContactsByCompany(companyId, params = {}) {
       return request(`/Contacts/company/${companyId}${buildSearch(params)}`, {
         paged: true,

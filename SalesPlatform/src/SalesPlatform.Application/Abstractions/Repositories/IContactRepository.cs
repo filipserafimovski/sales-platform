@@ -20,6 +20,11 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
+        Task<IReadOnlyList<long>> GetIdsByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken
+        );
+
         Task<int> Update(Contact contact, CancellationToken cancellationToken);
 
         Task<int> Delete(long id, CancellationToken cancellationToken);

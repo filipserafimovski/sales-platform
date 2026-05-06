@@ -1,6 +1,7 @@
 ﻿using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Caching;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -64,6 +65,38 @@ namespace SalesPlatform.Application.Common
             var deletedOrders = await repository.Orders.DeleteByLeadId(leadId, cancellationToken);
 
             return new LeadCascadeDeleteResult(deletedFollowUps, deletedOrders);
+        }
+
+        public static async Task<ContactCascadeDeleteResult> DeleteContactGraph(
+            IRepository repository,
+            long contactId,
+            CancellationToken cancellationToken
+        )
+        {
+            var leadIds = await repository.Leads.GetIdsByContactId(contactId, cancellationToken);
+
+            var contactRows = await repository.Contacts.Delete(contactId, cancellationToken);
+            if (contactRows <= 0)
+            {
+                throw new NotFoundException($"Contact with Id = {contactId} not found");
+            }
+
+            var deletedFollowUps = 0;
+            var deletedOrders = 0;
+            foreach (var leadId in leadIds)
+            {
+                var leadRows = await repository.Leads.Delete(leadId, cancellationToken);
+                if (leadRows <= 0)
+                {
+                    throw new NotFoundException($"Lead with Id = {leadId} not found");
+                }
+
+                var deleteResult = await DeleteLeadGraph(repository, leadId, cancellationToken);
+                deletedFollowUps += deleteResult.FollowUps;
+                deletedOrders += deleteResult.Orders;
+            }
+
+            return new ContactCascadeDeleteResult(leadIds.Count, deletedFollowUps, deletedOrders);
         }
 
         public static async Task InvalidateCachedRevenueCollections(
@@ -137,4 +170,6 @@ namespace SalesPlatform.Application.Common
     }
 
     public readonly record struct LeadCascadeDeleteResult(int FollowUps, int Orders);
+
+    public readonly record struct ContactCascadeDeleteResult(int Leads, int FollowUps, int Orders);
 }
