@@ -13,7 +13,10 @@ namespace SalesPlatform.Application.Orders.Handlers
         IRepository repository
     ) : ICommandHandler<SoftDeleteOrderCommand>
     {
-        public async Task Handle(SoftDeleteOrderCommand command, CancellationToken cancellationToken)
+        public async Task Handle(
+            SoftDeleteOrderCommand command,
+            CancellationToken cancellationToken
+        )
         {
             OrderGuards.EnsureCanDelete(currentUser);
 

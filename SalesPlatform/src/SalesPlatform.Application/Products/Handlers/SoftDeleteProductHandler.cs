@@ -16,7 +16,10 @@ namespace SalesPlatform.Application.Products.Handlers
         ICache cache
     ) : ICommandHandler<SoftDeleteProductCommand>
     {
-        public async Task Handle(SoftDeleteProductCommand command, CancellationToken cancellationToken)
+        public async Task Handle(
+            SoftDeleteProductCommand command,
+            CancellationToken cancellationToken
+        )
         {
             ProductGuards.EnsureCanDelete(currentUser);
 

@@ -14,7 +14,10 @@ namespace SalesPlatform.Application.Contacts.Handlers
         IRepository repository
     ) : ICommandHandler<SoftDeleteContactCommand>
     {
-        public async Task Handle(SoftDeleteContactCommand command, CancellationToken cancellationToken)
+        public async Task Handle(
+            SoftDeleteContactCommand command,
+            CancellationToken cancellationToken
+        )
         {
             ContactGuards.EnsureCanDelete(currentUser);
 

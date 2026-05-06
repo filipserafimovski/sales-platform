@@ -13,7 +13,10 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         IRepository repository
     ) : ICommandHandler<SoftDeleteFollowUpCommand>
     {
-        public async Task Handle(SoftDeleteFollowUpCommand command, CancellationToken cancellationToken)
+        public async Task Handle(
+            SoftDeleteFollowUpCommand command,
+            CancellationToken cancellationToken
+        )
         {
             var followUp =
                 await repository.FollowUps.GetById(command.Id, cancellationToken)

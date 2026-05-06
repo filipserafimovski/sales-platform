@@ -19,7 +19,10 @@ public class HardDeleteOrderItemHandler(
     ICache cache
 ) : ICommandHandler<HardDeleteOrderItemCommand>
 {
-    public async Task Handle(HardDeleteOrderItemCommand command, CancellationToken cancellationToken)
+    public async Task Handle(
+        HardDeleteOrderItemCommand command,
+        CancellationToken cancellationToken
+    )
     {
         var orderItem =
             await repository.OrderItems.GetById(command.Id, cancellationToken)

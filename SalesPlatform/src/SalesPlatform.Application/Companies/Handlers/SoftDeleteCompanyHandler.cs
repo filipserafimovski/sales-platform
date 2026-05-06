@@ -15,7 +15,10 @@ namespace SalesPlatform.Application.Companies.Handlers
         IRepository repository
     ) : ICommandHandler<SoftDeleteCompanyCommand>
     {
-        public async Task Handle(SoftDeleteCompanyCommand command, CancellationToken cancellationToken)
+        public async Task Handle(
+            SoftDeleteCompanyCommand command,
+            CancellationToken cancellationToken
+        )
         {
             CompanyGuards.EnsureCanDelete(currentUser);
 
@@ -27,7 +30,10 @@ namespace SalesPlatform.Application.Companies.Handlers
                     cancellationToken
                 );
 
-                var affectedRows = await repository.Companies.SoftDelete(command.Id, cancellationToken);
+                var affectedRows = await repository.Companies.SoftDelete(
+                    command.Id,
+                    cancellationToken
+                );
                 if (affectedRows <= 0)
                 {
                     throw new NotFoundException($"Company with Id = {command.Id} not found");
