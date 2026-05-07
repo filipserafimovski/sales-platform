@@ -2937,6 +2937,8 @@ function LeadsPage({
   const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
   const [confirmDeleteLeadOrder, setConfirmDeleteLeadOrder] = useState(false);
   const [confirmDeleteLead, setConfirmDeleteLead] = useState(false);
+  const [confirmDeleteFollowUp, setConfirmDeleteFollowUp] = useState(null);
+  const [confirmDeleteOrderItem, setConfirmDeleteOrderItem] = useState(null);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
   const employees = employeeState.employees;
   const myTeam = employeeState.myTeam;
@@ -3057,7 +3059,7 @@ function LeadsPage({
     }
   }
 
-  async function hardDeleteLeadOrderItem(item) {
+  function hardDeleteLeadOrderItem(item) {
     if (activeLeadDetail?.order?.isLocked) {
       toast.show("Order is locked. Unlock it from order details before changing line items.", "danger");
       return;
@@ -3068,18 +3070,24 @@ function LeadsPage({
       return;
     }
 
-    if (!window.confirm(`Delete ${item.productName || `Product #${item.productId}`} from this order?`)) {
+    setConfirmDeleteOrderItem(item);
+  }
+
+  async function confirmDeleteLeadOrderItemAction() {
+    if (!confirmDeleteOrderItem) {
+      setConfirmDeleteOrderItem(null);
       return;
     }
 
     try {
-      await api.hardDeleteOrderItem(item.id);
+      await api.hardDeleteOrderItem(confirmDeleteOrderItem.id);
       toast.show("Order item deleted.");
       setWorkspace((current) => ({
         ...current,
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
       }));
       await openLead(activeLead.base);
+      setConfirmDeleteOrderItem(null);
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
@@ -3232,15 +3240,21 @@ function LeadsPage({
     }
   }
 
-  async function softDeleteLeadFollowUp(followup) {
-    if (!window.confirm("Delete this follow-up?")) {
+  function softDeleteLeadFollowUp(followup) {
+    setConfirmDeleteFollowUp(followup);
+  }
+
+  async function confirmDeleteLeadFollowUpAction() {
+    if (!confirmDeleteFollowUp) {
+      setConfirmDeleteFollowUp(null);
       return;
     }
 
     try {
-      await api.softDeleteFollowUp(followup.id);
+      await api.softDeleteFollowUp(confirmDeleteFollowUp.id);
       toast.show("Follow-up deleted.");
       await openLead(activeLead.base);
+      setConfirmDeleteFollowUp(null);
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
@@ -3888,6 +3902,18 @@ function LeadsPage({
         onConfirm={confirmDeleteAllLeadOrderItems}
       />
       <ConfirmationDialog
+        open={Boolean(confirmDeleteOrderItem)}
+        onOpenChange={(open) => !open && setConfirmDeleteOrderItem(null)}
+        title="Delete order item?"
+        description={
+          confirmDeleteOrderItem
+            ? `Delete ${confirmDeleteOrderItem.productName || `Product #${confirmDeleteOrderItem.productId}`} from this order? The order total will be recalculated immediately.`
+            : "Delete this order item?"
+        }
+        confirmLabel="Delete item"
+        onConfirm={confirmDeleteLeadOrderItemAction}
+      />
+      <ConfirmationDialog
         open={confirmDeleteLeadOrder}
         onOpenChange={setConfirmDeleteLeadOrder}
         title="Delete order?"
@@ -3910,6 +3936,18 @@ function LeadsPage({
         }
         confirmLabel="Delete lead"
         onConfirm={confirmDeleteLeadAction}
+      />
+      <ConfirmationDialog
+        open={Boolean(confirmDeleteFollowUp)}
+        onOpenChange={(open) => !open && setConfirmDeleteFollowUp(null)}
+        title="Delete follow-up?"
+        description={
+          confirmDeleteFollowUp
+            ? `Delete the follow-up due ${formatDateTime(confirmDeleteFollowUp.dueAt)}? It will be removed from the lead timeline and follow-up lists.`
+            : "Delete this follow-up?"
+        }
+        confirmLabel="Delete follow-up"
+        onConfirm={confirmDeleteLeadFollowUpAction}
       />
     </Page>
   );
@@ -4414,6 +4452,7 @@ function FollowUpsPage({
   const [modal, setModal] = useState(null);
   const [eligibleLeads, setEligibleLeads] = useState([]);
   const [myTeam, setMyTeam] = useState([]);
+  const [confirmDeleteFollowUp, setConfirmDeleteFollowUp] = useState(null);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
 
   useEffect(() => {
@@ -4548,14 +4587,20 @@ function FollowUpsPage({
       (Number(currentUser.employeeId) === Number(followup.assignedTo) ||
         Number(currentUser.employeeId) === Number(followup.leadOwnerId)));
 
-  async function softDeleteFollowUp(followup) {
-    if (!window.confirm("Delete this follow-up?")) {
+  function softDeleteFollowUp(followup) {
+    setConfirmDeleteFollowUp(followup);
+  }
+
+  async function confirmDeleteFollowUpAction() {
+    if (!confirmDeleteFollowUp) {
+      setConfirmDeleteFollowUp(null);
       return;
     }
 
     try {
-      await api.softDeleteFollowUp(followup.id);
+      await api.softDeleteFollowUp(confirmDeleteFollowUp.id);
       toast.show("Follow-up deleted.");
+      setConfirmDeleteFollowUp(null);
       setQueueRefreshTick((current) => current + 1);
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
@@ -4737,6 +4782,18 @@ function FollowUpsPage({
         setWorkspace={setWorkspace}
         toast={toast}
       />
+      <ConfirmationDialog
+        open={Boolean(confirmDeleteFollowUp)}
+        onOpenChange={(open) => !open && setConfirmDeleteFollowUp(null)}
+        title="Delete follow-up?"
+        description={
+          confirmDeleteFollowUp
+            ? `Delete the follow-up due ${formatDateTime(confirmDeleteFollowUp.dueAt)}? It will be removed from the lead timeline and follow-up lists.`
+            : "Delete this follow-up?"
+        }
+        confirmLabel="Delete follow-up"
+        onConfirm={confirmDeleteFollowUpAction}
+      />
     </Page>
   );
 }
@@ -4747,6 +4804,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
   const [activeOrder, setActiveOrder] = useState(null);
   const [modal, setModal] = useState(null);
   const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
+  const [confirmDeleteOrderItem, setConfirmDeleteOrderItem] = useState(null);
   const [confirmDeleteOrder, setConfirmDeleteOrder] = useState(null);
 
   function buildOrdersQuery(targetPage = page) {
@@ -4838,7 +4896,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     );
   }
 
-  async function hardDeleteOrderItem(item) {
+  function hardDeleteOrderItem(item) {
     if (activeOrder?.summary?.isLocked) {
       toast.show("Order is locked. Unlock it before changing line items.", "danger");
       return;
@@ -4849,17 +4907,23 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
       return;
     }
 
-    if (!window.confirm(`Delete ${item.productName || `Product #${item.productId}`} from this order?`)) {
+    setConfirmDeleteOrderItem(item);
+  }
+
+  async function confirmDeleteOrderItemAction() {
+    if (!confirmDeleteOrderItem) {
+      setConfirmDeleteOrderItem(null);
       return;
     }
 
     try {
-      await api.hardDeleteOrderItem(item.id);
-      await refreshActiveOrder(item.orderId || activeOrder.summary.id);
+      await api.hardDeleteOrderItem(confirmDeleteOrderItem.id);
+      await refreshActiveOrder(confirmDeleteOrderItem.orderId || activeOrder.summary.id);
       setWorkspace((current) => ({
         ...current,
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
       }));
+      setConfirmDeleteOrderItem(null);
       toast.show("Order item deleted.");
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
@@ -5288,6 +5352,18 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
         }
         confirmLabel="Delete all items"
         onConfirm={confirmDeleteAllOrderItemsAction}
+      />
+      <ConfirmationDialog
+        open={Boolean(confirmDeleteOrderItem)}
+        onOpenChange={(open) => !open && setConfirmDeleteOrderItem(null)}
+        title="Delete order item?"
+        description={
+          confirmDeleteOrderItem
+            ? `Delete ${confirmDeleteOrderItem.productName || `Product #${confirmDeleteOrderItem.productId}`} from this order? The order total will be recalculated immediately.`
+            : "Delete this order item?"
+        }
+        confirmLabel="Delete item"
+        onConfirm={confirmDeleteOrderItemAction}
       />
       <ConfirmationDialog
         open={Boolean(confirmDeleteOrder)}
@@ -7653,7 +7729,19 @@ function formatCountdown(ms) {
   return days ? `${days}d ${time}` : time;
 }
 
-async function downloadActivityReportFile(api, reportId) {
+function isRestrictedDownloadWebView() {
+  const userAgent = navigator.userAgent || "";
+
+  return /Instagram|FBAN|FBAV|FB_IAB|Line\/|LinkedInApp|Twitter|wv\)/i.test(userAgent);
+}
+
+async function downloadActivityReportFile(api, reportId, options = {}) {
+  if (!options.forceDownload && isRestrictedDownloadWebView()) {
+    return {
+      type: "blocked",
+    };
+  }
+
   const { blob, fileName } = await api.downloadActivityReport(reportId);
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -7665,6 +7753,7 @@ async function downloadActivityReportFile(api, reportId) {
   link.remove();
 
   window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return { fileName, type: "download" };
 }
 
 function ReportsPage({
@@ -7681,6 +7770,8 @@ function ReportsPage({
   const [reportEmployee, setReportEmployee] = useState(null);
   const [modal, setModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [downloadBlocked, setDownloadBlocked] = useState(false);
+  const [downloadingReportId, setDownloadingReportId] = useState(null);
   const reportAllowedRoles = useMemo(
     () => (currentRole === "Admin" ? ["SalesRep", "SalesManager"] : ["SalesRep"]),
     [currentRole]
@@ -7711,6 +7802,20 @@ function ReportsPage({
   async function loadReports(currentPage = page) {
     const data = await api.getActivityReports({ page: currentPage, pageSize: operationalPageSize });
     setState({ data, error: "", loading: false });
+  }
+
+  async function handleReportDownload(reportId, options = {}) {
+    setDownloadingReportId(reportId);
+    try {
+      const result = await downloadActivityReportFile(api, reportId, options);
+      if (result.type === "blocked") {
+        setDownloadBlocked(true);
+      }
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDownloadingReportId(null);
+    }
   }
 
   useEffect(() => {
@@ -7811,14 +7916,8 @@ function ReportsPage({
                           },
                           formatReportStatus(report.status) === "Completed"
                             ? {
-                                label: "Download",
-                                onSelect: async () => {
-                                  try {
-                                    await downloadActivityReportFile(api, report.reportId);
-                                  } catch (error) {
-                                    toast.show(error instanceof Error ? error.message : String(error), "danger");
-                                  }
-                                },
+                                label: downloadingReportId === report.reportId ? "Downloading..." : "Download",
+                                onSelect: () => handleReportDownload(report.reportId),
                               }
                             : null,
                         ]}
@@ -7869,14 +7968,8 @@ function ReportsPage({
                           },
                           formatReportStatus(report.status) === "Completed"
                             ? {
-                                label: "Download",
-                                onSelect: async () => {
-                                  try {
-                                    await downloadActivityReportFile(api, report.reportId);
-                                  } catch (error) {
-                                    toast.show(error instanceof Error ? error.message : String(error), "danger");
-                                  }
-                                },
+                                label: downloadingReportId === report.reportId ? "Downloading..." : "Download",
+                                onSelect: () => handleReportDownload(report.reportId),
                               }
                             : null,
                         ]}
@@ -7945,6 +8038,38 @@ function ReportsPage({
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={downloadBlocked} onOpenChange={setDownloadBlocked}>
+        <DialogContent className="w-[min(94vw,520px)]">
+          <DialogHeader>
+            <DialogTitle>Download blocked by embedded browser</DialogTitle>
+            <DialogDescription>
+              Instagram and similar in-app browsers block file downloads. Open the demo in Chrome, Firefox, or Safari, sign in again if needed, and download the report there.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                if (!navigator.clipboard) {
+                  toast.show("Clipboard access is not available in this browser.", "danger");
+                  return;
+                }
+
+                navigator.clipboard
+                  .writeText(window.location.origin)
+                  .then(() => toast.show("Demo link copied."))
+                  .catch((error) => toast.show(error instanceof Error ? error.message : String(error), "danger"));
+              }}
+            >
+              Copy demo link
+            </Button>
+            <Button type="button" onClick={() => setDownloadBlocked(false)}>
+              Got it
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </Page>

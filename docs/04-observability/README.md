@@ -1,11 +1,11 @@
 # Observability
 
-How the system is monitored and debugged.
+How the local full-stack environment exposes logs, metrics, and traces.
 
 ## Topics
 
-- [Overview](./observability.md)
-- [Setup](./observability-setup.md)
+- [Overview](./observability.md) - what is emitted and where to inspect it
+- [Setup](./observability-setup.md) - local tool configuration and verification
 
 ## Assets
 

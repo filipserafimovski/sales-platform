@@ -194,18 +194,13 @@ Controllers do not call repositories directly — they communicate through a cus
 
 ### Flow
 
-```text
-HTTP Request
-     |
- Controller
-     |
- Dispatcher
-     |
- Command / Query Handler
-     |
- Repository (handwritten SQL)
-     |
-   MySQL
+```mermaid
+flowchart TD
+    A[HTTP request] --> B[Controller]
+    B --> C[Custom dispatcher]
+    C --> D[Command or query handler]
+    D --> E[Repository with handwritten SQL]
+    E --> F[(MySQL)]
 ```
 
 This structure keeps business logic isolated per feature and makes the system easier to maintain, test, and extend.
@@ -347,83 +342,13 @@ The base seeded accounts still exist in the default `sales_platform` database, b
 
 ### Reviewer Walkthrough
 
-If you are opening the live demo for the first time, provision a reviewer session from the public landing page, then follow the role-specific path below with one of the generated accounts.
+The short path:
 
-#### Admin
+1. Provision a reviewer session from the public landing page.
+2. Sign in with one of the generated role accounts.
+3. Review **Overview**, **Team**, **Leads**, **Follow-Ups**, **Orders**, **Reports**, and **Archive**.
 
-Use the admin account to review the full breadth of the system.
-
-Suggested path:
-
-1. Open **Overview** to inspect the global analytics, leaderboard, and summary cards.
-2. Open **Team** and use **Focus workspace** on a sales manager, then on a sales rep.
-3. Open **Leads** to inspect pipeline state, ownership, and status transitions.
-4. Open **Follow-Ups** to review pending work, due-today behavior, and teammate delegation.
-5. Open **Orders** to inspect role-scoped revenue and conversion activity.
-6. Open **Archive** to review admin-only restore and permanent deletion controls for archived records.
-7. Open **Reports** to request and retrieve an activity report.
-
-What this demonstrates:
-
-- role-aware access control
-- global vs scoped analytics
-- lead lifecycle and follow-up rules
-- asynchronous background report generation
-
-#### Sales Manager
-
-Use the manager account to review team-scoped behavior.
-
-Suggested path:
-
-1. Open **Overview** to inspect manager-level analytics.
-2. Open **Team** to review direct reports.
-3. Use **Focus workspace** on one of the sales reps.
-4. Open **Leads**, **Follow-Ups**, and **Orders** to inspect direct-report data.
-5. Open **Reports** to request a report for a rep on your team.
-
-What this demonstrates:
-
-- manager-scoped visibility
-- direct-report access boundaries
-- team performance oversight
-- delegated operational workflows
-
-#### Sales Representative
-
-Use the sales rep account to review the day-to-day operational workflow.
-
-Suggested path:
-
-1. Open **Overview** to inspect your current workload and due-today follow-ups.
-2. Open **Leads** to review assigned opportunities.
-3. Create or update a **Follow-Up** on an open lead.
-4. Convert a lead to **Won**, create an **Order**, and add **Order Items**.
-5. Open **Reports** to request your own activity report.
-
-What this demonstrates:
-
-- self-scoped operational access
-- lead progression
-- follow-up-driven workflow
-- order creation and revenue generation
-
-### Workspace At A Glance
-
-If you are reviewing the live demo for the first time, these are the main workspace areas and why they exist:
-
-- **Overview**: business and workload snapshot for the current role or focused employee context.
-- **Team**: organizational drilldown; admins see managers and reps, managers see their own team, sales reps do not see it.
-- **Leads**: the main pipeline surface for changing lead status, inspecting detail, scheduling follow-ups, and converting won leads into orders.
-- **Follow-Ups**: prevents missed callbacks and missed sales opportunities by surfacing due-today and pending work.
-- **Orders**: audit trail of conversions and revenue contribution, including line-item add/delete, bulk clear, and owner/admin order locking.
-- **Products**: quick product lookup, plus admin-side catalog management.
-- **Companies**: context on where business already exists and where more leads may be worth finding.
-- **No-Call List**: compliance protection for contacts or companies that should not be contacted.
-- **Archive**: admin-only cleanup surface for restoring soft-deleted records or permanently deleting archived data.
-- **Reports**: asynchronously generated CSV activity reports used for review, oversight, and coaching.
-
-The expanded browser-level explanation lives in [`docs/01-getting-started/user-guide.md`](docs/01-getting-started/user-guide.md).
+The detailed browser walkthrough lives in [`docs/01-getting-started/user-guide.md`](docs/01-getting-started/user-guide.md). The reviewer provisioning mechanics live in [`docs/01-getting-started/reviewer-demo.md`](docs/01-getting-started/reviewer-demo.md).
 
 ---
 
@@ -496,20 +421,23 @@ See `/docs/05-performance/load-testing.md` for full results and analysis.
 
 ## Tech Stack
 
-| Category        | Technology |
-|-----------------|-----------|
-| Backend         | .NET 10 |
-| Database        | MySQL |
+| Category | Technology |
+|----------|------------|
+| Backend | .NET 10 |
+| Database | MySQL |
 | Background Jobs | Hangfire |
-| Job Storage     | Redis |
-| Logging         | Serilog + ELK |
-| Metrics         | Prometheus |
-| Dashboards      | Grafana |
-| Tracing         | OpenTelemetry + Jaeger |
-| Containers      | Docker |
-| Testing         | NUnit |
+| Job Storage & Caching | Redis |
+| API Edge / Ingress | Nginx reverse proxy |
+| Bot Protection | Cloudflare Turnstile |
+| Local Environment | Docker Compose |
+| Public Hosting | Single VPS |
+| Logging | Serilog + ELK |
+| Metrics | Prometheus |
+| Dashboards | Grafana |
+| Tracing | OpenTelemetry + Jaeger |
+| Testing | NUnit |
 | Data Generation | Bogus |
-| Load Testing    | k6 |
+| Load Testing | k6 |
 
 ---
 
@@ -517,11 +445,16 @@ See `/docs/05-performance/load-testing.md` for full results and analysis.
 
 Detailed documentation is available in the `/docs` folder:
 
-| Document                 | Description |
-|--------------------------|------------|
-| docs/02-architecture/architecture-overview.md | System architecture and design decisions |
-| docs/02-architecture/cqrs-dispatcher.md | CQRS and dispatcher implementation |
-| docs/02-architecture/background-jobs.md | Background job system |
-| docs/04-observability/observability.md | Logging, metrics, tracing |
+| Document | Description |
+|----------|-------------|
+| docs/01-getting-started/development-setup.md | Local, test, and public-demo setup |
+| docs/01-getting-started/reviewer-demo.md | Public reviewer provisioning flow |
+| docs/01-getting-started/user-guide.md | Browser walkthrough by role and workspace area |
+| docs/02-architecture/architecture-overview.md | System architecture and service boundaries |
+| docs/02-architecture/background-jobs.md | Hangfire topology, job types, and retry safety |
+| docs/02-architecture/business-rules.md | Domain rules and workflow constraints |
+| docs/02-architecture/cqrs-dispatcher.md | CQRS, dispatcher, handlers, repositories, and read/write data access |
+| docs/02-architecture/tenant-isolation.md | Database-per-reviewer isolation and cleanup lifecycle |
 | docs/03-data-model/database.md | Database schema and analytics tables |
-| docs/01-getting-started/development-setup.md | Development environment setup |
+| docs/04-observability/observability.md | Logging, metrics, and tracing |
+| docs/05-performance/load-testing.md | k6 results, bottlenecks, and follow-up work |

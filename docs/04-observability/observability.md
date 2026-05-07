@@ -2,7 +2,7 @@
 
 Sales Platform implements a **full telemetry stack** to monitor system behavior, performance, and health.
 
-**Diagram Reference:** Right-hand side of `/diagrams/system-architecture.png` 
+**Diagram Reference:** right-hand side of [`../diagrams/system-architecture.png`](../diagrams/system-architecture.png)
 
 ---
 

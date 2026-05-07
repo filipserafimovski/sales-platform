@@ -2,7 +2,7 @@
 
 This document explains the **Sales Platform database design**, including core tables, relationships, soft deletion, analytics tables, and compliance enforcement.
 
-Refer to the ERD diagram: `./diagrams/database-erd.png`
+Refer to the ERD diagram: [`../diagrams/database-erd.png`](../diagrams/database-erd.png)
 
 ---
 
@@ -125,7 +125,7 @@ Refer to the ERD diagram: `./diagrams/database-erd.png`
 
 ## 6. ERD Diagram
 
-Refer to: `./diagrams/database-erd.png`
+Refer to: [`../diagrams/database-erd.png`](../diagrams/database-erd.png)
 
 - Shows all core tables, relationships, and foreign key constraints  
 - Highlights which tables use soft delete  
