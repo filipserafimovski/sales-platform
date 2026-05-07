@@ -2,7 +2,7 @@
 
 This document explains how **Sales Platform** implements background processing using **Hangfire**, including topology, job types, idempotency, and example jobs.
 
-Refer to the Hangfire topology diagram: `./diagrams/hangfire-topology.png`
+Refer to the Hangfire topology diagram: [`../diagrams/hangfire-topology.png`](../diagrams/hangfire-topology.png)
 
 ---
 
