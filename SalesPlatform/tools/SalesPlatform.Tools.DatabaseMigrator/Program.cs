@@ -1,12 +1,12 @@
 ﻿using MySqlConnector;
 
-namespace Tools.DatabaseMigrator;
+namespace SalesPlatform.Tools.DatabaseMigrator;
 
 public static class Program
 {
-    public static async Task<int> Main()
+    public static async Task<int> Main(string[] args)
     {
-        var targets = DetermineMigrationTargets();
+        var targets = DetermineMigrationTargets(args);
 
         var migrationsPath = Path.Combine(AppContext.BaseDirectory, "Migrations");
         if (!Directory.Exists(migrationsPath))
@@ -25,12 +25,12 @@ public static class Program
 
     private sealed record MigrationTarget(string Name, string ConnectionString);
 
-    private static List<MigrationTarget> DetermineMigrationTargets()
+    private static List<MigrationTarget> DetermineMigrationTargets(string[] args)
     {
         var targets = new List<MigrationTarget>();
-        var targetConnection = Environment.GetEnvironmentVariable(
-            "SALESPLATFORM_MIGRATOR_TARGET_CONNECTION"
-        );
+        var targetConnection =
+            GetConnectionArgument(args)
+            ?? Environment.GetEnvironmentVariable("SALESPLATFORM_MIGRATOR_TARGET_CONNECTION");
 
         if (!string.IsNullOrWhiteSpace(targetConnection))
         {
@@ -52,15 +52,57 @@ public static class Program
 
         if (!string.IsNullOrWhiteSpace(defaultConn))
         {
-            targets.Add(new MigrationTarget("sales_platform", defaultConn));
+            targets.Add(BuildTarget(defaultConn));
         }
 
         if (!string.IsNullOrWhiteSpace(testConn))
         {
-            targets.Add(new MigrationTarget("sales_platform_test", testConn));
+            targets.Add(BuildTarget(testConn));
+        }
+
+        if (targets.Count == 0)
+        {
+            throw new InvalidOperationException(
+                "Provide --connection, SALESPLATFORM_MIGRATOR_TARGET_CONNECTION, SALESPLATFORM_DEFAULT_CONNECTION, or SALESPLATFORM_TEST_DB_CONNECTION."
+            );
         }
 
         return targets;
+    }
+
+    private static string? GetConnectionArgument(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (
+                string.Equals(args[i], "--connection", StringComparison.OrdinalIgnoreCase)
+                && i + 1 < args.Length
+            )
+            {
+                return args[i + 1];
+            }
+
+            const string prefix = "--connection=";
+            if (args[i].StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return args[i][prefix.Length..];
+            }
+        }
+
+        return null;
+    }
+
+    private static MigrationTarget BuildTarget(string connectionString)
+    {
+        var builder = new MySqlConnectionStringBuilder(connectionString);
+        if (string.IsNullOrWhiteSpace(builder.Database))
+        {
+            throw new InvalidOperationException(
+                "Migration connection string must include a database name."
+            );
+        }
+
+        return new MigrationTarget(builder.Database, builder.ConnectionString);
     }
 
     private static async Task MigrateDatabase(MigrationTarget target, string migrationsPath)

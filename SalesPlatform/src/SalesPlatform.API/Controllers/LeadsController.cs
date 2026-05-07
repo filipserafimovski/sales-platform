@@ -15,10 +15,23 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateLeadCommand command,
+        [FromBody] CreateLeadRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateLeadCommand(
+            request.Name,
+            request.Email,
+            request.Phone,
+            request.CompanyName,
+            request.CompanyIndustry,
+            request.InitialFollowUpDueAt,
+            request.InitialFollowUpNotes,
+            request.Status,
+            request.SalesRepId,
+            request.CompanyCustomIndustryName
+        );
+
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }

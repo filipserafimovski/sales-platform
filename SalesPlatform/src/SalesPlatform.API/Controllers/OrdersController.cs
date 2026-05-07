@@ -16,10 +16,11 @@ namespace SalesPlatform.Api.Controllers
     {
         [HttpPost]
         public async Task<ActionResult<long>> Create(
-            [FromBody] CreateOrderCommand command,
+            [FromBody] CreateOrderRequest request,
             CancellationToken cancellationToken
         )
         {
+            var command = new CreateOrderCommand(request.LeadId);
             var id = await dispatcher.Send(command, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id }, id);
         }

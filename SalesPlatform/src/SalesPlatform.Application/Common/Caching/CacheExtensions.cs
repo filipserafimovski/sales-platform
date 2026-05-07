@@ -17,7 +17,12 @@ public static class CacheExtensions
     {
         var myLock = Locks.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
 
-        await myLock.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        var lockAcquired = await myLock.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        if (!lockAcquired)
+        {
+            throw new TimeoutException($"Timed out waiting for cache lock '{key}'.");
+        }
+
         try
         {
             var cached = await cache.GetAsync<T>(key, cancellationToken);

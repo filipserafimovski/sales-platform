@@ -16,10 +16,12 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateProductCommand command,
+        [FromBody] CreateProductRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateProductCommand(request.Name, request.Description, request.Price);
+
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }

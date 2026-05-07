@@ -37,7 +37,7 @@ test:
     - apt-get update && apt-get install -y default-mysql-client
   script:
     - until mysqladmin ping -h mysql -u root -prootpw --silent; do sleep 1; done
-    - dotnet run --project ./SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
+    - dotnet run --project ./SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj -- --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
     - dotnet test SalesPlatform/SalesPlatform.slnx --no-build
 
 format:

@@ -24,7 +24,7 @@ namespace SalesPlatform.Application.Employees.Handlers
         {
             EmployeeGuards.EnsureCanCreate(currentUser);
 
-            EmployeeValidator.Validate(command.Name, command.Email);
+            EmployeeValidator.Validate(command.Name, command.Email, command.Password);
 
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(command.Password);
 

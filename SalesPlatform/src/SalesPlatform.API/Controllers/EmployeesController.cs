@@ -22,10 +22,19 @@ public class EmployeesController(
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateEmployeeCommand command,
+        [FromBody] CreateEmployeeRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateEmployeeCommand(
+            request.Name,
+            request.Email,
+            request.Password,
+            request.Role,
+            request.ManagerId,
+            request.CurrentProductId
+        );
+
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }

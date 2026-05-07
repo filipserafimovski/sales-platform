@@ -7,10 +7,10 @@ WORKDIR /src
 COPY SalesPlatform/ .
 
 # restore
-RUN dotnet restore tools/Tools.DataSeeder/Tools.DataSeeder.csproj
+RUN dotnet restore tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj
 
 # publish (no runtime build later)
-RUN dotnet publish tools/Tools.DataSeeder/Tools.DataSeeder.csproj \
+RUN dotnet publish tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj \
     -c Release \
     -o /app/publish \
     /p:UseAppHost=false
@@ -23,5 +23,4 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-ENTRYPOINT ["dotnet", "Tools.DataSeeder.dll"]
-
+ENTRYPOINT ["dotnet", "SalesPlatform.Tools.DatabaseMigrator.dll"]

@@ -16,10 +16,17 @@ namespace SalesPlatform.Api.Controllers
     {
         [HttpPost]
         public async Task<ActionResult<long>> Create(
-            [FromBody] CreateFollowUpCommand command,
+            [FromBody] CreateFollowUpRequest request,
             CancellationToken cancellationToken
         )
         {
+            var command = new CreateFollowUpCommand(
+                request.LeadId,
+                request.AssignedTo,
+                request.DueAt,
+                request.Notes
+            );
+
             var id = await dispatcher.Send(command, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id }, id);
         }

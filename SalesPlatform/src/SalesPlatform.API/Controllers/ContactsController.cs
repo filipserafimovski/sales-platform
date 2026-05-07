@@ -15,10 +15,19 @@ public class ContactsController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateContactCommand command,
+        [FromBody] CreateContactRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateContactCommand(
+            request.CompanyName,
+            request.CompanyIndustry,
+            request.Name,
+            request.Email,
+            request.Phone,
+            request.CompanyCustomIndustryName
+        );
+
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }

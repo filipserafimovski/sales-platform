@@ -2,7 +2,7 @@
 using MySqlConnector;
 using SalesPlatform.Application.Common;
 
-namespace Tools.DataSeeder;
+namespace SalesPlatform.Tools.DataSeeder;
 
 public static class Program
 {

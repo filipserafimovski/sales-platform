@@ -16,10 +16,16 @@ public class NoCallListController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> AddEntry(
-        [FromBody] AddNoCallListEntryCommand command,
+        [FromBody] AddNoCallListEntryRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new AddNoCallListEntryCommand(
+            request.ContactId,
+            request.CompanyId,
+            request.Reason
+        );
+
         await dispatcher.Send(command, cancellationToken);
         return NoContent();
     }

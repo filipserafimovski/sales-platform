@@ -16,10 +16,15 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateCompanyCommand command,
+        [FromBody] CreateCompanyRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateCompanyCommand(
+            request.Name,
+            request.Industry,
+            request.CustomIndustryName
+        );
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }

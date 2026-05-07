@@ -1,24 +1,24 @@
 {
   "name": "sales-platform",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Distributed sales management platform showcasing .NET backend architecture, background processing, observability, and reviewer provisioning.",
+  "private": true,
   "devDependencies": {
-    "husky": "^8.0.0"
+    "husky": "^9.1.7"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from test-runner",
+    "test:cleanup": "docker compose -f docker-compose.test.yml down -v",
     "prepare": "husky install"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+ssh://git@gitlab.com/filip-serafimovski/sales-platform.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://gitlab.com/filip-serafimovski/sales-platform/issues"
-  },
-  "homepage": "https://gitlab.com/filip-serafimovski/sales-platform#readme"
+  "keywords": [
+    "dotnet",
+    "clean-architecture",
+    "hangfire",
+    "mysql",
+    "redis",
+    "observability"
+  ],
+  "author": "Filip Serafimovski",
+  "license": "MIT"
 }

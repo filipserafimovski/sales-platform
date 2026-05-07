@@ -12,10 +12,10 @@
     <Project Path="tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj" />
     <Project Path="tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj" />
     <Project Path="tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj" />
-    <Project Path="tests\SalesPlatform.Integration.Tests\SalesPlatform.Integration.Tests.csproj" />
+    <Project Path="tests/SalesPlatform.Integration.Tests/SalesPlatform.Integration.Tests.csproj" />
   </Folder>
   <Folder Name="/Tools/">
-    <Project Path="tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj" />
-    <Project Path="tools/Tools.DataSeeder/Tools.DataSeeder.csproj" />
+    <Project Path="tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj" />
+    <Project Path="tools/SalesPlatform.Tools.DataSeeder/SalesPlatform.Tools.DataSeeder.csproj" />
   </Folder>
 </Solution>

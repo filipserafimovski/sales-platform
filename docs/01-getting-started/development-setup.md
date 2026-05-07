@@ -82,7 +82,7 @@ The **migrator service** applies schema changes to the database:
 docker compose run --rm migrator
 ```
 
-- Runs all migrations from `Tools.DatabaseMigrator`
+- Runs all migrations from `SalesPlatform.Tools.DatabaseMigrator`
 - Ensures the database is up-to-date before seeding or starting services
 
 ---
@@ -134,13 +134,13 @@ This ensures a clean database and fresh demo data.
 - Run migrations:
 
 ```bash
-dotnet run --project SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj
+dotnet run --project SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj
 ```
 
 - Run seeder:
 
 ```bash
-dotnet run --project SalesPlatform/tools/Tools.DataSeeder/Tools.DataSeeder.csproj
+dotnet run --project SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/SalesPlatform.Tools.DataSeeder.csproj
 ```
 
 - **Important:** To run `api`, `worker`, or `orchestrator` locally, you must at least have Redis running. Start it with:
