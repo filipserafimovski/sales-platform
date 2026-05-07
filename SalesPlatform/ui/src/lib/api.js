@@ -128,6 +128,26 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    getInactiveEmployees(params = {}) {
+      return request(`/Employees/deleted${buildSearch(params)}`, { paged: true, token, tenantSessionId });
+    },
+
+    reactivateEmployee(employeeId) {
+      return request(`/Employees/${employeeId}/reactivate`, {
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    hardDeleteEmployee(employeeId) {
+      return request(`/Employees/${employeeId}/hard`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     reassignEmployees(fromManagerId, toManagerId) {
       return request("/Employees/reassign", {
         body: JSON.stringify({ fromManagerId, toManagerId }),
@@ -164,6 +184,26 @@ export function createApi(token, tenantSessionId = null) {
 
     softDeleteLead(leadId) {
       return request(`/Leads/${leadId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    getDeletedLeads(params = {}) {
+      return request(`/Leads/deleted${buildSearch(params)}`, { paged: true, token, tenantSessionId });
+    },
+
+    restoreLead(leadId) {
+      return request(`/Leads/${leadId}/restore`, {
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    hardDeleteLead(leadId) {
+      return request(`/Leads/${leadId}/hard`, {
         method: "DELETE",
         token,
         tenantSessionId,
@@ -276,6 +316,26 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    getDeletedOrders(params = {}) {
+      return request(`/Orders/deleted${buildSearch(params)}`, { paged: true, token, tenantSessionId });
+    },
+
+    restoreOrder(orderId) {
+      return request(`/Orders/${orderId}/restore`, {
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    hardDeleteOrder(orderId) {
+      return request(`/Orders/${orderId}/hard`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     createOrderItem(payload) {
       return request("/OrderItems", {
         body: JSON.stringify(payload),
@@ -331,6 +391,26 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    getDeletedProducts(params = {}) {
+      return request(`/Products/deleted${buildSearch(params)}`, { paged: true, token, tenantSessionId });
+    },
+
+    restoreProduct(productId) {
+      return request(`/Products/${productId}/restore`, {
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    hardDeleteProduct(productId) {
+      return request(`/Products/${productId}/hard`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getCompanies(params = {}) {
       return request(`/Companies${buildSearch(params)}`, { paged: true, token, tenantSessionId });
     },
@@ -352,6 +432,26 @@ export function createApi(token, tenantSessionId = null) {
       });
     },
 
+    getDeletedCompanies(params = {}) {
+      return request(`/Companies/deleted${buildSearch(params)}`, { paged: true, token, tenantSessionId });
+    },
+
+    restoreCompany(companyId) {
+      return request(`/Companies/${companyId}/restore`, {
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    hardDeleteCompany(companyId) {
+      return request(`/Companies/${companyId}/hard`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
     getContactsByCompany(companyId, params = {}) {
       return request(`/Contacts/company/${companyId}${buildSearch(params)}`, {
         paged: true,
@@ -362,6 +462,26 @@ export function createApi(token, tenantSessionId = null) {
 
     softDeleteContact(contactId) {
       return request(`/Contacts/${contactId}`, {
+        method: "DELETE",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    getDeletedContacts(params = {}) {
+      return request(`/Contacts/deleted${buildSearch(params)}`, { paged: true, token, tenantSessionId });
+    },
+
+    restoreContact(contactId) {
+      return request(`/Contacts/${contactId}/restore`, {
+        method: "PATCH",
+        token,
+        tenantSessionId,
+      });
+    },
+
+    hardDeleteContact(contactId) {
+      return request(`/Contacts/${contactId}/hard`, {
         method: "DELETE",
         token,
         tenantSessionId,
