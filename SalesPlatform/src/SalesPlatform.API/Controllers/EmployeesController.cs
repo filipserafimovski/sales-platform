@@ -60,10 +60,39 @@ public class EmployeesController(
     }
 
     [Authorize(Roles = "Admin")]
+    [HttpGet("deleted")]
+    public async Task<IActionResult> GetInactive(
+        [FromQuery] EmployeeListRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var employees = await dispatcher.Send(
+            new GetInactiveEmployeesQuery(
+                request.GetNormalizedPage(),
+                request.GetNormalizedPageSize(),
+                request.GetNormalizedSearch()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(employees);
+
+        return Ok(employees.Items);
+    }
+
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
         await dispatcher.Send(new DeactivateEmployeeCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("{id:long}/reactivate")]
+    public async Task<IActionResult> Reactivate(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new ReactivateEmployeeCommand(id), cancellationToken);
         return NoContent();
     }
 

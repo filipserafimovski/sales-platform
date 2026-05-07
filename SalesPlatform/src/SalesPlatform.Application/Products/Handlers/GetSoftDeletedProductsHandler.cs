@@ -21,7 +21,8 @@ namespace SalesPlatform.Application.Products.Handlers
                 query.Page,
                 query.PageSize,
                 cancellationToken,
-                deletedOnly: true
+                deletedOnly: true,
+                search: query.Search
             );
 
             return new PagedResult<ProductDto>(

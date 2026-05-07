@@ -216,6 +216,81 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetInactive_ReturnsInactiveEmployeesAndAppliesSearch()
+        {
+            var matchingId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Archived Revenue Rep",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "archived-revenue@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var otherId = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Archived Support Rep",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "archived-support@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Employees.Deactivate(matchingId, CancellationToken.None);
+            await _repository.Employees.Deactivate(otherId, CancellationToken.None);
+
+            var page = await _repository.Employees.GetAll(
+                1,
+                50,
+                CancellationToken.None,
+                "revenue",
+                inactiveOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(page.Items, Has.Count.EqualTo(1));
+                Assert.That(page.TotalCount, Is.EqualTo(1));
+                Assert.That(page.Items[0].Id, Is.EqualTo(matchingId));
+            });
+        }
+
+        [Test]
+        public async Task Reactivate_ReactivatesInactiveEmployee()
+        {
+            var id = await _repository.Employees.Create(
+                new Employee
+                {
+                    Name = "Inactive Reactivate",
+                    Role = EmployeeRole.SalesRep,
+                    PasswordHash = string.Empty,
+                    Email = "inactive-reactivate@test.com",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Employees.Deactivate(id, CancellationToken.None);
+
+            var affectedRows = await _repository.Employees.Reactivate(id, CancellationToken.None);
+            var activeEmployee = await _repository.Employees.GetById(id, CancellationToken.None);
+            var inactiveEmployee = await _repository.Employees.GetInactiveById(
+                id,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(affectedRows, Is.EqualTo(1));
+                Assert.That(activeEmployee, Is.Not.Null);
+                Assert.That(inactiveEmployee, Is.Null);
+            });
+        }
+
+        [Test]
         public async Task AssignManager_Works()
         {
             var managerId = await _repository.Employees.Create(

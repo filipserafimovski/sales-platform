@@ -75,33 +75,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var normalizedSearch = string.IsNullOrWhiteSpace(search)
                 ? null
                 : $"%{search.Trim().ToLowerInvariant()}%";
-            var searchPredicate = normalizedSearch is null
-                ? ""
-                : """
-                        AND (
-                            LOWER(con.Name) LIKE @search
-                            OR LOWER(con.Email) LIKE @search
-                            OR LOWER(COALESCE(con.Phone, '')) LIKE @search
-                            OR LOWER(com.Name) LIKE @search
-                        )
-                    """;
-
-            var countSql = $"""
-                SELECT COUNT(*)
-                FROM sales_Contacts con
-                INNER JOIN operations_Companies com
-                    ON con.CompanyId = com.Id
-                WHERE con.IsDeleted = @deletedOnly
-                    {searchPredicate};
-                """;
 
             var sb = new StringBuilder();
             AppendContactSelect(sb, asDto: true);
-
+            sb.AppendLine("WHERE con.IsDeleted = @deletedOnly");
+            AppendContactSearchPredicate(sb, includeCompanyName: true);
             sb.AppendLine(
-                $"""
-                WHERE con.IsDeleted = @deletedOnly
-                    {searchPredicate}
+                """
                 ORDER BY con.Name, con.Id
                 LIMIT @limit OFFSET @offset;
                 """
@@ -109,18 +89,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@deletedOnly", deletedOnly);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-            await using var countCmd = await CreateCommand(countSql, cancellationToken);
-            countCmd.AddParameter("@deletedOnly", deletedOnly);
-            if (normalizedSearch is not null)
-            {
-                cmd.AddParameter("@search", normalizedSearch);
-                countCmd.AddParameter("@search", normalizedSearch);
-            }
-
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+            var totalCount = await CountContacts(deletedOnly, normalizedSearch, cancellationToken);
 
             var list = new List<ContactDto>();
 
@@ -131,6 +104,52 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return new PagedResult<ContactDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountContacts(
+            bool deletedOnly,
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM sales_Contacts con
+                INNER JOIN operations_Companies com
+                    ON con.CompanyId = com.Id
+                WHERE con.IsDeleted = @deletedOnly
+                """
+            );
+            AppendContactSearchPredicate(sql, includeCompanyName: true);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
+        private static void AppendContactSearchPredicate(StringBuilder sql, bool includeCompanyName)
+        {
+            sql.AppendLine();
+            sql.AppendLine(
+                """
+                AND (
+                    @search IS NULL
+                    OR LOWER(con.Name) LIKE @search
+                    OR LOWER(con.Email) LIKE @search
+                    OR LOWER(COALESCE(con.Phone, '')) LIKE @search
+                """
+            );
+
+            if (includeCompanyName)
+            {
+                sql.AppendLine("OR LOWER(com.Name) LIKE @search");
+            }
+
+            sql.AppendLine(")");
         }
 
         public async Task<ContactDto?> GetDtoById(long id, CancellationToken cancellationToken)
@@ -168,32 +187,19 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var normalizedSearch = string.IsNullOrWhiteSpace(search)
                 ? null
                 : $"%{search.Trim().ToLowerInvariant()}%";
-            var searchPredicate = normalizedSearch is null
-                ? ""
-                : """
-                        AND (
-                            LOWER(con.Name) LIKE @search
-                            OR LOWER(con.Email) LIKE @search
-                            OR LOWER(COALESCE(con.Phone, '')) LIKE @search
-                        )
-                    """;
-
-            var countSql = $"""
-                SELECT COUNT(*)
-                FROM sales_Contacts con
-                WHERE con.CompanyId = @companyId
-                    AND con.IsDeleted = 0
-                    {searchPredicate};
-                """;
 
             var sb = new StringBuilder();
             AppendContactSelect(sb, asDto: true);
-
             sb.AppendLine(
-                $"""
+                """
                 WHERE con.CompanyId = @companyId
                     AND con.IsDeleted = 0
-                    {searchPredicate}
+                """
+            );
+
+            AppendContactSearchPredicate(sb, includeCompanyName: false);
+            sb.AppendLine(
+                """
                 ORDER BY con.Name, con.Id
                 LIMIT @limit OFFSET @offset;
                 """
@@ -201,18 +207,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@companyId", companyId);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-            await using var countCmd = await CreateCommand(countSql, cancellationToken);
-            countCmd.AddParameter("@companyId", companyId);
-            if (normalizedSearch is not null)
-            {
-                cmd.AddParameter("@search", normalizedSearch);
-                countCmd.AddParameter("@search", normalizedSearch);
-            }
-
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+            var totalCount = await CountContactsByCompany(
+                companyId,
+                normalizedSearch,
+                cancellationToken
+            );
 
             var list = new List<ContactDto>();
 
@@ -225,23 +228,47 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new PagedResult<ContactDto>(list, page, pageSize, totalCount);
         }
 
+        private async Task<int> CountContactsByCompany(
+            long companyId,
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM sales_Contacts con
+                WHERE con.CompanyId = @companyId
+                    AND con.IsDeleted = 0
+                """
+            );
+            AppendContactSearchPredicate(sql, includeCompanyName: false);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@companyId", companyId);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
         public async Task<IReadOnlyList<long>> GetIdsByCompanyId(
             long companyId,
             CancellationToken cancellationToken,
             bool includeSoftDeleted = false
         )
         {
-            var softDeletePredicate = includeSoftDeleted ? "" : "AND IsDeleted = 0";
-            var sql = $"""
+            var sql = """
                 SELECT Id
                 FROM sales_Contacts
                 WHERE CompanyId = @companyId
-                    {softDeletePredicate}
+                    AND (@includeSoftDeleted = TRUE OR IsDeleted = 0)
                 ORDER BY Id;
                 """;
 
             await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@companyId", companyId);
+            cmd.AddParameter("@includeSoftDeleted", includeSoftDeleted);
 
             var contactIds = new List<long>();
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);

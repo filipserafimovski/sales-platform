@@ -20,12 +20,15 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int page,
             int pageSize,
             CancellationToken cancellationToken,
-            string? search = null
+            string? search = null,
+            bool inactiveOnly = false
         );
 
         Task<int> Update(Employee employee, CancellationToken cancellationToken);
 
         Task<int> Deactivate(long id, CancellationToken cancellationToken);
+
+        Task<int> Reactivate(long id, CancellationToken cancellationToken);
 
         Task<int> HardDelete(long id, CancellationToken cancellationToken);
 

@@ -248,15 +248,18 @@ namespace SalesPlatform.Application.Tests.Products
         public async Task GetSoftDeletedProducts_ReturnsDeletedPage()
         {
             _productRepo
-                .Setup(x => x.GetAll(1, 10, CancellationToken.None, true))
+                .Setup(x => x.GetAll(1, 10, CancellationToken.None, true, "deleted"))
                 .ReturnsAsync(new PagedResult<Product>([], 1, 10, 0));
 
             await _getSoftDeletedHandler.Handle(
-                new GetSoftDeletedProductsQuery(1, 10),
+                new GetSoftDeletedProductsQuery(1, 10, "deleted"),
                 CancellationToken.None
             );
 
-            _productRepo.Verify(x => x.GetAll(1, 10, CancellationToken.None, true), Times.Once);
+            _productRepo.Verify(
+                x => x.GetAll(1, 10, CancellationToken.None, true, "deleted"),
+                Times.Once
+            );
         }
 
         [Test]

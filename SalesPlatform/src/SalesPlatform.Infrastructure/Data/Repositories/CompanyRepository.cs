@@ -1,5 +1,6 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Domain.Entities;
@@ -23,51 +24,30 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             ? null
             : $"%{search.Trim().ToLowerInvariant()}%";
 
-        var searchPredicate = normalizedSearch is null
-            ? ""
-            : """
-                AND (
-                    LOWER(Name) LIKE @search
-                    OR LOWER(COALESCE(CustomIndustryName, '')) LIKE @search
-                )
-                """;
-
-        var countSql = $"""
-            SELECT COUNT(*)
-            FROM operations_Companies
-            WHERE IsDeleted = @deletedOnly
-                {searchPredicate};
-            """;
-
-        var sql = $"""
+        var sql = new StringBuilder(
+            """
             SELECT Id, Name, Industry, CustomIndustryName, CreatedAt
             FROM operations_Companies
             WHERE IsDeleted = @deletedOnly
-                {searchPredicate}
+            """
+        );
+        AppendCompanySearchPredicate(sql);
+        sql.AppendLine(
+            """
             ORDER BY Name ASC, Id ASC
             LIMIT @limit OFFSET @offset;
-            """;
+            """
+        );
 
         var companies = new List<Company>();
         var offset = (page - 1) * pageSize;
+        var totalCount = await CountCompanies(deletedOnly, normalizedSearch, cancellationToken);
 
-        await using var countCmd = await CreateCommand(countSql, cancellationToken);
-        countCmd.AddParameter("@deletedOnly", deletedOnly);
-        if (normalizedSearch is not null)
-        {
-            countCmd.AddParameter("@search", normalizedSearch);
-        }
-
-        var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
-
-        await using var cmd = await CreateCommand(sql, cancellationToken);
+        await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
         cmd.AddParameter("@deletedOnly", deletedOnly);
+        cmd.AddParameter("@search", normalizedSearch);
         cmd.AddParameter("@limit", pageSize);
         cmd.AddParameter("@offset", offset);
-        if (normalizedSearch is not null)
-        {
-            cmd.AddParameter("@search", normalizedSearch);
-        }
 
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
@@ -76,6 +56,43 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
         }
 
         return new PagedResult<Company>(companies, page, pageSize, totalCount);
+    }
+
+    private async Task<int> CountCompanies(
+        bool deletedOnly,
+        string? normalizedSearch,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = new StringBuilder(
+            """
+            SELECT COUNT(*)
+            FROM operations_Companies
+            WHERE IsDeleted = @deletedOnly
+            """
+        );
+        AppendCompanySearchPredicate(sql);
+        sql.AppendLine(";");
+
+        await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+        cmd.AddParameter("@deletedOnly", deletedOnly);
+        cmd.AddParameter("@search", normalizedSearch);
+
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+    }
+
+    private static void AppendCompanySearchPredicate(StringBuilder sql)
+    {
+        sql.AppendLine();
+        sql.AppendLine(
+            """
+                AND (
+                    @search IS NULL
+                    OR LOWER(Name) LIKE @search
+                    OR LOWER(COALESCE(CustomIndustryName, '')) LIKE @search
+                )
+            """
+        );
     }
 
     public async Task<Company?> GetById(

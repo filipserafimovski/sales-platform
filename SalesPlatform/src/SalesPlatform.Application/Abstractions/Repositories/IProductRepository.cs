@@ -17,7 +17,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int page,
             int pageSize,
             CancellationToken cancellationToken,
-            bool deletedOnly = false
+            bool deletedOnly = false,
+            string? search = null
         );
 
         Task<int> Update(Product product, CancellationToken cancellationToken);

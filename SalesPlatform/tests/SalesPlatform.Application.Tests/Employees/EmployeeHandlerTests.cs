@@ -30,9 +30,11 @@ namespace SalesPlatform.Application.Tests.Employees
         private CreateEmployeeHandler _createHandler = null!;
         private UpdateEmployeeHandler _updateHandler = null!;
         private DeactivateEmployeeHandler _deactivateHandler = null!;
+        private ReactivateEmployeeHandler _reactivateHandler = null!;
         private HardDeleteEmployeeHandler _hardDeleteHandler = null!;
         private GetEmployeeByIdHandler _getByIdHandler = null!;
         private GetAllEmployeesHandler _getAllHandler = null!;
+        private GetInactiveEmployeesHandler _getInactiveHandler = null!;
         private GetCurrentEmployeeHandler _getCurrentEmployeeHandler = null!;
         private GetCurrentTeamHandler _getCurrentTeamHandler = null!;
         private AssignManagerHandler _assignManagerHandler = null!;
@@ -79,6 +81,12 @@ namespace SalesPlatform.Application.Tests.Employees
                 _repo.Object,
                 _cache.Object
             );
+            _reactivateHandler = new ReactivateEmployeeHandler(
+                new Mock<ILogger<ReactivateEmployeeHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object,
+                _cache.Object
+            );
             _hardDeleteHandler = new HardDeleteEmployeeHandler(
                 new Mock<ILogger<HardDeleteEmployeeHandler>>().Object,
                 _currentUser.Object,
@@ -96,6 +104,10 @@ namespace SalesPlatform.Application.Tests.Employees
                 _currentUser.Object,
                 _repo.Object,
                 _cache.Object
+            );
+            _getInactiveHandler = new GetInactiveEmployeesHandler(
+                _currentUser.Object,
+                _repo.Object
             );
             _getCurrentEmployeeHandler = new GetCurrentEmployeeHandler(
                 new Mock<ILogger<GetCurrentEmployeeHandler>>().Object,
@@ -234,6 +246,59 @@ namespace SalesPlatform.Application.Tests.Employees
             );
 
             _employeeRepo.Verify(x => x.Deactivate(10, CancellationToken.None), Times.Once);
+        }
+
+        [Test]
+        public async Task ReactivateEmployee_ReactivatesInactiveEmployeeAndInvalidatesCaches()
+        {
+            _employeeRepo
+                .Setup(x => x.GetInactiveById(10, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 10,
+                        Name = "Inactive Rep",
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 5,
+                    }
+                );
+            _employeeRepo.Setup(x => x.Reactivate(10, CancellationToken.None)).ReturnsAsync(1);
+
+            await _reactivateHandler.Handle(
+                new ReactivateEmployeeCommand(10),
+                CancellationToken.None
+            );
+
+            _employeeRepo.Verify(x => x.Reactivate(10, CancellationToken.None), Times.Once);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(CacheKeys.Employees.GetAll(), CancellationToken.None),
+                Times.Once
+            );
+            _cache.Verify(
+                x =>
+                    x.RemoveByPrefixAsync(
+                        CacheKeys.Employees.GetAllManagedBy(5),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public void ReactivateEmployee_ThrowsIfInactiveEmployeeNotFound()
+        {
+            _employeeRepo
+                .Setup(x => x.GetInactiveById(10, CancellationToken.None))
+                .ReturnsAsync((Employee?)null);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _reactivateHandler.Handle(new ReactivateEmployeeCommand(10), CancellationToken.None)
+            );
+
+            _employeeRepo.Verify(
+                x => x.Reactivate(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
         }
 
         [Test]
@@ -432,6 +497,40 @@ namespace SalesPlatform.Application.Tests.Employees
                 Assert.That(result.TotalCount, Is.EqualTo(2));
                 Assert.That(result.Items.Any(e => e.Name == "Alice"));
             });
+        }
+
+        [Test]
+        public async Task GetInactiveEmployees_ReturnsInactiveList()
+        {
+            var list = new List<EmployeeDto>
+            {
+                new()
+                {
+                    Id = 1,
+                    Name = "Inactive Alice",
+                    Role = EmployeeRole.SalesRep,
+                },
+            };
+            _employeeRepo
+                .Setup(x => x.GetAll(1, 10, CancellationToken.None, "inactive", true))
+                .ReturnsAsync(new PagedResult<EmployeeDto>(list, 1, 10, list.Count));
+
+            var result = await _getInactiveHandler.Handle(
+                new GetInactiveEmployeesQuery(1, 10, "inactive"),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items, Has.Count.EqualTo(1));
+                Assert.That(result.TotalCount, Is.EqualTo(1));
+                Assert.That(result.Items[0].Name, Is.EqualTo("Inactive Alice"));
+            });
+
+            _employeeRepo.Verify(
+                x => x.GetAll(1, 10, CancellationToken.None, "inactive", true),
+                Times.Once
+            );
         }
 
         [Test]

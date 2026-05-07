@@ -197,6 +197,48 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetAll_WithDeletedOnlyAndSearch_FiltersSoftDeletedProducts()
+        {
+            var matchingProductId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Archived Analytics Suite",
+                    Description = "Enterprise analytics",
+                    Price = 20,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var otherProductId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Archived Dialer",
+                    Description = "Outbound calling",
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Products.SoftDelete(matchingProductId, CancellationToken.None);
+            await _repository.Products.SoftDelete(otherProductId, CancellationToken.None);
+
+            var deletedProducts = await _repository.Products.GetAll(
+                1,
+                50,
+                CancellationToken.None,
+                deletedOnly: true,
+                search: "analytics"
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedProducts.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedProducts.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedProducts.Items[0].Id, Is.EqualTo(matchingProductId));
+            });
+        }
+
+        [Test]
         public async Task Restore_RestoresSoftDeletedProduct()
         {
             var productId = await _repository.Products.Create(

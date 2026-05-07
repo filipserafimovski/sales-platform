@@ -282,25 +282,7 @@ namespace SalesPlatform.Application.Common
             CancellationToken cancellationToken
         )
         {
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueByCompanyPrefix(),
-                cancellationToken
-            );
-
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueByIndustryPrefix(),
-                cancellationToken
-            );
-
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesRepPrefix(),
-                cancellationToken
-            );
-
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesManagerPrefix(null),
-                cancellationToken
-            );
+            await InvalidateGlobalRevenueCollections(cache, cancellationToken);
 
             await cache.RemoveByPrefixAsync(
                 CacheKeys.Analytics.RevenueBySalesRepPrefix(order.SalesRepId),
@@ -322,12 +304,7 @@ namespace SalesPlatform.Application.Common
         {
             await InvalidateCachedRevenueCollections(cache, order, cancellationToken);
 
-            var (quarterStart, quarterEnd) = DateTimeHelpers.GetCurrentQuarter();
-            await repository.Analytics.RebuildQuarterlyLeaderboard(
-                quarterStart,
-                quarterEnd,
-                cancellationToken
-            );
+            await RebuildCurrentQuarterLeaderboard(repository, cancellationToken);
         }
 
         public static async Task InvalidateAffectedCaches(
@@ -342,6 +319,16 @@ namespace SalesPlatform.Application.Common
                 await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
             }
 
+            await InvalidateGlobalRevenueCollections(cache, cancellationToken);
+
+            await RebuildCurrentQuarterLeaderboard(repository, cancellationToken);
+        }
+
+        private static async Task InvalidateGlobalRevenueCollections(
+            ICache cache,
+            CancellationToken cancellationToken
+        )
+        {
             await cache.RemoveByPrefixAsync(
                 CacheKeys.Analytics.RevenueByCompanyPrefix(),
                 cancellationToken
@@ -358,7 +345,13 @@ namespace SalesPlatform.Application.Common
                 CacheKeys.Analytics.RevenueBySalesManagerPrefix(null),
                 cancellationToken
             );
+        }
 
+        private static async Task RebuildCurrentQuarterLeaderboard(
+            IRepository repository,
+            CancellationToken cancellationToken
+        )
+        {
             var (quarterStart, quarterEnd) = DateTimeHelpers.GetCurrentQuarter();
             await repository.Analytics.RebuildQuarterlyLeaderboard(
                 quarterStart,
@@ -387,15 +380,17 @@ namespace SalesPlatform.Application.Common
                 await cache.RemoveByPrefixAsync(CacheKeys.Employees.GetAll(), cancellationToken);
             }
 
-            if (managerIds is not null)
+            if (managerIds is null)
             {
-                foreach (var managerId in managerIds.Distinct())
-                {
-                    await cache.RemoveByPrefixAsync(
-                        CacheKeys.Employees.GetAllManagedBy(managerId),
-                        cancellationToken
-                    );
-                }
+                return;
+            }
+
+            foreach (var managerId in managerIds.Distinct())
+            {
+                await cache.RemoveByPrefixAsync(
+                    CacheKeys.Employees.GetAllManagedBy(managerId),
+                    cancellationToken
+                );
             }
         }
     }

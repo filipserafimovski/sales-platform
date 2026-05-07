@@ -54,13 +54,15 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
     [HttpGet("deleted")]
     public async Task<IActionResult> GetSoftDeleted(
         [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
         var products = await dispatcher.Send(
             new GetSoftDeletedProductsQuery(
                 pagedRequest.GetNormalizedPage(),
-                pagedRequest.GetNormalizedPageSize()
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
             ),
             cancellationToken
         );
