@@ -28,6 +28,7 @@ import {
   Unlock,
   UserX,
   Users,
+  XCircle,
   Pencil,
   Target
 } from "lucide-react";
@@ -584,6 +585,12 @@ function formatLeadContactLine(lead) {
   return phone ? `${lead.contactEmail} · ${phone}` : lead.contactEmail;
 }
 
+function formatPursuitPeriod(item) {
+  return `${formatDate(item.createdAt)} - ${
+    item.lastCompletedFollowUpAt ? formatDate(item.lastCompletedFollowUpAt) : ""
+  }`;
+}
+
 function formatLeadStatus(value) {
   return leadStatuses.find((item) => item.value === Number(value))?.label || String(value || "Unknown");
 }
@@ -1000,7 +1007,14 @@ function AuthenticatedApp({ context }) {
             />
             <Route
               path="/companies"
-              element={<CompaniesPage api={context.api} currentRole={currentRole} toast={context.toast} />}
+              element={
+                <CompaniesPage
+                  api={context.api}
+                  currentRole={currentRole}
+                  setWorkspace={context.setWorkspace}
+                  toast={context.toast}
+                />
+              }
             />
             <Route
               path="/nocall"
@@ -2913,7 +2927,7 @@ function LeadsPage({
 }) {
   const leadsPageSize = operationalPageSize;
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => workspace?.pendingLeadSearch || "");
   const deferredSearch = useDeferredValue(search);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [employeeState, setEmployeeState] = useState({ employees: [], myTeam: [] });
@@ -2961,6 +2975,21 @@ function LeadsPage({
   useEffect(() => {
     setPage(1);
   }, [deferredSearch]);
+
+  useEffect(() => {
+    const pendingLeadSearch = workspace?.pendingLeadSearch;
+    if (!pendingLeadSearch) {
+      return;
+    }
+
+    setSearch(pendingLeadSearch);
+    setPage(1);
+    setWorkspace((current) =>
+      current.pendingLeadSearch === pendingLeadSearch
+        ? { ...current, pendingLeadSearch: null }
+        : current
+    );
+  }, [setWorkspace, workspace?.pendingLeadSearch]);
 
   useEffect(() => {
     if (!scope.valid) {
@@ -5709,12 +5738,14 @@ function ProductsPage({ api, currentRole, toast }) {
   );
 }
 
-function CompaniesPage({ api, currentRole, toast }) {
+function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeCompany, setActiveCompany] = useState(null);
+  const [activeContactLeads, setActiveContactLeads] = useState(null);
   const [companyContactQuery, setCompanyContactQuery] = useState("");
   const deferredCompanyContactQuery = useDeferredValue(companyContactQuery);
   const [modal, setModal] = useState(false);
@@ -5800,6 +5831,55 @@ function CompaniesPage({ api, currentRole, toast }) {
       activeCompany.orders.page || 1,
       companyContactQuery
     );
+  }
+
+  async function openContactLeads(contact, targetPage = 1) {
+    setActiveContactLeads({
+      contact,
+      data: null,
+      error: "",
+      loading: true,
+      page: targetPage,
+    });
+
+    try {
+      const data = await api.getContactLeadHistory(contact.id, {
+        page: targetPage,
+        pageSize: operationalPageSize,
+      });
+      setActiveContactLeads({
+        contact,
+        data,
+        error: "",
+        loading: false,
+        page: targetPage,
+      });
+    } catch (error) {
+      setActiveContactLeads({
+        contact,
+        data: null,
+        error: error instanceof Error ? error.message : String(error),
+        loading: false,
+        page: targetPage,
+      });
+    }
+  }
+
+  function viewContactLead(lead) {
+    setWorkspace((current) => ({
+      ...current,
+      focusEmployee: {
+        id: lead.salesRepId,
+        name: lead.salesRepName,
+        role: "SalesRep",
+      },
+      focusEmployeeId: lead.salesRepId,
+      pendingLeadDetailId: lead.leadId,
+      pendingLeadSearch: activeContactLeads.contact.name,
+    }));
+    setActiveContactLeads(null);
+    setActiveCompany(null);
+    navigate("/leads");
   }
 
   function softDeleteContact(contact) {
@@ -6009,7 +6089,15 @@ function CompaniesPage({ api, currentRole, toast }) {
           </TableCard>
         </div>
       )}
-      <Dialog open={Boolean(activeCompany)} onOpenChange={(open) => !open && setActiveCompany(null)}>
+      <Dialog
+        open={Boolean(activeCompany)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setActiveCompany(null);
+            setActiveContactLeads(null);
+          }
+        }}
+      >
         <DialogContent
           className={cn(
             "max-h-[90vh] overflow-y-auto sm:max-w-none",
@@ -6103,6 +6191,15 @@ function CompaniesPage({ api, currentRole, toast }) {
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1">
                                   <Button
+                                    aria-label="View contact leads"
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => openContactLeads(contact)}
+                                  >
+                                    <ArrowRight className="h-4 w-4" />
+                                  </Button>
+                                  <Button
                                     aria-label="Add contact to no-call list"
                                     size="icon-sm"
                                     type="button"
@@ -6147,6 +6244,10 @@ function CompaniesPage({ api, currentRole, toast }) {
                               <TableCell className="px-3 py-3">
                                 <RowActionMenu
                                   items={[
+                                    {
+                                      label: "Details",
+                                      onSelect: () => openContactLeads(contact),
+                                    },
                                     {
                                       label: "Add to NCL",
                                       icon: <PhoneOff className="h-4 w-4" />,
@@ -6262,6 +6363,111 @@ function CompaniesPage({ api, currentRole, toast }) {
                   </TableCard>
                 ) : null}
               </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(activeContactLeads)} onOpenChange={(open) => !open && setActiveContactLeads(null)}>
+        <DialogContent className="max-h-[88vh] !w-[96vw] !max-w-[96vw] overflow-x-hidden overflow-y-auto lg:!max-w-[624px]">
+          {activeContactLeads ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>Contact lead history</DialogDescription>
+                <DialogTitle>{activeContactLeads.contact.name}</DialogTitle>
+                <DialogDescription>
+                  {activeContactLeads.contact.email}
+                  {activeContactLeads.contact.phone ? ` · ${activeContactLeads.contact.phone}` : ""}
+                </DialogDescription>
+              </DialogHeader>
+              {activeContactLeads.error ? (
+                <Alert className="border-red-400/20 bg-red-500/10 text-red-50">
+                  <AlertTitle>Lead history unavailable</AlertTitle>
+                  <AlertDescription>{activeContactLeads.error}</AlertDescription>
+                </Alert>
+              ) : (
+                <DataShell loading={activeContactLeads.loading} skeleton={<Skeleton className="h-[260px]" />}>
+                  <div className="space-y-2 lg:hidden">
+                    {(activeContactLeads.data?.items || []).map((item) => (
+                      <Card key={item.leadId} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                        <CardContent className="space-y-1.5 px-3 py-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-white">{item.salesRepName}</p>
+                              <p className="text-xs text-[var(--muted-foreground)]">{formatPursuitPeriod(item)}</p>
+                            </div>
+                            <span className={cn("inline-flex items-center gap-1 text-xs font-medium", item.isWon ? "text-emerald-300" : "text-slate-400")}>
+                              {item.isWon ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                              {item.isWon ? "Yes" : "No"}
+                            </span>
+                          </div>
+                          {currentRole === "Admin" ? (
+                            <Button
+                              className="w-full"
+                              size="sm"
+                              type="button"
+                              variant="secondary"
+                              onClick={() => viewContactLead(item)}
+                            >
+                              <ArrowRight className="h-4 w-4" />
+                              View lead
+                            </Button>
+                          ) : null}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <div className="hidden lg:block">
+                    <RowTable
+                      columns={
+                        currentRole === "Admin"
+                          ? [
+                              "Pursued by",
+                              "Pursuit period",
+                              { label: "Won", className: "w-[92px]" },
+                              { label: "Actions", className: "w-[72px] text-right" },
+                            ]
+                          : ["Pursued by", "Pursuit period", { label: "Won", className: "w-[92px]" }]
+                      }
+                      emptyMessage="No leads returned for this contact."
+                      rows={(activeContactLeads.data?.items || []).map((item) => (
+                        <TableRow key={item.leadId} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                          <TableCell className="px-3 py-3 font-medium text-white">{item.salesRepName}</TableCell>
+                          <TableCell className="px-3 py-3 text-slate-400">{formatPursuitPeriod(item)}</TableCell>
+                          <TableCell className="px-3 py-3">
+                            <span className={cn("inline-flex items-center gap-1 text-xs", item.isWon ? "text-emerald-300" : "text-slate-500")}>
+                              {item.isWon ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                              {item.isWon ? "Yes" : "No"}
+                            </span>
+                          </TableCell>
+                          {currentRole === "Admin" ? (
+                            <TableCell className="px-3 py-3 text-right">
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    label: "View lead",
+                                    icon: <ArrowRight className="h-4 w-4" />,
+                                    onSelect: () => viewContactLead(item),
+                                  },
+                                ]}
+                              />
+                            </TableCell>
+                          ) : null}
+                        </TableRow>
+                      ))}
+                    />
+                  </div>
+                  <Pager
+                    page={activeContactLeads.page || 1}
+                    setPage={(next) =>
+                      openContactLeads(
+                        activeContactLeads.contact,
+                        typeof next === "function" ? next(activeContactLeads.page || 1) : next
+                      )
+                    }
+                    totalPages={activeContactLeads.data?.totalPages || 1}
+                  />
+                </DataShell>
+              )}
             </>
           ) : null}
         </DialogContent>

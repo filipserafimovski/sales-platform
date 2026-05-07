@@ -41,6 +41,7 @@ namespace SalesPlatform.Application.Tests.Leads
         private HardDeleteLeadHandler _hardDeleteHandler = null!;
         private GetLeadByIdHandler _getByIdHandler = null!;
         private GetLeadsByContactIdHandler _getByContactIdHandler = null!;
+        private GetContactLeadHistoryHandler _getContactLeadHistoryHandler = null!;
         private GetLeadsBySalesRepIdHandler _getBySalesRepIdHandler = null!;
         private GetSoftDeletedLeadsHandler _getSoftDeletedHandler = null!;
 
@@ -155,6 +156,11 @@ namespace SalesPlatform.Application.Tests.Leads
             );
             _getByContactIdHandler = new GetLeadsByContactIdHandler(
                 new Mock<ILogger<GetLeadsByContactIdHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getContactLeadHistoryHandler = new GetContactLeadHistoryHandler(
+                new Mock<ILogger<GetContactLeadHistoryHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object
             );
@@ -472,6 +478,40 @@ namespace SalesPlatform.Application.Tests.Leads
                 Assert.That(result.Items, Has.Count.EqualTo(2));
                 Assert.That(result.TotalCount, Is.EqualTo(2));
                 Assert.That(result.Items.Any(l => l.SalesRepName == "John Wick"));
+            });
+        }
+
+        [Test]
+        public async Task GetContactLeadHistory_ReturnsContactLeadTimeline()
+        {
+            var createdAt = DateTime.UtcNow.AddDays(-3);
+            var completedAt = DateTime.UtcNow.AddDays(-1);
+            var list = new List<ContactLeadHistoryDto>
+            {
+                new(1, 2, "John Doe", createdAt, completedAt, true),
+            };
+
+            _leadRepo
+                .Setup(x => x.GetContactLeadHistory(5, 1, 10, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<ContactLeadHistoryDto>(list, 1, 10, list.Count));
+            _contactRepo
+                .Setup(x => x.GetById(5, CancellationToken.None, false))
+                .ReturnsAsync(new Contact() { Id = 5 });
+
+            var result = await _getContactLeadHistoryHandler.Handle(
+                new GetContactLeadHistoryQuery(5, 1, 10),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items, Has.Count.EqualTo(1));
+                Assert.That(result.Items[0].LeadId, Is.EqualTo(1));
+                Assert.That(result.Items[0].SalesRepId, Is.EqualTo(2));
+                Assert.That(result.Items[0].SalesRepName, Is.EqualTo("John Doe"));
+                Assert.That(result.Items[0].CreatedAt, Is.EqualTo(createdAt));
+                Assert.That(result.Items[0].LastCompletedFollowUpAt, Is.EqualTo(completedAt));
+                Assert.That(result.Items[0].IsWon, Is.True);
             });
         }
 

@@ -226,6 +226,71 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
         }
 
+        public async Task<PagedResult<ContactLeadHistoryDto>> GetContactLeadHistory(
+            long contactId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT
+                    l.Id AS LeadId,
+                    l.SalesRepId,
+                    emp.Name AS SalesRepName,
+                    l.CreatedAt,
+                    (
+                        SELECT MAX(f.CompletedAt)
+                        FROM sales_FollowUps f
+                        WHERE f.LeadId = l.Id
+                            AND f.CompletedAt IS NOT NULL
+                            AND f.IsDeleted = 0
+                    ) AS LastCompletedFollowUpAt,
+                    l.Status = @won AS IsWon
+                FROM sales_Leads l
+                JOIN operations_Employees emp ON emp.Id = l.SalesRepId
+                WHERE l.ContactId = @contactId
+                    AND l.IsDeleted = 0
+                ORDER BY l.CreatedAt DESC, l.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """;
+
+            var totalCount = await CountContactLeadHistory(contactId, cancellationToken);
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@contactId", contactId);
+            cmd.AddParameter("@won", (int)LeadStatus.Won);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            var list = new List<ContactLeadHistoryDto>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                list.Add(ConstructContactLeadHistoryDto(reader));
+            }
+
+            return new PagedResult<ContactLeadHistoryDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountContactLeadHistory(
+            long contactId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM sales_Leads
+                WHERE ContactId = @contactId
+                    AND IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@contactId", contactId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
         public async Task<PagedResult<LeadDto>> GetBySalesRepId(
             long salesRepId,
             int page,
@@ -491,6 +556,18 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Status: status.ToString(),
                 CreatedAt: reader.GetDateTime("CreatedAt"),
                 SalesRepName: reader.GetString("SalesRepName")
+            );
+        }
+
+        private static ContactLeadHistoryDto ConstructContactLeadHistoryDto(DbDataReader reader)
+        {
+            return new ContactLeadHistoryDto(
+                LeadId: reader.GetInt64("LeadId"),
+                SalesRepId: reader.GetInt64("SalesRepId"),
+                SalesRepName: reader.GetString("SalesRepName"),
+                CreatedAt: reader.GetDateTime("CreatedAt"),
+                LastCompletedFollowUpAt: reader.GetNullableDateTime("LastCompletedFollowUpAt"),
+                IsWon: reader.GetBoolean("IsWon")
             );
         }
     }

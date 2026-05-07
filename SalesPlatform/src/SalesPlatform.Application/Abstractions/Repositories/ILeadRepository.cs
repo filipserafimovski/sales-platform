@@ -20,6 +20,13 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
+        Task<PagedResult<ContactLeadHistoryDto>> GetContactLeadHistory(
+            long contactId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
+
         Task<PagedResult<LeadDto>> GetAll(
             int page,
             int pageSize,

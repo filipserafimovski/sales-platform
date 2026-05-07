@@ -173,6 +173,14 @@ export function createApi(token, tenantSessionId = null) {
       return request(`/Leads/${leadId}`, { token, tenantSessionId });
     },
 
+    getContactLeadHistory(contactId, params = {}) {
+      return request(`/Leads/by-contact/${contactId}/history${buildSearch(params)}`, {
+        paged: true,
+        token,
+        tenantSessionId,
+      });
+    },
+
     createLead(payload) {
       return request("/Leads", {
         body: JSON.stringify(payload),

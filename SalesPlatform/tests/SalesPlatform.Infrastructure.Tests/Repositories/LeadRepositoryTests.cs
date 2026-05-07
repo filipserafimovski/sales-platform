@@ -68,6 +68,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             // FK-safe teardown: Leads > Contacts > Companies > Employees
             var sql = $"""
                 SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE sales_FollowUps;
                 TRUNCATE TABLE sales_Leads;
                 TRUNCATE TABLE sales_Contacts;
                 TRUNCATE TABLE operations_Companies;
@@ -132,6 +133,66 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(leads.Items, Has.Count.EqualTo(1));
                 Assert.That(leads.TotalCount, Is.EqualTo(1));
                 Assert.That(leads.Items[0].ContactEmail, Is.EqualTo("contact@test.com"));
+            });
+        }
+
+        [Test]
+        public async Task GetContactLeadHistory_ReturnsPursuitPeriodAndWonFlag()
+        {
+            var leadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = DateTime.UtcNow.AddDays(-5),
+                },
+                CancellationToken.None
+            );
+            var completedAt = DateTime.UtcNow.AddDays(-1);
+
+            await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(-2),
+                    CompletedAt = DateTime.UtcNow.AddDays(-3),
+                    CreatedAt = DateTime.UtcNow.AddDays(-4),
+                },
+                CancellationToken.None
+            );
+            await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = completedAt,
+                    CompletedAt = completedAt,
+                    CreatedAt = DateTime.UtcNow.AddDays(-2),
+                },
+                CancellationToken.None
+            );
+
+            var result = await _repository.Leads.GetContactLeadHistory(
+                _contactId,
+                1,
+                10,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items, Has.Count.EqualTo(1));
+                Assert.That(result.TotalCount, Is.EqualTo(1));
+                Assert.That(result.Items[0].LeadId, Is.EqualTo(leadId));
+                Assert.That(result.Items[0].SalesRepId, Is.EqualTo(_employeeId));
+                Assert.That(result.Items[0].SalesRepName, Is.EqualTo("SalesRep Test"));
+                Assert.That(
+                    result.Items[0].LastCompletedFollowUpAt,
+                    Is.EqualTo(completedAt).Within(TimeSpan.FromSeconds(1))
+                );
+                Assert.That(result.Items[0].IsWon, Is.True);
             });
         }
 

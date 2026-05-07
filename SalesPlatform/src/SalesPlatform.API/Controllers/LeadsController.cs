@@ -107,6 +107,27 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
         return Ok(leads.Items);
     }
 
+    [HttpGet("by-contact/{contactId:long}/history")]
+    public async Task<IActionResult> GetContactHistory(
+        long contactId,
+        [FromQuery] PagedRequest pagedRequest,
+        CancellationToken cancellationToken
+    )
+    {
+        var leads = await dispatcher.Send(
+            new GetContactLeadHistoryQuery(
+                contactId,
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(leads);
+
+        return Ok(leads.Items);
+    }
+
     [HttpGet("by-salesrep/{employeeId:long}")]
     public async Task<IActionResult> GetBySalesRep(
         long employeeId,
