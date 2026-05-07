@@ -23,6 +23,7 @@ namespace SalesPlatform.Application.Tests.Employees
         private Mock<ICache> _cache = null!;
 
         private Mock<IRepository> _repo = null!;
+        private Mock<IAnalyticsRepository> _analyticsRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<IProductRepository> _productRepo = null!;
         private Mock<IUnitOfWork> _unitOfWork = null!;
@@ -49,6 +50,7 @@ namespace SalesPlatform.Application.Tests.Employees
             _cache = new Mock<ICache>();
 
             _repo = new Mock<IRepository>();
+            _analyticsRepo = new Mock<IAnalyticsRepository>();
             _employeeRepo = new Mock<IEmployeeRepository>();
             _productRepo = new Mock<IProductRepository>();
             _unitOfWork = new Mock<IUnitOfWork>();
@@ -61,6 +63,7 @@ namespace SalesPlatform.Application.Tests.Employees
             _unitOfWork.Setup(x => x.RollbackAsync()).Returns(Task.CompletedTask);
 
             _repo.SetupGet(x => x.Employees).Returns(_employeeRepo.Object);
+            _repo.SetupGet(x => x.Analytics).Returns(_analyticsRepo.Object);
             _repo.SetupGet(x => x.Products).Returns(_productRepo.Object);
 
             _createHandler = new CreateEmployeeHandler(
@@ -394,6 +397,15 @@ namespace SalesPlatform.Application.Tests.Employees
                 .Setup(x => x.HardDeleteOperationalReferences(10, CancellationToken.None))
                 .ReturnsAsync(new EmployeeHardDeleteResult(1, 2, 3, 4, 5, 6, 7, 8, 9));
             _employeeRepo.Setup(x => x.HardDelete(10, CancellationToken.None)).ReturnsAsync(1);
+            _analyticsRepo
+                .Setup(x =>
+                    x.RebuildQuarterlyLeaderboard(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    )
+                )
+                .Returns(Task.CompletedTask);
 
             await _hardDeleteHandler.Handle(
                 new HardDeleteEmployeeCommand(10),
@@ -428,6 +440,15 @@ namespace SalesPlatform.Application.Tests.Employees
                 x =>
                     x.RemoveByPrefixAsync(
                         CacheKeys.Analytics.RevenueBySalesRepPrefix(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _analyticsRepo.Verify(
+                x =>
+                    x.RebuildQuarterlyLeaderboard(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
                         CancellationToken.None
                     ),
                 Times.Once

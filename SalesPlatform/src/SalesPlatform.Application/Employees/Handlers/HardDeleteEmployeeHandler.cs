@@ -4,7 +4,6 @@ using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common;
-using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Exceptions;
 
@@ -117,21 +116,11 @@ namespace SalesPlatform.Application.Employees.Handlers
                 managerId is not null ? [managerId.Value] : [],
                 true
             );
-            await cache.RemoveByPrefixAsync(CacheKeys.NoCallList, cancellationToken);
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesRepPrefix(),
-                cancellationToken
-            );
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueBySalesManagerPrefix(null),
-                cancellationToken
-            );
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueByCompanyPrefix(),
-                cancellationToken
-            );
-            await cache.RemoveByPrefixAsync(
-                CacheKeys.Analytics.RevenueByIndustryPrefix(),
+
+            await HandlerHelpers.InvalidateAffectedCaches(
+                cache,
+                repository,
+                noCallListEntries: 1,
                 cancellationToken
             );
         }
