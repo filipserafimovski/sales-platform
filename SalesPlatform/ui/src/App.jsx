@@ -398,12 +398,13 @@ function DatePickerField({
       : splitDateTimeValue(defaultValue || (mode === "datetime" ? `${todayInputValue()}T10:00` : todayInputValue()));
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
+  const [open, setOpen] = useState(false);
   const value = date ? (mode === "datetime" ? `${date}T${time}` : date) : "";
 
   return (
     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_112px]">
       <input type="hidden" name={name} value={value} data-required={required ? "true" : undefined} />
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             type="button"
@@ -423,6 +424,7 @@ function DatePickerField({
             onSelect={(nextDate) => {
               if (nextDate) {
                 setDate(formatInputDate(nextDate));
+                setOpen(false);
               }
             }}
             className="text-white"
@@ -1110,12 +1112,21 @@ function AnimatedStatValue({ value }) {
   return <>{canAnimate ? `${prefix}${formattedDisplay}${suffix}` : value}</>;
 }
 
-function StatsGrid({ items }) {
+function StatsGrid({ contentClassName = "", items }) {
+  const columnClassName =
+    items.length >= 5
+      ? "sm:grid-cols-5"
+      : items.length === 4
+        ? "sm:grid-cols-4"
+        : items.length === 3
+          ? "sm:grid-cols-3"
+          : "sm:grid-cols-2";
+
   return (
     <Card className="mx-auto w-full max-w-none overflow-hidden rounded-none border-x-0 border-y border-white/10 bg-[linear-gradient(90deg,transparent,rgba(8,22,40,0.72)_3%,rgba(8,22,40,0.96)_16%,rgba(8,22,40,0.98)_50%,rgba(8,22,40,0.96)_84%,rgba(8,22,40,0.72)_97%,transparent)] shadow-none ring-0 backdrop-blur-xl">
       <CardContent className="p-0">
         <div className="h-px bg-gradient-to-r from-[rgba(26,105,255,0.85)] via-[rgba(59,179,255,0.45)] to-transparent" />
-        <div className="mx-auto max-w-[1180px] divide-y divide-white/8 sm:grid sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+        <div className={cn("mx-auto max-w-[1180px] divide-y divide-white/8 sm:grid sm:divide-x sm:divide-y-0", columnClassName, contentClassName)}>
           {items.map((item) => (
             <div key={item.label} className="min-w-0 p-2.5 sm:p-3">
               <div className="flex items-center justify-between gap-2">
@@ -2144,6 +2155,12 @@ function DashboardPage({
 
   const dashboardCardCount =
     (showCurrentScope ? 1 : 0) + 2 + (selectedRevenueGrouping ? 1 : 0);
+  const dashboardGridWidthClassName =
+    dashboardCardCount === 4
+      ? "max-w-[1180px]"
+      : dashboardCardCount === 3
+        ? "max-w-[1120px]"
+        : "max-w-[760px]";
 
   return (
     <Page
@@ -2207,7 +2224,7 @@ function DashboardPage({
           />
         ) : state.data ? (
           <div className="space-y-5">
-            <StatsGrid items={stats} />
+            <StatsGrid items={stats} contentClassName={dashboardGridWidthClassName} />
             <div
               className={cn(
                 "grid w-full gap-4",

@@ -19,7 +19,7 @@ The workspace is intentionally role-aware. Each role sees a different slice of t
 
 | Role | What to review |
 |------|----------------|
-| Admin | Global analytics, team drilldown, product and company administration, report generation |
+| Admin | Global analytics, team drilldown, product and company administration, archive cleanup, report generation |
 | Sales Manager | Team performance, direct-report activity, scoped reports |
 | Sales Representative | Lead handling, follow-ups, orders, personal reports |
 
@@ -62,7 +62,8 @@ The main intent is to show both:
 4. Open **Leads** to inspect ownership, status transitions, and conversion readiness.
 5. Open **Follow-Ups** to inspect pending work, due-today items, and teammate delegation.
 6. Open **Orders** to inspect converted revenue activity.
-7. Open **Reports** to request and retrieve an activity report.
+7. Open **Archive** to review restore and permanent deletion controls for archived records.
+8. Open **Reports** to request and retrieve an activity report.
 
 #### Sales Manager path
 
@@ -216,6 +217,14 @@ This tab demonstrates asynchronous reporting and performance review workflows.
 - From a management perspective, this is the kind of output that supports performance conversations, coaching, and sales mentorship.
 
 From an engineering perspective, it also shows that report generation is not being done synchronously in the request path.
+
+#### Archive
+
+This admin-only tab is the cleanup surface for records that were already removed from operational views.
+
+- Restore actions clear the archive marker on the selected record only.
+- Permanent deletion is irreversible and removes the archived record through backend-enforced dependency cleanup.
+- Historical reports or copied summaries may still contain old text by design, while operational views and derived analytics follow the current database state.
 
 ---
 
