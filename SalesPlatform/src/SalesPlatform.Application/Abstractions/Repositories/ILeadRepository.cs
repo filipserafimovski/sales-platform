@@ -9,7 +9,7 @@ namespace SalesPlatform.Application.Abstractions.Repositories
     {
         Task<long> Create(Lead lead, CancellationToken cancellationToken);
 
-        Task<Lead?> GetById(long id, CancellationToken cancellationToken);
+        Task<Lead?> GetById(long id, CancellationToken cancellationToken, bool deletedOnly = false);
 
         Task<LeadDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
@@ -18,6 +18,21 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int page,
             int pageSize,
             CancellationToken cancellationToken
+        );
+
+        Task<PagedResult<ContactLeadHistoryDto>> GetContactLeadHistory(
+            long contactId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        );
+
+        Task<PagedResult<LeadDto>> GetAll(
+            int page,
+            int pageSize,
+            string? search,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
         );
 
         Task<PagedResult<LeadDto>> GetBySalesRepId(
@@ -30,7 +45,17 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task UpdateStatus(long id, LeadStatus status, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> SoftDelete(long id, CancellationToken cancellationToken);
+
+        Task<int> Restore(long id, CancellationToken cancellationToken);
+
+        Task<IReadOnlyList<long>> GetIdsByContactId(
+            long contactId,
+            CancellationToken cancellationToken,
+            bool includeSoftDeleted = false
+        );
+
+        Task<int> HardDelete(long id, CancellationToken cancellationToken);
 
         Task<int> ClearInactiveLeads(CancellationToken cancellationToken);
     }

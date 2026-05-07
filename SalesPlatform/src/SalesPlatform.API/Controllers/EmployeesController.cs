@@ -22,10 +22,19 @@ public class EmployeesController(
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateEmployeeCommand command,
+        [FromBody] CreateEmployeeRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateEmployeeCommand(
+            request.Name,
+            request.Email,
+            request.Password,
+            request.Role,
+            request.ManagerId,
+            request.CurrentProductId
+        );
+
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
@@ -60,10 +69,47 @@ public class EmployeesController(
     }
 
     [Authorize(Roles = "Admin")]
+    [HttpGet("deleted")]
+    public async Task<IActionResult> GetInactive(
+        [FromQuery] EmployeeListRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var employees = await dispatcher.Send(
+            new GetInactiveEmployeesQuery(
+                request.GetNormalizedPage(),
+                request.GetNormalizedPageSize(),
+                request.GetNormalizedSearch()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(employees);
+
+        return Ok(employees.Items);
+    }
+
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
     public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
     {
         await dispatcher.Send(new DeactivateEmployeeCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("{id:long}/reactivate")]
+    public async Task<IActionResult> Reactivate(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new ReactivateEmployeeCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("{id:long}/hard")]
+    public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new HardDeleteEmployeeCommand(id), cancellationToken);
         return NoContent();
     }
 

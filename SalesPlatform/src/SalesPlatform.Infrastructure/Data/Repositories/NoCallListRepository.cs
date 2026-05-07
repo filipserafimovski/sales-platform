@@ -124,7 +124,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructNoCallListEntry(reader);
         }
 
-        public async Task RemoveEntry(long id, CancellationToken cancellationToken)
+        public async Task HardDeleteEntry(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 DELETE 
@@ -136,6 +136,40 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@id", id);
 
             await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDeleteByContactId(
+            long contactId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM sales_NoCallList
+                WHERE ContactId = @contactId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@contactId", contactId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDeleteByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM sales_NoCallList
+                WHERE CompanyId = @companyId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@companyId", companyId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         public async Task<bool> IsContactBlocked(

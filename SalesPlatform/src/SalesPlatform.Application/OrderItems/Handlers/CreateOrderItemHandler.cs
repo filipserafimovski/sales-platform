@@ -111,7 +111,6 @@ namespace SalesPlatform.Application.OrderItems.Handlers
                 await unitOfWork.CommitAsync(cancellationToken);
 
                 await HandlerHelpers.InvalidateCachedRevenueCollections(
-                    repository,
                     cache,
                     order,
                     cancellationToken

@@ -61,6 +61,8 @@ const stageCopy = {
   },
 };
 
+const provisioningStages = ["queued", "provisioning_database", "seeding", "ready"];
+
 function loadStoredReviewerSessionId() {
   try {
     return sessionStorage.getItem(reviewerSessionKey) || "";
@@ -174,6 +176,15 @@ function getStatusLabel(status) {
 
 function getStatusDescription(status) {
   return stageCopy[status]?.description || "Preparing a reviewer environment.";
+}
+
+function getProvisioningProgress(stage) {
+  const index = provisioningStages.indexOf(stage);
+  if (index < 0) {
+    return 0;
+  }
+
+  return Math.round(((index + 1) / provisioningStages.length) * 100);
 }
 
 function getInitialCredentials(sessionState) {
@@ -423,17 +434,21 @@ export function PublicAccessPage({ context }) {
   const expiresAt = sessionState?.expiresAtUtc
     ? formatReviewerExpiresAt(sessionState.expiresAtUtc)
     : null;
-  const hasActiveSession = Boolean(sessionState && !reviewerExpired && sessionState.stage !== "failed");
-  const canProvisionNewSession = !hasActiveSession;
+  const hasUsableSession = Boolean(reviewerReady);
+  const hasBlockedSession = Boolean(
+    sessionState && !reviewerExpired && sessionState.stage !== "failed"
+  );
+  const canProvisionNewSession = !hasBlockedSession;
   const canStartProvisioning = Boolean(
     turnstileSiteKey
       && turnstileReady
       && turnstileToken
       && !provisioningLoading
       && !loadingSession
-      && !hasActiveSession
+      && !hasBlockedSession
   );
   const showSessionRestoreMessage = loadingSession && !reviewerReady && effectiveStage === "restoring";
+  const provisioningProgress = getProvisioningProgress(effectiveStage);
   return (
     <main className="app-shell flex min-h-screen items-center justify-center">
       <div className="w-full max-w-5xl">
@@ -576,7 +591,53 @@ export function PublicAccessPage({ context }) {
                         </Button>
                       </div>
                     </div>
-                  ) : hasActiveSession ? (
+                  ) : reviewerProvisioning ? (
+                    <Card className="border-[rgba(59,179,255,0.22)] bg-[rgba(7,15,27,0.62)]" size="sm">
+                      <CardContent className="space-y-3 px-3 py-3 md:px-4 md:py-4">
+                        <div className="flex items-start gap-3">
+                          <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[var(--accent-soft)] md:h-5 md:w-5" />
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-xs font-medium text-white md:text-sm">
+                              Reviewer workspace is being prepared
+                            </p>
+                            <p className="text-xs text-slate-400 md:text-sm">
+                              Keep this page open. Credentials will appear here when provisioning is complete.
+                            </p>
+                          </div>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className="h-full rounded-full bg-[linear-gradient(90deg,#1a69ff,#3bb3ff)] shadow-[0_0_16px_rgba(59,179,255,0.34)] transition-all duration-500"
+                            style={{ width: `${provisioningProgress}%` }}
+                          />
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-4">
+                          {provisioningStages.map((stage) => {
+                            const stageIndex = provisioningStages.indexOf(stage);
+                            const currentIndex = provisioningStages.indexOf(effectiveStage);
+                            const isComplete = currentIndex >= stageIndex;
+                            const isCurrent = effectiveStage === stage;
+
+                            return (
+                              <div
+                                key={stage}
+                                className={cn(
+                                  "rounded-lg border px-2 py-2 text-[10px] font-medium uppercase tracking-[0.12em]",
+                                  isCurrent
+                                    ? "border-[rgba(59,179,255,0.42)] bg-[rgba(18,86,215,0.18)] text-blue-100"
+                                    : isComplete
+                                      ? "border-[rgba(66,185,131,0.28)] bg-[rgba(66,185,131,0.10)] text-[var(--success)]"
+                                      : "border-white/10 bg-white/[0.03] text-slate-500"
+                                )}
+                              >
+                                {getStatusLabel(stage)}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ) : hasUsableSession ? (
                     <Card className="border-white/10 bg-[var(--panel-soft)]" size="sm">
                       <CardContent className="px-3 py-3 text-xs text-slate-400 md:px-4 md:py-4 md:text-sm">
                         This browser already has an active reviewer session. Keep using the generated
@@ -646,7 +707,11 @@ export function PublicAccessPage({ context }) {
                         {loginError}
                       </div>
                     ) : null}
-                    <Button className="w-full" type="submit" disabled={loginLoading || reviewerExpired}>
+                    <Button
+                      className="w-full"
+                      type="submit"
+                      disabled={loginLoading || reviewerExpired || reviewerProvisioning}
+                    >
                       {loginLoading
                         ? "Signing in..."
                         : reviewerProvisioning

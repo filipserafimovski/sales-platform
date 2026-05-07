@@ -16,10 +16,17 @@ namespace SalesPlatform.Api.Controllers
     {
         [HttpPost]
         public async Task<ActionResult<long>> Create(
-            [FromBody] CreateFollowUpCommand command,
+            [FromBody] CreateFollowUpRequest request,
             CancellationToken cancellationToken
         )
         {
+            var command = new CreateFollowUpCommand(
+                request.LeadId,
+                request.AssignedTo,
+                request.DueAt,
+                request.Notes
+            );
+
             var id = await dispatcher.Send(command, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id }, id);
         }
@@ -110,9 +117,9 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
         {
-            await dispatcher.Send(new DeleteFollowUpCommand(id), cancellationToken);
+            await dispatcher.Send(new SoftDeleteFollowUpCommand(id), cancellationToken);
             return NoContent();
         }
 

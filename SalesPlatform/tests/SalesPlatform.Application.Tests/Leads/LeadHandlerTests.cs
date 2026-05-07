@@ -2,7 +2,9 @@
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
+using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Application.Exceptions;
@@ -26,13 +28,22 @@ namespace SalesPlatform.Application.Tests.Leads
         private Mock<INoCallListRepository> _nclRepo = null!;
         private Mock<IEmployeeRepository> _employeeRepo = null!;
         private Mock<IFollowUpRepository> _followUpRepo = null!;
+        private Mock<IOrderRepository> _orderRepo = null!;
+        private Mock<IOrderItemRepository> _orderItemRepo = null!;
+        private Mock<IAnalyticsRepository> _analyticsRepo = null!;
+        private Mock<ICache> _cache = null!;
+        private Mock<IUnitOfWork> _unitOfWork = null!;
         private Mock<IBackgroundJobScheduler> _scheduler = null!;
         private CreateLeadHandler _createHandler = null!;
         private UpdateLeadStatusHandler _updateHandler = null!;
-        private DeleteLeadHandler _deleteHandler = null!;
+        private SoftDeleteLeadHandler _deleteHandler = null!;
+        private RestoreLeadHandler _restoreHandler = null!;
+        private HardDeleteLeadHandler _hardDeleteHandler = null!;
         private GetLeadByIdHandler _getByIdHandler = null!;
         private GetLeadsByContactIdHandler _getByContactIdHandler = null!;
+        private GetContactLeadHistoryHandler _getContactLeadHistoryHandler = null!;
         private GetLeadsBySalesRepIdHandler _getBySalesRepIdHandler = null!;
+        private GetSoftDeletedLeadsHandler _getSoftDeletedHandler = null!;
 
         [SetUp]
         public void SetUp()
@@ -49,8 +60,23 @@ namespace SalesPlatform.Application.Tests.Leads
             _contactRepo
                 .Setup(x => x.GetByEmail("a@test.com", CancellationToken.None))
                 .ReturnsAsync(new Contact() { Id = 5, CompanyId = 1 });
+            _contactRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByEmail(It.IsAny<string>(), It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync(false);
 
             _companyRepo = new Mock<ICompanyRepository>();
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(false);
 
             _nclRepo = new Mock<INoCallListRepository>();
             _nclRepo
@@ -68,6 +94,18 @@ namespace SalesPlatform.Application.Tests.Leads
             _followUpRepo
                 .Setup(x => x.Create(It.IsAny<FollowUp>(), CancellationToken.None))
                 .ReturnsAsync(201L);
+            _orderRepo = new Mock<IOrderRepository>();
+            _orderItemRepo = new Mock<IOrderItemRepository>();
+            _analyticsRepo = new Mock<IAnalyticsRepository>();
+            _cache = new Mock<ICache>();
+            _unitOfWork = new Mock<IUnitOfWork>();
+            _unitOfWork
+                .Setup(x => x.BeginTransactionAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork
+                .Setup(x => x.CommitAsync(CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _unitOfWork.Setup(x => x.RollbackAsync()).Returns(Task.CompletedTask);
             _scheduler = new Mock<IBackgroundJobScheduler>();
 
             _repo = new Mock<IRepository>();
@@ -77,6 +115,9 @@ namespace SalesPlatform.Application.Tests.Leads
             _repo.Setup(x => x.NoCallList).Returns(_nclRepo.Object);
             _repo.Setup(x => x.Employees).Returns(_employeeRepo.Object);
             _repo.Setup(x => x.FollowUps).Returns(_followUpRepo.Object);
+            _repo.Setup(x => x.Orders).Returns(_orderRepo.Object);
+            _repo.Setup(x => x.OrderItems).Returns(_orderItemRepo.Object);
+            _repo.Setup(x => x.Analytics).Returns(_analyticsRepo.Object);
 
             _createHandler = new CreateLeadHandler(
                 new Mock<ILogger<CreateLeadHandler>>().Object,
@@ -90,9 +131,22 @@ namespace SalesPlatform.Application.Tests.Leads
                 _currentUser.Object,
                 _repo.Object
             );
-            _deleteHandler = new DeleteLeadHandler(
-                new Mock<ILogger<DeleteLeadHandler>>().Object,
+            _deleteHandler = new SoftDeleteLeadHandler(
+                new Mock<ILogger<SoftDeleteLeadHandler>>().Object,
                 _currentUser.Object,
+                _unitOfWork.Object,
+                _repo.Object
+            );
+            _restoreHandler = new RestoreLeadHandler(
+                new Mock<ILogger<RestoreLeadHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _hardDeleteHandler = new HardDeleteLeadHandler(
+                new Mock<ILogger<HardDeleteLeadHandler>>().Object,
+                _currentUser.Object,
+                _cache.Object,
+                _unitOfWork.Object,
                 _repo.Object
             );
             _getByIdHandler = new GetLeadByIdHandler(
@@ -105,8 +159,18 @@ namespace SalesPlatform.Application.Tests.Leads
                 _currentUser.Object,
                 _repo.Object
             );
+            _getContactLeadHistoryHandler = new GetContactLeadHistoryHandler(
+                new Mock<ILogger<GetContactLeadHistoryHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
             _getBySalesRepIdHandler = new GetLeadsBySalesRepIdHandler(
                 new Mock<ILogger<GetLeadsBySalesRepIdHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+            _getSoftDeletedHandler = new GetSoftDeletedLeadsHandler(
+                new Mock<ILogger<GetSoftDeletedLeadsHandler>>().Object,
                 _currentUser.Object,
                 _repo.Object
             );
@@ -166,7 +230,7 @@ namespace SalesPlatform.Application.Tests.Leads
                 CreatedAt = DateTime.UtcNow,
                 SalesRepId = 2,
             };
-            _leadRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync(lead);
+            _leadRepo.Setup(x => x.GetById(1, CancellationToken.None, false)).ReturnsAsync(lead);
 
             var command = new UpdateLeadStatusCommand(1, LeadStatus.Qualified);
             await _updateHandler.Handle(command, CancellationToken.None);
@@ -178,21 +242,193 @@ namespace SalesPlatform.Application.Tests.Leads
         }
 
         [Test]
-        public void DeleteLead_ThrowsIfNotFound()
+        public async Task SoftDeleteLead_SoftDeletesLeadAndRelatedDataInTransaction()
         {
-            _leadRepo.Setup(x => x.GetById(1, CancellationToken.None)).ReturnsAsync((Lead?)null);
-            var command = new DeleteLeadCommand(1);
+            _leadRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo
+                .Setup(x => x.SoftDeleteByLeadId(1, CancellationToken.None))
+                .ReturnsAsync(2);
+            _orderRepo.Setup(x => x.SoftDeleteByLeadId(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _deleteHandler.Handle(new SoftDeleteLeadCommand(1), CancellationToken.None);
+
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.SoftDelete(1, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.SoftDeleteByLeadId(1, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.SoftDeleteByLeadId(1, CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
+        }
+
+        [Test]
+        public void SoftDeleteLead_ThrowsIfNotFound_AndRollsBack()
+        {
+            _leadRepo.Setup(x => x.SoftDelete(1, CancellationToken.None)).ReturnsAsync(0);
+            var command = new SoftDeleteLeadCommand(1);
 
             Assert.ThrowsAsync<NotFoundException>(() =>
                 _deleteHandler.Handle(command, CancellationToken.None)
             );
+            _followUpRepo.Verify(
+                x => x.SoftDeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _orderRepo.Verify(
+                x => x.SoftDeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
+        }
+
+        [Test]
+        public async Task GetSoftDeletedLeads_PassesSearchToRepository()
+        {
+            _leadRepo
+                .Setup(x => x.GetAll(1, 10, "Acme", CancellationToken.None, true))
+                .ReturnsAsync(new PagedResult<LeadDto>([], 1, 10, 0));
+
+            await _getSoftDeletedHandler.Handle(
+                new GetSoftDeletedLeadsQuery(1, 10, "Acme"),
+                CancellationToken.None
+            );
+
+            _leadRepo.Verify(
+                x => x.GetAll(1, 10, "Acme", CancellationToken.None, true),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public async Task RestoreLead_RestoresSoftDeletedLead()
+        {
+            _leadRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync(
+                    new Lead
+                    {
+                        Id = 1,
+                        ContactId = 2,
+                        SalesRepId = 3,
+                        Status = LeadStatus.Contacted,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
+            _contactRepo
+                .Setup(x => x.GetById(2, CancellationToken.None, false))
+                .ReturnsAsync(new Contact { Id = 2, CompanyId = 4 });
+            _leadRepo.Setup(x => x.Restore(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _restoreHandler.Handle(new RestoreLeadCommand(1), CancellationToken.None);
+
+            _leadRepo.Verify(x => x.Restore(1, CancellationToken.None), Times.Once);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void RestoreLead_ThrowsIfContactIsSoftDeleted()
+        {
+            _leadRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync(
+                    new Lead
+                    {
+                        Id = 1,
+                        ContactId = 2,
+                        SalesRepId = 3,
+                        Status = LeadStatus.Contacted,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
+            _contactRepo
+                .Setup(x => x.GetById(2, CancellationToken.None, false))
+                .ReturnsAsync((Contact?)null);
+
+            Assert.ThrowsAsync<BusinessRuleException>(() =>
+                _restoreHandler.Handle(new RestoreLeadCommand(1), CancellationToken.None)
+            );
+
+            _leadRepo.Verify(x => x.Restore(1, CancellationToken.None), Times.Never);
+        }
+
+        [Test]
+        public async Task HardDeleteLead_HardDeletesLeadGraphInTransaction()
+        {
+            _leadRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync(
+                    new Lead
+                    {
+                        Id = 1,
+                        ContactId = 2,
+                        SalesRepId = 3,
+                        Status = LeadStatus.Won,
+                        CreatedAt = DateTime.UtcNow,
+                    }
+                );
+            _orderItemRepo
+                .Setup(x => x.HardDeleteByLeadId(1, CancellationToken.None))
+                .ReturnsAsync(3);
+            _orderRepo.Setup(x => x.HardDeleteByLeadId(1, CancellationToken.None)).ReturnsAsync(1);
+            _followUpRepo
+                .Setup(x => x.HardDeleteByLeadId(1, CancellationToken.None))
+                .ReturnsAsync(2);
+            _leadRepo.Setup(x => x.HardDelete(1, CancellationToken.None)).ReturnsAsync(1);
+
+            await _hardDeleteHandler.Handle(new HardDeleteLeadCommand(1), CancellationToken.None);
+
+            _unitOfWork.Verify(x => x.BeginTransactionAsync(CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.GetById(1, CancellationToken.None, true), Times.Once);
+            _orderItemRepo.Verify(x => x.HardDeleteByLeadId(1, CancellationToken.None), Times.Once);
+            _orderRepo.Verify(x => x.HardDeleteByLeadId(1, CancellationToken.None), Times.Once);
+            _followUpRepo.Verify(x => x.HardDeleteByLeadId(1, CancellationToken.None), Times.Once);
+            _leadRepo.Verify(x => x.HardDelete(1, CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.CommitAsync(CancellationToken.None), Times.Once);
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Never);
+            _cache.Verify(
+                x => x.RemoveByPrefixAsync(CacheKeys.NoCallList, CancellationToken.None),
+                Times.Never
+            );
+            _analyticsRepo.Verify(
+                x =>
+                    x.RebuildQuarterlyLeaderboard(
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
+        public void HardDeleteLead_ThrowsIfSoftDeletedLeadNotFound_AndRollsBack()
+        {
+            _leadRepo
+                .Setup(x => x.GetById(1, CancellationToken.None, true))
+                .ReturnsAsync((Lead?)null);
+
+            Assert.ThrowsAsync<NotFoundException>(() =>
+                _hardDeleteHandler.Handle(new HardDeleteLeadCommand(1), CancellationToken.None)
+            );
+
+            _orderItemRepo.Verify(
+                x => x.HardDeleteByLeadId(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _leadRepo.Verify(
+                x => x.HardDelete(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _unitOfWork.Verify(x => x.RollbackAsync(), Times.Once);
         }
 
         [Test]
         public async Task GetLeadById_ReturnsLead()
         {
             _leadRepo
-                .Setup(x => x.GetById(1, CancellationToken.None))
+                .Setup(x => x.GetById(1, CancellationToken.None, false))
                 .ReturnsAsync(
                     new Lead()
                     {
@@ -229,7 +465,7 @@ namespace SalesPlatform.Application.Tests.Leads
                 .Setup(x => x.GetByContactId(5, 1, 50, CancellationToken.None))
                 .ReturnsAsync(new PagedResult<LeadDto>(list, 1, 50, list.Count));
             _contactRepo
-                .Setup(x => x.GetById(5, CancellationToken.None))
+                .Setup(x => x.GetById(5, CancellationToken.None, false))
                 .ReturnsAsync(new Contact() { Id = 5 });
 
             var result = await _getByContactIdHandler.Handle(
@@ -242,6 +478,40 @@ namespace SalesPlatform.Application.Tests.Leads
                 Assert.That(result.Items, Has.Count.EqualTo(2));
                 Assert.That(result.TotalCount, Is.EqualTo(2));
                 Assert.That(result.Items.Any(l => l.SalesRepName == "John Wick"));
+            });
+        }
+
+        [Test]
+        public async Task GetContactLeadHistory_ReturnsContactLeadTimeline()
+        {
+            var createdAt = DateTime.UtcNow.AddDays(-3);
+            var completedAt = DateTime.UtcNow.AddDays(-1);
+            var list = new List<ContactLeadHistoryDto>
+            {
+                new(1, 2, "John Doe", createdAt, completedAt, true),
+            };
+
+            _leadRepo
+                .Setup(x => x.GetContactLeadHistory(5, 1, 10, CancellationToken.None))
+                .ReturnsAsync(new PagedResult<ContactLeadHistoryDto>(list, 1, 10, list.Count));
+            _contactRepo
+                .Setup(x => x.GetById(5, CancellationToken.None, false))
+                .ReturnsAsync(new Contact() { Id = 5 });
+
+            var result = await _getContactLeadHistoryHandler.Handle(
+                new GetContactLeadHistoryQuery(5, 1, 10),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items, Has.Count.EqualTo(1));
+                Assert.That(result.Items[0].LeadId, Is.EqualTo(1));
+                Assert.That(result.Items[0].SalesRepId, Is.EqualTo(2));
+                Assert.That(result.Items[0].SalesRepName, Is.EqualTo("John Doe"));
+                Assert.That(result.Items[0].CreatedAt, Is.EqualTo(createdAt));
+                Assert.That(result.Items[0].LastCompletedFollowUpAt, Is.EqualTo(completedAt));
+                Assert.That(result.Items[0].IsWon, Is.True);
             });
         }
 
@@ -375,7 +645,7 @@ namespace SalesPlatform.Application.Tests.Leads
                 .ReturnsAsync(existingContact);
 
             _contactRepo
-                .Setup(x => x.GetById(5, CancellationToken.None))
+                .Setup(x => x.GetById(5, CancellationToken.None, false))
                 .ReturnsAsync(existingContact);
 
             _currentUser.Setup(x => x.EmployeeId).Returns(2L);
@@ -414,7 +684,12 @@ namespace SalesPlatform.Application.Tests.Leads
 
             _companyRepo
                 .Setup(x =>
-                    x.GetByNameAndIndustry("NewCo", CompanyIndustry.Finance, CancellationToken.None)
+                    x.GetByNameAndIndustry(
+                        "NewCo",
+                        CompanyIndustry.Finance,
+                        null,
+                        CancellationToken.None
+                    )
                 )
                 .ReturnsAsync((Company?)null);
 
@@ -463,6 +738,184 @@ namespace SalesPlatform.Application.Tests.Leads
         }
 
         [Test]
+        public void CreateLead_WithSoftDeletedContact_ThrowsBeforeCreating()
+        {
+            _contactRepo
+                .Setup(x => x.GetByEmail("deleted-contact@test.com", CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
+            _contactRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByEmail("deleted-contact@test.com", CancellationToken.None)
+                )
+                .ReturnsAsync(true);
+
+            var command = new CreateLeadCommand(
+                Name: "Deleted Contact",
+                Email: "deleted-contact@test.com",
+                Phone: null,
+                CompanyName: "AnyCo",
+                CompanyIndustry.Tech,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
+                SalesRepId: 2
+            );
+
+            var exception = Assert.ThrowsAsync<SoftDeletedLeadTargetException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo(SoftDeletedLeadTargetException.ErrorMessage)
+            );
+            _companyRepo.Verify(
+                x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+            _contactRepo.Verify(
+                x => x.Create(It.IsAny<Contact>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _leadRepo.Verify(
+                x => x.Create(It.IsAny<Lead>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public void CreateLead_WithSoftDeletedCompany_ThrowsBeforeCreating()
+        {
+            _contactRepo
+                .Setup(x => x.GetByEmail("new-at-deleted-company@test.com", CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
+            _companyRepo
+                .Setup(x =>
+                    x.ExistsSoftDeletedByNameAndIndustry(
+                        "DeletedCo",
+                        CompanyIndustry.Other,
+                        "Utilities",
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(true);
+
+            var command = new CreateLeadCommand(
+                Name: "New Contact",
+                Email: "new-at-deleted-company@test.com",
+                Phone: null,
+                CompanyName: "DeletedCo",
+                CompanyIndustry: CompanyIndustry.Other,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
+                SalesRepId: 2,
+                CompanyCustomIndustryName: "  Utilities  "
+            );
+
+            var exception = Assert.ThrowsAsync<SoftDeletedLeadTargetException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(
+                exception!.Message,
+                Is.EqualTo(SoftDeletedLeadTargetException.ErrorMessage)
+            );
+            _companyRepo.Verify(
+                x =>
+                    x.GetByNameAndIndustry(
+                        It.IsAny<string>(),
+                        It.IsAny<CompanyIndustry>(),
+                        It.IsAny<string?>(),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Never
+            );
+            _companyRepo.Verify(
+                x => x.Create(It.IsAny<Company>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _contactRepo.Verify(
+                x => x.Create(It.IsAny<Contact>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _leadRepo.Verify(
+                x => x.Create(It.IsAny<Lead>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
+        public async Task CreateLead_WithOtherIndustry_CreatesCompanyWithCustomIndustry()
+        {
+            _contactRepo
+                .Setup(x => x.GetByEmail("custom@test.com", CancellationToken.None))
+                .ReturnsAsync((Contact?)null);
+
+            _companyRepo
+                .Setup(x =>
+                    x.GetByNameAndIndustry(
+                        "CustomCo",
+                        CompanyIndustry.Other,
+                        "Biotechnology",
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync((Company?)null);
+
+            _companyRepo
+                .Setup(x => x.Create(It.IsAny<Company>(), CancellationToken.None))
+                .Callback<Company, CancellationToken>((c, _) => c.Id = 99)
+                .ReturnsAsync(99L);
+
+            _contactRepo
+                .Setup(x => x.Create(It.IsAny<Contact>(), CancellationToken.None))
+                .Callback<Contact, CancellationToken>((c, _) => c.Id = 100)
+                .ReturnsAsync(100L);
+
+            var command = new CreateLeadCommand(
+                Name: "Bob",
+                Email: "custom@test.com",
+                Phone: "123",
+                CompanyName: "CustomCo",
+                CompanyIndustry: CompanyIndustry.Other,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
+                SalesRepId: 2,
+                CompanyCustomIndustryName: "  Biotechnology  "
+            );
+
+            var result = await _createHandler.Handle(command, CancellationToken.None);
+
+            _companyRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Company>(c =>
+                            c.Name == "CustomCo"
+                            && c.Industry == CompanyIndustry.Other
+                            && c.CustomIndustryName == "Biotechnology"
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _contactRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<Contact>(c => c.Email == "custom@test.com" && c.CompanyId == 99),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+
+            Assert.That(result, Is.EqualTo(101L));
+        }
+
+        [Test]
         public void CreateLead_ThrowsIfContactOrCompanyOnNoCallList()
         {
             var command = new CreateLeadCommand(
@@ -485,6 +938,7 @@ namespace SalesPlatform.Application.Tests.Leads
                     x.GetByNameAndIndustry(
                         "BlockedCo",
                         CompanyIndustry.Tech,
+                        null,
                         CancellationToken.None
                     )
                 )
@@ -574,7 +1028,7 @@ namespace SalesPlatform.Application.Tests.Leads
         public async Task UpdateLeadStatus_ValidTransitions_Succeed(LeadStatus from, LeadStatus to)
         {
             _leadRepo
-                .Setup(x => x.GetById(5, CancellationToken.None))
+                .Setup(x => x.GetById(5, CancellationToken.None, false))
                 .ReturnsAsync(
                     new Lead
                     {
@@ -594,7 +1048,7 @@ namespace SalesPlatform.Application.Tests.Leads
         public void UpdateLeadStatus_InvalidTransition_Throws()
         {
             _leadRepo
-                .Setup(x => x.GetById(5, CancellationToken.None))
+                .Setup(x => x.GetById(5, CancellationToken.None, false))
                 .ReturnsAsync(
                     new Lead
                     {

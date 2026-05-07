@@ -167,7 +167,7 @@ public class ReviewerSessionServiceTests
             return Task.CompletedTask;
         }
 
-        public Task Delete(string sessionId, CancellationToken cancellationToken) =>
+        public Task HardDelete(string sessionId, CancellationToken cancellationToken) =>
             Task.CompletedTask;
 
         public Task EnsureSchema(CancellationToken cancellationToken) => Task.CompletedTask;

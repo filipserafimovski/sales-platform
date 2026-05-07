@@ -16,10 +16,12 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateProductCommand command,
+        [FromBody] CreateProductRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateProductCommand(request.Name, request.Description, request.Price);
+
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
@@ -41,6 +43,28 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
             new GetAllProductsQuery(
                 pagedRequest.GetNormalizedPage(),
                 pagedRequest.GetNormalizedPageSize()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(products);
+
+        return Ok(products.Items);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpGet("deleted")]
+    public async Task<IActionResult> GetSoftDeleted(
+        [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
+        CancellationToken cancellationToken
+    )
+    {
+        var products = await dispatcher.Send(
+            new GetSoftDeletedProductsQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
             ),
             cancellationToken
         );
@@ -80,9 +104,25 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeleteProductCommand(id), cancellationToken);
+        await dispatcher.Send(new SoftDeleteProductCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("{id:long}/restore")]
+    public async Task<IActionResult> Restore(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new RestoreProductCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("{id:long}/hard")]
+    public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new HardDeleteProductCommand(id), cancellationToken);
         return NoContent();
     }
 }

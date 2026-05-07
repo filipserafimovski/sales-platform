@@ -27,6 +27,7 @@ namespace SalesPlatform.Application.Companies.Handlers
             var companies = await repository.Companies.GetAll(
                 query.Page,
                 query.PageSize,
+                query.Search,
                 cancellationToken
             );
 

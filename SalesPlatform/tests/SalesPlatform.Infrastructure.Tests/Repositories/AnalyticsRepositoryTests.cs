@@ -254,6 +254,62 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetRevenueByIndustry_WithCustomIndustry_GroupsByCustomIndustryName()
+        {
+            var companyId = await _repository.Companies.Create(
+                new Company()
+                {
+                    Name = "Custom Industry Co",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Biotechnology",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var contactId = await _repository.Contacts.Create(
+                new Contact()
+                {
+                    CompanyId = companyId,
+                    Name = "Custom Contact",
+                    Email = "custom-industry@test.com",
+                    CreatedBy = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var leadId = await _repository.Leads.Create(
+                new Lead()
+                {
+                    ContactId = contactId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                    Status = LeadStatus.Won,
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.Create(
+                new Order()
+                {
+                    SalesRepId = _salesRepId,
+                    OverseenByManagerId = _managerId,
+                    CreatedAt = DateTime.UtcNow,
+                    LeadId = leadId,
+                    TotalAmount = 75m,
+                },
+                CancellationToken.None
+            );
+
+            var list = await _repository.Analytics.GetRevenueByIndustry(
+                DateTime.UtcNow.AddDays(-1),
+                DateTime.UtcNow.AddDays(1),
+                CancellationToken.None
+            );
+
+            var customIndustry = list.Single(item => item.Industry == "Biotechnology");
+            Assert.That(customIndustry.Revenue, Is.EqualTo(75m));
+        }
+
+        [Test]
         public async Task GetRevenueByCompany_ReturnsRevenue()
         {
             var list = await _repository.Analytics.GetRevenueByCompany(

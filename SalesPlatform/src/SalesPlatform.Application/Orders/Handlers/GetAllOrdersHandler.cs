@@ -228,6 +228,7 @@ namespace SalesPlatform.Application.Orders.Handlers
                 return await repository.Orders.GetAll(
                     query.Page,
                     query.PageSize,
+                    null,
                     cancellationToken
                 );
             }

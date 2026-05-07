@@ -139,7 +139,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var orders = await _repository.Orders.GetAll(1, 50, CancellationToken.None);
+            var orders = await _repository.Orders.GetAll(1, 50, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -177,7 +177,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_SetsIsDeleted_AndExcludesFromQueries()
+        public async Task SoftDelete_SetsIsDeleted_AndExcludesFromQueries()
         {
             var order = new Order
             {
@@ -187,14 +187,128 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             };
             var id = await _repository.Orders.Create(order, CancellationToken.None);
 
-            var deletedRows = await _repository.Orders.Delete(id, CancellationToken.None);
+            var deletedRows = await _repository.Orders.SoftDelete(id, CancellationToken.None);
             Assert.That(deletedRows, Is.EqualTo(1));
 
             var fetched = await _repository.Orders.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
 
-            var all = await _repository.Orders.GetAll(1, 50, CancellationToken.None);
+            var all = await _repository.Orders.GetAll(1, 50, null, CancellationToken.None);
             Assert.That(all.Items.Any(o => o.Id == id), Is.False);
+        }
+
+        [Test]
+        public async Task GetAll_WithDeletedOnly_ReturnsSoftDeletedOrdersOnly()
+        {
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedOrderId = await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.SoftDelete(deletedOrderId, CancellationToken.None);
+
+            var deletedOrders = await _repository.Orders.GetAll(
+                1,
+                50,
+                "Alice",
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedOrders.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedOrders.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedOrders.Items[0].Id, Is.EqualTo(deletedOrderId));
+            });
+        }
+
+        [Test]
+        public async Task Restore_RestoresSoftDeletedOrder()
+        {
+            var orderId = await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.SoftDelete(orderId, CancellationToken.None);
+
+            var affectedRows = await _repository.Orders.Restore(orderId, CancellationToken.None);
+            var restored = await _repository.Orders.GetById(orderId, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(affectedRows, Is.EqualTo(1));
+                Assert.That(restored, Is.Not.Null);
+                Assert.That(restored!.LeadId, Is.EqualTo(_leadId));
+            });
+        }
+
+        [Test]
+        public async Task HardDelete_RemovesSoftDeletedOrderOnly()
+        {
+            var activeOrderId = await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedOrderId = await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.SoftDelete(deletedOrderId, CancellationToken.None);
+
+            var activeRows = await _repository.Orders.HardDelete(
+                activeOrderId,
+                CancellationToken.None
+            );
+            var deletedRows = await _repository.Orders.HardDelete(
+                deletedOrderId,
+                CancellationToken.None
+            );
+            var activeOrder = await _repository.Orders.GetById(
+                activeOrderId,
+                CancellationToken.None
+            );
+            var deletedOrder = await _repository.Orders.GetById(
+                deletedOrderId,
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeRows, Is.EqualTo(0));
+                Assert.That(deletedRows, Is.EqualTo(1));
+                Assert.That(activeOrder, Is.Not.Null);
+                Assert.That(deletedOrder, Is.Null);
+            });
         }
 
         [Test]
@@ -213,7 +327,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Is.True
             );
 
-            await _repository.Orders.Delete(id, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id, CancellationToken.None);
             Assert.That(
                 await _repository.Orders.ExistsForLead(_leadId, CancellationToken.None),
                 Is.False
@@ -238,7 +352,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CreatedAt = DateTime.UtcNow,
             };
             var id2 = await _repository.Orders.Create(order2, CancellationToken.None);
-            await _repository.Orders.Delete(id2, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id2, CancellationToken.None);
 
             var list = await _repository.Orders.GetBySalesReps(
                 [_salesRepId],
@@ -266,7 +380,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
 
             var id = await _repository.Orders.Create(order, CancellationToken.None);
 
-            await _repository.Orders.Delete(id, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id, CancellationToken.None);
 
             var rows = await _repository.Orders.UpdateTotalAmount(id, 999m, CancellationToken.None);
 
@@ -299,7 +413,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(locked!.IsLocked, Is.True);
             });
 
-            await _repository.Orders.Delete(id, CancellationToken.None);
+            await _repository.Orders.SoftDelete(id, CancellationToken.None);
             var deletedRows = await _repository.Orders.UpdateLockState(
                 id,
                 false,
@@ -326,7 +440,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 );
             }
 
-            var page = await _repository.Orders.GetAll(2, 1, CancellationToken.None);
+            var page = await _repository.Orders.GetAll(2, 1, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {

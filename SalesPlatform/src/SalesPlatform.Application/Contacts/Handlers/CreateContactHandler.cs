@@ -30,6 +30,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 repository,
                 command.CompanyName,
                 command.CompanyIndustry,
+                command.CompanyCustomIndustryName,
                 cancellationToken
             );
 

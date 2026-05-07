@@ -68,6 +68,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             // FK-safe teardown: Leads > Contacts > Companies > Employees
             var sql = $"""
                 SET FOREIGN_KEY_CHECKS=0;
+                TRUNCATE TABLE sales_FollowUps;
                 TRUNCATE TABLE sales_Leads;
                 TRUNCATE TABLE sales_Contacts;
                 TRUNCATE TABLE operations_Companies;
@@ -136,6 +137,174 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetContactLeadHistory_ReturnsPursuitPeriodAndWonFlag()
+        {
+            var leadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Won,
+                    CreatedAt = DateTime.UtcNow.AddDays(-5),
+                },
+                CancellationToken.None
+            );
+            var completedAt = DateTime.UtcNow.AddDays(-1);
+
+            await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = DateTime.UtcNow.AddDays(-2),
+                    CompletedAt = DateTime.UtcNow.AddDays(-3),
+                    CreatedAt = DateTime.UtcNow.AddDays(-4),
+                },
+                CancellationToken.None
+            );
+            await _repository.FollowUps.Create(
+                new FollowUp
+                {
+                    LeadId = leadId,
+                    AssignedTo = _employeeId,
+                    DueAt = completedAt,
+                    CompletedAt = completedAt,
+                    CreatedAt = DateTime.UtcNow.AddDays(-2),
+                },
+                CancellationToken.None
+            );
+
+            var result = await _repository.Leads.GetContactLeadHistory(
+                _contactId,
+                1,
+                10,
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Items, Has.Count.EqualTo(1));
+                Assert.That(result.TotalCount, Is.EqualTo(1));
+                Assert.That(result.Items[0].LeadId, Is.EqualTo(leadId));
+                Assert.That(result.Items[0].SalesRepId, Is.EqualTo(_employeeId));
+                Assert.That(result.Items[0].SalesRepName, Is.EqualTo("SalesRep Test"));
+                Assert.That(
+                    result.Items[0].LastCompletedFollowUpAt,
+                    Is.EqualTo(completedAt).Within(TimeSpan.FromSeconds(1))
+                );
+                Assert.That(result.Items[0].IsWon, Is.True);
+            });
+        }
+
+        [Test]
+        public async Task GetIdsByContactId_ReturnsOnlyActiveLeadIds()
+        {
+            var activeLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Qualified,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Leads.SoftDelete(deletedLeadId, CancellationToken.None);
+
+            var leadIds = await _repository.Leads.GetIdsByContactId(
+                _contactId,
+                CancellationToken.None
+            );
+
+            Assert.That(leadIds, Is.EqualTo(new[] { activeLeadId }));
+        }
+
+        [Test]
+        public async Task GetIdsByContactId_WithIncludeSoftDeleted_ReturnsAllLeadIds()
+        {
+            var activeLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Qualified,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Leads.SoftDelete(deletedLeadId, CancellationToken.None);
+
+            var leadIds = await _repository.Leads.GetIdsByContactId(
+                _contactId,
+                CancellationToken.None,
+                includeSoftDeleted: true
+            );
+
+            Assert.That(leadIds, Is.EqualTo(new[] { activeLeadId, deletedLeadId }));
+        }
+
+        [Test]
+        public async Task GetAll_WithDeletedOnly_ReturnsSoftDeletedLeadsOnly()
+        {
+            await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Qualified,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Leads.SoftDelete(deletedLeadId, CancellationToken.None);
+
+            var deletedLeads = await _repository.Leads.GetAll(
+                1,
+                50,
+                "Contact",
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedLeads.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedLeads.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedLeads.Items[0].Id, Is.EqualTo(deletedLeadId));
+            });
+        }
+
+        [Test]
         public async Task GetBySalesRepId_ReturnsLeads()
         {
             await _repository.Leads.Create(
@@ -186,7 +355,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_WorksAndPreservesContactAndEmployeeRecords()
+        public async Task SoftDelete_WorksAndPreservesContactAndEmployeeRecords()
         {
             var id = await _repository.Leads.Create(
                 new Lead
@@ -199,7 +368,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Leads.Delete(id, CancellationToken.None);
+            await _repository.Leads.SoftDelete(id, CancellationToken.None);
 
             var fetchedLead = await _repository.Leads.GetById(id, CancellationToken.None);
             var fetchedContact = await _repository.Contacts.GetById(
@@ -216,6 +385,81 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(fetchedLead, Is.Null);
                 Assert.That(fetchedContact, Is.Not.Null);
                 Assert.That(fetchedEmployee, Is.Not.Null);
+            });
+        }
+
+        [Test]
+        public async Task Restore_RestoresSoftDeletedLead()
+        {
+            var id = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Leads.SoftDelete(id, CancellationToken.None);
+
+            var affectedRows = await _repository.Leads.Restore(id, CancellationToken.None);
+            var restored = await _repository.Leads.GetById(id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(affectedRows, Is.EqualTo(1));
+                Assert.That(restored, Is.Not.Null);
+                Assert.That(restored!.ContactId, Is.EqualTo(_contactId));
+            });
+        }
+
+        [Test]
+        public async Task HardDelete_RemovesSoftDeletedLeadOnly()
+        {
+            var activeLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = _contactId,
+                    SalesRepId = _employeeId,
+                    Status = LeadStatus.Qualified,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Leads.SoftDelete(deletedLeadId, CancellationToken.None);
+
+            var activeRows = await _repository.Leads.HardDelete(
+                activeLeadId,
+                CancellationToken.None
+            );
+            var deletedRows = await _repository.Leads.HardDelete(
+                deletedLeadId,
+                CancellationToken.None
+            );
+            var activeLead = await _repository.Leads.GetById(activeLeadId, CancellationToken.None);
+            var deletedLead = await _repository.Leads.GetById(
+                deletedLeadId,
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeRows, Is.EqualTo(0));
+                Assert.That(deletedRows, Is.EqualTo(1));
+                Assert.That(activeLead, Is.Not.Null);
+                Assert.That(deletedLead, Is.Null);
             });
         }
 

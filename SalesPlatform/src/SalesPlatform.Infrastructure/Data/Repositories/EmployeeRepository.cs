@@ -73,6 +73,29 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructEmployee(reader);
         }
 
+        public async Task<Employee?> GetInactiveById(long id, CancellationToken cancellationToken)
+        {
+            var sql = new StringBuilder();
+            AppendEmployeeSelect(sql, includePassword: false, asDto: false);
+            sql.AppendLine(
+                """
+                WHERE e.Id = @id
+                    AND e.IsActive = 0;
+                """
+            );
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
+            {
+                return null;
+            }
+
+            return ConstructEmployee(reader);
+        }
+
         public async Task<EmployeeDto?> GetDtoById(long id, CancellationToken cancellationToken)
         {
             var sql = new StringBuilder();
@@ -152,36 +175,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int page,
             int pageSize,
             CancellationToken cancellationToken,
-            string? search = null
+            string? search = null,
+            bool inactiveOnly = false
         )
         {
-            var countSql = new StringBuilder(
-                """
-                SELECT COUNT(*)
-                FROM operations_Employees e
-                WHERE e.IsActive = 1
-                """
-            );
+            var isActive = !inactiveOnly;
+            var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
-            sql.AppendLine(
-                """
-                WHERE e.IsActive = 1
-                """
-            );
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                countSql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
-                sql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
-            }
-
-            countSql.AppendLine(
-                """
-                ;
-                """
-            );
+            sql.AppendLine("WHERE e.IsActive = @isActive");
+            AppendEmployeeSearchPredicate(sql);
             sql.AppendLine(
                 """
                 ORDER BY e.CreatedAt DESC, e.Id DESC
@@ -192,12 +196,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
 
-            await using var countCmd = await CreateCommand(countSql.ToString(), cancellationToken);
-            AddSearchParameter(countCmd, search);
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+            var totalCount = await CountEmployees(isActive, normalizedSearch, cancellationToken);
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
-            AddSearchParameter(cmd, search);
+            cmd.AddParameter("@isActive", isActive);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
@@ -208,6 +211,43 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return new PagedResult<EmployeeDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountEmployees(
+            bool isActive,
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM operations_Employees e
+                WHERE e.IsActive = @isActive
+                """
+            );
+            AppendEmployeeSearchPredicate(sql);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@isActive", isActive);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
+        private static void AppendEmployeeSearchPredicate(StringBuilder sql)
+        {
+            sql.AppendLine();
+            sql.AppendLine(
+                """
+                AND (
+                    @search IS NULL
+                    OR e.Name LIKE @search
+                    OR e.Email LIKE @search
+                )
+                """
+            );
         }
 
         public async Task<int> Update(Employee employee, CancellationToken cancellationToken)
@@ -243,6 +283,238 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        public async Task<int> Reactivate(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                UPDATE operations_Employees
+                SET IsActive = 1
+                WHERE Id = @id
+                    AND IsActive = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM operations_Employees
+                WHERE Id = @id
+                    AND IsActive = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<EmployeeHardDeleteResult> HardDeleteOperationalReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var noCallListEntries = await HardDeleteNoCallListReferences(id, cancellationToken);
+            var activityReports = await HardDeleteActivityReportReferences(id, cancellationToken);
+            var leaderboardRows = await HardDeleteLeaderboardReferences(id, cancellationToken);
+            var overseenOrdersDetached = await DetachOverseenOrders(id, cancellationToken);
+            var orderItems = await HardDeleteOrderItemReferences(id, cancellationToken);
+            var orders = await HardDeleteOrderReferences(id, cancellationToken);
+            var followUps = await HardDeleteFollowUpReferences(id, cancellationToken);
+            var leads = await HardDeleteLeadReferences(id, cancellationToken);
+            var contacts = await HardDeleteContactReferences(id, cancellationToken);
+
+            return new EmployeeHardDeleteResult(
+                noCallListEntries,
+                activityReports,
+                leaderboardRows,
+                overseenOrdersDetached,
+                orderItems,
+                orders,
+                followUps,
+                leads,
+                contacts
+            );
+        }
+
+        private async Task<int> HardDeleteNoCallListReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE ncl
+                FROM sales_NoCallList ncl
+                LEFT JOIN sales_Contacts con ON con.Id = ncl.ContactId
+                WHERE ncl.CreatedBy = @id
+                    OR con.CreatedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteActivityReportReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM analytics_ActivityReports
+                WHERE EmployeeId = @id
+                    OR RequestedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteLeaderboardReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM analytics_Leaderboard
+                WHERE EmployeeId = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> DetachOverseenOrders(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                UPDATE operations_Orders
+                SET OverseenByManagerId = NULL
+                WHERE OverseenByManagerId = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteOrderItemReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE oi
+                FROM operations_OrderItems oi
+                INNER JOIN operations_Orders o ON o.Id = oi.OrderId
+                WHERE o.SalesRepId = @id
+                    OR o.LeadId IN (
+                        SELECT l.Id
+                        FROM sales_Leads l
+                        LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                        WHERE l.SalesRepId = @id
+                            OR con.CreatedBy = @id
+                    );
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteOrderReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE o
+                FROM operations_Orders o
+                WHERE o.SalesRepId = @id
+                    OR o.LeadId IN (
+                        SELECT l.Id
+                        FROM sales_Leads l
+                        LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                        WHERE l.SalesRepId = @id
+                            OR con.CreatedBy = @id
+                    );
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteFollowUpReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE f
+                FROM sales_FollowUps f
+                LEFT JOIN sales_Leads l ON l.Id = f.LeadId
+                LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                WHERE f.AssignedTo = @id
+                    OR l.SalesRepId = @id
+                    OR con.CreatedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteLeadReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE l
+                FROM sales_Leads l
+                LEFT JOIN sales_Contacts con ON con.Id = l.ContactId
+                WHERE l.SalesRepId = @id
+                    OR con.CreatedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        private async Task<int> HardDeleteContactReferences(
+            long id,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM sales_Contacts
+                WHERE CreatedBy = @id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         public async Task<PagedResult<EmployeeDto>> GetByManagerId(
             long managerId,
             int page,
@@ -251,14 +523,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             string? search = null
         )
         {
-            var countSql = new StringBuilder(
-                """
-                SELECT COUNT(*)
-                FROM operations_Employees e
-                WHERE e.ManagerId = @managerId
-                    AND e.IsActive = 1
-                """
-            );
+            var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
             var sql = new StringBuilder();
             AppendEmployeeSelect(sql, false, true);
@@ -268,18 +533,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                     AND e.IsActive = 1
                 """
             );
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                countSql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
-                sql.AppendLine("    AND (e.Name LIKE @search OR e.Email LIKE @search)");
-            }
-
-            countSql.AppendLine(
-                """
-                ;
-                """
-            );
+            AppendEmployeeSearchPredicate(sql);
             sql.AppendLine(
                 """
                 ORDER BY e.CreatedAt DESC, e.Id DESC
@@ -290,14 +544,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
 
-            await using var countCmd = await CreateCommand(countSql.ToString(), cancellationToken);
-            countCmd.AddParameter("@managerId", managerId);
-            AddSearchParameter(countCmd, search);
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+            var totalCount = await CountManagedEmployees(
+                managerId,
+                normalizedSearch,
+                cancellationToken
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@managerId", managerId);
-            AddSearchParameter(cmd, search);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
 
@@ -309,6 +564,30 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return new PagedResult<EmployeeDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountManagedEmployees(
+            long managerId,
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM operations_Employees e
+                WHERE e.ManagerId = @managerId
+                    AND e.IsActive = 1
+                """
+            );
+            AppendEmployeeSearchPredicate(sql);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@managerId", managerId);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
         }
 
         public async Task<bool> IsManagedBy(
@@ -406,6 +685,41 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
+        public async Task<int> CountAssignedToProduct(
+            long productId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM operations_Employees
+                WHERE CurrentProductId = @productId
+                    AND IsActive = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@productId", productId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
+        public async Task<int> CountAssignedEmployees(
+            long managerId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM operations_Employees
+                WHERE ManagerId = @managerId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@managerId", managerId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
         public async Task<int> ReassignManager(
             long fromManagerId,
             long toManagerId,
@@ -424,14 +738,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@toManagerId", toManagerId);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        private static void AddSearchParameter(DbCommand command, string? search)
-        {
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                command.AddParameter("@search", $"%{search.Trim()}%");
-            }
         }
 
         private static Employee ConstructEmployee(DbDataReader reader, bool withPassword = false)

@@ -360,7 +360,8 @@ Suggested path:
 3. Open **Leads** to inspect pipeline state, ownership, and status transitions.
 4. Open **Follow-Ups** to review pending work, due-today behavior, and teammate delegation.
 5. Open **Orders** to inspect role-scoped revenue and conversion activity.
-6. Open **Reports** to request and retrieve an activity report.
+6. Open **Archive** to review admin-only restore and permanent deletion controls for archived records.
+7. Open **Reports** to request and retrieve an activity report.
 
 What this demonstrates:
 
@@ -419,6 +420,7 @@ If you are reviewing the live demo for the first time, these are the main worksp
 - **Products**: quick product lookup, plus admin-side catalog management.
 - **Companies**: context on where business already exists and where more leads may be worth finding.
 - **No-Call List**: compliance protection for contacts or companies that should not be contacted.
+- **Archive**: admin-only cleanup surface for restoring soft-deleted records or permanently deleting archived data.
 - **Reports**: asynchronously generated CSV activity reports used for review, oversight, and coaching.
 
 The expanded browser-level explanation lives in [`docs/01-getting-started/user-guide.md`](docs/01-getting-started/user-guide.md).

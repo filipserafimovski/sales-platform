@@ -8,6 +8,7 @@ namespace SalesPlatform.Application.Contacts.Commands
         CompanyIndustry CompanyIndustry,
         string Name,
         string Email,
-        string? Phone
+        string? Phone,
+        string? CompanyCustomIndustryName = null
     ) : ICommand<long>;
 }

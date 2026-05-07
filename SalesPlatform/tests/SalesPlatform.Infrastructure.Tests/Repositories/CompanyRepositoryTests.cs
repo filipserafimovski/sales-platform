@@ -58,7 +58,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            var companies = await _repository.Companies.GetAll(1, 50, CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(1, 50, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -88,6 +88,30 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Assert.That(company, Is.Not.Null);
                 Assert.That(company!.Name, Is.EqualTo("UniqueCo"));
+            });
+        }
+
+        [Test]
+        public async Task GetById_WithCustomIndustry_ReturnsCustomIndustry()
+        {
+            var id = await _repository.Companies.Create(
+                new Company()
+                {
+                    Name = "CustomCo",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Biotechnology",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var company = await _repository.Companies.GetById(id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(company, Is.Not.Null);
+                Assert.That(company!.Industry, Is.EqualTo(CompanyIndustry.Other));
+                Assert.That(company.CustomIndustryName, Is.EqualTo("Biotechnology"));
             });
         }
 
@@ -128,7 +152,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_DeletesSpecifiedCompany()
+        public async Task SoftDelete_DeletesSpecifiedCompany()
         {
             var id1 = await _repository.Companies.Create(
                 new Company()
@@ -149,15 +173,129 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Companies.Delete(id1, CancellationToken.None);
+            await _repository.Companies.SoftDelete(id1, CancellationToken.None);
 
-            var companies = await _repository.Companies.GetAll(1, 50, CancellationToken.None);
+            var companies = await _repository.Companies.GetAll(1, 50, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
                 Assert.That(companies.Items, Has.Count.EqualTo(1));
                 Assert.That(companies.TotalCount, Is.EqualTo(1));
                 Assert.That(companies.Items[0].Name, Is.EqualTo("Company Y"));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithDeletedOnly_ReturnsSoftDeletedCompaniesOnly()
+        {
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Active Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Company",
+                    Industry = CompanyIndustry.Finance,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(deletedId, CancellationToken.None);
+
+            var deletedCompanies = await _repository.Companies.GetAll(
+                1,
+                50,
+                "Deleted",
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedCompanies.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedCompanies.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedCompanies.Items[0].Id, Is.EqualTo(deletedId));
+            });
+        }
+
+        [Test]
+        public async Task Restore_RestoresSoftDeletedCompany()
+        {
+            var id = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Restore Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(id, CancellationToken.None);
+
+            var affectedRows = await _repository.Companies.Restore(id, CancellationToken.None);
+            var restored = await _repository.Companies.GetById(id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(affectedRows, Is.EqualTo(1));
+                Assert.That(restored, Is.Not.Null);
+                Assert.That(restored!.Name, Is.EqualTo("Restore Company"));
+            });
+        }
+
+        [Test]
+        public async Task HardDelete_RemovesSoftDeletedCompanyOnly()
+        {
+            var activeId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Active Hard Delete Company",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Hard Delete Company",
+                    Industry = CompanyIndustry.Finance,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(deletedId, CancellationToken.None);
+
+            var activeRows = await _repository.Companies.HardDelete(
+                activeId,
+                CancellationToken.None
+            );
+            var deletedRows = await _repository.Companies.HardDelete(
+                deletedId,
+                CancellationToken.None
+            );
+            var activeCompany = await _repository.Companies.GetById(
+                activeId,
+                CancellationToken.None
+            );
+            var deletedCompany = await _repository.Companies.GetById(
+                deletedId,
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeRows, Is.EqualTo(0));
+                Assert.That(deletedRows, Is.EqualTo(1));
+                Assert.That(activeCompany, Is.Not.Null);
+                Assert.That(deletedCompany, Is.Null);
             });
         }
 
@@ -177,14 +315,16 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             var result = await _repository.Companies.GetByNameAndIndustry(
                 "Facebook",
                 CompanyIndustry.Tech,
+                null,
                 CancellationToken.None
             );
 
-            await _repository.Companies.Delete(result!.Id, CancellationToken.None);
+            await _repository.Companies.SoftDelete(result!.Id, CancellationToken.None);
 
             var resultAfterDeletion = await _repository.Companies.GetByNameAndIndustry(
                 "Facebook",
                 CompanyIndustry.Tech,
+                null,
                 CancellationToken.None
             );
 
@@ -192,6 +332,108 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
             {
                 Assert.That(result, Is.Not.Null);
                 Assert.That(resultAfterDeletion, Is.Null);
+            });
+        }
+
+        [Test]
+        public async Task ExistsSoftDeletedByNameAndIndustry_ReturnsTrueOnlyForSoftDeletedCompany()
+        {
+            var activeId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Active Soft Check",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Deleted Soft Check",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Utilities",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.SoftDelete(deletedId, CancellationToken.None);
+
+            var activeExistsAsDeleted =
+                await _repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                    "Active Soft Check",
+                    CompanyIndustry.Tech,
+                    null,
+                    CancellationToken.None
+                );
+            var deletedExistsAsDeleted =
+                await _repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                    "Deleted Soft Check",
+                    CompanyIndustry.Other,
+                    "Utilities",
+                    CancellationToken.None
+                );
+            var missingExistsAsDeleted =
+                await _repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                    "Missing Soft Check",
+                    CompanyIndustry.Tech,
+                    null,
+                    CancellationToken.None
+                );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeId, Is.GreaterThan(0));
+                Assert.That(activeExistsAsDeleted, Is.False);
+                Assert.That(deletedExistsAsDeleted, Is.True);
+                Assert.That(missingExistsAsDeleted, Is.False);
+            });
+        }
+
+        [Test]
+        public async Task GetByNameAndIndustry_WithCustomIndustry_DistinguishesOtherCompanies()
+        {
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Acme",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Biotechnology",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Acme",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Utilities",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var biotech = await _repository.Companies.GetByNameAndIndustry(
+                "Acme",
+                CompanyIndustry.Other,
+                "Biotechnology",
+                CancellationToken.None
+            );
+            var utilities = await _repository.Companies.GetByNameAndIndustry(
+                "Acme",
+                CompanyIndustry.Other,
+                "Utilities",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(biotech, Is.Not.Null);
+                Assert.That(biotech!.CustomIndustryName, Is.EqualTo("Biotechnology"));
+                Assert.That(utilities, Is.Not.Null);
+                Assert.That(utilities!.CustomIndustryName, Is.EqualTo("Utilities"));
+                Assert.That(utilities.Id, Is.Not.EqualTo(biotech.Id));
             });
         }
 
@@ -211,7 +453,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 );
             }
 
-            var page = await _repository.Companies.GetAll(2, 1, CancellationToken.None);
+            var page = await _repository.Companies.GetAll(2, 1, null, CancellationToken.None);
 
             Assert.Multiple(() =>
             {
@@ -220,6 +462,46 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(page.Page, Is.EqualTo(2));
                 Assert.That(page.PageSize, Is.EqualTo(1));
                 Assert.That(page.TotalPages, Is.EqualTo(3));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithSearch_FiltersBeforePagination()
+        {
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Atlas Electricity",
+                    Industry = CompanyIndustry.Other,
+                    CustomIndustryName = "Utilities",
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Acme Tech",
+                    Industry = CompanyIndustry.Tech,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var byName = await _repository.Companies.GetAll(1, 50, "atlas", CancellationToken.None);
+            var byCustomIndustry = await _repository.Companies.GetAll(
+                1,
+                50,
+                "utilities",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(byName.Items, Has.Count.EqualTo(1));
+                Assert.That(byName.Items[0].Name, Is.EqualTo("Atlas Electricity"));
+                Assert.That(byCustomIndustry.Items, Has.Count.EqualTo(1));
+                Assert.That(byCustomIndustry.Items[0].CustomIndustryName, Is.EqualTo("Utilities"));
             });
         }
     }

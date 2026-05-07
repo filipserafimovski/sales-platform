@@ -1,4 +1,5 @@
 import {
+  ArchiveRestore,
   ArrowRight,
   BarChart3,
   BriefcaseBusiness,
@@ -22,10 +23,12 @@ import {
   RefreshCw,
   Search,
   ShoppingCart,
+  ShieldAlert,
   Trash2,
   Unlock,
   UserX,
   Users,
+  XCircle,
   Pencil,
   Target
 } from "lucide-react";
@@ -84,6 +87,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -178,6 +182,9 @@ import {
 const sessionKey = "sales-platform-ui-v2-session";
 const workspaceKey = "sales-platform-ui-v2-workspace";
 const operationalPageSize = 10;
+const softDeletedLeadTargetError =
+  "Contact or company already exists but is marked for deletion";
+const softDeletedCompanyError = "Company already exists but is marked for deletion";
 
 const industries = [
   { label: "Tech", value: 0 },
@@ -222,6 +229,7 @@ const navItems = [
   { icon: PhoneOff, label: "No-Call List", path: "/nocall" },
   { icon: Download, label: "Reports", path: "/reports" },
   { icon: RefreshCw, label: "Automation", path: "/automation" },
+  { icon: ArchiveRestore, label: "Archive", path: "/archive", roles: ["Admin"] },
 ];
 
 function getActiveNavPath(pathname) {
@@ -391,12 +399,13 @@ function DatePickerField({
       : splitDateTimeValue(defaultValue || (mode === "datetime" ? `${todayInputValue()}T10:00` : todayInputValue()));
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
+  const [open, setOpen] = useState(false);
   const value = date ? (mode === "datetime" ? `${date}T${time}` : date) : "";
 
   return (
     <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_112px]">
       <input type="hidden" name={name} value={value} data-required={required ? "true" : undefined} />
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             type="button"
@@ -416,6 +425,7 @@ function DatePickerField({
             onSelect={(nextDate) => {
               if (nextDate) {
                 setDate(formatInputDate(nextDate));
+                setOpen(false);
               }
             }}
             className="text-white"
@@ -566,9 +576,19 @@ function formatIndustry(value) {
   return industries.find((item) => item.value === Number(value))?.label || String(value || "Unknown");
 }
 
+function formatCompanyIndustry(company) {
+  return company?.customIndustryName || formatIndustry(company?.industry);
+}
+
 function formatLeadContactLine(lead) {
   const phone = lead?.phone || lead?.contactPhone || lead?.contactPhoneNumber;
   return phone ? `${lead.contactEmail} · ${phone}` : lead.contactEmail;
+}
+
+function formatPursuitPeriod(item) {
+  return `${formatDate(item.createdAt)} - ${
+    item.lastCompletedFollowUpAt ? formatDate(item.lastCompletedFollowUpAt) : ""
+  }`;
 }
 
 function formatLeadStatus(value) {
@@ -987,7 +1007,14 @@ function AuthenticatedApp({ context }) {
             />
             <Route
               path="/companies"
-              element={<CompaniesPage api={context.api} currentRole={currentRole} toast={context.toast} />}
+              element={
+                <CompaniesPage
+                  api={context.api}
+                  currentRole={currentRole}
+                  setWorkspace={context.setWorkspace}
+                  toast={context.toast}
+                />
+              }
             />
             <Route
               path="/nocall"
@@ -1010,6 +1037,10 @@ function AuthenticatedApp({ context }) {
             <Route
               path="/automation"
               element={<AutomationPage api={context.api} />}
+            />
+            <Route
+              path="/archive"
+              element={<ArchivePage api={context.api} currentRole={currentRole} toast={context.toast} />}
             />
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
@@ -1095,12 +1126,21 @@ function AnimatedStatValue({ value }) {
   return <>{canAnimate ? `${prefix}${formattedDisplay}${suffix}` : value}</>;
 }
 
-function StatsGrid({ items }) {
+function StatsGrid({ contentClassName = "", items }) {
+  const columnClassName =
+    items.length >= 5
+      ? "sm:grid-cols-5"
+      : items.length === 4
+        ? "sm:grid-cols-4"
+        : items.length === 3
+          ? "sm:grid-cols-3"
+          : "sm:grid-cols-2";
+
   return (
     <Card className="mx-auto w-full max-w-none overflow-hidden rounded-none border-x-0 border-y border-white/10 bg-[linear-gradient(90deg,transparent,rgba(8,22,40,0.72)_3%,rgba(8,22,40,0.96)_16%,rgba(8,22,40,0.98)_50%,rgba(8,22,40,0.96)_84%,rgba(8,22,40,0.72)_97%,transparent)] shadow-none ring-0 backdrop-blur-xl">
       <CardContent className="p-0">
         <div className="h-px bg-gradient-to-r from-[rgba(26,105,255,0.85)] via-[rgba(59,179,255,0.45)] to-transparent" />
-        <div className="mx-auto max-w-[1180px] divide-y divide-white/8 sm:grid sm:grid-cols-5 sm:divide-x sm:divide-y-0">
+        <div className={cn("mx-auto max-w-[1180px] divide-y divide-white/8 sm:grid sm:divide-x sm:divide-y-0", columnClassName, contentClassName)}>
           {items.map((item) => (
             <div key={item.label} className="min-w-0 p-2.5 sm:p-3">
               <div className="flex items-center justify-between gap-2">
@@ -1132,20 +1172,69 @@ function StatsGrid({ items }) {
 
 function InfoTooltip({ content }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white"
-          aria-label="More information"
+    <>
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white sm:hidden"
+            aria-label="More information"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="center"
+          side="top"
+          className="w-[min(16rem,calc(100vw-2rem))] border-white/10 bg-[var(--panel)] text-xs leading-relaxed text-white shadow-xl"
         >
-          <Info className="h-3.5 w-3.5" />
-        </button>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64 border-white/10 bg-[var(--panel)] text-xs text-white">
-        {content}
-      </TooltipContent>
-    </Tooltip>
+          {content}
+        </PopoverContent>
+      </Popover>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="hidden size-4 shrink-0 items-center justify-center rounded-full text-slate-500 hover:text-white sm:inline-flex"
+            aria-label="More information"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-64 border-white/10 bg-[var(--panel)] text-xs text-white">
+          {content}
+        </TooltipContent>
+      </Tooltip>
+    </>
+  );
+}
+
+function ConfirmationDialog({
+  confirmLabel = "Confirm",
+  description,
+  onConfirm,
+  onOpenChange,
+  open,
+  title,
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(92vw,440px)]">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button type="button" variant="destructive" onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1483,6 +1572,7 @@ function StatusPill({ children, tone = "neutral" }) {
     danger: "border-red-400/20 bg-red-500/12 text-red-200",
     neutral: "border-white/10 bg-white/6 text-slate-300",
     success: "border-emerald-400/20 bg-emerald-500/12 text-emerald-200",
+    warning: "border-amber-300/25 bg-amber-400/12 text-amber-100",
   }[tone];
 
   return (
@@ -1644,6 +1734,18 @@ function reportBadgeVariant(status) {
 }
 
 function RowActionMenu({ items }) {
+  const defaultIcons = {
+    Complete: CheckCircle2,
+    Deactivate: UserX,
+    Delete: Trash2,
+    Detail: ArrowRight,
+    Details: ArrowRight,
+    Download,
+    Edit: Pencil,
+    Focus: Target,
+    Refresh: RefreshCw,
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -1663,7 +1765,14 @@ function RowActionMenu({ items }) {
                 : "cursor-pointer gap-2 text-slate-200 focus:bg-[rgba(18,86,215,0.18)] focus:text-white"
             }
           >
-            {item.icon ? item.icon : null}
+            {item.icon
+              ? item.icon
+              : defaultIcons[item.label]
+                ? (() => {
+                    const Icon = defaultIcons[item.label];
+                    return <Icon className={cn("h-3.5 w-3.5", item.destructive && "text-red-400")} />;
+                  })()
+                : null}
             {item.label}
           </DropdownMenuItem>
         ))}
@@ -1965,8 +2074,14 @@ function DashboardPage({
           : []),
       ]
     : [];
-  const isManagerScope =
-    currentRole === "SalesManager" || focusEmployee?.role === "SalesManager";
+  const effectiveScopeRole =
+    currentRole === "SalesRep"
+      ? "SalesRep"
+      : focusEmployee?.role || (currentRole === "SalesManager" ? "SalesManager" : "Admin");
+  const isManagerScope = effectiveScopeRole === "SalesManager";
+  const isAdminFocusScope =
+    currentRole === "Admin" && (!focusEmployee || focusEmployee.role === "Admin");
+  const showCurrentScope = !isAdminFocusScope;
   const timeWindowTooltip = "Values in this card are calculated from the selected Time window.";
   const leadTrendTooltip =
     "Lead trend depends on the selected Time window and the number of leads accessible to the focused employee. When a manager is focused, this aggregates subordinate sales rep leads.";
@@ -2052,6 +2167,15 @@ function DashboardPage({
     setRevenueGroupingPage(1);
   }, [revenueGrouping]);
 
+  const dashboardCardCount =
+    (showCurrentScope ? 1 : 0) + 2 + (selectedRevenueGrouping ? 1 : 0);
+  const dashboardGridWidthClassName =
+    dashboardCardCount === 4
+      ? "max-w-[1180px]"
+      : dashboardCardCount === 3
+        ? "max-w-[1120px]"
+        : "max-w-[760px]";
+
   return (
     <Page
       title="Revenue, pipeline, and team health"
@@ -2114,17 +2238,28 @@ function DashboardPage({
           />
         ) : state.data ? (
           <div className="space-y-5">
-            <StatsGrid items={stats} />
-            <div className="grid w-full gap-4 xl:grid-cols-4">
-              <DashboardCurrentScopeCard
-                commissionProgress={commissionProgress}
-                currentRole={currentRole}
-                dueToday={state.data.dueToday}
-                focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
-                isManagerScope={isManagerScope}
-                metrics={scopeMetrics}
-                tooltip={currentScopeTooltip}
-              />
+            <StatsGrid items={stats} contentClassName={dashboardGridWidthClassName} />
+            <div
+              className={cn(
+                "grid w-full gap-4",
+                dashboardCardCount === 4
+                  ? "xl:grid-cols-4"
+                  : dashboardCardCount === 3
+                    ? "mx-auto max-w-[1120px] xl:grid-cols-3"
+                    : "mx-auto max-w-[760px] xl:grid-cols-2"
+              )}
+            >
+              {showCurrentScope ? (
+                <DashboardCurrentScopeCard
+                  commissionProgress={commissionProgress}
+                  currentRole={currentRole}
+                  dueToday={state.data.dueToday}
+                  focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
+                  isManagerScope={isManagerScope}
+                  metrics={scopeMetrics}
+                  tooltip={currentScopeTooltip}
+                />
+              ) : null}
               <LeadTrendCard
                 leadTrendPage={leadTrendPage}
                 rows={state.data.dailyLeads || []}
@@ -2693,7 +2828,7 @@ function TeamPage({
                       <AlertDescription className="text-slate-400">
                         {deactivationMember.role === "SalesManager"
                           ? `${deactivationMember.name} currently has ${deactivationManagedCount} active subordinate rep(s). Use the existing reassignment job first, then refresh this dialog.`
-                          : `${deactivationMember.name} can be deactivated immediately. Historical records remain intact.`}
+                          : `${deactivationMember.name} can be deactivated immediately. This removes the employee from active views; reactivation only restores the employee record, not references that may later be permanently cleaned up.`}
                       </AlertDescription>
                     </Alert>
                     {deactivationMember.role === "SalesManager" && deactivationManagedCount > 0 ? (
@@ -2792,13 +2927,16 @@ function LeadsPage({
 }) {
   const leadsPageSize = operationalPageSize;
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => workspace?.pendingLeadSearch || "");
   const deferredSearch = useDeferredValue(search);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [employeeState, setEmployeeState] = useState({ employees: [], myTeam: [] });
   const [activeLead, setActiveLead] = useState(null);
   const [mobileLeadStage, setMobileLeadStage] = useState("Contacted");
   const [modal, setModal] = useState(null);
+  const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
+  const [confirmDeleteLeadOrder, setConfirmDeleteLeadOrder] = useState(false);
+  const [confirmDeleteLead, setConfirmDeleteLead] = useState(false);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
   const employees = employeeState.employees;
   const myTeam = employeeState.myTeam;
@@ -2837,6 +2975,21 @@ function LeadsPage({
   useEffect(() => {
     setPage(1);
   }, [deferredSearch]);
+
+  useEffect(() => {
+    const pendingLeadSearch = workspace?.pendingLeadSearch;
+    if (!pendingLeadSearch) {
+      return;
+    }
+
+    setSearch(pendingLeadSearch);
+    setPage(1);
+    setWorkspace((current) =>
+      current.pendingLeadSearch === pendingLeadSearch
+        ? { ...current, pendingLeadSearch: null }
+        : current
+    );
+  }, [setWorkspace, workspace?.pendingLeadSearch]);
 
   useEffect(() => {
     if (!scope.valid) {
@@ -2904,7 +3057,7 @@ function LeadsPage({
     }
   }
 
-  async function deleteLeadOrderItem(item) {
+  async function hardDeleteLeadOrderItem(item) {
     if (activeLeadDetail?.order?.isLocked) {
       toast.show("Order is locked. Unlock it from order details before changing line items.", "danger");
       return;
@@ -2920,7 +3073,7 @@ function LeadsPage({
     }
 
     try {
-      await api.deleteOrderItem(item.id);
+      await api.hardDeleteOrderItem(item.id);
       toast.show("Order item deleted.");
       setWorkspace((current) => ({
         ...current,
@@ -2932,7 +3085,7 @@ function LeadsPage({
     }
   }
 
-  async function deleteAllLeadOrderItems() {
+  function hardDeleteAllLeadOrderItems() {
     if (!activeLeadDetail?.order || !activeLead) {
       return;
     }
@@ -2951,13 +3104,19 @@ function LeadsPage({
       return;
     }
 
-    if (!window.confirm(`Delete all ${activeLeadDetail.orderItems.length} line items from Order #${activeLeadDetail.order.id}?`)) {
+    setConfirmDeleteAllOrderItems(true);
+  }
+
+  async function confirmDeleteAllLeadOrderItems() {
+    if (!activeLeadDetail?.order || !activeLead || !activeLeadDetail.orderItems.length) {
+      setConfirmDeleteAllOrderItems(false);
       return;
     }
 
     try {
-      await api.deleteOrderItemsByOrder(activeLeadDetail.order.id);
+      await api.hardDeleteOrderItemsByOrder(activeLeadDetail.order.id);
       toast.show("All order items deleted.");
+      setConfirmDeleteAllOrderItems(false);
       setWorkspace((current) => ({
         ...current,
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
@@ -2992,13 +3151,94 @@ function LeadsPage({
     }
   }
 
-  async function deleteLeadFollowUp(followup) {
+  function softDeleteLeadOrder() {
+    if (!activeLeadDetail?.order) {
+      return;
+    }
+
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete orders.", "danger");
+      return;
+    }
+
+    setConfirmDeleteLeadOrder(true);
+  }
+
+  async function confirmDeleteLeadOrderAction() {
+    if (!activeLeadDetail?.order || !activeLead) {
+      setConfirmDeleteLeadOrder(false);
+      return;
+    }
+
+    try {
+      await api.softDeleteOrder(activeLeadDetail.order.id);
+      toast.show("Order deleted.");
+      setConfirmDeleteLeadOrder(false);
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+      await openLead(activeLead.base);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  function softDeleteLead() {
+    if (!activeLeadDetail) {
+      return;
+    }
+
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete leads.", "danger");
+      return;
+    }
+
+    setConfirmDeleteLead(true);
+  }
+
+  async function confirmDeleteLeadAction() {
+    if (!activeLeadDetail) {
+      setConfirmDeleteLead(false);
+      return;
+    }
+
+    try {
+      await api.softDeleteLead(activeLeadDetail.id);
+      toast.show("Lead deleted.");
+      setConfirmDeleteLead(false);
+      setActiveLead(null);
+
+      if (scope.valid) {
+        const refreshed = await api.getLeadsBySalesRep(scope.employeeId, {
+          page,
+          pageSize: leadsPageSize,
+          search: deferredSearch.trim() || null,
+        });
+
+        if (!(refreshed.items || []).length && page > 1) {
+          setPage(page - 1);
+        } else {
+          setState({ data: refreshed, error: "", loading: false });
+        }
+      }
+
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  async function softDeleteLeadFollowUp(followup) {
     if (!window.confirm("Delete this follow-up?")) {
       return;
     }
 
     try {
-      await api.deleteFollowUp(followup.id);
+      await api.softDeleteFollowUp(followup.id);
       toast.show("Follow-up deleted.");
       await openLead(activeLead.base);
     } catch (error) {
@@ -3290,7 +3530,21 @@ function LeadsPage({
                 <>
                   <DialogHeader>
                     <DialogDescription>Lead detail</DialogDescription>
-                    <DialogTitle>{activeLeadDetail.contactName}</DialogTitle>
+                    <div className="flex items-start justify-between gap-3">
+                      <DialogTitle>{activeLeadDetail.contactName}</DialogTitle>
+                      {currentRole === "Admin" ? (
+                        <Button
+                          className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                          size="sm"
+                          type="button"
+                          variant="ghost"
+                          onClick={softDeleteLead}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          Delete
+                        </Button>
+                      ) : null}
+                    </div>
                     <DialogDescription>
                       {activeLeadDetail.companyName} · {activeLeadDetail.contactEmail}
                     </DialogDescription>
@@ -3373,53 +3627,69 @@ function LeadsPage({
                         ) : (
                           <DetailSection
                             action={
-                              canMutateLeadOrderItems ? (
+                              canMutateLeadOrderItems || currentRole === "Admin" ? (
                                 <div className="flex items-center gap-2">
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
+                                  {canMutateLeadOrderItems ? (
+                                    <>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button
+                                            aria-label={activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                            size="icon-sm"
+                                            type="button"
+                                            variant={activeLeadOrderLocked ? "secondary" : "outline"}
+                                            onClick={toggleLeadOrderLock}
+                                          >
+                                            {activeLeadOrderLocked ? (
+                                              <Unlock className="h-4 w-4" />
+                                            ) : (
+                                              <Lock className="h-4 w-4" />
+                                            )}
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                          {activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                        </TooltipContent>
+                                      </Tooltip>
                                       <Button
-                                        aria-label={activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                        aria-label="Delete all order items"
+                                        className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                        disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
                                         size="icon-sm"
                                         type="button"
-                                        variant={activeLeadOrderLocked ? "secondary" : "outline"}
-                                        onClick={toggleLeadOrderLock}
+                                        variant="ghost"
+                                        onClick={hardDeleteAllLeadOrderItems}
                                       >
-                                        {activeLeadOrderLocked ? (
-                                          <Unlock className="h-4 w-4" />
-                                        ) : (
-                                          <Lock className="h-4 w-4" />
-                                        )}
+                                        <Trash2 className="h-[18px] w-[18px]" />
                                       </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      {activeLeadOrderLocked ? "Unlock order" : "Lock order"}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                  <Button
-                                    aria-label="Delete all order items"
-                                    className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                                    disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
-                                    size="icon-sm"
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={deleteAllLeadOrderItems}
-                                  >
-                                    <Trash2 className="h-[18px] w-[18px]" />
-                                  </Button>
-                                  <Button
-                                    aria-label="Add order item"
-                                    disabled={activeLeadOrderLocked}
-                                    variant="secondary"
-                                    size="icon-sm"
-                                    onClick={() =>
-                                      setModal({
-                                        type: "create-order-item",
-                                        orderId: activeLeadDetail.order.id,
-                                      })
-                                    }
-                                  >
-                                    <Plus className="h-4 w-4" />
-                                  </Button>
+                                      <Button
+                                        aria-label="Add order item"
+                                        disabled={activeLeadOrderLocked}
+                                        variant="secondary"
+                                        size="icon-sm"
+                                        onClick={() =>
+                                          setModal({
+                                            type: "create-order-item",
+                                            orderId: activeLeadDetail.order.id,
+                                          })
+                                        }
+                                      >
+                                        <Plus className="h-4 w-4" />
+                                      </Button>
+                                    </>
+                                  ) : null}
+                                  {currentRole === "Admin" ? (
+                                    <Button
+                                      aria-label="Delete order"
+                                      className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                      size="icon-sm"
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={softDeleteLeadOrder}
+                                    >
+                                      <Trash2 className="h-[18px] w-[18px]" />
+                                    </Button>
+                                  ) : null}
                                 </div>
                               ) : null
                             }
@@ -3447,6 +3717,15 @@ function LeadsPage({
                                   Order items are visible but locked.
                                 </div>
                               ) : null}
+                              {!activeLeadDetail.orderItems.length ? (
+                                <Alert className="border-amber-300/25 bg-amber-400/10 text-amber-50">
+                                  <ShoppingCart className="h-4 w-4" />
+                                  <AlertTitle>Empty order</AlertTitle>
+                                  <AlertDescription>
+                                    This won lead has an order with no line items, so revenue is currently 0.
+                                  </AlertDescription>
+                                </Alert>
+                              ) : null}
                               <div className="space-y-2">
                                 {activeLeadDetail.orderItems.length ? (
                                   activeLeadDetail.orderItems.map((item) => (
@@ -3473,7 +3752,7 @@ function LeadsPage({
                                             size="icon-sm"
                                             type="button"
                                             variant="ghost"
-                                            onClick={() => deleteLeadOrderItem(item)}
+                                            onClick={() => hardDeleteLeadOrderItem(item)}
                                           >
                                             <Trash2 className="h-[18px] w-[18px]" />
                                           </Button>
@@ -3534,7 +3813,7 @@ function LeadsPage({
                                         size="icon-sm"
                                         type="button"
                                         variant="ghost"
-                                        onClick={() => deleteLeadFollowUp(followup)}
+                                        onClick={() => softDeleteLeadFollowUp(followup)}
                                       >
                                         <Trash2 className="h-[18px] w-[18px]" />
                                       </Button>
@@ -3596,6 +3875,42 @@ function LeadsPage({
         setWorkspace={setWorkspace}
         toast={toast}
       />
+      <ConfirmationDialog
+        open={confirmDeleteAllOrderItems}
+        onOpenChange={setConfirmDeleteAllOrderItems}
+        title="Clear order items?"
+        description={
+          activeLeadDetail?.order
+            ? `Delete all ${activeLeadDetail.orderItems.length} line item(s) from Order #${activeLeadDetail.order.id}? The order will remain visible as empty.`
+            : "Delete all line items from this order?"
+        }
+        confirmLabel="Delete all items"
+        onConfirm={confirmDeleteAllLeadOrderItems}
+      />
+      <ConfirmationDialog
+        open={confirmDeleteLeadOrder}
+        onOpenChange={setConfirmDeleteLeadOrder}
+        title="Delete order?"
+        description={
+          activeLeadDetail?.order
+            ? `Delete Order #${activeLeadDetail.order.id}? It will be removed from operational order lists, while soft-deleted revenue history remains available for analytics. Restoring the order later does not rebuild operational references that may have been deleted separately.`
+            : "Delete this order?"
+        }
+        confirmLabel="Delete order"
+        onConfirm={confirmDeleteLeadOrderAction}
+      />
+      <ConfirmationDialog
+        open={confirmDeleteLead}
+        onOpenChange={setConfirmDeleteLead}
+        title="Delete lead?"
+        description={
+          activeLeadDetail
+            ? `Delete ${activeLeadDetail.contactName}'s lead? Related follow-ups and orders will be removed from operational views. Restoring this lead later does not automatically restore those operational references.`
+            : "Delete this lead?"
+        }
+        confirmLabel="Delete lead"
+        onConfirm={confirmDeleteLeadAction}
+      />
     </Page>
   );
 }
@@ -3616,6 +3931,7 @@ function LeadDialogs({
 }) {
   const [saving, setSaving] = useState(false);
   const [complianceError, setComplianceError] = useState("");
+  const [leadCompanyIndustry, setLeadCompanyIndustry] = useState("0");
 
   const leadInitialRepId =
     currentRole === "SalesRep"
@@ -3624,10 +3940,16 @@ function LeadDialogs({
         ? scopeEmployee.id
         : repChoices[0]?.id || "";
 
+  useEffect(() => {
+    if (modal?.type === "create-lead") {
+      setLeadCompanyIndustry("0");
+    }
+  }, [modal?.type]);
+
   return (
     <>
       <Dialog open={modal?.type === "create-lead"} onOpenChange={(open) => !open && setModal(null)}>
-        <DialogContent className="w-[min(96vw,980px)] sm:max-w-none">
+        <DialogContent className="max-h-[92dvh] w-[min(96vw,980px)] overflow-y-auto sm:max-w-none">
           <DialogHeader>
             <DialogTitle>Log lead</DialogTitle>
             <DialogDescription>
@@ -3639,11 +3961,14 @@ function LeadDialogs({
             onSubmit={async (event) => {
               event.preventDefault();
               const formData = new FormData(event.currentTarget);
+              const companyIndustry = Number(formData.get("companyIndustry"));
               setSaving(true);
               setComplianceError("");
               try {
                 await api.createLead({
-                  companyIndustry: Number(formData.get("companyIndustry")),
+                  companyCustomIndustryName:
+                    companyIndustry === 4 ? formData.get("companyCustomIndustryName") : null,
+                  companyIndustry,
                   companyName: formData.get("companyName"),
                   email: formData.get("email"),
                   initialFollowUpDueAt: new Date(formData.get("initialFollowUpDueAt")).toISOString(),
@@ -3661,7 +3986,16 @@ function LeadDialogs({
                 if (/no-call list/i.test(message)) {
                   setComplianceError(message);
                 }
-                toast.show(error instanceof Error ? error.message : String(error), "danger");
+                if (message === softDeletedLeadTargetError) {
+                  toast.show(
+                    currentRole === "Admin"
+                      ? `Failed to log lead. ${softDeletedLeadTargetError}`
+                      : `Failed to log lead. ${softDeletedLeadTargetError}. Contact your administrator for more information`,
+                    "danger"
+                  );
+                } else {
+                  toast.show(message, "danger");
+                }
               } finally {
                 setSaving(false);
               }
@@ -3689,7 +4023,11 @@ function LeadDialogs({
               <Input name="companyName" required />
             </Field>
             <Field label="Industry">
-              <SelectField defaultValue={0} name="companyIndustry">
+              <SelectField
+                name="companyIndustry"
+                value={leadCompanyIndustry}
+                onChange={(event) => setLeadCompanyIndustry(event.target.value)}
+              >
                 {industries.map((industry) => (
                   <option key={industry.value} value={industry.value}>
                     {industry.label}
@@ -3697,6 +4035,15 @@ function LeadDialogs({
                 ))}
               </SelectField>
             </Field>
+            {Number(leadCompanyIndustry) === 4 ? (
+              <Field label="Custom industry">
+                <Input
+                  name="companyCustomIndustryName"
+                  placeholder="e.g. Biotechnology"
+                  required
+                />
+              </Field>
+            ) : null}
             <Field label="Initial status">
               <SelectField defaultValue={1} name="status">
                 {leadStatuses.map((status) => (
@@ -3769,21 +4116,6 @@ function FollowupDialogs({
 
   const followup = modal?.followup || null;
   const completionResult = Number(modal?.result ?? 0);
-  const refreshEditedFollowup = async (followupId) => {
-    if (!activeLead?.detail?.id) {
-      return;
-    }
-
-    const data = await api.getFollowUpsByLead(activeLead.detail.id, { page: 1, pageSize: 50 });
-    const updatedFollowup = (data.items || []).find((item) => Number(item.id) === Number(followupId));
-    if (updatedFollowup) {
-      setModal((current) =>
-        current?.type === "edit-followup"
-          ? { ...current, followup: updatedFollowup }
-          : current
-      );
-    }
-  };
 
   return (
     <>
@@ -3874,7 +4206,16 @@ function FollowupDialogs({
                 const form = event.currentTarget;
                 const formData = new FormData(form);
                 const nextNotes = String(formData.get("notes") || "").trim();
-                const nextDueAt = new Date(formData.get("dueAt")).toISOString();
+                const nextDueAtInput = String(formData.get("dueAt") || "");
+                const nextDueAt = new Date(nextDueAtInput).toISOString();
+                const currentDueAtInput = toDatetimeLocal(followup.dueAt);
+
+                if (!nextNotes && nextDueAtInput === currentDueAtInput) {
+                  toast.show("No follow-up changes to save.");
+                  setModal(null);
+                  return;
+                }
+
                 setSaving(true);
                 try {
                   await api.updateFollowUp(followup.id, {
@@ -3883,26 +4224,7 @@ function FollowupDialogs({
                   });
                   toast.show("Follow-up updated.");
                   await onRefresh();
-                  await refreshEditedFollowup(followup.id);
-                  if (!activeLead?.detail?.id) {
-                    setModal((current) =>
-                      current?.type === "edit-followup"
-                        ? {
-                            ...current,
-                            followup: {
-                              ...current.followup,
-                              dueAt: nextDueAt,
-                              notes: nextNotes
-                                ? current.followup.notes
-                                  ? `${current.followup.notes}\n${nextNotes}`
-                                  : nextNotes
-                                : current.followup.notes,
-                            },
-                          }
-                        : current
-                    );
-                  }
-                  form.reset();
+                  setModal(null);
                 } catch (error) {
                   toast.show(error instanceof Error ? error.message : String(error), "danger");
                 } finally {
@@ -4226,13 +4548,13 @@ function FollowUpsPage({
       (Number(currentUser.employeeId) === Number(followup.assignedTo) ||
         Number(currentUser.employeeId) === Number(followup.leadOwnerId)));
 
-  async function deleteFollowUp(followup) {
+  async function softDeleteFollowUp(followup) {
     if (!window.confirm("Delete this follow-up?")) {
       return;
     }
 
     try {
-      await api.deleteFollowUp(followup.id);
+      await api.softDeleteFollowUp(followup.id);
       toast.show("Follow-up deleted.");
       setQueueRefreshTick((current) => current + 1);
     } catch (error) {
@@ -4328,7 +4650,7 @@ function FollowUpsPage({
                                 label: "Delete",
                                 destructive: true,
                                 icon: <Trash2 className="h-4 w-4 text-red-400" />,
-                                onSelect: () => deleteFollowUp(item),
+                                onSelect: () => softDeleteFollowUp(item),
                               }
                             : null,
                         ]}
@@ -4370,7 +4692,7 @@ function FollowUpsPage({
                                 label: "Delete",
                                 destructive: true,
                                 icon: <Trash2 className="h-4 w-4 text-red-400" />,
-                                onSelect: () => deleteFollowUp(item),
+                                onSelect: () => softDeleteFollowUp(item),
                               }
                             : null,
                         ]}
@@ -4424,20 +4746,26 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeOrder, setActiveOrder] = useState(null);
   const [modal, setModal] = useState(null);
+  const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
+  const [confirmDeleteOrder, setConfirmDeleteOrder] = useState(null);
+
+  function buildOrdersQuery(targetPage = page) {
+    return focusEmployee?.role === "SalesRep"
+      ? { page: targetPage, pageSize: operationalPageSize, salesRepId: focusEmployee.id }
+      : focusEmployee?.role === "SalesManager"
+        ? { page: targetPage, pageSize: operationalPageSize, managerId: focusEmployee.id }
+        : { page: targetPage, pageSize: operationalPageSize };
+  }
+
+  function loadOrders(targetPage = page) {
+    return api.getOrders(buildOrdersQuery(targetPage));
+  }
 
   useEffect(() => {
     let active = true;
     setState({ data: null, error: "", loading: true });
 
-    const query =
-      focusEmployee?.role === "SalesRep"
-        ? { page, pageSize: operationalPageSize, salesRepId: focusEmployee.id }
-        : focusEmployee?.role === "SalesManager"
-          ? { page, pageSize: operationalPageSize, managerId: focusEmployee.id }
-          : { page, pageSize: operationalPageSize };
-
-    api
-      .getOrders(query)
+    loadOrders(page)
       .then((data) => {
         if (!active) {
           return;
@@ -4510,7 +4838,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     );
   }
 
-  async function deleteOrderItem(item) {
+  async function hardDeleteOrderItem(item) {
     if (activeOrder?.summary?.isLocked) {
       toast.show("Order is locked. Unlock it before changing line items.", "danger");
       return;
@@ -4526,7 +4854,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
 
     try {
-      await api.deleteOrderItem(item.id);
+      await api.hardDeleteOrderItem(item.id);
       await refreshActiveOrder(item.orderId || activeOrder.summary.id);
       setWorkspace((current) => ({
         ...current,
@@ -4538,7 +4866,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     }
   }
 
-  async function deleteAllOrderItems() {
+  function hardDeleteAllOrderItems() {
     if (!activeOrder) {
       return;
     }
@@ -4557,17 +4885,23 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
       return;
     }
 
-    if (!window.confirm(`Delete all ${activeOrder.items.length} line items from Order #${activeOrder.summary.id}?`)) {
+    setConfirmDeleteAllOrderItems(true);
+  }
+
+  async function confirmDeleteAllOrderItemsAction() {
+    if (!activeOrder || !activeOrder.items.length) {
+      setConfirmDeleteAllOrderItems(false);
       return;
     }
 
     try {
-      await api.deleteOrderItemsByOrder(activeOrder.summary.id);
+      await api.hardDeleteOrderItemsByOrder(activeOrder.summary.id);
       await refreshActiveOrder(activeOrder.summary.id);
       setWorkspace((current) => ({
         ...current,
         dataRefreshTick: (current.dataRefreshTick || 0) + 1,
       }));
+      setConfirmDeleteAllOrderItems(false);
       toast.show("All order items deleted.");
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
@@ -4593,6 +4927,48 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
       await api.updateOrderLock(activeOrder.summary.id, nextLocked);
       await refreshActiveOrder(activeOrder.summary.id);
       toast.show(nextLocked ? "Order locked." : "Order unlocked.");
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    }
+  }
+
+  function softDeleteOrder(order) {
+    if (!order) {
+      return;
+    }
+
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete orders.", "danger");
+      return;
+    }
+
+    setConfirmDeleteOrder(order);
+  }
+
+  async function confirmDeleteOrderAction() {
+    if (!confirmDeleteOrder) {
+      return;
+    }
+
+    try {
+      await api.softDeleteOrder(confirmDeleteOrder.id);
+      toast.show("Order deleted.");
+      setConfirmDeleteOrder(null);
+      setActiveOrder((current) =>
+        Number(current?.summary?.id) === Number(confirmDeleteOrder.id) ? null : current
+      );
+
+      const refreshed = await loadOrders(page);
+      if (!(refreshed.items || []).length && page > 1) {
+        setPage(page - 1);
+      } else {
+        setState({ data: refreshed, error: "", loading: false });
+      }
+
+      setWorkspace((current) => ({
+        ...current,
+        dataRefreshTick: (current.dataRefreshTick || 0) + 1,
+      }));
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
@@ -4647,19 +5023,33 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
               <div className="grid grid-cols-2 gap-2 sm:hidden">
                 {(state.data?.items || []).map((order) => (
-                  <Card key={order.id} size="sm">
+                  <Card
+                    key={order.id}
+                    size="sm"
+                    className={cn(Number(order.totalAmount || 0) === 0 && "border-amber-300/25 bg-amber-400/8")}
+                  >
                     <CardContent className="space-y-1.5 px-2.5 py-2.5">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-medium text-white">Order #{order.id}</p>
                           <p className="truncate text-[10px] text-slate-400">{order.leadName}</p>
                         </div>
-                        <p className="shrink-0 text-xs text-white">{formatMoneyFixed(order.totalAmount)}</p>
+                        <div className="flex shrink-0 flex-col items-end gap-1">
+                          <p className="text-xs text-white">{formatMoneyFixed(order.totalAmount)}</p>
+                          {Number(order.totalAmount || 0) === 0 ? <StatusPill tone="warning">Empty</StatusPill> : null}
+                        </div>
                       </div>
                       <p className="truncate text-[10px] text-slate-400">{order.salesRepName}</p>
                       <p className="text-[10px] text-slate-400">{formatDate(order.createdAt)}</p>
                       <div className="flex justify-end">
-                        <RowActionMenu items={[{ label: "Details", onSelect: () => openOrder(order) }]} />
+                        <RowActionMenu
+                          items={[
+                            { label: "Details", onSelect: () => openOrder(order) },
+                            currentRole === "Admin"
+                              ? { label: "Delete", destructive: true, onSelect: () => softDeleteOrder(order) }
+                              : null,
+                          ]}
+                        />
                       </div>
                     </CardContent>
                   </Card>
@@ -4669,7 +5059,13 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                 <RowTable
                   columns={["Order", "Lead", "Sales rep", "Total", "Created", "Actions"]}
                   rows={(state.data?.items || []).map((order) => (
-                    <TableRow key={order.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                    <TableRow
+                      key={order.id}
+                      className={cn(
+                        "border-white/10 hover:bg-[var(--panel-soft-strong)]",
+                        Number(order.totalAmount || 0) === 0 && "bg-amber-400/6"
+                      )}
+                    >
                       <TableCell className="px-3 py-3 font-medium text-white">#{order.id}</TableCell>
                       <TableCell className="px-3 py-3">
                         <div className="space-y-0.5">
@@ -4678,10 +5074,22 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                         </div>
                       </TableCell>
                       <TableCell className="px-3 py-3 text-slate-400">{order.salesRepName}</TableCell>
-                      <TableCell className="px-3 py-3 text-white">{formatMoneyFixed(order.totalAmount)}</TableCell>
+                      <TableCell className="px-3 py-3 text-white">
+                        <div className="flex items-center gap-2">
+                          {formatMoneyFixed(order.totalAmount)}
+                          {Number(order.totalAmount || 0) === 0 ? <StatusPill tone="warning">Empty</StatusPill> : null}
+                        </div>
+                      </TableCell>
                       <TableCell className="px-3 py-3 text-slate-400">{formatDate(order.createdAt)}</TableCell>
                       <TableCell className="px-3 py-3">
-                        <RowActionMenu items={[{ label: "Details", onSelect: () => openOrder(order) }]} />
+                        <RowActionMenu
+                          items={[
+                            { label: "Details", onSelect: () => openOrder(order) },
+                            currentRole === "Admin"
+                              ? { label: "Delete", destructive: true, onSelect: () => softDeleteOrder(order) }
+                              : null,
+                          ]}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -4698,7 +5106,21 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
             <>
               <DialogHeader>
                 <DialogDescription>Order detail</DialogDescription>
-                <DialogTitle>Order #{activeOrder.summary.id}</DialogTitle>
+                <div className="flex items-start justify-between gap-3">
+                  <DialogTitle>Order #{activeOrder.summary.id}</DialogTitle>
+                  {currentRole === "Admin" ? (
+                    <Button
+                      className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                      onClick={() => softDeleteOrder(activeOrder.summary)}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
+                    </Button>
+                  ) : null}
+                </div>
                 <DialogDescription>
                   {activeOrder.summary.leadName} · {activeOrder.summary.salesRepName}
                 </DialogDescription>
@@ -4744,7 +5166,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                           size="icon-sm"
                           type="button"
                           variant="ghost"
-                          onClick={deleteAllOrderItems}
+                          onClick={hardDeleteAllOrderItems}
                         >
                           <Trash2 className="h-[18px] w-[18px]" />
                         </Button>
@@ -4765,6 +5187,15 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                       <Lock className="h-3.5 w-3.5" />
                       This order is locked. Line items remain visible, but mutations are disabled.
                     </div>
+                  ) : null}
+                  {!activeOrder.items.length ? (
+                    <Alert className="border-amber-300/25 bg-amber-400/10 text-amber-50">
+                      <ShoppingCart className="h-4 w-4" />
+                      <AlertTitle>Empty order</AlertTitle>
+                      <AlertDescription>
+                        This order has no line items, so its total is 0. Add an item or leave it clearly marked for cleanup.
+                      </AlertDescription>
+                    </Alert>
                   ) : null}
                   {activeOrder.items.length ? (
                     <div className="space-y-3">
@@ -4788,7 +5219,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                                 size="icon-sm"
                                 type="button"
                                 variant="ghost"
-                                onClick={() => deleteOrderItem(item)}
+                                onClick={() => hardDeleteOrderItem(item)}
                               >
                                 <Trash2 className="h-[18px] w-[18px]" />
                               </Button>
@@ -4845,6 +5276,30 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
         }}
         setModal={setModal}
         toast={toast}
+      />
+      <ConfirmationDialog
+        open={confirmDeleteAllOrderItems}
+        onOpenChange={setConfirmDeleteAllOrderItems}
+        title="Clear order items?"
+        description={
+          activeOrder
+            ? `Delete all ${activeOrder.items.length} line item(s) from Order #${activeOrder.summary.id}? The order stays visible and will be marked empty.`
+            : "Delete all line items from this order?"
+        }
+        confirmLabel="Delete all items"
+        onConfirm={confirmDeleteAllOrderItemsAction}
+      />
+      <ConfirmationDialog
+        open={Boolean(confirmDeleteOrder)}
+        onOpenChange={(open) => !open && setConfirmDeleteOrder(null)}
+        title="Delete order?"
+        description={
+          confirmDeleteOrder
+            ? `Delete Order #${confirmDeleteOrder.id}? It will be removed from operational order lists, while soft-deleted revenue history remains available for analytics. Restoring the order later does not rebuild operational references that may have been deleted separately.`
+            : "Delete this order?"
+        }
+        confirmLabel="Delete order"
+        onConfirm={confirmDeleteOrderAction}
       />
     </Page>
   );
@@ -4975,6 +5430,8 @@ function ProductsPage({ api, currentRole, toast }) {
   const [saving, setSaving] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [descriptionProduct, setDescriptionProduct] = useState(null);
+  const [deletingProduct, setDeletingProduct] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -5005,6 +5462,29 @@ function ProductsPage({ api, currentRole, toast }) {
       active = false;
     };
   }, [api, page]);
+
+  async function refreshProducts() {
+    const data = await api.getProducts({ page, pageSize: operationalPageSize });
+    setState({ data, error: "", loading: false });
+  }
+
+  async function confirmDeleteProduct() {
+    if (!deletingProduct || deleting) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await api.softDeleteProduct(deletingProduct.id);
+      setDeletingProduct(null);
+      toast.show("Product deleted.");
+      await refreshProducts();
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   return (
     <Page
@@ -5052,6 +5532,7 @@ function ProductsPage({ api, currentRole, toast }) {
                                 ? { label: "See description", onSelect: () => setDescriptionProduct(product) }
                                 : null,
                               { label: "Edit", onSelect: () => setEditingProduct(product) },
+                              { label: "Delete", destructive: true, onSelect: () => setDeletingProduct(product) },
                             ]}
                           />
                         </div>
@@ -5097,7 +5578,12 @@ function ProductsPage({ api, currentRole, toast }) {
                       <TableCell className="w-[13%] px-3 py-3 text-slate-400">{formatDate(product.createdAt)}</TableCell>
                       {currentRole === "Admin" ? (
                         <TableCell className="px-3 py-3">
-                          <RowActionMenu items={[{ label: "Edit", onSelect: () => setEditingProduct(product) }]} />
+                          <RowActionMenu
+                            items={[
+                              { label: "Edit", onSelect: () => setEditingProduct(product) },
+                              { label: "Delete", destructive: true, onSelect: () => setDeletingProduct(product) },
+                            ]}
+                          />
                         </TableCell>
                       ) : null}
                     </TableRow>
@@ -5144,8 +5630,7 @@ function ProductsPage({ api, currentRole, toast }) {
                 });
                 setModal(false);
                 toast.show("Product created.");
-                const data = await api.getProducts({ page, pageSize: operationalPageSize });
-                setState({ data, error: "", loading: false });
+                await refreshProducts();
               } catch (error) {
                 toast.show(error instanceof Error ? error.message : String(error), "danger");
               } finally {
@@ -5200,17 +5685,7 @@ function ProductsPage({ api, currentRole, toast }) {
                   });
                   setEditingProduct(null);
                   toast.show("Product updated.");
-                  const data = await api.getProducts({ page, pageSize: operationalPageSize });
-                  setState({
-                    data: {
-                      ...data,
-                      items: (data.items || []).map((product) =>
-                        product.id === updatedProduct.id ? { ...product, ...updatedProduct } : product
-                      ),
-                    },
-                    error: "",
-                    loading: false,
-                  });
+                  await refreshProducts();
                 } catch (error) {
                   toast.show(error instanceof Error ? error.message : String(error), "danger");
                 } finally {
@@ -5247,25 +5722,48 @@ function ProductsPage({ api, currentRole, toast }) {
           ) : null}
         </DialogContent>
       </Dialog>
+      <ConfirmationDialog
+        open={Boolean(deletingProduct)}
+        onOpenChange={(open) => !open && setDeletingProduct(null)}
+        title="Delete product?"
+        description={
+          deletingProduct
+            ? `Delete ${deletingProduct.name}? The backend will block this if any active employees are still assigned to the product. Restoring later only restores the product record.`
+            : "Delete this product?"
+        }
+        confirmLabel={deleting ? "Deleting..." : "Delete product"}
+        onConfirm={confirmDeleteProduct}
+      />
     </Page>
   );
 }
 
-function CompaniesPage({ api, currentRole, toast }) {
+function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeCompany, setActiveCompany] = useState(null);
+  const [activeContactLeads, setActiveContactLeads] = useState(null);
   const [companyContactQuery, setCompanyContactQuery] = useState("");
   const deferredCompanyContactQuery = useDeferredValue(companyContactQuery);
   const [modal, setModal] = useState(false);
   const [nclTarget, setNclTarget] = useState(null);
+  const [deletingContact, setDeletingContact] = useState(null);
+  const [deletingCompany, setDeletingCompany] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    setPage(1);
+  }, [deferredQuery]);
 
   useEffect(() => {
     let active = true;
     setState((current) => ({ ...current, loading: true, error: "" }));
 
     api
-      .getCompanies({ page, pageSize: operationalPageSize })
+      .getCompanies({ page, pageSize: operationalPageSize, search: deferredQuery.trim() || null })
       .then((data) => {
         if (!active) {
           return;
@@ -5288,7 +5786,7 @@ function CompaniesPage({ api, currentRole, toast }) {
     return () => {
       active = false;
     };
-  }, [api, page]);
+  }, [api, deferredQuery, page]);
 
   async function openCompany(company, contactsPage = 1, ordersPage = 1, contactSearch = companyContactQuery) {
     try {
@@ -5333,6 +5831,122 @@ function CompaniesPage({ api, currentRole, toast }) {
       activeCompany.orders.page || 1,
       companyContactQuery
     );
+  }
+
+  async function openContactLeads(contact, targetPage = 1) {
+    setActiveContactLeads({
+      contact,
+      data: null,
+      error: "",
+      loading: true,
+      page: targetPage,
+    });
+
+    try {
+      const data = await api.getContactLeadHistory(contact.id, {
+        page: targetPage,
+        pageSize: operationalPageSize,
+      });
+      setActiveContactLeads({
+        contact,
+        data,
+        error: "",
+        loading: false,
+        page: targetPage,
+      });
+    } catch (error) {
+      setActiveContactLeads({
+        contact,
+        data: null,
+        error: error instanceof Error ? error.message : String(error),
+        loading: false,
+        page: targetPage,
+      });
+    }
+  }
+
+  function viewContactLead(lead) {
+    setWorkspace((current) => ({
+      ...current,
+      focusEmployee: {
+        id: lead.salesRepId,
+        name: lead.salesRepName,
+        role: "SalesRep",
+      },
+      focusEmployeeId: lead.salesRepId,
+      pendingLeadDetailId: lead.leadId,
+      pendingLeadSearch: activeContactLeads.contact.name,
+    }));
+    setActiveContactLeads(null);
+    setActiveCompany(null);
+    navigate("/leads");
+  }
+
+  function softDeleteContact(contact) {
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete contacts.", "danger");
+      return;
+    }
+
+    setDeletingContact(contact);
+  }
+
+  async function confirmDeleteContact() {
+    if (!deletingContact) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await api.softDeleteContact(deletingContact.id);
+      toast.show("Contact deleted.");
+      setDeletingContact(null);
+      await refreshCompanyDetails();
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function softDeleteCompany(company) {
+    if (currentRole !== "Admin") {
+      toast.show("Only admins can delete companies.", "danger");
+      return;
+    }
+
+    setDeletingCompany(company);
+  }
+
+  async function confirmDeleteCompany() {
+    if (!deletingCompany) {
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await api.softDeleteCompany(deletingCompany.id);
+      toast.show("Company deleted.");
+      setDeletingCompany(null);
+      setActiveCompany((current) =>
+        Number(current?.base?.id) === Number(deletingCompany.id) ? null : current
+      );
+
+      const refreshed = await api.getCompanies({
+        page,
+        pageSize: operationalPageSize,
+        search: deferredQuery.trim() || null,
+      });
+      if (!(refreshed.items || []).length && page > 1) {
+        setPage(page - 1);
+      } else {
+        setState({ data: refreshed, error: "", loading: false });
+      }
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setDeleting(false);
+    }
   }
 
   useEffect(() => {
@@ -5393,7 +6007,23 @@ function CompaniesPage({ api, currentRole, toast }) {
               { label: "Revenue context", description: "Admin detail includes orders", icon: ShoppingCart },
             ]}
           />
-          <TableCard title="Company directory" className="w-full max-w-[1280px] border-white/8 shadow-none">
+          <TableCard
+            title="Company directory"
+            className="w-full max-w-[1280px] border-white/8 shadow-none"
+            action={
+              <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[260px]">
+                <InputGroupAddon>
+                  <Search className="h-3.5 w-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  className="h-8 text-xs text-white placeholder:text-slate-500"
+                  placeholder="Search companies"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </InputGroup>
+            }
+          >
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
               <div className="grid grid-cols-2 gap-2 sm:hidden">
                 {(state.data?.items || []).map((company) => (
@@ -5408,7 +6038,18 @@ function CompaniesPage({ api, currentRole, toast }) {
                       </div>
                       {currentRole === "SalesRep" ? null : (
                         <div className="flex justify-end">
-                          <RowActionMenu items={[{ label: "Details", onSelect: () => openCompany(company) }]} />
+                          <RowActionMenu
+                            items={[
+                              { label: "Details", onSelect: () => openCompany(company) },
+                              currentRole === "Admin"
+                                ? {
+                                    label: "Delete",
+                                    destructive: true,
+                                    onSelect: () => softDeleteCompany(company),
+                                  }
+                                : null,
+                            ]}
+                          />
                         </div>
                       )}
                     </CardContent>
@@ -5425,7 +6066,18 @@ function CompaniesPage({ api, currentRole, toast }) {
                       <TableCell className="px-3 py-3 text-slate-400">{formatDate(company.createdAt)}</TableCell>
                       {currentRole === "SalesRep" ? null : (
                         <TableCell className="px-3 py-3">
-                          <RowActionMenu items={[{ label: "Detail", onSelect: () => openCompany(company) }]} />
+                          <RowActionMenu
+                            items={[
+                              { label: "Detail", onSelect: () => openCompany(company) },
+                              currentRole === "Admin"
+                                ? {
+                                    label: "Delete",
+                                    destructive: true,
+                                    onSelect: () => softDeleteCompany(company),
+                                  }
+                                : null,
+                            ]}
+                          />
                         </TableCell>
                       )}
                     </TableRow>
@@ -5437,11 +6089,19 @@ function CompaniesPage({ api, currentRole, toast }) {
           </TableCard>
         </div>
       )}
-      <Dialog open={Boolean(activeCompany)} onOpenChange={(open) => !open && setActiveCompany(null)}>
+      <Dialog
+        open={Boolean(activeCompany)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setActiveCompany(null);
+            setActiveContactLeads(null);
+          }
+        }}
+      >
         <DialogContent
           className={cn(
             "max-h-[90vh] overflow-y-auto sm:max-w-none",
-            currentRole === "Admin" ? "!w-[min(98vw,1380px)]" : "!w-[min(96vw,760px)]"
+            currentRole === "Admin" ? "!w-[min(98vw,1560px)]" : "!w-[min(96vw,940px)]"
           )}
         >
           {activeCompany ? (
@@ -5453,28 +6113,44 @@ function CompaniesPage({ api, currentRole, toast }) {
                     <DialogTitle>{activeCompany.base.name}</DialogTitle>
                     <DialogDescription>{formatIndustry(activeCompany.base.industry)}</DialogDescription>
                   </div>
-                  <Button
-                    className="w-full sm:w-auto"
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      setNclTarget({
-                        companyId: activeCompany.base.id,
-                        label: activeCompany.base.name,
-                        type: "company",
-                      })
-                    }
-                  >
-                    <PhoneOff className="h-4 w-4" />
-                    Add company to NCL
-                  </Button>
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                    <Button
+                      className="w-full sm:w-auto"
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        setNclTarget({
+                          companyId: activeCompany.base.id,
+                          label: activeCompany.base.name,
+                          type: "company",
+                        })
+                      }
+                    >
+                      <PhoneOff className="h-4 w-4" />
+                      Add company to NCL
+                    </Button>
+                    {currentRole === "Admin" ? (
+                      <Button
+                        className="w-full text-red-400 hover:bg-red-500/20 hover:text-red-300 sm:w-auto"
+                        size="sm"
+                        type="button"
+                        variant="ghost"
+                        onClick={() => softDeleteCompany(activeCompany.base)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Delete
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               </DialogHeader>
               <div
                 className={cn(
                   "mx-auto grid w-full gap-4",
-                  currentRole === "Admin" ? "max-w-[1280px] lg:grid-cols-2" : "max-w-[700px]"
+                  currentRole === "Admin"
+                    ? "max-w-[1460px] lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]"
+                    : "max-w-[880px]"
                 )}
               >
                 <TableCard
@@ -5513,23 +6189,45 @@ function CompaniesPage({ api, currentRole, toast }) {
                                     {contact.phone ? ` · ${contact.phone}` : ""}
                                   </p>
                                 </div>
-                                <Button
-                                  aria-label="Add contact to no-call list"
-                                  className="shrink-0"
-                                  size="icon-sm"
-                                  type="button"
-                                  variant="ghost"
-                                  onClick={() =>
-                                    setNclTarget({
-                                      contactId: contact.id,
-                                      label: contact.name,
-                                      subtitle: contact.email,
-                                      type: "contact",
-                                    })
-                                  }
-                                >
-                                  <PhoneOff className="h-4 w-4" />
-                                </Button>
+                                <div className="flex shrink-0 items-center gap-1">
+                                  <Button
+                                    aria-label="View contact leads"
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => openContactLeads(contact)}
+                                  >
+                                    <ArrowRight className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    aria-label="Add contact to no-call list"
+                                    size="icon-sm"
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() =>
+                                      setNclTarget({
+                                        contactId: contact.id,
+                                        label: contact.name,
+                                        subtitle: contact.email,
+                                        type: "contact",
+                                      })
+                                    }
+                                  >
+                                    <PhoneOff className="h-4 w-4" />
+                                  </Button>
+                                  {currentRole === "Admin" ? (
+                                    <Button
+                                      aria-label="Delete contact"
+                                      className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                                      size="icon-sm"
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={() => softDeleteContact(contact)}
+                                    >
+                                      <Trash2 className="h-[18px] w-[18px]" />
+                                    </Button>
+                                  ) : null}
+                                </div>
                               </div>
                             </CardContent>
                           </Card>
@@ -5547,7 +6245,12 @@ function CompaniesPage({ api, currentRole, toast }) {
                                 <RowActionMenu
                                   items={[
                                     {
+                                      label: "Details",
+                                      onSelect: () => openContactLeads(contact),
+                                    },
+                                    {
                                       label: "Add to NCL",
+                                      icon: <PhoneOff className="h-4 w-4" />,
                                       onSelect: () =>
                                         setNclTarget({
                                           contactId: contact.id,
@@ -5556,6 +6259,13 @@ function CompaniesPage({ api, currentRole, toast }) {
                                           type: "contact",
                                         }),
                                     },
+                                    currentRole === "Admin"
+                                      ? {
+                                          label: "Delete",
+                                          destructive: true,
+                                          onSelect: () => softDeleteContact(contact),
+                                        }
+                                      : null,
                                   ]}
                                 />
                               </TableCell>
@@ -5657,8 +6367,117 @@ function CompaniesPage({ api, currentRole, toast }) {
           ) : null}
         </DialogContent>
       </Dialog>
+      <Dialog open={Boolean(activeContactLeads)} onOpenChange={(open) => !open && setActiveContactLeads(null)}>
+        <DialogContent className="max-h-[88vh] !w-[96vw] !max-w-[96vw] overflow-x-hidden overflow-y-auto lg:!max-w-[624px]">
+          {activeContactLeads ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>Contact lead history</DialogDescription>
+                <DialogTitle>{activeContactLeads.contact.name}</DialogTitle>
+                <DialogDescription>
+                  {activeContactLeads.contact.email}
+                  {activeContactLeads.contact.phone ? ` · ${activeContactLeads.contact.phone}` : ""}
+                </DialogDescription>
+              </DialogHeader>
+              {activeContactLeads.error ? (
+                <Alert className="border-red-400/20 bg-red-500/10 text-red-50">
+                  <AlertTitle>Lead history unavailable</AlertTitle>
+                  <AlertDescription>{activeContactLeads.error}</AlertDescription>
+                </Alert>
+              ) : (
+                <DataShell loading={activeContactLeads.loading} skeleton={<Skeleton className="h-[260px]" />}>
+                  <div className="space-y-2 lg:hidden">
+                    {(activeContactLeads.data?.items || []).map((item) => (
+                      <Card key={item.leadId} className="border-white/10 bg-[var(--panel-soft)]" size="sm">
+                        <CardContent className="space-y-1.5 px-3 py-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-white">{item.salesRepName}</p>
+                              <p className="text-xs text-[var(--muted-foreground)]">{formatPursuitPeriod(item)}</p>
+                            </div>
+                            <span className={cn("inline-flex items-center gap-1 text-xs font-medium", item.isWon ? "text-emerald-300" : "text-slate-400")}>
+                              {item.isWon ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                              {item.isWon ? "Yes" : "No"}
+                            </span>
+                          </div>
+                          {currentRole === "Admin" ? (
+                            <Button
+                              className="w-full"
+                              size="sm"
+                              type="button"
+                              variant="secondary"
+                              onClick={() => viewContactLead(item)}
+                            >
+                              <ArrowRight className="h-4 w-4" />
+                              View lead
+                            </Button>
+                          ) : null}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                  <div className="hidden lg:block">
+                    <RowTable
+                      columns={
+                        currentRole === "Admin"
+                          ? [
+                              "Pursued by",
+                              "Pursuit period",
+                              { label: "Won", className: "w-[92px]" },
+                              { label: "Actions", className: "w-[72px] text-right" },
+                            ]
+                          : ["Pursued by", "Pursuit period", { label: "Won", className: "w-[92px]" }]
+                      }
+                      emptyMessage="No leads returned for this contact."
+                      rows={(activeContactLeads.data?.items || []).map((item) => (
+                        <TableRow key={item.leadId} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+                          <TableCell className="px-3 py-3 font-medium text-white">{item.salesRepName}</TableCell>
+                          <TableCell className="px-3 py-3 text-slate-400">{formatPursuitPeriod(item)}</TableCell>
+                          <TableCell className="px-3 py-3">
+                            <span className={cn("inline-flex items-center gap-1 text-xs", item.isWon ? "text-emerald-300" : "text-slate-500")}>
+                              {item.isWon ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                              {item.isWon ? "Yes" : "No"}
+                            </span>
+                          </TableCell>
+                          {currentRole === "Admin" ? (
+                            <TableCell className="px-3 py-3 text-right">
+                              <RowActionMenu
+                                items={[
+                                  {
+                                    label: "View lead",
+                                    icon: <ArrowRight className="h-4 w-4" />,
+                                    onSelect: () => viewContactLead(item),
+                                  },
+                                ]}
+                              />
+                            </TableCell>
+                          ) : null}
+                        </TableRow>
+                      ))}
+                    />
+                  </div>
+                  <Pager
+                    page={activeContactLeads.page || 1}
+                    setPage={(next) =>
+                      openContactLeads(
+                        activeContactLeads.contact,
+                        typeof next === "function" ? next(activeContactLeads.page || 1) : next
+                      )
+                    }
+                    totalPages={activeContactLeads.data?.totalPages || 1}
+                  />
+                </DataShell>
+              )}
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <CreateCompanyDialog api={api} modal={modal} setModal={setModal} toast={toast} onRefresh={async () => {
-        const data = await api.getCompanies({ page, pageSize: operationalPageSize });
+        const data = await api.getCompanies({
+          page,
+          pageSize: operationalPageSize,
+          search: deferredQuery.trim() || null,
+        });
         setState({ data, error: "", loading: false });
       }} />
       <NoCallEntryDialog
@@ -5668,12 +6487,43 @@ function CompaniesPage({ api, currentRole, toast }) {
         toast={toast}
         onRefresh={refreshCompanyDetails}
       />
+      <ConfirmationDialog
+        open={Boolean(deletingContact)}
+        onOpenChange={(open) => !open && setDeletingContact(null)}
+        title="Delete contact?"
+        description={
+          deletingContact
+            ? `Delete ${deletingContact.name}? Related leads, follow-ups, and orders will be removed from operational views. Restoring this contact later does not automatically restore those operational references.`
+            : "Delete this contact?"
+        }
+        confirmLabel={deleting ? "Deleting..." : "Delete contact"}
+        onConfirm={confirmDeleteContact}
+      />
+      <ConfirmationDialog
+        open={Boolean(deletingCompany)}
+        onOpenChange={(open) => !open && setDeletingCompany(null)}
+        title="Delete company?"
+        description={
+          deletingCompany
+            ? `Delete ${deletingCompany.name}? Related contacts, leads, follow-ups, and orders will be removed from operational views. Restoring this company later does not automatically restore those operational references.`
+            : "Delete this company?"
+        }
+        confirmLabel={deleting ? "Deleting..." : "Delete company"}
+        onConfirm={confirmDeleteCompany}
+      />
     </Page>
   );
 }
 
 function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
   const [saving, setSaving] = useState(false);
+  const [industry, setIndustry] = useState("0");
+
+  useEffect(() => {
+    if (modal) {
+      setIndustry("0");
+    }
+  }, [modal]);
 
   return (
     <Dialog open={modal} onOpenChange={setModal}>
@@ -5687,17 +6537,26 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
           onSubmit={async (event) => {
             event.preventDefault();
             const formData = new FormData(event.currentTarget);
+            const selectedIndustry = Number(formData.get("industry"));
             setSaving(true);
             try {
               await api.createCompany({
-                industry: Number(formData.get("industry")),
+                customIndustryName:
+                  selectedIndustry === 4 ? formData.get("customIndustryName") : null,
+                industry: selectedIndustry,
                 name: formData.get("name"),
               });
               setModal(false);
               toast.show("Company created.");
               await onRefresh();
             } catch (error) {
-              toast.show(error instanceof Error ? error.message : String(error), "danger");
+              const message = error instanceof Error ? error.message : String(error);
+              toast.show(
+                message === softDeletedCompanyError
+                  ? `Failed to create company. ${softDeletedCompanyError}`
+                  : message,
+                "danger"
+              );
             } finally {
               setSaving(false);
             }
@@ -5707,7 +6566,11 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
             <Input name="name" required />
           </Field>
           <Field label="Industry">
-            <SelectField name="industry" defaultValue={0}>
+            <SelectField
+              name="industry"
+              value={industry}
+              onChange={(event) => setIndustry(event.target.value)}
+            >
               {industries.map((industry) => (
                 <option key={industry.value} value={industry.value}>
                   {industry.label}
@@ -5715,6 +6578,11 @@ function CreateCompanyDialog({ api, modal, onRefresh, setModal, toast }) {
               ))}
             </SelectField>
           </Field>
+          {Number(industry) === 4 ? (
+            <Field label="Custom industry">
+              <Input name="customIndustryName" placeholder="e.g. Biotechnology" required />
+            </Field>
+          ) : null}
           <div className="flex justify-end gap-3">
             <Button variant="ghost" type="button" onClick={() => setModal(false)}>
               Cancel
@@ -5803,14 +6671,21 @@ function NoCallPage({ api, currentRole, toast }) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
+  const [removingEntry, setRemovingEntry] = useState(null);
+  const [removing, setRemoving] = useState(false);
 
   async function removeEntry(entry) {
-    if (!window.confirm(`Remove ${entry.contactName || entry.companyName || "this entry"} from the no-call list?`)) {
+    setRemovingEntry(entry);
+  }
+
+  async function confirmRemoveEntry() {
+    if (!removingEntry) {
       return;
     }
 
+    setRemoving(true);
     try {
-      await api.removeNoCallListEntry(entry.id);
+      await api.hardDeleteNoCallListEntry(removingEntry.id);
       toast.show("No-call entry removed.");
       const data = await api.getNoCallList({
         page,
@@ -5818,8 +6693,11 @@ function NoCallPage({ api, currentRole, toast }) {
         search: deferredQuery.trim() || null,
       });
       setState({ data, error: "", loading: false });
+      setRemovingEntry(null);
     } catch (error) {
       toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -5968,6 +6846,527 @@ function NoCallPage({ api, currentRole, toast }) {
           </TableCard>
         </div>
       )}
+      <Dialog open={Boolean(removingEntry)} onOpenChange={(open) => !open && setRemovingEntry(null)}>
+        <DialogContent className="w-[min(94vw,480px)]">
+          {removingEntry ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>No-call compliance</DialogDescription>
+                <DialogTitle>Remove NCL entry?</DialogTitle>
+                <DialogDescription>
+                  {removingEntry.contactName || removingEntry.companyName || "This entry"} will no longer block outreach.
+                </DialogDescription>
+              </DialogHeader>
+              <Alert className="border-red-400/20 bg-red-500/10 text-red-50">
+                <Trash2 className="h-4 w-4" />
+                <AlertTitle>Compliance restriction will be removed</AlertTitle>
+                <AlertDescription>
+                  Future lead creation checks can pass for this target unless another active NCL entry exists.
+                </AlertDescription>
+              </Alert>
+              <DialogFooter>
+                <Button variant="ghost" type="button" onClick={() => setRemovingEntry(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  className="bg-red-500 text-white hover:bg-red-400"
+                  disabled={removing}
+                  type="button"
+                  onClick={confirmRemoveEntry}
+                >
+                  {removing ? "Removing..." : "Remove entry"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </Page>
+  );
+}
+
+function getArchiveRecordTitle(entityKey, item) {
+  if (!item) {
+    return "this record";
+  }
+
+  if (entityKey === "orders") {
+    return `Order #${item.id}`;
+  }
+
+  if (entityKey === "leads") {
+    return `${item.contactName}'s lead`;
+  }
+
+  return item.name || item.contactName || item.leadName || `Record #${item.id}`;
+}
+
+function getArchiveRestoreImpact(entityKey) {
+  if (entityKey === "employees") {
+    return "Reactivation makes the employee available to active team workflows again. Operational references removed during deletion are not rebuilt automatically.";
+  }
+
+  return "Restore clears the archive marker on this record only. Operational references that were soft-deleted during the original deletion are not restored automatically.";
+}
+
+function getArchiveHardDeleteImpact(entityKey) {
+  return {
+    companies:
+      "This permanently deletes the company and hard-deletes its related contacts, leads, follow-ups, orders, and order items. Operational lists and recalculated analytics can change immediately. This cannot be undone.",
+    contacts:
+      "This permanently deletes the contact and hard-deletes related leads, follow-ups, orders, and order items. Operational lists and recalculated analytics can change immediately. This cannot be undone.",
+    employees:
+      "This permanently deletes the inactive employee and operational references tied to them. Stored reports or written summaries can still contain historical text, but operational data and derived analytics will change. This cannot be undone.",
+    leads:
+      "This permanently deletes the lead and hard-deletes related follow-ups, orders, and order items. Operational lists and recalculated analytics can change immediately. This cannot be undone.",
+    orders:
+      "This permanently deletes the order and its line items. Revenue analytics, leaderboard inputs, and operational order views can change immediately. This cannot be undone.",
+    products:
+      "This permanently deletes the product after the backend confirms no active employees are assigned to it, and hard-deletes order items that reference it. Order totals and revenue analytics can change immediately. This cannot be undone.",
+  }[entityKey];
+}
+
+function getArchiveTableColumns(entityKey) {
+  return {
+    companies: ["Company", "Industry", "Created", "Actions"],
+    contacts: ["Contact", "Company", "Last contacted", "Actions"],
+    employees: ["Employee", "Role", "Manager", "Product", "Actions"],
+    leads: ["Lead", "Company", "Status", "Created", "Actions"],
+    orders: ["Order", "Lead", "Sales rep", "Total", "Actions"],
+    products: ["Product", "Price", "Created", "Actions"],
+  }[entityKey];
+}
+
+function getArchiveRecordMeta(entityKey, item) {
+  if (entityKey === "companies") {
+    return [formatCompanyIndustry(item), formatDate(item.createdAt)];
+  }
+
+  if (entityKey === "contacts") {
+    return [item.companyName, item.lastContactedOn ? formatDate(item.lastContactedOn) : "No contact logged"];
+  }
+
+  if (entityKey === "employees") {
+    return [formatRole(normalizeRole(item.role)), item.managerName || "No manager", item.currentProductName || "No product"];
+  }
+
+  if (entityKey === "leads") {
+    return [item.companyName, formatLeadStatus(item.status), formatDate(item.createdAt)];
+  }
+
+  if (entityKey === "orders") {
+    return [item.leadName, item.salesRepName, formatMoneyFixed(item.totalAmount)];
+  }
+
+  return [formatMoney(item.price), formatDate(item.createdAt)];
+}
+
+function ArchivePage({ api, currentRole, toast }) {
+  const archiveEntities = useMemo(
+    () => [
+      {
+        key: "companies",
+        label: "Companies",
+        list: api.getDeletedCompanies,
+        restore: api.restoreCompany,
+        restoreLabel: "Restore record",
+        hardDelete: api.hardDeleteCompany,
+      },
+      {
+        key: "contacts",
+        label: "Contacts",
+        list: api.getDeletedContacts,
+        restore: api.restoreContact,
+        restoreLabel: "Restore record",
+        hardDelete: api.hardDeleteContact,
+      },
+      {
+        key: "leads",
+        label: "Leads",
+        list: api.getDeletedLeads,
+        restore: api.restoreLead,
+        restoreLabel: "Restore record",
+        hardDelete: api.hardDeleteLead,
+      },
+      {
+        key: "orders",
+        label: "Orders",
+        list: api.getDeletedOrders,
+        restore: api.restoreOrder,
+        restoreLabel: "Restore record",
+        hardDelete: api.hardDeleteOrder,
+      },
+      {
+        key: "products",
+        label: "Products",
+        list: api.getDeletedProducts,
+        restore: api.restoreProduct,
+        restoreLabel: "Restore record",
+        hardDelete: api.hardDeleteProduct,
+      },
+      {
+        key: "employees",
+        label: "Employees",
+        list: api.getInactiveEmployees,
+        restore: api.reactivateEmployee,
+        restoreLabel: "Reactivate",
+        hardDelete: api.hardDeleteEmployee,
+      },
+    ],
+    [api]
+  );
+  const [entityKey, setEntityKey] = useState("companies");
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+  const [state, setState] = useState({ data: null, error: "", loading: true });
+  const [confirming, setConfirming] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const entity = archiveEntities.find((item) => item.key === entityKey) || archiveEntities[0];
+  const rows = state.data?.items || [];
+
+  useEffect(() => {
+    setPage(1);
+  }, [deferredQuery, entityKey]);
+
+  useEffect(() => {
+    if (currentRole !== "Admin") {
+      return undefined;
+    }
+
+    let active = true;
+    setState((current) => ({ ...current, error: "", loading: true }));
+
+    entity
+      .list({
+        page,
+        pageSize: operationalPageSize,
+        search: deferredQuery.trim() || null,
+      })
+      .then((data) => {
+        if (!active) {
+          return;
+        }
+
+        setState({ data, error: "", loading: false });
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        setState({
+          data: null,
+          error: error instanceof Error ? error.message : String(error),
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [currentRole, deferredQuery, entity, page]);
+
+  async function reloadArchive(targetPage = page) {
+    const data = await entity.list({
+      page: targetPage,
+      pageSize: operationalPageSize,
+      search: deferredQuery.trim() || null,
+    });
+    setState({ data, error: "", loading: false });
+    return data;
+  }
+
+  async function confirmArchiveAction() {
+    if (!confirming || submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (confirming.type === "restore") {
+        await entity.restore(confirming.item.id);
+        toast.show(entity.key === "employees" ? "Employee reactivated." : "Record restored.");
+      } else {
+        await entity.hardDelete(confirming.item.id);
+        toast.show("Record permanently deleted.");
+      }
+
+      setConfirming(null);
+      const refreshed = await reloadArchive(page);
+      if (!(refreshed.items || []).length && page > 1) {
+        setPage(page - 1);
+      }
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function archiveActions(item) {
+    return [
+      {
+        label: entity.restoreLabel,
+        icon: <RefreshCw className="h-3.5 w-3.5" />,
+        onSelect: () => setConfirming({ item, type: "restore" }),
+      },
+      {
+        label: "Permanently delete",
+        destructive: true,
+        icon: <Trash2 className="h-3.5 w-3.5 text-red-400" />,
+        onSelect: () => setConfirming({ item, type: "hard" }),
+      },
+    ];
+  }
+
+  function renderArchiveRow(item) {
+    if (entity.key === "companies") {
+      return (
+        <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+          <TableCell className="px-3 py-3 font-medium text-white">{item.name}</TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{formatCompanyIndustry(item)}</TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{formatDate(item.createdAt)}</TableCell>
+          <TableCell className="px-3 py-3"><RowActionMenu items={archiveActions(item)} /></TableCell>
+        </TableRow>
+      );
+    }
+
+    if (entity.key === "contacts") {
+      return (
+        <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+          <TableCell className="px-3 py-3">
+            <div className="space-y-0.5">
+              <p className="font-medium text-white">{item.name}</p>
+              <p className="text-sm text-slate-400">{item.email}</p>
+            </div>
+          </TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{item.companyName}</TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{item.lastContactedOn ? formatDate(item.lastContactedOn) : "—"}</TableCell>
+          <TableCell className="px-3 py-3"><RowActionMenu items={archiveActions(item)} /></TableCell>
+        </TableRow>
+      );
+    }
+
+    if (entity.key === "employees") {
+      return (
+        <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+          <TableCell className="px-3 py-3">
+            <div className="space-y-0.5">
+              <p className="font-medium text-white">{item.name}</p>
+              <p className="text-sm text-slate-400">{item.email}</p>
+            </div>
+          </TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{formatRole(normalizeRole(item.role))}</TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{item.managerName || "—"}</TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{item.currentProductName || "—"}</TableCell>
+          <TableCell className="px-3 py-3"><RowActionMenu items={archiveActions(item)} /></TableCell>
+        </TableRow>
+      );
+    }
+
+    if (entity.key === "leads") {
+      return (
+        <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+          <TableCell className="px-3 py-3">
+            <div className="space-y-0.5">
+              <p className="font-medium text-white">{item.contactName}</p>
+              <p className="text-sm text-slate-400">{item.contactEmail}</p>
+            </div>
+          </TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{item.companyName}</TableCell>
+          <TableCell className="px-3 py-3"><StatusBadge status={item.status} /></TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{formatDate(item.createdAt)}</TableCell>
+          <TableCell className="px-3 py-3"><RowActionMenu items={archiveActions(item)} /></TableCell>
+        </TableRow>
+      );
+    }
+
+    if (entity.key === "orders") {
+      return (
+        <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+          <TableCell className="px-3 py-3">
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-white">#{item.id}</span>
+              {item.isLocked ? <StatusPill tone="accent">Locked</StatusPill> : null}
+            </div>
+          </TableCell>
+          <TableCell className="px-3 py-3">
+            <div className="space-y-0.5">
+              <p className="font-medium text-white">{item.leadName}</p>
+              <p className="text-sm text-slate-400">{item.leadEmail}</p>
+            </div>
+          </TableCell>
+          <TableCell className="px-3 py-3 text-slate-400">{item.salesRepName}</TableCell>
+          <TableCell className="px-3 py-3 text-white">{formatMoneyFixed(item.totalAmount)}</TableCell>
+          <TableCell className="px-3 py-3"><RowActionMenu items={archiveActions(item)} /></TableCell>
+        </TableRow>
+      );
+    }
+
+    return (
+      <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
+        <TableCell className="px-3 py-3">
+          <div className="space-y-0.5">
+            <p className="font-medium text-white">{item.name}</p>
+            <p className="max-w-xl truncate text-sm text-slate-400">{item.description || "No description"}</p>
+          </div>
+        </TableCell>
+        <TableCell className="px-3 py-3 text-white">{formatMoney(item.price)}</TableCell>
+        <TableCell className="px-3 py-3 text-slate-400">{formatDate(item.createdAt)}</TableCell>
+        <TableCell className="px-3 py-3"><RowActionMenu items={archiveActions(item)} /></TableCell>
+      </TableRow>
+    );
+  }
+
+  if (currentRole !== "Admin") {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  const confirmingTitle = confirming ? getArchiveRecordTitle(entity.key, confirming.item) : "";
+  const confirmationIsHardDelete = confirming?.type === "hard";
+
+  return (
+    <Page
+      title="Archive"
+      description="Restore archived records or permanently remove them after review"
+    >
+      {state.error ? (
+        <EmptyState title="Archive unavailable" description={state.error} />
+      ) : (
+        <div className="space-y-3">
+          <OperationalCue
+            items={[
+              { label: "Archived records", description: "Soft-deleted and inactive data", icon: ArchiveRestore },
+              { label: "Restore scope", description: "Record only, not full cascades", icon: RefreshCw },
+              { label: "Permanent delete", description: "Irreversible graph cleanup", icon: ShieldAlert },
+            ]}
+          />
+          <TableCard
+            title={`${entity.label} archive`}
+            description="Page size is fixed at 10 for reviewable cleanup batches."
+            className="w-full max-w-[1280px] border-white/8 shadow-none"
+            action={
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <SelectField
+                  className="h-8 w-full text-xs sm:w-[190px]"
+                  value={entity.key}
+                  onChange={(event) => setEntityKey(event.target.value)}
+                >
+                  {archiveEntities.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.label}
+                    </option>
+                  ))}
+                </SelectField>
+                <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[260px]">
+                  <InputGroupAddon>
+                    <Search className="h-3.5 w-3.5" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    className="h-8 text-xs text-white placeholder:text-slate-500"
+                    placeholder={`Search ${entity.label.toLowerCase()}`}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </InputGroup>
+              </div>
+            }
+          >
+            <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
+              {rows.length ? (
+                <div className="space-y-2 sm:hidden">
+                  {rows.map((item) => (
+                    <Card key={item.id} size="sm">
+                      <CardContent className="space-y-2 px-2.5 py-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-white">
+                              {getArchiveRecordTitle(entity.key, item)}
+                            </p>
+                            <p className="truncate text-[10px] text-slate-400">
+                              {getArchiveRecordMeta(entity.key, item).filter(Boolean).join(" · ")}
+                            </p>
+                          </div>
+                          <RowActionMenu items={archiveActions(item)} />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <p className="py-6 text-center text-xs text-slate-400 sm:hidden">
+                  No archived {entity.label.toLowerCase()} returned.
+                </p>
+              )}
+              <div className="hidden sm:block">
+                <RowTable
+                  columns={getArchiveTableColumns(entity.key)}
+                  emptyMessage={`No archived ${entity.label.toLowerCase()} returned.`}
+                  rows={rows.map(renderArchiveRow)}
+                />
+              </div>
+              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+            </DataShell>
+          </TableCard>
+        </div>
+      )}
+      <Dialog open={Boolean(confirming)} onOpenChange={(open) => !open && setConfirming(null)}>
+        <DialogContent className="w-[min(94vw,560px)]">
+          {confirming ? (
+            <>
+              <DialogHeader>
+                <DialogDescription>Archive action</DialogDescription>
+                <DialogTitle>
+                  {confirmationIsHardDelete
+                    ? `Permanently delete ${confirmingTitle}?`
+                    : `${entity.restoreLabel} ${confirmingTitle}?`}
+                </DialogTitle>
+                <DialogDescription>
+                  {confirmationIsHardDelete
+                    ? "This is an irreversible administrative cleanup operation."
+                    : "This reintroduces the selected record to active views where backend rules allow it."}
+                </DialogDescription>
+              </DialogHeader>
+              <Alert
+                className={cn(
+                  confirmationIsHardDelete
+                    ? "border-red-400/25 bg-red-500/10 text-red-50"
+                    : "border-amber-300/25 bg-amber-400/10 text-amber-50"
+                )}
+              >
+                {confirmationIsHardDelete ? <ShieldAlert className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
+                <AlertTitle>
+                  {confirmationIsHardDelete ? "Permanent deletion cannot be undone" : "Restore does not rebuild cascades"}
+                </AlertTitle>
+                <AlertDescription>
+                  {confirmationIsHardDelete
+                    ? getArchiveHardDeleteImpact(entity.key)
+                    : getArchiveRestoreImpact(entity.key)}
+                </AlertDescription>
+              </Alert>
+              <DialogFooter>
+                <Button variant="ghost" type="button" onClick={() => setConfirming(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  className={confirmationIsHardDelete ? "bg-red-500 text-white hover:bg-red-400" : ""}
+                  disabled={submitting}
+                  type="button"
+                  variant={confirmationIsHardDelete ? "destructive" : "default"}
+                  onClick={confirmArchiveAction}
+                >
+                  {submitting
+                    ? "Working..."
+                    : confirmationIsHardDelete
+                      ? "Permanently delete"
+                      : entity.restoreLabel}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </Page>
   );
 }
@@ -6254,6 +7653,20 @@ function formatCountdown(ms) {
   return days ? `${days}d ${time}` : time;
 }
 
+async function downloadActivityReportFile(api, reportId) {
+  const { blob, fileName } = await api.downloadActivityReport(reportId);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function ReportsPage({
   api,
   currentRole,
@@ -6401,15 +7814,7 @@ function ReportsPage({
                                 label: "Download",
                                 onSelect: async () => {
                                   try {
-                                    const { blob, fileName } = await api.downloadActivityReport(report.reportId);
-                                    const url = URL.createObjectURL(blob);
-                                    const link = document.createElement("a");
-                                    link.href = url;
-                                    link.download = fileName;
-                                    document.body.appendChild(link);
-                                    link.click();
-                                    link.remove();
-                                    URL.revokeObjectURL(url);
+                                    await downloadActivityReportFile(api, report.reportId);
                                   } catch (error) {
                                     toast.show(error instanceof Error ? error.message : String(error), "danger");
                                   }
@@ -6467,15 +7872,7 @@ function ReportsPage({
                                 label: "Download",
                                 onSelect: async () => {
                                   try {
-                                    const { blob, fileName } = await api.downloadActivityReport(report.reportId);
-                                    const url = URL.createObjectURL(blob);
-                                    const link = document.createElement("a");
-                                    link.href = url;
-                                    link.download = fileName;
-                                    document.body.appendChild(link);
-                                    link.click();
-                                    link.remove();
-                                    URL.revokeObjectURL(url);
+                                    await downloadActivityReportFile(api, report.reportId);
                                   } catch (error) {
                                     toast.show(error instanceof Error ? error.message : String(error), "danger");
                                   }
@@ -6817,6 +8214,7 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
     chartLabel: grouping.labelFormatter
       ? grouping.labelFormatter(item[grouping.labelKey])
       : String(item[grouping.labelKey] ?? "Unknown"),
+    chartRank: `#${index + 1}`,
     chartValue: Number(item[grouping.valueKey] || 0),
     fill: colors[index % colors.length],
   }));
@@ -6834,6 +8232,7 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
     grouping.value === "salesRep" || grouping.value === "company"
       ? Math.max(...chartData.map((item) => item.chartValue), 0)
       : total;
+  const showPieChart = !["salesRep", "company"].includes(grouping.value);
 
   return (
     <div className="space-y-4">
@@ -6862,8 +8261,9 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
           totalPages={Math.max(1, Math.ceil((items.length || 0) / pageSize))}
           compact
         />
-      ) : grouping.value === "company" ? null : (
-        <div className="border-t border-white/8 pt-4">
+      ) : null}
+      <div className="border-t border-white/8 pt-4">
+      {showPieChart ? (
         <ChartContainer config={chartConfig} className="mx-auto h-[240px] w-full max-w-[300px]">
           <PieChart>
             <ChartTooltip
@@ -6896,8 +8296,54 @@ function RevenueGroupingChart({ grouping, page, setPage }) {
             </Pie>
           </PieChart>
         </ChartContainer>
-        </div>
+      ) : (
+        <ChartContainer config={chartConfig} className="h-[220px] w-full">
+          <AreaChart data={chartData} margin={{ bottom: 0, left: 4, right: 12, top: 12 }}>
+            <defs>
+              <linearGradient id={`revenueGroupingFill-${grouping.value}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#3bb3ff" stopOpacity={0.34} />
+                <stop offset="58%" stopColor="#1a69ff" stopOpacity={0.12} />
+                <stop offset="100%" stopColor="#1a69ff" stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.08)" />
+            <XAxis
+              axisLine={false}
+              dataKey="chartRank"
+              tick={{ fill: "#94a3b8", fontSize: 10 }}
+              tickLine={false}
+              tickMargin={8}
+            />
+            <YAxis hide domain={[0, "dataMax"]} />
+            <ChartTooltip
+              cursor={{ stroke: "rgba(59,179,255,0.35)", strokeWidth: 1 }}
+              content={
+                <ChartTooltipContent
+                  className="border-white/10 bg-[var(--panel)] text-white"
+                  formatter={(value, name, item) => (
+                    <div className="flex min-w-36 items-center justify-between gap-3">
+                      <span className="truncate text-slate-400">{item.payload.chartLabel}</span>
+                      <span className="font-mono text-white">{formatMoney(Number(value || 0))}</span>
+                    </div>
+                  )}
+                  hideLabel
+                />
+              }
+            />
+            <Area
+              dataKey="chartValue"
+              fill={`url(#revenueGroupingFill-${grouping.value})`}
+              fillOpacity={1}
+              stroke="#3bb3ff"
+              strokeWidth={2.5}
+              type="monotone"
+              dot={{ r: 2.5, strokeWidth: 1.5, fill: "#071426", stroke: "#3bb3ff" }}
+              activeDot={{ r: 4, strokeWidth: 0, fill: "#7dd3fc" }}
+            />
+          </AreaChart>
+        </ChartContainer>
       )}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,9 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Companies.Commands;
+using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Validation;
 
@@ -19,16 +21,32 @@ namespace SalesPlatform.Application.Companies.Handlers
             CancellationToken cancellationToken
         )
         {
+            var normalizedCustomIndustryName = CompanyIndustryHelpers.NormalizeCustomIndustryName(
+                command.Industry,
+                command.CustomIndustryName
+            );
             var existing = await repository.Companies.GetByNameAndIndustry(
                 command.Name,
                 command.Industry,
+                normalizedCustomIndustryName,
                 cancellationToken
             );
             if (existing != null)
             {
                 throw new InvalidOperationException(
-                    $"Company '{command.Name}' already exists in industry '{command.Industry}'"
+                    $"Company '{command.Name}' already exists in industry '{CompanyIndustryHelpers.FormatIndustry(command.Industry, normalizedCustomIndustryName)}'"
                 );
+            }
+
+            var softDeletedExists = await repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                command.Name,
+                command.Industry,
+                normalizedCustomIndustryName,
+                cancellationToken
+            );
+            if (softDeletedExists)
+            {
+                throw new SoftDeletedCompanyExistsException();
             }
 
             CompanyValidator.Validate(command.Name);
@@ -36,6 +54,7 @@ namespace SalesPlatform.Application.Companies.Handlers
             var company = new Company
             {
                 Name = command.Name,
+                CustomIndustryName = normalizedCustomIndustryName,
                 Industry = command.Industry,
                 CreatedAt = DateTime.UtcNow,
             };

@@ -61,7 +61,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return list;
         }
 
-        public async Task DeleteByOrderId(long orderId, CancellationToken cancellationToken)
+        public async Task HardDeleteByOrderId(long orderId, CancellationToken cancellationToken)
         {
             var sql = $"""
                 DELETE FROM operations_OrderItems 
@@ -72,6 +72,64 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@orderId", orderId);
 
             await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDeleteByLeadId(long leadId, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE oi
+                FROM operations_OrderItems oi
+                INNER JOIN operations_Orders o
+                    ON o.Id = oi.OrderId
+                WHERE o.LeadId = @leadId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@leadId", leadId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<long>> GetOrderIdsByProductId(
+            long productId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT DISTINCT OrderId
+                FROM operations_OrderItems
+                WHERE ProductId = @productId
+                ORDER BY OrderId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@productId", productId);
+
+            var orderIds = new List<long>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                orderIds.Add(reader.GetInt64("OrderId"));
+            }
+
+            return orderIds;
+        }
+
+        public async Task<int> HardDeleteByProductId(
+            long productId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                DELETE
+                FROM operations_OrderItems
+                WHERE ProductId = @productId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@productId", productId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
         public async Task<OrderItem?> GetById(long id, CancellationToken cancellationToken)
@@ -118,7 +176,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructOrderItemDto(reader);
         }
 
-        public async Task<int> Delete(long id, CancellationToken cancellationToken)
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 DELETE 

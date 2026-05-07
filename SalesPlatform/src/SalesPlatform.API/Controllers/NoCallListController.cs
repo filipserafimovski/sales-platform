@@ -16,10 +16,16 @@ public class NoCallListController(IDispatcher dispatcher) : ControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> AddEntry(
-        [FromBody] AddNoCallListEntryCommand command,
+        [FromBody] AddNoCallListEntryRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new AddNoCallListEntryCommand(
+            request.ContactId,
+            request.CompanyId,
+            request.Reason
+        );
+
         await dispatcher.Send(command, cancellationToken);
         return NoContent();
     }
@@ -51,9 +57,9 @@ public class NoCallListController(IDispatcher dispatcher) : ControllerBase
     }
 
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new RemoveNoCallListEntryCommand(id), cancellationToken);
+        await dispatcher.Send(new HardDeleteNoCallListEntryCommand(id), cancellationToken);
         return NoContent();
     }
 

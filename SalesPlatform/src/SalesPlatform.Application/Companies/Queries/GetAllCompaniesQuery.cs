@@ -4,5 +4,6 @@ using SalesPlatform.Application.Companies.DTOs;
 
 namespace SalesPlatform.Application.Companies.Queries
 {
-    public record GetAllCompaniesQuery(int Page, int PageSize) : IQuery<PagedResult<CompanyDto>>;
+    public record GetAllCompaniesQuery(int Page, int PageSize, string? Search = null)
+        : IQuery<PagedResult<CompanyDto>>;
 }

@@ -12,12 +12,21 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
-        Task DeleteByOrderId(long orderId, CancellationToken cancellationToken);
+        Task HardDeleteByOrderId(long orderId, CancellationToken cancellationToken);
+
+        Task<int> HardDeleteByLeadId(long leadId, CancellationToken cancellationToken);
+
+        Task<IReadOnlyList<long>> GetOrderIdsByProductId(
+            long productId,
+            CancellationToken cancellationToken
+        );
+
+        Task<int> HardDeleteByProductId(long productId, CancellationToken cancellationToken);
 
         Task<OrderItem?> GetById(long id, CancellationToken cancellationToken);
 
         Task<OrderItemDto?> GetDtoById(long id, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> HardDelete(long id, CancellationToken cancellationToken);
     }
 }

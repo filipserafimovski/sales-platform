@@ -6,7 +6,7 @@ public interface IReviewerSessionStore
 {
     Task Create(ReviewerSession session, CancellationToken cancellationToken);
 
-    Task Delete(string sessionId, CancellationToken cancellationToken);
+    Task HardDelete(string sessionId, CancellationToken cancellationToken);
 
     Task EnsureSchema(CancellationToken cancellationToken);
 

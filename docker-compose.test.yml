@@ -14,7 +14,7 @@ services:
   migrator:
     build:
       context: .
-      dockerfile: SalesPlatform/tools/Tools.DatabaseMigrator/Dockerfile
+      dockerfile: SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/Dockerfile
     container_name: salesplatform-migrator
     environment:
       SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"

@@ -137,7 +137,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_Works()
+        public async Task SoftDelete_Works()
         {
             var id = await _repository.Products.Create(
                 new Product
@@ -150,10 +150,173 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.Products.Delete(id, CancellationToken.None);
+            await _repository.Products.SoftDelete(id, CancellationToken.None);
 
             var fetched = await _repository.Products.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
+        }
+
+        [Test]
+        public async Task GetAll_WithDeletedOnly_ReturnsSoftDeletedProductsOnly()
+        {
+            await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Active Product",
+                    Description = null,
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedProductId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Deleted Product",
+                    Description = null,
+                    Price = 20,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Products.SoftDelete(deletedProductId, CancellationToken.None);
+
+            var deletedProducts = await _repository.Products.GetAll(
+                1,
+                50,
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedProducts.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedProducts.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedProducts.Items[0].Id, Is.EqualTo(deletedProductId));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithDeletedOnlyAndSearch_FiltersSoftDeletedProducts()
+        {
+            var matchingProductId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Archived Analytics Suite",
+                    Description = "Enterprise analytics",
+                    Price = 20,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var otherProductId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Archived Dialer",
+                    Description = "Outbound calling",
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Products.SoftDelete(matchingProductId, CancellationToken.None);
+            await _repository.Products.SoftDelete(otherProductId, CancellationToken.None);
+
+            var deletedProducts = await _repository.Products.GetAll(
+                1,
+                50,
+                CancellationToken.None,
+                deletedOnly: true,
+                search: "analytics"
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(deletedProducts.Items, Has.Count.EqualTo(1));
+                Assert.That(deletedProducts.TotalCount, Is.EqualTo(1));
+                Assert.That(deletedProducts.Items[0].Id, Is.EqualTo(matchingProductId));
+            });
+        }
+
+        [Test]
+        public async Task Restore_RestoresSoftDeletedProduct()
+        {
+            var productId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Restore Product",
+                    Description = null,
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Products.SoftDelete(productId, CancellationToken.None);
+
+            var affectedRows = await _repository.Products.Restore(
+                productId,
+                CancellationToken.None
+            );
+            var restored = await _repository.Products.GetById(productId, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(affectedRows, Is.EqualTo(1));
+                Assert.That(restored, Is.Not.Null);
+                Assert.That(restored!.Name, Is.EqualTo("Restore Product"));
+            });
+        }
+
+        [Test]
+        public async Task HardDelete_RemovesSoftDeletedProductOnly()
+        {
+            var activeProductId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Active Hard Delete",
+                    Description = null,
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            var deletedProductId = await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Deleted Hard Delete",
+                    Description = null,
+                    Price = 20,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Products.SoftDelete(deletedProductId, CancellationToken.None);
+
+            var activeRows = await _repository.Products.HardDelete(
+                activeProductId,
+                CancellationToken.None
+            );
+            var deletedRows = await _repository.Products.HardDelete(
+                deletedProductId,
+                CancellationToken.None
+            );
+            var activeProduct = await _repository.Products.GetById(
+                activeProductId,
+                CancellationToken.None
+            );
+            var deletedProduct = await _repository.Products.GetById(
+                deletedProductId,
+                CancellationToken.None,
+                deletedOnly: true
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(activeRows, Is.EqualTo(0));
+                Assert.That(deletedRows, Is.EqualTo(1));
+                Assert.That(activeProduct, Is.Not.Null);
+                Assert.That(deletedProduct, Is.Null);
+            });
         }
     }
 }

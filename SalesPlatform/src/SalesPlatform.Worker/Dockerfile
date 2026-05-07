@@ -12,8 +12,8 @@ COPY SalesPlatform/src/SalesPlatform.Domain/SalesPlatform.Domain.csproj SalesPla
 COPY SalesPlatform/src/SalesPlatform.Application/SalesPlatform.Application.csproj SalesPlatform/src/SalesPlatform.Application/
 COPY SalesPlatform/src/SalesPlatform.Infrastructure/SalesPlatform.Infrastructure.csproj SalesPlatform/src/SalesPlatform.Infrastructure/
 COPY SalesPlatform/src/SalesPlatform.Worker/SalesPlatform.Worker.csproj SalesPlatform/src/SalesPlatform.Worker/
-COPY SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj SalesPlatform/tools/Tools.DatabaseMigrator/
-COPY SalesPlatform/tools/Tools.DataSeeder/Tools.DataSeeder.csproj SalesPlatform/tools/Tools.DataSeeder/
+COPY SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/
+COPY SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/SalesPlatform.Tools.DataSeeder.csproj SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/
 
 # Restore NuGet packages for Worker project only
 RUN dotnet restore SalesPlatform/src/SalesPlatform.Worker/SalesPlatform.Worker.csproj
@@ -23,8 +23,8 @@ COPY SalesPlatform/ SalesPlatform/
 
 # Publish the Worker service and the one-shot provisioning tools
 RUN dotnet publish /src/SalesPlatform/src/SalesPlatform.Worker/SalesPlatform.Worker.csproj -c Release -o /app/publish
-RUN dotnet publish /src/SalesPlatform/tools/Tools.DatabaseMigrator/Tools.DatabaseMigrator.csproj -c Release -o /app/tools/Tools.DatabaseMigrator
-RUN dotnet publish /src/SalesPlatform/tools/Tools.DataSeeder/Tools.DataSeeder.csproj -c Release -o /app/tools/Tools.DataSeeder
+RUN dotnet publish /src/SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj -c Release -o /app/tools/SalesPlatform.Tools.DatabaseMigrator
+RUN dotnet publish /src/SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/SalesPlatform.Tools.DataSeeder.csproj -c Release -o /app/tools/SalesPlatform.Tools.DataSeeder
 
 # -------- RUNTIME STAGE --------
 # Use lightweight .NET runtime image (no SDK, smaller)

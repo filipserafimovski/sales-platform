@@ -212,10 +212,13 @@ namespace SalesPlatform.Application.Leads.Handlers
                 };
             }
 
+            await EnsureNoSoftDeletedContactOrCompany(createLeadCommand, cancellationToken);
+
             var company = await HandlerHelpers.GetOrCreateCompany(
                 repository,
                 createLeadCommand.CompanyName,
                 createLeadCommand.CompanyIndustry,
+                createLeadCommand.CompanyCustomIndustryName,
                 cancellationToken
             );
 
@@ -237,6 +240,37 @@ namespace SalesPlatform.Application.Leads.Handlers
             );
 
             return newContact;
+        }
+
+        private async Task EnsureNoSoftDeletedContactOrCompany(
+            CreateLeadCommand createLeadCommand,
+            CancellationToken cancellationToken
+        )
+        {
+            var contactMarkedForDeletion = await repository.Contacts.ExistsSoftDeletedByEmail(
+                createLeadCommand.Email,
+                cancellationToken
+            );
+            if (contactMarkedForDeletion)
+            {
+                throw new SoftDeletedLeadTargetException();
+            }
+
+            var normalizedCustomIndustryName = CompanyIndustryHelpers.NormalizeCustomIndustryName(
+                createLeadCommand.CompanyIndustry,
+                createLeadCommand.CompanyCustomIndustryName
+            );
+            var companyMarkedForDeletion =
+                await repository.Companies.ExistsSoftDeletedByNameAndIndustry(
+                    createLeadCommand.CompanyName,
+                    createLeadCommand.CompanyIndustry,
+                    normalizedCustomIndustryName,
+                    cancellationToken
+                );
+            if (companyMarkedForDeletion)
+            {
+                throw new SoftDeletedLeadTargetException();
+            }
         }
 
         private static Lead CreateLead(long contactId, long salesRepId, LeadStatus status)

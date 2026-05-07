@@ -8,9 +8,21 @@ namespace SalesPlatform.Application.Abstractions.Repositories
     {
         Task<long> Create(Contact contact, CancellationToken cancellationToken);
 
-        Task<Contact?> GetById(long id, CancellationToken cancellationToken);
+        Task<Contact?> GetById(
+            long id,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        );
 
         Task<ContactDto?> GetDtoById(long id, CancellationToken cancellationToken);
+
+        Task<PagedResult<ContactDto>> GetAll(
+            int page,
+            int pageSize,
+            string? search,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        );
 
         Task<PagedResult<ContactDto>> GetByCompanyId(
             long companyId,
@@ -20,11 +32,23 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             CancellationToken cancellationToken
         );
 
+        Task<IReadOnlyList<long>> GetIdsByCompanyId(
+            long companyId,
+            CancellationToken cancellationToken,
+            bool includeSoftDeleted = false
+        );
+
         Task<int> Update(Contact contact, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> SoftDelete(long id, CancellationToken cancellationToken);
+
+        Task<int> Restore(long id, CancellationToken cancellationToken);
+
+        Task<int> HardDelete(long id, CancellationToken cancellationToken);
 
         Task<Contact?> GetByEmail(string email, CancellationToken cancellationToken);
+
+        Task<bool> ExistsSoftDeletedByEmail(string email, CancellationToken cancellationToken);
 
         Task<int> UpdateLastContactedOn(
             long id,

@@ -16,10 +16,11 @@ namespace SalesPlatform.Api.Controllers
     {
         [HttpPost]
         public async Task<ActionResult<long>> Create(
-            [FromBody] CreateOrderCommand command,
+            [FromBody] CreateOrderRequest request,
             CancellationToken cancellationToken
         )
         {
+            var command = new CreateOrderCommand(request.LeadId);
             var id = await dispatcher.Send(command, cancellationToken);
             return CreatedAtAction(nameof(GetById), new { id }, id);
         }
@@ -57,6 +58,28 @@ namespace SalesPlatform.Api.Controllers
             return Ok(order);
         }
 
+        [Authorize(Roles = "Admin")]
+        [HttpGet("deleted")]
+        public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetSoftDeleted(
+            [FromQuery] PagedRequest pagedRequest,
+            [FromQuery] string? search,
+            CancellationToken cancellationToken
+        )
+        {
+            var result = await dispatcher.Send(
+                new GetSoftDeletedOrdersQuery(
+                    pagedRequest.GetNormalizedPage(),
+                    pagedRequest.GetNormalizedPageSize(),
+                    string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                ),
+                cancellationToken
+            );
+
+            Response.AddPaginationHeaders(result);
+
+            return Ok(result.Items);
+        }
+
         [HttpGet("company/{companyId:long}")]
         public async Task<ActionResult<IReadOnlyList<OrderDto>>> GetByCompany(
             long companyId,
@@ -79,9 +102,25 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
         {
-            await dispatcher.Send(new DeleteOrderCommand(id), cancellationToken);
+            await dispatcher.Send(new SoftDeleteOrderCommand(id), cancellationToken);
+            return NoContent();
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPatch("{id:long}/restore")]
+        public async Task<IActionResult> Restore(long id, CancellationToken cancellationToken)
+        {
+            await dispatcher.Send(new RestoreOrderCommand(id), cancellationToken);
+            return NoContent();
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("{id:long}/hard")]
+        public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
+        {
+            await dispatcher.Send(new HardDeleteOrderCommand(id), cancellationToken);
             return NoContent();
         }
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SalesPlatform.API.Requests;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.OrderItems.Commands;
 using SalesPlatform.Application.OrderItems.Queries;
@@ -14,10 +15,17 @@ namespace SalesPlatform.Api.Controllers
     {
         [HttpPost]
         public async Task<ActionResult<long>> Create(
-            [FromBody] CreateOrderItemCommand command,
+            [FromBody] CreateOrderItemRequest request,
             CancellationToken cancellationToken
         )
         {
+            var command = new CreateOrderItemCommand(
+                request.OrderId,
+                request.ProductId,
+                request.Quantity,
+                request.DiscountPercent
+            );
+
             var id = await dispatcher.Send(command, cancellationToken);
             return CreatedAtAction(nameof(GetByOrderId), new { orderId = command.OrderId }, id);
         }
@@ -36,19 +44,22 @@ namespace SalesPlatform.Api.Controllers
         }
 
         [HttpDelete("order/{orderId:long}")]
-        public async Task<IActionResult> DeleteByOrderId(
+        public async Task<IActionResult> HardDeleteByOrderId(
             long orderId,
             CancellationToken cancellationToken
         )
         {
-            await dispatcher.Send(new DeleteOrderItemsByOrderIdCommand(orderId), cancellationToken);
+            await dispatcher.Send(
+                new HardDeleteOrderItemsByOrderIdCommand(orderId),
+                cancellationToken
+            );
             return NoContent();
         }
 
         [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+        public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
         {
-            await dispatcher.Send(new DeleteOrderItemCommand(id), cancellationToken);
+            await dispatcher.Send(new HardDeleteOrderItemCommand(id), cancellationToken);
             return NoContent();
         }
     }

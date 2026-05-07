@@ -57,7 +57,7 @@ public sealed class ReviewerSessionStore(DbConnectionFactory connectionFactory)
         await cmd.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task Delete(string sessionId, CancellationToken cancellationToken)
+    public async Task HardDelete(string sessionId, CancellationToken cancellationToken)
     {
         var sql = """
             DELETE FROM reviewer_Sessions

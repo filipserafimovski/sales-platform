@@ -275,7 +275,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
-        public async Task Delete_Works()
+        public async Task SoftDelete_Works()
         {
             var id = await _repository.FollowUps.Create(
                 new FollowUp
@@ -290,7 +290,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 CancellationToken.None
             );
 
-            await _repository.FollowUps.Delete(id, CancellationToken.None);
+            await _repository.FollowUps.SoftDelete(id, CancellationToken.None);
             var fetched = await _repository.FollowUps.GetById(id, CancellationToken.None);
             Assert.That(fetched, Is.Null);
         }

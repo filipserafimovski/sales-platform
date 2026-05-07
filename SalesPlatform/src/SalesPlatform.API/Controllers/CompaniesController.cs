@@ -16,10 +16,15 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create(
-        [FromBody] CreateCompanyCommand command,
+        [FromBody] CreateCompanyRequest request,
         CancellationToken cancellationToken
     )
     {
+        var command = new CreateCompanyCommand(
+            request.Name,
+            request.Industry,
+            request.CustomIndustryName
+        );
         var id = await dispatcher.Send(command, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id }, id);
     }
@@ -34,13 +39,36 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
         var companies = await dispatcher.Send(
             new GetAllCompaniesQuery(
                 pagedRequest.GetNormalizedPage(),
-                pagedRequest.GetNormalizedPageSize()
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+            ),
+            cancellationToken
+        );
+
+        Response.AddPaginationHeaders(companies);
+        return Ok(companies.Items);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpGet("deleted")]
+    public async Task<IActionResult> GetSoftDeleted(
+        [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
+        CancellationToken cancellationToken
+    )
+    {
+        var companies = await dispatcher.Send(
+            new GetSoftDeletedCompaniesQuery(
+                pagedRequest.GetNormalizedPage(),
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
             ),
             cancellationToken
         );
@@ -58,7 +86,12 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
     )
     {
         await dispatcher.Send(
-            new UpdateCompanyCommand(id, request.Name, request.Industry),
+            new UpdateCompanyCommand(
+                id,
+                request.Name,
+                request.Industry,
+                request.CustomIndustryName
+            ),
             cancellationToken
         );
         return NoContent();
@@ -66,9 +99,25 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:long}")]
-    public async Task<IActionResult> Delete(long id, CancellationToken cancellationToken)
+    public async Task<IActionResult> SoftDelete(long id, CancellationToken cancellationToken)
     {
-        await dispatcher.Send(new DeleteCompanyCommand(id), cancellationToken);
+        await dispatcher.Send(new SoftDeleteCompanyCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPatch("{id:long}/restore")]
+    public async Task<IActionResult> Restore(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new RestoreCompanyCommand(id), cancellationToken);
+        return NoContent();
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("{id:long}/hard")]
+    public async Task<IActionResult> HardDelete(long id, CancellationToken cancellationToken)
+    {
+        await dispatcher.Send(new HardDeleteCompanyCommand(id), cancellationToken);
         return NoContent();
     }
 }

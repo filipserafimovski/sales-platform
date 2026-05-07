@@ -31,7 +31,7 @@ services:
   migrator:
     build:
       context: .
-      dockerfile: SalesPlatform/tools/Tools.DatabaseMigrator/Dockerfile
+      dockerfile: SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/Dockerfile
     container_name: salesplatform-migrator
     depends_on:
       mysql:
@@ -40,14 +40,14 @@ services:
       SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
     command: >
       bash -c "
-      dotnet Tools.DatabaseMigrator.dll
+      dotnet SalesPlatform.Tools.DatabaseMigrator.dll
       && echo 'Migrations complete.'"
     restart: "no"
 
   seeder:
     build:
       context: .
-      dockerfile: SalesPlatform/tools/Tools.DataSeeder/Dockerfile
+      dockerfile: SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/Dockerfile
     container_name: salesplatform-seeder
     depends_on:
       mysql:
@@ -246,7 +246,7 @@ services:
       - "--mysqld.address=mysql:3306"
       - "--mysqld.username=root"
     environment:
-      MYSQLD_EXPORTER_PASSWORD: "rootpw"
+      MYSQLD_EXPORTER_PASSWORD: ${SALESPLATFORM_MYSQL_ROOT_PASSWORD}
     ports:
       - "9104:9104"
     depends_on:

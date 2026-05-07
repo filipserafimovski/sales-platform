@@ -56,7 +56,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return ConstructLeadDto(reader);
         }
 
-        public async Task<Lead?> GetById(long id, CancellationToken cancellationToken)
+        public async Task<Lead?> GetById(
+            long id,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        )
         {
             var sb = new StringBuilder();
 
@@ -64,12 +68,13 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine(
                 """
                 WHERE l.Id = @id
-                AND l.IsDeleted = 0;
+                AND l.IsDeleted = @deletedOnly;
                 """
             );
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@id", id);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             if (!await reader.ReadAsync(cancellationToken))
@@ -78,6 +83,101 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return ConstructLeadEntity(reader);
+        }
+
+        public async Task<PagedResult<LeadDto>> GetAll(
+            int page,
+            int pageSize,
+            string? search,
+            CancellationToken cancellationToken,
+            bool deletedOnly = false
+        )
+        {
+            var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
+
+            var sb = new StringBuilder();
+
+            AppendLeadSelect(sb, asDto: true);
+            sb.AppendLine(
+                """
+                WHERE l.IsDeleted = @deletedOnly
+                """
+            );
+            AppendLeadSearchPredicate(sb, includeEmployeeName: true);
+            sb.AppendLine(
+                """
+                ORDER BY l.CreatedAt DESC, l.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """
+            );
+
+            var totalCount = await CountLeads(deletedOnly, normalizedSearch, cancellationToken);
+
+            await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
+            cmd.AddParameter("@search", normalizedSearch);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            var list = new List<LeadDto>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                list.Add(ConstructLeadDto(reader));
+            }
+
+            return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountLeads(
+            bool deletedOnly,
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM sales_Leads l
+                JOIN sales_Contacts con ON con.Id = l.ContactId
+                JOIN operations_Companies com ON com.Id = con.CompanyId
+                JOIN operations_Employees emp ON emp.Id = l.SalesRepId
+                WHERE l.IsDeleted = @deletedOnly
+                """
+            );
+            AppendLeadSearchPredicate(sql, includeEmployeeName: true);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@deletedOnly", deletedOnly);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
+        private static void AppendLeadSearchPredicate(StringBuilder sql, bool includeEmployeeName)
+        {
+            sql.AppendLine();
+            sql.AppendLine(
+                """
+                AND (
+                    @search IS NULL
+                    OR con.Name LIKE @search
+                    OR con.Email LIKE @search
+                    OR com.Name LIKE @search
+                """
+            );
+
+            if (includeEmployeeName)
+            {
+                sql.AppendLine("    OR emp.Name LIKE @search");
+            }
+
+            sql.AppendLine(
+                """
+                )
+                """
+            );
         }
 
         public async Task<PagedResult<LeadDto>> GetByContactId(
@@ -126,6 +226,71 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
         }
 
+        public async Task<PagedResult<ContactLeadHistoryDto>> GetContactLeadHistory(
+            long contactId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT
+                    l.Id AS LeadId,
+                    l.SalesRepId,
+                    emp.Name AS SalesRepName,
+                    l.CreatedAt,
+                    (
+                        SELECT MAX(f.CompletedAt)
+                        FROM sales_FollowUps f
+                        WHERE f.LeadId = l.Id
+                            AND f.CompletedAt IS NOT NULL
+                            AND f.IsDeleted = 0
+                    ) AS LastCompletedFollowUpAt,
+                    l.Status = @won AS IsWon
+                FROM sales_Leads l
+                JOIN operations_Employees emp ON emp.Id = l.SalesRepId
+                WHERE l.ContactId = @contactId
+                    AND l.IsDeleted = 0
+                ORDER BY l.CreatedAt DESC, l.Id DESC
+                LIMIT @limit OFFSET @offset;
+                """;
+
+            var totalCount = await CountContactLeadHistory(contactId, cancellationToken);
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@contactId", contactId);
+            cmd.AddParameter("@won", (int)LeadStatus.Won);
+            cmd.AddParameter("@limit", pageSize);
+            cmd.AddParameter("@offset", (page - 1) * pageSize);
+
+            var list = new List<ContactLeadHistoryDto>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                list.Add(ConstructContactLeadHistoryDto(reader));
+            }
+
+            return new PagedResult<ContactLeadHistoryDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountContactLeadHistory(
+            long contactId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM sales_Leads
+                WHERE ContactId = @contactId
+                    AND IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@contactId", contactId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
         public async Task<PagedResult<LeadDto>> GetBySalesRepId(
             long salesRepId,
             int page,
@@ -136,21 +301,6 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
-            var countSql = """
-                SELECT COUNT(*)
-                FROM sales_Leads l
-                JOIN sales_Contacts c ON c.Id = l.ContactId
-                JOIN operations_Companies co ON co.Id = c.CompanyId
-                WHERE l.SalesRepId = @salesRepId
-                AND l.IsDeleted = 0
-                AND (
-                    @search IS NULL
-                    OR c.Name LIKE @search
-                    OR c.Email LIKE @search
-                    OR co.Name LIKE @search
-                );
-                """;
-
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
@@ -158,12 +308,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """
                 WHERE l.SalesRepId = @salesRepId
                 AND l.IsDeleted = 0
-                AND (
-                    @search IS NULL
-                    OR con.Name LIKE @search
-                    OR con.Email LIKE @search
-                    OR com.Name LIKE @search
-                )
+                """
+            );
+            AppendLeadSearchPredicate(sb, includeEmployeeName: false);
+            sb.AppendLine(
+                """
                 ORDER BY l.CreatedAt DESC, l.Id DESC
                 LIMIT @limit OFFSET @offset;
                 """
@@ -175,10 +324,11 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-            await using var countCmd = await CreateCommand(countSql, cancellationToken);
-            countCmd.AddParameter("@salesRepId", salesRepId);
-            countCmd.AddParameter("@search", normalizedSearch);
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+            var totalCount = await CountSalesRepLeads(
+                salesRepId,
+                normalizedSearch,
+                cancellationToken
+            );
 
             var list = new List<LeadDto>();
 
@@ -189,6 +339,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return new PagedResult<LeadDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountSalesRepLeads(
+            long salesRepId,
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM sales_Leads l
+                JOIN sales_Contacts con ON con.Id = l.ContactId
+                JOIN operations_Companies com ON com.Id = con.CompanyId
+                WHERE l.SalesRepId = @salesRepId
+                AND l.IsDeleted = 0
+                """
+            );
+            AppendLeadSearchPredicate(sql, includeEmployeeName: false);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@salesRepId", salesRepId);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
         }
 
         public async Task UpdateStatus(
@@ -211,13 +387,71 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Delete(long id, CancellationToken cancellationToken)
+        public async Task<int> SoftDelete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE sales_Leads 
                 SET IsDeleted = 1 
                 WHERE Id = @id
                     AND IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> Restore(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                UPDATE sales_Leads
+                SET IsDeleted = 0
+                WHERE Id = @id
+                    AND IsDeleted = 1;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<IReadOnlyList<long>> GetIdsByContactId(
+            long contactId,
+            CancellationToken cancellationToken,
+            bool includeSoftDeleted = false
+        )
+        {
+            var sql = """
+                SELECT Id
+                FROM sales_Leads
+                WHERE ContactId = @contactId
+                    AND (@includeSoftDeleted = TRUE OR IsDeleted = 0)
+                ORDER BY Id;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@contactId", contactId);
+            cmd.AddParameter("@includeSoftDeleted", includeSoftDeleted);
+
+            var leadIds = new List<long>();
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                leadIds.Add(reader.GetInt64("Id"));
+            }
+
+            return leadIds;
+        }
+
+        public async Task<int> HardDelete(long id, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM sales_Leads
+                WHERE Id = @id
+                    AND IsDeleted = 1;
                 """;
 
             await using var cmd = await CreateCommand(sql, cancellationToken);
@@ -322,6 +556,18 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 Status: status.ToString(),
                 CreatedAt: reader.GetDateTime("CreatedAt"),
                 SalesRepName: reader.GetString("SalesRepName")
+            );
+        }
+
+        private static ContactLeadHistoryDto ConstructContactLeadHistoryDto(DbDataReader reader)
+        {
+            return new ContactLeadHistoryDto(
+                LeadId: reader.GetInt64("LeadId"),
+                SalesRepId: reader.GetInt64("SalesRepId"),
+                SalesRepName: reader.GetString("SalesRepName"),
+                CreatedAt: reader.GetDateTime("CreatedAt"),
+                LastCompletedFollowUpAt: reader.GetNullableDateTime("LastCompletedFollowUpAt"),
+                IsWon: reader.GetBoolean("IsWon")
             );
         }
     }

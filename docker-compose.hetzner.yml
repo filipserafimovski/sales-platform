@@ -18,7 +18,7 @@ services:
   migrator:
     build:
       context: .
-      dockerfile: SalesPlatform/tools/Tools.DatabaseMigrator/Dockerfile
+      dockerfile: SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/Dockerfile
     container_name: salesplatform-migrator
     depends_on:
       mysql:
@@ -30,7 +30,7 @@ services:
   seeder:
     build:
       context: .
-      dockerfile: SalesPlatform/tools/Tools.DataSeeder/Dockerfile
+      dockerfile: SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/Dockerfile
     container_name: salesplatform-seeder
     depends_on:
       migrator:

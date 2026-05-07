@@ -32,7 +32,11 @@ namespace SalesPlatform.Application.Abstractions.Repositories
 
         Task MarkCompleted(long id, DateTime completedAt, CancellationToken cancellationToken);
 
-        Task<int> Delete(long id, CancellationToken cancellationToken);
+        Task<int> SoftDelete(long id, CancellationToken cancellationToken);
+
+        Task<int> SoftDeleteByLeadId(long leadId, CancellationToken cancellationToken);
+
+        Task<int> HardDeleteByLeadId(long leadId, CancellationToken cancellationToken);
 
         Task<PagedResult<FollowUpDto>> GetDueBetween(
             long employeeId,

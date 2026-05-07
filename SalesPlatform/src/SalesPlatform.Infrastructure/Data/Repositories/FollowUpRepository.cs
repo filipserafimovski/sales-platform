@@ -239,7 +239,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             await cmd.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        public async Task<int> Delete(long id, CancellationToken cancellationToken)
+        public async Task<int> SoftDelete(long id, CancellationToken cancellationToken)
         {
             var sql = $"""
                 UPDATE sales_FollowUps 
@@ -250,6 +250,35 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             await using var cmd = await CreateCommand(sql, cancellationToken);
             cmd.AddParameter("@id", id);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> SoftDeleteByLeadId(long leadId, CancellationToken cancellationToken)
+        {
+            var sql = $"""
+                UPDATE sales_FollowUps
+                SET IsDeleted = 1
+                WHERE LeadId = @leadId
+                    AND IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@leadId", leadId);
+
+            return await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        public async Task<int> HardDeleteByLeadId(long leadId, CancellationToken cancellationToken)
+        {
+            var sql = """
+                DELETE
+                FROM sales_FollowUps
+                WHERE LeadId = @leadId;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@leadId", leadId);
 
             return await cmd.ExecuteNonQueryAsync(cancellationToken);
         }

@@ -98,12 +98,18 @@ public sealed class ReviewerToolRunner(ReviewerEnvironmentOptions options)
 
     private string GetMigratorDllPath()
     {
-        return ResolveToolPath("Tools.DatabaseMigrator", "Tools.DatabaseMigrator.dll");
+        return ResolveToolPath(
+            "SalesPlatform.Tools.DatabaseMigrator",
+            "SalesPlatform.Tools.DatabaseMigrator.dll"
+        );
     }
 
     private string GetSeederDllPath()
     {
-        return ResolveToolPath("Tools.DataSeeder", "Tools.DataSeeder.dll");
+        return ResolveToolPath(
+            "SalesPlatform.Tools.DataSeeder",
+            "SalesPlatform.Tools.DataSeeder.dll"
+        );
     }
 
     private string ResolveToolPath(string toolDirectory, string dllName)
