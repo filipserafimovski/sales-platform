@@ -1359,6 +1359,7 @@ function InfoTooltip({ content }) {
 }
 
 function ConfirmationDialog({
+  confirmDisabled = false,
   confirmLabel = "Confirm",
   description,
   onConfirm,
@@ -1377,7 +1378,7 @@ function ConfirmationDialog({
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm}>
+          <Button type="button" variant="destructive" onClick={onConfirm} disabled={confirmDisabled}>
             {confirmLabel}
           </Button>
         </DialogFooter>
@@ -1473,7 +1474,7 @@ function FocusToolbar({ api, currentRole, focusEmployee, setWorkspace }) {
         </PopoverTrigger>
         <PopoverContent
           align="end"
-          className="w-[min(92vw,380px)] border-white/10 bg-[var(--panel)] p-1 text-white"
+          className="w-[min(92vw,380px)] border-white/10 bg-[#07111f] p-1 text-white shadow-2xl shadow-black/60"
         >
           <Command shouldFilter={false} className="flex max-h-[min(78vh,440px)] flex-col bg-transparent text-white">
             <CommandInput
@@ -3217,6 +3218,8 @@ function LeadsPage({
   const [confirmDeleteLead, setConfirmDeleteLead] = useState(false);
   const [confirmDeleteFollowUp, setConfirmDeleteFollowUp] = useState(null);
   const [confirmDeleteOrderItem, setConfirmDeleteOrderItem] = useState(null);
+  const [confirmLeadStatus, setConfirmLeadStatus] = useState(null);
+  const [updatingLeadStatus, setUpdatingLeadStatus] = useState(false);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
   const employees = employeeState.employees;
   const myTeam = employeeState.myTeam;
@@ -3540,6 +3543,58 @@ function LeadsPage({
     }
   }
 
+  function requestLeadStatusChange(nextStatusValue) {
+    if (!activeLeadDetail || !activeLead) {
+      return;
+    }
+
+    const currentStatus =
+      leadStatuses.find((item) => item.label === activeLeadDetail.status) ||
+      leadStatuses.find((item) => item.value === Number(activeLeadDetail.status));
+    const nextStatus = leadStatuses.find((item) => item.value === Number(nextStatusValue));
+
+    if (!nextStatus || nextStatus.value === currentStatus?.value) {
+      return;
+    }
+
+    setConfirmLeadStatus({
+      currentLabel: currentStatus?.label || activeLeadDetail.status,
+      lead: activeLead.base,
+      leadId: activeLeadDetail.id,
+      nextLabel: nextStatus.label,
+      nextValue: nextStatus.value,
+    });
+  }
+
+  async function confirmLeadStatusChange() {
+    if (!confirmLeadStatus) {
+      setConfirmLeadStatus(null);
+      return;
+    }
+
+    setUpdatingLeadStatus(true);
+    try {
+      await api.updateLeadStatus(confirmLeadStatus.leadId, confirmLeadStatus.nextValue);
+      toast.show("Lead status updated.");
+      const refreshed = await api.getLeadsBySalesRep(scope.employeeId, {
+        page,
+        pageSize,
+        search: deferredSearch.trim() || null,
+        ...getSortParams(sort),
+      });
+      setState({ data: refreshed, error: "", loading: false });
+      const updatedLead =
+        (refreshed.items || []).find((item) => item.id === confirmLeadStatus.lead.id) ||
+        confirmLeadStatus.lead;
+      setConfirmLeadStatus(null);
+      await openLead(updatedLead);
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
+    } finally {
+      setUpdatingLeadStatus(false);
+    }
+  }
+
   useEffect(() => {
     const pendingLeadId = workspace?.pendingLeadDetailId;
     if (!pendingLeadId) {
@@ -3611,6 +3666,8 @@ function LeadsPage({
 
     return leadStatuses.filter((status) => (allowedTransitions[current] || [current]).includes(status.value));
   })();
+  const activeLeadStatusLabel = activeLeadDetail ? formatLeadStatus(activeLeadDetail.status) : "";
+  const leadStatusLocked = ["Won", "Lost"].includes(activeLeadStatusLabel);
   const activeLeadOrderLocked = Boolean(activeLeadDetail?.order?.isLocked);
   const canToggleLeadOrderLock =
     Boolean(activeLeadDetail?.order) &&
@@ -3836,8 +3893,16 @@ function LeadsPage({
               ))}
             </div>
           </DataShell>
-          <Dialog open={Boolean(activeLeadDetail)} onOpenChange={(open) => !open && setActiveLead(null)}>
-          <DialogContent className="max-h-[90vh] !w-[min(96vw,1180px)] overflow-y-auto sm:max-w-none">
+          <Dialog
+            open={Boolean(activeLeadDetail)}
+            onOpenChange={(open) => {
+              if (!open) {
+                setConfirmLeadStatus(null);
+                setActiveLead(null);
+              }
+            }}
+          >
+            <DialogContent className="max-h-[90vh] !w-[min(96vw,1180px)] overflow-y-auto sm:max-w-none">
               {activeLeadDetail ? (
                 <>
                   <DialogHeader>
@@ -3868,30 +3933,18 @@ function LeadsPage({
                     >
                       <div className="flex flex-col gap-3">
                         {currentRole !== "SalesManager" ? (
-                          <Field label="Status control">
+                          <Field label={leadStatusLocked ? "Final status" : "Status control"}>
                             <SelectField
+                              className={
+                                leadStatusLocked
+                                  ? "cursor-not-allowed border-white/5 bg-white/5 text-slate-400"
+                                  : ""
+                              }
+                              disabled={leadStatusLocked}
                               value={String(
                                 leadStatuses.find((item) => item.label === activeLeadDetail.status)?.value || 1
                               )}
-                              onChange={async (event) => {
-                                try {
-                                  await api.updateLeadStatus(activeLeadDetail.id, Number(event.target.value));
-                                  toast.show("Lead status updated.");
-                                  const refreshed = await api.getLeadsBySalesRep(scope.employeeId, {
-                                    page,
-                                    pageSize,
-                                    search: deferredSearch.trim() || null,
-                                    ...getSortParams(sort),
-                                  });
-                                  setState({ data: refreshed, error: "", loading: false });
-                                  const updatedLead =
-                                    (refreshed.items || []).find((item) => item.id === activeLead.base.id) ||
-                                    activeLead.base;
-                                  await openLead(updatedLead);
-                                } catch (error) {
-                                  toast.show(error instanceof Error ? error.message : String(error), "danger");
-                                }
-                              }}
+                              onChange={(event) => requestLeadStatusChange(event.target.value)}
                             >
                               {allowedLeadStatuses.map((status) => (
                                 <option key={status.value} value={status.value}>
@@ -4236,6 +4289,29 @@ function LeadsPage({
         }
         confirmLabel="Delete lead"
         onConfirm={confirmDeleteLeadAction}
+      />
+      <ConfirmationDialog
+        open={Boolean(confirmLeadStatus)}
+        onOpenChange={(open) => {
+          if (!open && !updatingLeadStatus) {
+            setConfirmLeadStatus(null);
+          }
+        }}
+        title="Change lead status?"
+        description={
+          confirmLeadStatus
+            ? `Move this lead from ${confirmLeadStatus.currentLabel} to ${confirmLeadStatus.nextLabel}? Backend workflow rules only allow forward transitions, and this change cannot be undone from the UI.`
+            : "Change this lead status? Backend workflow rules only allow forward transitions, and this change cannot be undone from the UI."
+        }
+        confirmLabel={
+          updatingLeadStatus
+            ? "Updating..."
+            : confirmLeadStatus
+              ? `Change to ${confirmLeadStatus.nextLabel}`
+              : "Change status"
+        }
+        confirmDisabled={updatingLeadStatus}
+        onConfirm={confirmLeadStatusChange}
       />
       <ConfirmationDialog
         open={Boolean(confirmDeleteFollowUp)}
