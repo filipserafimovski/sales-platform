@@ -710,7 +710,7 @@ namespace SalesPlatform.Application.Tests.Leads
             var command = new CreateLeadCommand(
                 Name: "Bob",
                 Email: "new@test.com",
-                Phone: "123",
+                Phone: "555-123-4567 x123",
                 CompanyName: "NewCo",
                 CompanyIndustry.Finance,
                 InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
@@ -727,7 +727,11 @@ namespace SalesPlatform.Application.Tests.Leads
             _contactRepo.Verify(
                 x =>
                     x.Create(
-                        It.Is<Contact>(c => c.Email == "new@test.com" && c.CompanyId == 99),
+                        It.Is<Contact>(c =>
+                            c.Email == "new@test.com"
+                            && c.CompanyId == 99
+                            && c.Phone == "+15551234567 ext 123"
+                        ),
                         CancellationToken.None
                     ),
                 Times.Once
@@ -735,6 +739,35 @@ namespace SalesPlatform.Application.Tests.Leads
             _leadRepo.Verify(x => x.Create(It.IsAny<Lead>(), CancellationToken.None), Times.Once);
 
             Assert.That(result, Is.EqualTo(101L));
+        }
+
+        [Test]
+        public void CreateLead_WithInvalidPhone_ThrowsBeforeCreatingContact()
+        {
+            var command = new CreateLeadCommand(
+                Name: "Bob",
+                Email: "new@test.com",
+                Phone: "mint",
+                CompanyName: "NewCo",
+                CompanyIndustry.Finance,
+                InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),
+                InitialFollowUpNotes: "Initial callback",
+                SalesRepId: 2
+            );
+
+            var ex = Assert.ThrowsAsync<ArgumentException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(ex!.Message, Does.Contain("phone"));
+            _contactRepo.Verify(
+                x => x.Create(It.IsAny<Contact>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _leadRepo.Verify(
+                x => x.Create(It.IsAny<Lead>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
         }
 
         [Test]
@@ -880,7 +913,7 @@ namespace SalesPlatform.Application.Tests.Leads
             var command = new CreateLeadCommand(
                 Name: "Bob",
                 Email: "custom@test.com",
-                Phone: "123",
+                Phone: "(555) 123-4567",
                 CompanyName: "CustomCo",
                 CompanyIndustry: CompanyIndustry.Other,
                 InitialFollowUpDueAt: DateTime.UtcNow.AddDays(1),

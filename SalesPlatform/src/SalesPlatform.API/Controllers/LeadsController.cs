@@ -55,7 +55,9 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
             new GetSoftDeletedLeadsQuery(
                 pagedRequest.GetNormalizedPage(),
                 pagedRequest.GetNormalizedPageSize(),
-                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                pagedRequest.GetNormalizedSortBy(),
+                pagedRequest.GetNormalizedSortDirection()
             ),
             cancellationToken
         );
@@ -154,7 +156,9 @@ public class LeadsController(IDispatcher dispatcher) : ControllerBase
                 employeeId,
                 pagedRequest.GetNormalizedPage(),
                 pagedRequest.GetNormalizedPageSize(),
-                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                pagedRequest.GetNormalizedSortBy(),
+                pagedRequest.GetNormalizedSortDirection()
             ),
             cancellationToken
         );

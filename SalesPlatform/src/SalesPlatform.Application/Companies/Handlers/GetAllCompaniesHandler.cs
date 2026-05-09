@@ -28,7 +28,9 @@ namespace SalesPlatform.Application.Companies.Handlers
                 query.Page,
                 query.PageSize,
                 query.Search,
-                cancellationToken
+                cancellationToken,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
 
             return new PagedResult<CompanyDto>(

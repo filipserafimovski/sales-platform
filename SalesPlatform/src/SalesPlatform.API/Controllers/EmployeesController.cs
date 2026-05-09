@@ -58,7 +58,9 @@ public class EmployeesController(
             new GetAllEmployeesQuery(
                 request.GetNormalizedPage(),
                 request.GetNormalizedPageSize(),
-                request.GetNormalizedSearch()
+                request.GetNormalizedSearch(),
+                request.GetNormalizedSortBy(),
+                request.GetNormalizedSortDirection()
             ),
             cancellationToken
         );
@@ -79,7 +81,9 @@ public class EmployeesController(
             new GetInactiveEmployeesQuery(
                 request.GetNormalizedPage(),
                 request.GetNormalizedPageSize(),
-                request.GetNormalizedSearch()
+                request.GetNormalizedSearch(),
+                request.GetNormalizedSortBy(),
+                request.GetNormalizedSortDirection()
             ),
             cancellationToken
         );

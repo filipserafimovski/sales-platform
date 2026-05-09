@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -32,7 +33,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int pageSize,
             string? search,
             CancellationToken cancellationToken,
-            bool deletedOnly = false
+            bool deletedOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<PagedResult<LeadDto>> GetBySalesRepId(
@@ -40,7 +43,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int page,
             int pageSize,
             string? search,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task UpdateStatus(long id, LeadStatus status, CancellationToken cancellationToken);

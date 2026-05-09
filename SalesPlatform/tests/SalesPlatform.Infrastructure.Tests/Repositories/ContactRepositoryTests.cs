@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Common.Sorting;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
@@ -139,6 +140,66 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(list.TotalCount, Is.EqualTo(2));
                 Assert.That(list.Items.Any(c => c.Name == "Bob"));
                 Assert.That(list.Items.Any(c => c.Name == "Carol"));
+            });
+        }
+
+        [Test]
+        public async Task GetByCompanyId_WithSearchAndSort_FiltersAndOrdersContacts()
+        {
+            await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Beta Buyer",
+                    Email = "beta@test.com",
+                    Phone = "12345",
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-2),
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Alpha Buyer",
+                    Email = "alpha@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-1),
+                },
+                CancellationToken.None
+            );
+            await _repository.Contacts.Create(
+                new Contact
+                {
+                    CompanyId = _companyId,
+                    Name = "Carol",
+                    Email = "carol@test.com",
+                    Phone = null,
+                    CreatedBy = _employeeId,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var contacts = await _repository.Contacts.GetByCompanyId(
+                _companyId,
+                1,
+                50,
+                "buyer",
+                CancellationToken.None,
+                sortBy: "Name",
+                sortDirection: SortDirection.Asc
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    contacts.Items.Select(c => c.Name).ToArray(),
+                    Is.EqualTo(new[] { "Alpha Buyer", "Beta Buyer" })
+                );
+                Assert.That(contacts.TotalCount, Is.EqualTo(2));
             });
         }
 

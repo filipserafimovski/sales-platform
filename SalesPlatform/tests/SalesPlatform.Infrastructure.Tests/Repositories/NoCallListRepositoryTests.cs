@@ -1,4 +1,5 @@
 ﻿using MySqlConnector;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -352,6 +353,82 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(page.Page, Is.EqualTo(2));
                 Assert.That(page.PageSize, Is.EqualTo(1));
                 Assert.That(page.TotalPages, Is.EqualTo(2));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithCompanySearch_FindsContactAndCompanyEntries()
+        {
+            await _repository.NoCallList.AddContactEntry(
+                contactId: _contactId,
+                reason: "Contact restriction",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+            await _repository.NoCallList.AddCompanyEntry(
+                companyId: _companyId,
+                reason: "Company restriction",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+
+            var noCallList = await _repository.NoCallList.GetAll(
+                1,
+                50,
+                "testcompany",
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(noCallList.Items, Has.Count.EqualTo(2));
+                Assert.That(noCallList.TotalCount, Is.EqualTo(2));
+                Assert.That(noCallList.Items.All(e => e.CompanyName == "TestCompany"));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithEntitySort_OrdersCompanyEntriesByCompanyName()
+        {
+            var alphaCompanyId = await _repository.Companies.Create(
+                new Company
+                {
+                    Name = "Alpha Company",
+                    Industry = CompanyIndustry.Retail,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            await _repository.NoCallList.AddCompanyEntry(
+                companyId: _companyId,
+                reason: "Zed restriction",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+            await _repository.NoCallList.AddCompanyEntry(
+                companyId: alphaCompanyId,
+                reason: "Alpha restriction",
+                createdBy: _employeeId,
+                CancellationToken.None
+            );
+
+            var noCallList = await _repository.NoCallList.GetAll(
+                1,
+                50,
+                null,
+                CancellationToken.None,
+                sortBy: "Entity",
+                sortDirection: SortDirection.Asc
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    noCallList.Items.Select(e => e.CompanyName).ToArray(),
+                    Is.EqualTo(new[] { "Alpha Company", "TestCompany" })
+                );
+                Assert.That(noCallList.TotalCount, Is.EqualTo(2));
             });
         }
     }

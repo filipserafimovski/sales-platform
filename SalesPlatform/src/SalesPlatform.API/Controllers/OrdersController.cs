@@ -31,6 +31,7 @@ namespace SalesPlatform.Api.Controllers
             [FromQuery] long? salesRepId,
             [FromQuery] long? managerId,
             [FromQuery] long? leadId,
+            [FromQuery] string? search,
             CancellationToken cancellationToken
         )
         {
@@ -40,7 +41,10 @@ namespace SalesPlatform.Api.Controllers
                     pagedRequest.GetNormalizedPageSize(),
                     salesRepId,
                     managerId,
-                    leadId
+                    leadId,
+                    string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                    pagedRequest.GetNormalizedSortBy(),
+                    pagedRequest.GetNormalizedSortDirection()
                 ),
                 cancellationToken
             );
@@ -70,7 +74,9 @@ namespace SalesPlatform.Api.Controllers
                 new GetSoftDeletedOrdersQuery(
                     pagedRequest.GetNormalizedPage(),
                     pagedRequest.GetNormalizedPageSize(),
-                    string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                    string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                    pagedRequest.GetNormalizedSortBy(),
+                    pagedRequest.GetNormalizedSortDirection()
                 ),
                 cancellationToken
             );
@@ -91,7 +97,9 @@ namespace SalesPlatform.Api.Controllers
                 new GetOrdersByCompanyIdQuery(
                     companyId,
                     pagedRequest.GetNormalizedPage(),
-                    pagedRequest.GetNormalizedPageSize()
+                    pagedRequest.GetNormalizedPageSize(),
+                    pagedRequest.GetNormalizedSortBy(),
+                    pagedRequest.GetNormalizedSortDirection()
                 ),
                 cancellationToken
             );

@@ -31,13 +31,15 @@ public sealed class GetNoCallListHandler(
         );
 
         return await cache.GetOrSetAsync(
-            $"{CacheKeys.NoCallList}:p:{query.Page}:s:{query.PageSize}:q:{query.Search?.Trim().ToLowerInvariant() ?? string.Empty}",
+            $"{CacheKeys.NoCallList}:p:{query.Page}:s:{query.PageSize}:q:{query.Search?.Trim().ToLowerInvariant() ?? string.Empty}:sort:{query.SortBy ?? string.Empty}:{query.SortDirection}",
             async () =>
                 await repository.NoCallList.GetAll(
                     query.Page,
                     query.PageSize,
                     query.Search,
-                    cancellationToken
+                    cancellationToken,
+                    sortBy: query.SortBy,
+                    sortDirection: query.SortDirection
                 ),
             TimeSpan.FromHours(1),
             cancellationToken

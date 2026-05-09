@@ -22,7 +22,9 @@ namespace SalesPlatform.Application.Products.Handlers
                 query.PageSize,
                 cancellationToken,
                 deletedOnly: true,
-                search: query.Search
+                search: query.Search,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
 
             return new PagedResult<ProductDto>(

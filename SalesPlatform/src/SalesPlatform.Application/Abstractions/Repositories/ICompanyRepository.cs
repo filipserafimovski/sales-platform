@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -11,7 +12,9 @@ public interface ICompanyRepository
         int pageSize,
         string? search,
         CancellationToken cancellationToken,
-        bool deletedOnly = false
+        bool deletedOnly = false,
+        string? sortBy = null,
+        SortDirection sortDirection = SortDirection.Desc
     );
 
     Task<Company?> GetById(long id, CancellationToken cancellationToken, bool deletedOnly = false);

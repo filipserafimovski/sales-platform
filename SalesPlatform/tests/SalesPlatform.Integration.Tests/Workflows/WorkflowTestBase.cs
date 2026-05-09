@@ -62,7 +62,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                     new CreateLeadCommand(
                         "Contact Test",
                         "contact@test.com",
-                        "123456",
+                        "(555) 123-4567",
                         "Test Company",
                         CompanyIndustry.Tech,
                         DateTime.UtcNow.AddDays(1),

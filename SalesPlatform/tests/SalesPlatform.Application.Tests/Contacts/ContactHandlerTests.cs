@@ -139,7 +139,7 @@ namespace SalesPlatform.Application.Tests.Contacts
                 CompanyIndustry.Tech,
                 "Alice",
                 "alice@test.com",
-                "123"
+                "(555) 123-4567"
             );
 
             _contactRepo
@@ -152,7 +152,9 @@ namespace SalesPlatform.Application.Tests.Contacts
                 x =>
                     x.Create(
                         It.Is<Contact>(c =>
-                            c.Name == "Alice" && c.Email == "alice@test.com" && c.Phone == "123"
+                            c.Name == "Alice"
+                            && c.Email == "alice@test.com"
+                            && c.Phone == "+15551234567"
                         ),
                         CancellationToken.None
                     ),
@@ -163,6 +165,32 @@ namespace SalesPlatform.Application.Tests.Contacts
         }
 
         [Test]
+        public void CreateContact_WithInvalidPhone_ThrowsBeforeCreating()
+        {
+            var command = new CreateContactCommand(
+                "ACME",
+                CompanyIndustry.Tech,
+                "Alice",
+                "alice@test.com",
+                "mint"
+            );
+
+            var ex = Assert.ThrowsAsync<ArgumentException>(() =>
+                _createHandler.Handle(command, CancellationToken.None)
+            );
+
+            Assert.That(ex!.Message, Does.Contain("phone"));
+            _companyRepo.Verify(
+                x => x.Create(It.IsAny<Company>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+            _contactRepo.Verify(
+                x => x.Create(It.IsAny<Contact>(), It.IsAny<CancellationToken>()),
+                Times.Never
+            );
+        }
+
+        [Test]
         public async Task CreateContact_WithOtherIndustry_CreatesCompanyWithCustomIndustry()
         {
             var command = new CreateContactCommand(
@@ -170,7 +198,7 @@ namespace SalesPlatform.Application.Tests.Contacts
                 CompanyIndustry.Other,
                 "Alice",
                 "alice-other@test.com",
-                "123",
+                "(555) 123-4567",
                 "  Biotechnology  "
             );
 
@@ -230,7 +258,7 @@ namespace SalesPlatform.Application.Tests.Contacts
                 CompanyIndustry.Other,
                 "Alice",
                 "alice-deleted-company@test.com",
-                "123",
+                "(555) 123-4567",
                 "  Utilities  "
             );
 
@@ -336,10 +364,43 @@ namespace SalesPlatform.Application.Tests.Contacts
                 .Setup(x => x.GetById(1, CancellationToken.None))
                 .ReturnsAsync((Contact?)null);
 
-            var command = new UpdateContactCommand(1, "NewName", "email@test.com", "223305", null);
+            var command = new UpdateContactCommand(
+                1,
+                "NewName",
+                "email@test.com",
+                "(555) 123-4567",
+                null
+            );
 
             Assert.ThrowsAsync<NotFoundException>(() =>
                 _updateHandler.Handle(command, CancellationToken.None)
+            );
+        }
+
+        [Test]
+        public async Task UpdateContact_NormalizesPhoneBeforeSaving()
+        {
+            _contactRepo
+                .Setup(x => x.Update(It.IsAny<Contact>(), CancellationToken.None))
+                .ReturnsAsync(1);
+
+            var command = new UpdateContactCommand(
+                1,
+                "NewName",
+                "email@test.com",
+                "555-123-4567 x123",
+                null
+            );
+
+            await _updateHandler.Handle(command, CancellationToken.None);
+
+            _contactRepo.Verify(
+                x =>
+                    x.Update(
+                        It.Is<Contact>(c => c.Phone == "+15551234567 ext 123"),
+                        CancellationToken.None
+                    ),
+                Times.Once
             );
         }
 

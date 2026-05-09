@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 
@@ -12,12 +13,23 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
     : RepositoryBase(unitOfWork),
         ICompanyRepository
 {
+    private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
+        string,
+        string
+    >(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Name"] = "Name",
+        ["CreatedAt"] = "CreatedAt",
+    };
+
     public async Task<PagedResult<Company>> GetAll(
         int page,
         int pageSize,
         string? search,
         CancellationToken cancellationToken,
-        bool deletedOnly = false
+        bool deletedOnly = false,
+        string? sortBy = null,
+        SortDirection sortDirection = SortDirection.Desc
     )
     {
         var normalizedSearch = string.IsNullOrWhiteSpace(search)
@@ -31,13 +43,19 @@ public sealed class CompanyRepository(IUnitOfWork unitOfWork)
             WHERE IsDeleted = @deletedOnly
             """
         );
+
         AppendCompanySearchPredicate(sql);
-        sql.AppendLine(
-            """
-            ORDER BY Name ASC, Id ASC
-            LIMIT @limit OFFSET @offset;
-            """
+
+        var orderBy = SqlSortBuilder.Build(
+            sortBy,
+            sortDirection,
+            SortColumns,
+            "Name ASC, Id ASC",
+            "Id ASC"
         );
+        sql.AppendLine($"ORDER BY {orderBy}");
+
+        sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
         var companies = new List<Company>();
         var offset = (page - 1) * pageSize;

@@ -10,6 +10,7 @@ using SalesPlatform.Application.Leads.Commands;
 using SalesPlatform.Application.NoCallList;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
+using SalesPlatform.Domain.Validation;
 
 namespace SalesPlatform.Application.Leads.Handlers
 {
@@ -28,12 +29,17 @@ namespace SalesPlatform.Application.Leads.Handlers
         {
             LeadGuards.EnsureCanCreate(currentUser);
             EnsureInitialFollowUpIsInFuture(command);
+            var normalizedPhone = ContactValidator.Validate(
+                command.Name,
+                command.Email,
+                command.Phone
+            );
 
             await unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
                 var assignedSalesRep = await ResolveAssignedSalesRep(command, cancellationToken);
-                var contact = await GetOrCreateContact(command, cancellationToken);
+                var contact = await GetOrCreateContact(command, normalizedPhone, cancellationToken);
 
                 await EnsureContactNotBlocked(contact, cancellationToken);
                 await AddLeadCreatedNoCallEntry(contact.Id, cancellationToken);
@@ -181,6 +187,7 @@ namespace SalesPlatform.Application.Leads.Handlers
 
         private async Task<Contact> GetOrCreateContact(
             CreateLeadCommand createLeadCommand,
+            string? normalizedPhone,
             CancellationToken cancellationToken
         )
         {
@@ -227,7 +234,7 @@ namespace SalesPlatform.Application.Leads.Handlers
                 CompanyId = company.Id,
                 Name = createLeadCommand.Name,
                 Email = createLeadCommand.Email,
-                Phone = createLeadCommand.Phone,
+                Phone = normalizedPhone,
                 CreatedBy = currentUser.EmployeeId,
                 LastContactedOn = DateTime.UtcNow,
             };

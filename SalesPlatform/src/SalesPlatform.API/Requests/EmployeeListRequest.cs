@@ -1,3 +1,5 @@
+using Directions = SalesPlatform.Application.Common.Sorting.SortDirection;
+
 namespace SalesPlatform.API.Requests;
 
 public sealed class EmployeeListRequest
@@ -9,6 +11,8 @@ public sealed class EmployeeListRequest
     public int Page { get; init; } = DefaultPage;
     public int PageSize { get; init; } = DefaultPageSize;
     public string? Search { get; init; }
+    public string? SortBy { get; init; }
+    public string? SortDirection { get; init; }
 
     public int GetNormalizedPage() => Math.Max(Page, DefaultPage);
 
@@ -16,4 +20,12 @@ public sealed class EmployeeListRequest
 
     public string? GetNormalizedSearch() =>
         string.IsNullOrWhiteSpace(Search) ? null : Search.Trim();
+
+    public string? GetNormalizedSortBy() =>
+        string.IsNullOrWhiteSpace(SortBy) ? null : SortBy.Trim();
+
+    public Directions GetNormalizedSortDirection() =>
+        string.Equals(SortDirection, "asc", StringComparison.OrdinalIgnoreCase)
+            ? Directions.Asc
+            : Directions.Desc;
 }

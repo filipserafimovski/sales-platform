@@ -74,7 +74,9 @@ public class NoCallListController(IDispatcher dispatcher) : ControllerBase
             new GetNoCallListQuery(
                 pagedRequest.GetNormalizedPage(),
                 pagedRequest.GetNormalizedPageSize(),
-                search
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                pagedRequest.GetNormalizedSortBy(),
+                pagedRequest.GetNormalizedSortDirection()
             ),
             cancellationToken
         );

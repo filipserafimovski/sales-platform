@@ -36,13 +36,17 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] PagedRequest pagedRequest,
+        [FromQuery] string? search,
         CancellationToken cancellationToken
     )
     {
         var products = await dispatcher.Send(
             new GetAllProductsQuery(
                 pagedRequest.GetNormalizedPage(),
-                pagedRequest.GetNormalizedPageSize()
+                pagedRequest.GetNormalizedPageSize(),
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                pagedRequest.GetNormalizedSortBy(),
+                pagedRequest.GetNormalizedSortDirection()
             ),
             cancellationToken
         );
@@ -64,7 +68,9 @@ public class ProductsController(IDispatcher dispatcher) : ControllerBase
             new GetSoftDeletedProductsQuery(
                 pagedRequest.GetNormalizedPage(),
                 pagedRequest.GetNormalizedPageSize(),
-                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                pagedRequest.GetNormalizedSortBy(),
+                pagedRequest.GetNormalizedSortDirection()
             ),
             cancellationToken
         );

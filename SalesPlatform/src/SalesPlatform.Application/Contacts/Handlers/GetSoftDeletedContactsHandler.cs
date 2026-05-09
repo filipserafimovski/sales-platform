@@ -31,7 +31,9 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 query.PageSize,
                 query.Search,
                 cancellationToken,
-                deletedOnly: true
+                deletedOnly: true,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
         }
     }

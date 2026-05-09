@@ -1,8 +1,10 @@
 ﻿using System.Data;
 using System.Data.Common;
+using System.Text;
 using MySqlConnector;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.NoCallList.DTOs;
 using SalesPlatform.Domain.Constants;
@@ -14,6 +16,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             INoCallListRepository
     {
+        private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
+            string,
+            string
+        >(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Entity"] = "COALESCE(con.Name, com.Name, '')",
+            ["CreatedAt"] = "ncl.CreatedAt",
+        };
+
         public async Task<long> AddCompanyEntry(
             long companyId,
             string reason,
@@ -263,29 +274,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int page,
             int pageSize,
             string? search,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search)
                 ? null
                 : $"%{search.Trim().ToLowerInvariant()}%";
 
-            var countSql = """
-                SELECT COUNT(*)
-                FROM sales_NoCallList ncl
-                LEFT JOIN sales_Contacts con
-                    ON ncl.ContactId = con.Id
-                LEFT JOIN operations_Companies com
-                    ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
-                WHERE @search IS NULL
-                    OR LOWER(COALESCE(con.Name, '')) LIKE @search
-                    OR LOWER(COALESCE(con.Email, '')) LIKE @search
-                    OR LOWER(COALESCE(com.Name, '')) LIKE @search
-                    OR LOWER(ncl.Reason) LIKE @search;
-                """;
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "COALESCE(con.Name, com.Name, '') ASC, ncl.CreatedAt DESC, ncl.Id DESC",
+                "ncl.Id DESC"
+            );
 
-            var sql = $"""
-                SELECT 
+            var sql = new StringBuilder(
+                """
+                SELECT
                  ncl.Id,
                  ncl.ContactId,
                  ncl.CompanyId,
@@ -298,28 +306,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                  con.Email AS ContactEmail,
                  com.Name AS CompanyName
                 FROM sales_NoCallList ncl
-                LEFT JOIN sales_Contacts con 
+                LEFT JOIN sales_Contacts con
                     ON ncl.ContactId = con.Id
-                LEFT JOIN operations_Companies com 
+                LEFT JOIN operations_Companies com
                     ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
                 LEFT JOIN operations_Employees creator
                     ON creator.Id = ncl.CreatedBy
-                WHERE @search IS NULL
-                    OR LOWER(COALESCE(con.Name, '')) LIKE @search
-                    OR LOWER(COALESCE(con.Email, '')) LIKE @search
-                    OR LOWER(COALESCE(com.Name, '')) LIKE @search
-                    OR LOWER(ncl.Reason) LIKE @search
-                ORDER BY COALESCE(con.Name, com.Name, '') ASC, ncl.CreatedAt DESC, ncl.Id DESC
-                LIMIT @limit OFFSET @offset;
-                """;
+                """
+            );
+
+            AppendNoCallListSearchPredicate(sql);
+
+            sql.AppendLine($"ORDER BY {orderBy}");
+
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var offset = (page - 1) * pageSize;
+            var totalCount = await CountNoCallListEntries(normalizedSearch, cancellationToken);
 
-            await using var countCmd = await CreateCommand(countSql, cancellationToken);
-            countCmd.AddParameter("@search", normalizedSearch);
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
-
-            await using var cmd = await CreateCommand(sql, cancellationToken);
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
@@ -332,6 +337,44 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return new PagedResult<NoCallListEntryDto>(results, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountNoCallListEntries(
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM sales_NoCallList ncl
+                LEFT JOIN sales_Contacts con
+                    ON ncl.ContactId = con.Id
+                LEFT JOIN operations_Companies com
+                    ON com.Id = COALESCE(ncl.CompanyId, con.CompanyId)
+                """
+            );
+            AppendNoCallListSearchPredicate(sql);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
+        private static void AppendNoCallListSearchPredicate(StringBuilder sql)
+        {
+            sql.AppendLine();
+            sql.AppendLine(
+                """
+                WHERE @search IS NULL
+                    OR LOWER(COALESCE(con.Name, '')) LIKE @search
+                    OR LOWER(COALESCE(con.Email, '')) LIKE @search
+                    OR LOWER(COALESCE(com.Name, '')) LIKE @search
+                    OR LOWER(ncl.Reason) LIKE @search
+                """
+            );
         }
 
         private static NoCallListEntry ConstructNoCallListEntry(DbDataReader reader)

@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
@@ -11,6 +12,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IProductRepository
     {
+        private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
+            string,
+            string
+        >(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Name"] = "Name",
+            ["Price"] = "Price",
+            ["CreatedAt"] = "CreatedAt",
+        };
+
         public async Task<long> Create(Product product, CancellationToken cancellationToken)
         {
             var sql = $"""
@@ -60,7 +71,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int pageSize,
             CancellationToken cancellationToken,
             bool deletedOnly = false,
-            string? search = null
+            string? search = null,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
@@ -72,13 +85,19 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE IsDeleted = @deletedOnly
                 """
             );
+
             AppendProductSearchPredicate(sql);
-            sql.AppendLine(
-                """
-                ORDER BY CreatedAt DESC, Id DESC
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "CreatedAt DESC, Id DESC",
+                "Id DESC"
             );
+            sql.AppendLine($"ORDER BY {orderBy}");
+
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var list = new List<Product>();
             var totalCount = await CountProducts(deletedOnly, normalizedSearch, cancellationToken);

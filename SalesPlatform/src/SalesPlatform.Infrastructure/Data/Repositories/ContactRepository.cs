@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -12,6 +13,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IContactRepository
     {
+        private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
+            string,
+            string
+        >(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Name"] = "con.Name",
+            ["LastContactedOn"] = "con.LastContactedOn",
+        };
+
         public async Task<long> Create(Contact contact, CancellationToken cancellationToken)
         {
             var sql = """
@@ -69,7 +79,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int pageSize,
             string? search,
             CancellationToken cancellationToken,
-            bool deletedOnly = false
+            bool deletedOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search)
@@ -77,15 +89,23 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 : $"%{search.Trim().ToLowerInvariant()}%";
 
             var sb = new StringBuilder();
+
             AppendContactSelect(sb, asDto: true);
+
             sb.AppendLine("WHERE con.IsDeleted = @deletedOnly");
+
             AppendContactSearchPredicate(sb, includeCompanyName: true);
-            sb.AppendLine(
-                """
-                ORDER BY con.Name, con.Id
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "con.Name ASC, con.Id ASC",
+                "con.Id ASC"
             );
+            sb.AppendLine($"ORDER BY {orderBy}");
+
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@deletedOnly", deletedOnly);
@@ -181,7 +201,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int page,
             int pageSize,
             string? search,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search)
@@ -198,12 +220,17 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             );
 
             AppendContactSearchPredicate(sb, includeCompanyName: false);
-            sb.AppendLine(
-                """
-                ORDER BY con.Name, con.Id
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "con.Name ASC, con.Id ASC",
+                "con.Id ASC"
             );
+            sb.AppendLine($"ORDER BY {orderBy}");
+
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@companyId", companyId);

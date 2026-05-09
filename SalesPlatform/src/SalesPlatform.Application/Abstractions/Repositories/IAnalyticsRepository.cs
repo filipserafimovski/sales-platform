@@ -1,4 +1,5 @@
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Abstractions.Repositories;
@@ -132,7 +133,9 @@ public interface IAnalyticsRepository
         long requestedBy,
         int page,
         int pageSize,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        SortDirection sortDirection = SortDirection.Desc
     );
 
     Task<int> CountActiveActivityReports(long requestedBy, CancellationToken cancellationToken);

@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Enums;
 
@@ -9,6 +10,14 @@ namespace SalesPlatform.Infrastructure.Data.Repositories;
 
 public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAnalyticsRepository
 {
+    private static readonly IReadOnlyDictionary<string, string> ActivityReportSortColumns =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["CreatedAt"] = "ar.CreatedAt",
+            ["CompletedAt"] = "ar.CompletedAt",
+            ["Status"] = "ar.Status",
+        };
+
     public async Task<IReadOnlyList<HighestGrossingProduct>> GetHighestGrossingProducts(
         int limit,
         DateTime startDate,
@@ -868,16 +877,20 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         long requestedBy,
         int page,
         int pageSize,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? sortBy = null,
+        SortDirection sortDirection = SortDirection.Desc
     )
     {
-        var countSql = """
-            SELECT COUNT(*)
-            FROM analytics_ActivityReports
-            WHERE RequestedBy = @requestedBy;
-            """;
+        var orderBy = SqlSortBuilder.Build(
+            sortBy,
+            sortDirection,
+            ActivityReportSortColumns,
+            "ar.CreatedAt DESC, ar.ReportId DESC",
+            "ar.ReportId DESC"
+        );
 
-        var sql = """
+        var sql = $"""
             SELECT
                 ar.ReportId,
                 ar.EmployeeId,
@@ -894,7 +907,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
             FROM analytics_ActivityReports ar
             LEFT JOIN operations_Employees e ON e.Id = ar.EmployeeId
             WHERE ar.RequestedBy = @requestedBy
-            ORDER BY ar.CreatedAt DESC, ar.ReportId DESC
+            ORDER BY {orderBy}
             LIMIT @limit OFFSET @offset;
             """;
 
@@ -903,9 +916,7 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         cmd.AddParameter("@limit", pageSize);
         cmd.AddParameter("@offset", (page - 1) * pageSize);
 
-        await using var countCmd = await CreateCommand(countSql);
-        countCmd.AddParameter("@requestedBy", requestedBy);
-        var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+        var totalCount = await CountActivityReportsRequestedBy(requestedBy, cancellationToken);
 
         var reports = new List<ActivityReportRecord>();
         await using var reader = await cmd.ExecuteReaderAsync(
@@ -934,6 +945,23 @@ public class AnalyticsRepository(IDbConnectionFactory dbConnectionFactory) : IAn
         }
 
         return new PagedResult<ActivityReportRecord>(reports, page, pageSize, totalCount);
+    }
+
+    private async Task<int> CountActivityReportsRequestedBy(
+        long requestedBy,
+        CancellationToken cancellationToken
+    )
+    {
+        var sql = """
+            SELECT COUNT(*)
+            FROM analytics_ActivityReports
+            WHERE RequestedBy = @requestedBy;
+            """;
+
+        await using var cmd = await CreateCommand(sql);
+        cmd.AddParameter("@requestedBy", requestedBy);
+
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
     }
 
     public async Task<int> CountActiveActivityReports(
