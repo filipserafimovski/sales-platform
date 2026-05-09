@@ -38,7 +38,9 @@ namespace SalesPlatform.Application.Orders.Handlers
                 query.CompanyId,
                 query.Page,
                 query.PageSize,
-                cancellationToken
+                cancellationToken,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
         }
     }

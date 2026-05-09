@@ -17,14 +17,17 @@ namespace SalesPlatform.Application.Products.Handlers
         )
         {
             return await cache.GetOrSetAsync(
-                $"{CacheKeys.Products.GetAll()}:p:{query.Page}:s:{query.PageSize}",
+                $"{CacheKeys.Products.GetAll()}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}:sort:{query.SortBy ?? string.Empty}:{query.SortDirection}",
                 async () =>
                 {
                     var products = await repository.Products.GetAll(
                         query.Page,
                         query.PageSize,
                         cancellationToken,
-                        deletedOnly: false
+                        deletedOnly: false,
+                        search: query.Search,
+                        sortBy: query.SortBy,
+                        sortDirection: query.SortDirection
                     );
                     return new PagedResult<ProductDto>(
                         products.Items.Select(p => p.ToDto()).ToList(),

@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Common.Sorting;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
 
@@ -235,6 +236,59 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 Assert.That(deletedProducts.Items, Has.Count.EqualTo(1));
                 Assert.That(deletedProducts.TotalCount, Is.EqualTo(1));
                 Assert.That(deletedProducts.Items[0].Id, Is.EqualTo(matchingProductId));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithSearchAndSort_FiltersAndOrdersProducts()
+        {
+            await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Analytics Basic",
+                    Description = "Reporting suite",
+                    Price = 30,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-2),
+                },
+                CancellationToken.None
+            );
+            await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Analytics Pro",
+                    Description = "Reporting suite",
+                    Price = 10,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-1),
+                },
+                CancellationToken.None
+            );
+            await _repository.Products.Create(
+                new Product
+                {
+                    Name = "Dialer",
+                    Description = "Outbound calls",
+                    Price = 1,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var products = await _repository.Products.GetAll(
+                1,
+                50,
+                CancellationToken.None,
+                search: "Analytics",
+                sortBy: "Price",
+                sortDirection: SortDirection.Asc
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    products.Items.Select(p => p.Name).ToArray(),
+                    Is.EqualTo(new[] { "Analytics Pro", "Analytics Basic" })
+                );
+                Assert.That(products.TotalCount, Is.EqualTo(2));
             });
         }
 

@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
@@ -13,6 +14,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IEmployeeRepository
     {
+        private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
+            string,
+            string
+        >(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Name"] = "e.Name",
+            ["CreatedAt"] = "e.CreatedAt",
+        };
+
         public async Task<long> Create(Employee employee, CancellationToken cancellationToken)
         {
             var sql = $"""
@@ -176,22 +186,32 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int pageSize,
             CancellationToken cancellationToken,
             string? search = null,
-            bool inactiveOnly = false
+            bool inactiveOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var isActive = !inactiveOnly;
             var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
             var sql = new StringBuilder();
+
             AppendEmployeeSelect(sql, false, true);
+
             sql.AppendLine("WHERE e.IsActive = @isActive");
+
             AppendEmployeeSearchPredicate(sql);
-            sql.AppendLine(
-                """
-                ORDER BY e.CreatedAt DESC, e.Id DESC
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "e.CreatedAt DESC, e.Id DESC",
+                "e.Id DESC"
             );
+            sql.AppendLine($"ORDER BY {orderBy}");
+
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
@@ -520,26 +540,37 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int page,
             int pageSize,
             CancellationToken cancellationToken,
-            string? search = null
+            string? search = null,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
             var sql = new StringBuilder();
+
             AppendEmployeeSelect(sql, false, true);
+
             sql.AppendLine(
                 """
                 WHERE e.ManagerId = @managerId
                     AND e.IsActive = 1
                 """
             );
+
             AppendEmployeeSearchPredicate(sql);
-            sql.AppendLine(
-                """
-                ORDER BY e.CreatedAt DESC, e.Id DESC
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "e.CreatedAt DESC, e.Id DESC",
+                "e.Id DESC"
             );
+
+            sql.AppendLine($"ORDER BY {orderBy}");
+
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;

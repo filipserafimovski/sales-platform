@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Contacts.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -21,7 +22,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int pageSize,
             string? search,
             CancellationToken cancellationToken,
-            bool deletedOnly = false
+            bool deletedOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<PagedResult<ContactDto>> GetByCompanyId(
@@ -29,7 +32,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int page,
             int pageSize,
             string? search,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<IReadOnlyList<long>> GetIdsByCompanyId(

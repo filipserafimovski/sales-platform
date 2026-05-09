@@ -8,6 +8,7 @@ using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Application.Employees.Handlers;
@@ -60,7 +61,7 @@ public sealed class CacheTests
     [Test]
     public async Task GetAllProducts_CacheHit_ReturnsCachedPageWithoutRepositoryCall()
     {
-        var key = $"{CacheKeys.Products.GetAll()}:p:2:s:10";
+        var key = $"{CacheKeys.Products.GetAll()}:p:2:s:10:q::sort::Desc";
         var cached = new PagedResult<ProductDto>(
             [new ProductDto(5, "Cached", null, 11m, DateTime.UtcNow)],
             2,
@@ -78,7 +79,16 @@ public sealed class CacheTests
 
         Assert.That(result, Is.SameAs(cached));
         _productRepository.Verify(
-            x => x.GetAll(It.IsAny<int>(), It.IsAny<int>(), CancellationToken.None),
+            x =>
+                x.GetAll(
+                    It.IsAny<int>(),
+                    It.IsAny<int>(),
+                    CancellationToken.None,
+                    It.IsAny<bool>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<SortDirection>()
+                ),
             Times.Never
         );
         VerifyCacheSetNever<PagedResult<ProductDto>>();
@@ -87,7 +97,7 @@ public sealed class CacheTests
     [Test]
     public async Task GetAllProducts_CacheMiss_FetchesRepositoryAndStoresPage()
     {
-        var key = $"{CacheKeys.Products.GetAll()}:p:2:s:10";
+        var key = $"{CacheKeys.Products.GetAll()}:p:2:s:10:q::sort::Desc";
         var repositoryPage = new PagedResult<Product>(
             [
                 new Product
@@ -107,7 +117,9 @@ public sealed class CacheTests
             .Setup(x => x.GetAsync<PagedResult<ProductDto>>(key, CancellationToken.None))
             .ReturnsAsync((PagedResult<ProductDto>?)null);
         _productRepository
-            .Setup(x => x.GetAll(2, 10, CancellationToken.None))
+            .Setup(x =>
+                x.GetAll(2, 10, CancellationToken.None, false, null, null, SortDirection.Desc)
+            )
             .ReturnsAsync(repositoryPage);
 
         var handler = new GetAllProductsHandler(_repository.Object, _cache.Object);
@@ -121,7 +133,10 @@ public sealed class CacheTests
             Assert.That(result.PageSize, Is.EqualTo(10));
             Assert.That(result.TotalCount, Is.EqualTo(11));
         });
-        _productRepository.Verify(x => x.GetAll(2, 10, CancellationToken.None), Times.Once);
+        _productRepository.Verify(
+            x => x.GetAll(2, 10, CancellationToken.None, false, null, null, SortDirection.Desc),
+            Times.Once
+        );
         VerifyCacheSet(
             key,
             (PagedResult<ProductDto> page) => page.Items.Single().Id == 7,
@@ -130,9 +145,56 @@ public sealed class CacheTests
     }
 
     [Test]
+    public async Task GetAllProducts_CacheMiss_UsesSortInKeyAndRepositoryCall()
+    {
+        var key = $"{CacheKeys.Products.GetAll()}:p:1:s:25:q:desk:sort:Name:Asc";
+        var repositoryPage = new PagedResult<Product>(
+            [
+                new Product
+                {
+                    Id = 8,
+                    Name = "Desk",
+                    Price = 100m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+            ],
+            1,
+            25,
+            1
+        );
+
+        _cache
+            .Setup(x => x.GetAsync<PagedResult<ProductDto>>(key, CancellationToken.None))
+            .ReturnsAsync((PagedResult<ProductDto>?)null);
+        _productRepository
+            .Setup(x =>
+                x.GetAll(1, 25, CancellationToken.None, false, "desk", "Name", SortDirection.Asc)
+            )
+            .ReturnsAsync(repositoryPage);
+
+        var handler = new GetAllProductsHandler(_repository.Object, _cache.Object);
+
+        var result = await handler.Handle(
+            new GetAllProductsQuery(1, 25, "desk", "Name", SortDirection.Asc),
+            CancellationToken.None
+        );
+
+        Assert.That(result.Items.Single().Id, Is.EqualTo(8));
+        _productRepository.Verify(
+            x => x.GetAll(1, 25, CancellationToken.None, false, "desk", "Name", SortDirection.Asc),
+            Times.Once
+        );
+        VerifyCacheSet(
+            key,
+            (PagedResult<ProductDto> page) => page.Items.Single().Id == 8,
+            TimeSpan.FromDays(30)
+        );
+    }
+
+    [Test]
     public async Task GetNoCallList_CacheMiss_UsesNormalizedSearchKeyAndStoresResult()
     {
-        var key = $"{CacheKeys.NoCallList}:p:1:s:12:q:contoso";
+        var key = $"{CacheKeys.NoCallList}:p:1:s:12:q:contoso:sort::Desc";
         var repositoryPage = new PagedResult<NoCallListEntryDto>(
             [new NoCallListEntryDto { Id = 4, ContactName = "Contoso Contact" }],
             1,
@@ -144,7 +206,9 @@ public sealed class CacheTests
             .Setup(x => x.GetAsync<PagedResult<NoCallListEntryDto>>(key, CancellationToken.None))
             .ReturnsAsync((PagedResult<NoCallListEntryDto>?)null);
         _noCallListRepository
-            .Setup(x => x.GetAll(1, 12, "  Contoso  ", CancellationToken.None))
+            .Setup(x =>
+                x.GetAll(1, 12, "  Contoso  ", CancellationToken.None, null, SortDirection.Desc)
+            )
             .ReturnsAsync(repositoryPage);
 
         var handler = new GetNoCallListHandler(
@@ -161,7 +225,7 @@ public sealed class CacheTests
 
         Assert.That(result.Items.Single().Id, Is.EqualTo(4));
         _noCallListRepository.Verify(
-            x => x.GetAll(1, 12, "  Contoso  ", CancellationToken.None),
+            x => x.GetAll(1, 12, "  Contoso  ", CancellationToken.None, null, SortDirection.Desc),
             Times.Once
         );
         VerifyCacheSet(
@@ -172,12 +236,57 @@ public sealed class CacheTests
     }
 
     [Test]
+    public async Task GetNoCallList_CacheMiss_UsesSortInKeyAndRepositoryCall()
+    {
+        var key = $"{CacheKeys.NoCallList}:p:1:s:12:q:contoso:sort:Entity:Asc";
+        var repositoryPage = new PagedResult<NoCallListEntryDto>(
+            [new NoCallListEntryDto { Id = 5, CompanyName = "Contoso" }],
+            1,
+            12,
+            1
+        );
+
+        _cache
+            .Setup(x => x.GetAsync<PagedResult<NoCallListEntryDto>>(key, CancellationToken.None))
+            .ReturnsAsync((PagedResult<NoCallListEntryDto>?)null);
+        _noCallListRepository
+            .Setup(x =>
+                x.GetAll(1, 12, "  Contoso  ", CancellationToken.None, "Entity", SortDirection.Asc)
+            )
+            .ReturnsAsync(repositoryPage);
+
+        var handler = new GetNoCallListHandler(
+            new Mock<ILogger<CheckContactNoCallHandler>>().Object,
+            _currentUser.Object,
+            _repository.Object,
+            _cache.Object
+        );
+
+        var result = await handler.Handle(
+            new GetNoCallListQuery(1, 12, "  Contoso  ", "Entity", SortDirection.Asc),
+            CancellationToken.None
+        );
+
+        Assert.That(result.Items.Single().Id, Is.EqualTo(5));
+        _noCallListRepository.Verify(
+            x =>
+                x.GetAll(1, 12, "  Contoso  ", CancellationToken.None, "Entity", SortDirection.Asc),
+            Times.Once
+        );
+        VerifyCacheSet(
+            key,
+            (PagedResult<NoCallListEntryDto> page) => page.Items.Single().Id == 5,
+            TimeSpan.FromHours(1)
+        );
+    }
+
+    [Test]
     public async Task GetAllEmployees_ManagerCacheMiss_UsesManagedTeamKeyAndStoresResult()
     {
         _currentUser.SetupGet(x => x.EmployeeId).Returns(10);
         _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
-        var key = $"{CacheKeys.Employees.GetAllManagedBy(10)}:p:1:s:25:q:rep";
+        var key = $"{CacheKeys.Employees.GetAllManagedBy(10)}:p:1:s:25:q:rep:sort::Desc";
         var repositoryPage = new PagedResult<EmployeeDto>(
             [
                 new EmployeeDto
@@ -196,7 +305,9 @@ public sealed class CacheTests
             .Setup(x => x.GetAsync<PagedResult<EmployeeDto>>(key, CancellationToken.None))
             .ReturnsAsync((PagedResult<EmployeeDto>?)null);
         _employeeRepository
-            .Setup(x => x.GetByManagerId(10, 1, 25, CancellationToken.None, "rep"))
+            .Setup(x =>
+                x.GetByManagerId(10, 1, 25, CancellationToken.None, "rep", null, SortDirection.Desc)
+            )
             .ReturnsAsync(repositoryPage);
 
         var handler = new GetAllEmployeesHandler(
@@ -213,7 +324,16 @@ public sealed class CacheTests
 
         Assert.That(result.Items.Single().Id, Is.EqualTo(20));
         _employeeRepository.Verify(
-            x => x.GetByManagerId(10, 1, 25, CancellationToken.None, "rep"),
+            x =>
+                x.GetByManagerId(
+                    10,
+                    1,
+                    25,
+                    CancellationToken.None,
+                    "rep",
+                    null,
+                    SortDirection.Desc
+                ),
             Times.Once
         );
         _employeeRepository.Verify(
@@ -222,7 +342,10 @@ public sealed class CacheTests
                     It.IsAny<int>(),
                     It.IsAny<int>(),
                     CancellationToken.None,
-                    It.IsAny<string?>()
+                    It.IsAny<string?>(),
+                    It.IsAny<bool>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<SortDirection>()
                 ),
             Times.Never
         );

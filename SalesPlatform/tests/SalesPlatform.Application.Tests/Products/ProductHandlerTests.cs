@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Products.Commands;
 using SalesPlatform.Application.Products.Handlers;
@@ -463,6 +464,43 @@ namespace SalesPlatform.Application.Tests.Products
             );
 
             Assert.That(result.Items, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public async Task GetAllProducts_PassesSearchAndSortToRepository()
+        {
+            _productRepo
+                .Setup(x =>
+                    x.GetAll(
+                        1,
+                        25,
+                        CancellationToken.None,
+                        false,
+                        "phone",
+                        "Name",
+                        SortDirection.Asc
+                    )
+                )
+                .ReturnsAsync(new PagedResult<Product>([], 1, 25, 0));
+
+            await _getAllHandler.Handle(
+                new GetAllProductsQuery(1, 25, "phone", "Name", SortDirection.Asc),
+                CancellationToken.None
+            );
+
+            _productRepo.Verify(
+                x =>
+                    x.GetAll(
+                        1,
+                        25,
+                        CancellationToken.None,
+                        false,
+                        "phone",
+                        "Name",
+                        SortDirection.Asc
+                    ),
+                Times.Once
+            );
         }
     }
 }

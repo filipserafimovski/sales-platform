@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.NoCallList.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -46,7 +47,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int page,
             int pageSize,
             string? search,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
     }
 }

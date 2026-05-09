@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -12,6 +13,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             IOrderRepository
     {
+        private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
+            string,
+            string
+        >(StringComparer.OrdinalIgnoreCase)
+        {
+            ["OrderId"] = "o.Id",
+            ["CreatedAt"] = "o.CreatedAt",
+            ["TotalAmount"] = "o.TotalAmount",
+        };
+
         public async Task<long> Create(Order order, CancellationToken cancellationToken)
         {
             var sql = $"""
@@ -38,21 +49,31 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int pageSize,
             string? search,
             CancellationToken cancellationToken,
-            bool deletedOnly = false
+            bool deletedOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
             var sql = new StringBuilder();
+
             AppendOrderSelect(sql, asDto: true);
+
             sql.AppendLine("WHERE o.IsDeleted = @deletedOnly");
+
             AppendOrderSearchPredicate(sql);
-            sql.AppendLine(
-                """
-                ORDER BY o.CreatedAt DESC, o.Id DESC
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "o.CreatedAt DESC, o.Id DESC",
+                "o.Id DESC"
             );
+            sql.AppendLine($"ORDER BY {orderBy}");
+
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var orders = new List<OrderDto>();
             var offset = (page - 1) * pageSize;
@@ -106,6 +127,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 """
                     AND (
                         @search IS NULL
+                        OR CAST(o.Id AS CHAR) LIKE @search
                         OR c.Name LIKE @search
                         OR c.Email LIKE @search
                         OR e.Name LIKE @search
@@ -169,34 +191,35 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             long companyId,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
-            const string countSql = """
-                SELECT COUNT(*)
-                FROM operations_Orders o
-                JOIN sales_Leads l ON o.LeadId = l.Id
-                JOIN sales_Contacts c ON l.ContactId = c.Id
-                WHERE c.CompanyId = @companyId
-                    AND o.IsDeleted = 0;
-                """;
-
             var sql = new StringBuilder();
+
             AppendOrderSelect(sql, asDto: true);
+
             sql.AppendLine(
                 """
                 WHERE c.CompanyId = @companyId
                     AND o.IsDeleted = 0
-                ORDER BY o.CreatedAt DESC, o.Id DESC
-                LIMIT @limit OFFSET @offset;
                 """
             );
 
-            var list = new List<OrderDto>();
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "o.CreatedAt DESC, o.Id DESC",
+                "o.Id DESC"
+            );
+            sql.AppendLine($"ORDER BY {orderBy}");
 
-            await using var countCmd = await CreateCommand(countSql, cancellationToken);
-            countCmd.AddParameter("@companyId", companyId);
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+
+            var list = new List<OrderDto>();
+            var totalCount = await CountOrdersByCompany(companyId, cancellationToken);
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@companyId", companyId);
@@ -210,6 +233,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return new PagedResult<OrderDto>(list, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountOrdersByCompany(
+            long companyId,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                JOIN sales_Leads l ON o.LeadId = l.Id
+                JOIN sales_Contacts c ON l.ContactId = c.Id
+                WHERE c.CompanyId = @companyId
+                    AND o.IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@companyId", companyId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
         }
 
         public async Task<int> SoftDelete(long id, CancellationToken cancellationToken)
@@ -290,7 +333,10 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             IReadOnlyList<long> salesRepIds,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            string? search,
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             if (salesRepIds.Count == 0)
@@ -298,34 +344,44 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 return new PagedResult<OrderDto>([], page, pageSize, 0);
             }
 
-            const string countSqlTemplate = """
-                SELECT COUNT(*)
-                FROM operations_Orders o
-                WHERE o.SalesRepId IN (salesRepIds)
-                    AND o.IsDeleted = 0;
-                """;
+            var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
 
             var sql = new StringBuilder();
+
             AppendOrderSelect(sql, asDto: true);
+
             sql.AppendLine(
                 """
                 WHERE o.SalesRepId IN (salesRepIds)
                     AND o.IsDeleted = 0
-                ORDER BY o.CreatedAt DESC, o.Id DESC
-                LIMIT @limit OFFSET @offset;
                 """
+            );
+
+            AppendOrderSearchPredicate(sql);
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "o.CreatedAt DESC, o.Id DESC",
+                "o.Id DESC"
+            );
+            sql.AppendLine($"ORDER BY {orderBy}");
+
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+
+            var totalCount = await CountOrdersBySalesReps(
+                salesRepIds,
+                normalizedSearch,
+                cancellationToken
             );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddInParameters("salesRepId", salesRepIds, out var inClause);
             cmd.CommandText = cmd.CommandText.Replace("salesRepIds", inClause);
+            cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
-
-            await using var countCmd = await CreateCommand(countSqlTemplate, cancellationToken);
-            countCmd.AddInParameters("salesRepId", salesRepIds, out var countInClause);
-            countCmd.CommandText = countCmd.CommandText.Replace("salesRepIds", countInClause);
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var results = new List<OrderDto>();
 
@@ -338,39 +394,72 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             return new PagedResult<OrderDto>(results, page, pageSize, totalCount);
         }
 
+        private async Task<int> CountOrdersBySalesReps(
+            IReadOnlyList<long> salesRepIds,
+            string? normalizedSearch,
+            CancellationToken cancellationToken
+        )
+        {
+            var sql = new StringBuilder(
+                """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                JOIN sales_Leads l ON o.LeadId = l.Id
+                JOIN sales_Contacts c ON l.ContactId = c.Id
+                JOIN operations_Employees e ON o.SalesRepId = e.Id
+                WHERE o.SalesRepId IN (salesRepIds)
+                    AND o.IsDeleted = 0
+                """
+            );
+
+            AppendOrderSearchPredicate(sql);
+            sql.AppendLine(";");
+
+            await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
+            cmd.AddInParameters("salesRepId", salesRepIds, out var inClause);
+            cmd.CommandText = cmd.CommandText.Replace("salesRepIds", inClause);
+            cmd.AddParameter("@search", normalizedSearch);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
         public async Task<PagedResult<OrderDto>> GetByLeadId(
             long leadId,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
-            const string countSql = """
-                SELECT COUNT(*)
-                FROM operations_Orders o
-                WHERE o.LeadId = @leadId
-                    AND o.IsDeleted = 0;
-                """;
-
             var sql = new StringBuilder();
+
             AppendOrderSelect(sql, asDto: true);
+
             sql.AppendLine(
                 """
                 WHERE o.LeadId = @leadId
                     AND o.IsDeleted = 0
-                ORDER BY o.CreatedAt DESC, o.Id DESC
-                LIMIT @limit OFFSET @offset;
                 """
             );
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "o.CreatedAt DESC, o.Id DESC",
+                "o.Id DESC"
+            );
+            sql.AppendLine($"ORDER BY {orderBy}");
+
+            sql.AppendLine("LIMIT @limit OFFSET @offset;");
+
+            var totalCount = await CountOrdersByLead(leadId, cancellationToken);
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@leadId", leadId);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", (page - 1) * pageSize);
-
-            await using var countCmd = await CreateCommand(countSql, cancellationToken);
-            countCmd.AddParameter("@leadId", leadId);
-            var totalCount = Convert.ToInt32(await countCmd.ExecuteScalarAsync(cancellationToken));
 
             var results = new List<OrderDto>();
 
@@ -381,6 +470,21 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             }
 
             return new PagedResult<OrderDto>(results, page, pageSize, totalCount);
+        }
+
+        private async Task<int> CountOrdersByLead(long leadId, CancellationToken cancellationToken)
+        {
+            var sql = """
+                SELECT COUNT(*)
+                FROM operations_Orders o
+                WHERE o.LeadId = @leadId
+                    AND o.IsDeleted = 0;
+                """;
+
+            await using var cmd = await CreateCommand(sql, cancellationToken);
+            cmd.AddParameter("@leadId", leadId);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
         }
 
         public async Task<int> UpdateTotalAmount(

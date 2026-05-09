@@ -31,7 +31,9 @@ namespace SalesPlatform.Application.Leads.Handlers
                 query.PageSize,
                 query.Search,
                 cancellationToken,
-                deletedOnly: true
+                deletedOnly: true,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
         }
     }

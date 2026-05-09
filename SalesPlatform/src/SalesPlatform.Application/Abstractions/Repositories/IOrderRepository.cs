@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Orders.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -13,7 +14,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int pageSize,
             string? search,
             CancellationToken cancellationToken,
-            bool deletedOnly = false
+            bool deletedOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<Order?> GetById(
@@ -28,7 +31,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             long companyId,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<int> SoftDelete(long id, CancellationToken cancellationToken);
@@ -45,14 +50,19 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             IReadOnlyList<long> salesRepIds,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            string? search,
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<PagedResult<OrderDto>> GetByLeadId(
             long leadId,
             int page,
             int pageSize,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<int> UpdateTotalAmount(

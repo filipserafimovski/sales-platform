@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
@@ -18,7 +19,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int pageSize,
             CancellationToken cancellationToken,
             bool deletedOnly = false,
-            string? search = null
+            string? search = null,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<int> Update(Product product, CancellationToken cancellationToken);

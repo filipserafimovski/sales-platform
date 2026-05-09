@@ -1,4 +1,5 @@
-﻿using SalesPlatform.Domain.Entities;
+﻿using SalesPlatform.Application.Common.Sorting;
+using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
 using SalesPlatform.Infrastructure.Data.Repositories;
@@ -237,6 +238,236 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
         }
 
         [Test]
+        public async Task GetAll_WithSearchAndSort_FiltersAndOrdersOrders()
+        {
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 300m,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-2),
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 100m,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-1),
+                },
+                CancellationToken.None
+            );
+
+            var otherContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    Name = "Bob",
+                    Email = "bob@test.com",
+                    CompanyId = _companyId,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = _salesRepId,
+                },
+                CancellationToken.None
+            );
+            var otherLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = otherContactId,
+                    SalesRepId = _salesRepId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = otherLeadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 50m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var orders = await _repository.Orders.GetAll(
+                1,
+                50,
+                "Alice",
+                CancellationToken.None,
+                sortBy: "TotalAmount",
+                sortDirection: SortDirection.Asc
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    orders.Items.Select(o => o.TotalAmount).ToArray(),
+                    Is.EqualTo(new[] { 100m, 300m })
+                );
+                Assert.That(orders.TotalCount, Is.EqualTo(2));
+            });
+        }
+
+        [Test]
+        public async Task GetAll_WithOrderNumberSearch_FindsMatchingOrder()
+        {
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 100m,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-1),
+                },
+                CancellationToken.None
+            );
+            var matchingOrderId = await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 200m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var orders = await _repository.Orders.GetAll(
+                1,
+                50,
+                matchingOrderId.ToString(),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(orders.Items, Has.Count.EqualTo(1));
+                Assert.That(orders.TotalCount, Is.EqualTo(1));
+                Assert.That(orders.Items[0].Id, Is.EqualTo(matchingOrderId));
+            });
+        }
+
+        [Test]
+        public async Task GetBySalesReps_WithSearchAndSort_FiltersAndOrdersScopedOrders()
+        {
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 400m,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-2),
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 200m,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-1),
+                },
+                CancellationToken.None
+            );
+
+            var otherContactId = await _repository.Contacts.Create(
+                new Contact
+                {
+                    Name = "Carol",
+                    Email = "carol@test.com",
+                    CompanyId = _companyId,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = _salesRepId,
+                },
+                CancellationToken.None
+            );
+            var otherLeadId = await _repository.Leads.Create(
+                new Lead
+                {
+                    ContactId = otherContactId,
+                    SalesRepId = _salesRepId,
+                    Status = LeadStatus.Contacted,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = otherLeadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 50m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var orders = await _repository.Orders.GetBySalesReps(
+                [_salesRepId],
+                1,
+                50,
+                "Alice",
+                CancellationToken.None,
+                sortBy: "TotalAmount",
+                sortDirection: SortDirection.Desc
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    orders.Items.Select(o => o.TotalAmount).ToArray(),
+                    Is.EqualTo(new[] { 400m, 200m })
+                );
+                Assert.That(orders.TotalCount, Is.EqualTo(2));
+            });
+        }
+
+        [Test]
+        public async Task GetBySalesReps_WithOrderNumberSearch_FindsMatchingScopedOrder()
+        {
+            await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 100m,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-1),
+                },
+                CancellationToken.None
+            );
+            var matchingOrderId = await _repository.Orders.Create(
+                new Order
+                {
+                    LeadId = _leadId,
+                    SalesRepId = _salesRepId,
+                    TotalAmount = 200m,
+                    CreatedAt = DateTime.UtcNow,
+                },
+                CancellationToken.None
+            );
+
+            var orders = await _repository.Orders.GetBySalesReps(
+                [_salesRepId],
+                1,
+                50,
+                matchingOrderId.ToString(),
+                CancellationToken.None
+            );
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(orders.Items, Has.Count.EqualTo(1));
+                Assert.That(orders.TotalCount, Is.EqualTo(1));
+                Assert.That(orders.Items[0].Id, Is.EqualTo(matchingOrderId));
+            });
+        }
+
+        [Test]
         public async Task Restore_RestoresSoftDeletedOrder()
         {
             var orderId = await _repository.Orders.Create(
@@ -358,6 +589,7 @@ namespace SalesPlatform.Infrastructure.Tests.Repositories
                 [_salesRepId],
                 1,
                 50,
+                null,
                 CancellationToken.None
             );
             Assert.Multiple(() =>

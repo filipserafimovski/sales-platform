@@ -5,6 +5,7 @@ using SalesPlatform.Application.Abstractions.Caching;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Caching;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.Orders.Commands;
 using SalesPlatform.Application.Orders.DTOs;
@@ -449,6 +450,49 @@ namespace SalesPlatform.Application.Tests.Orders
         }
 
         [Test]
+        public async Task GetAllOrders_PassesSearchAndSortToRepository()
+        {
+            _orderRepo
+                .Setup(x =>
+                    x.GetAll(
+                        1,
+                        25,
+                        "Alice",
+                        CancellationToken.None,
+                        false,
+                        "TotalAmount",
+                        SortDirection.Asc
+                    )
+                )
+                .ReturnsAsync(new PagedResult<OrderDto>([], 1, 25, 0));
+
+            await _getAllHandler.Handle(
+                new GetAllOrdersQuery(
+                    1,
+                    25,
+                    Search: "Alice",
+                    SortBy: "TotalAmount",
+                    SortDirection: SortDirection.Asc
+                ),
+                CancellationToken.None
+            );
+
+            _orderRepo.Verify(
+                x =>
+                    x.GetAll(
+                        1,
+                        25,
+                        "Alice",
+                        CancellationToken.None,
+                        false,
+                        "TotalAmount",
+                        SortDirection.Asc
+                    ),
+                Times.Once
+            );
+        }
+
+        [Test]
         public async Task GetAllOrders_AdminManagerScope_ReturnsManagedRepOrders()
         {
             var list = new List<OrderDto>
@@ -465,6 +509,7 @@ namespace SalesPlatform.Application.Tests.Orders
                         It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new[] { 3L, 4L })),
                         1,
                         25,
+                        null,
                         CancellationToken.None
                     )
                 )

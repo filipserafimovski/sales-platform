@@ -22,7 +22,9 @@ namespace SalesPlatform.Application.Employees.Handlers
                 query.PageSize,
                 cancellationToken,
                 query.Search,
-                inactiveOnly: true
+                inactiveOnly: true,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
         }
     }

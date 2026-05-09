@@ -1,4 +1,5 @@
 ﻿using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Domain.Entities;
 
@@ -21,7 +22,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int pageSize,
             CancellationToken cancellationToken,
             string? search = null,
-            bool inactiveOnly = false
+            bool inactiveOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<int> Update(Employee employee, CancellationToken cancellationToken);
@@ -42,7 +45,9 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             int page,
             int pageSize,
             CancellationToken cancellationToken,
-            string? search = null
+            string? search = null,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         );
 
         Task<bool> IsManagedBy(

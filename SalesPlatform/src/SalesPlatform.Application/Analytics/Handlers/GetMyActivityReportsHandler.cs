@@ -23,7 +23,9 @@ public sealed class GetMyActivityReportsHandler(
             currentUser.EmployeeId,
             query.Page,
             query.PageSize,
-            cancellationToken
+            cancellationToken,
+            sortBy: query.SortBy,
+            sortDirection: query.SortDirection
         );
 
         logger.LogInformation(

@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Common.Pagination;
+using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Leads.DTOs;
 using SalesPlatform.Domain.Constants;
 using SalesPlatform.Domain.Entities;
@@ -14,6 +15,15 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         : RepositoryBase(unitOfWork),
             ILeadRepository
     {
+        private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
+            string,
+            string
+        >(StringComparer.OrdinalIgnoreCase)
+        {
+            ["CreatedAt"] = "l.CreatedAt",
+            ["Status"] = "l.Status",
+        };
+
         public async Task<long> Create(Lead lead, CancellationToken cancellationToken)
         {
             var sql = $"""
@@ -90,7 +100,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int pageSize,
             string? search,
             CancellationToken cancellationToken,
-            bool deletedOnly = false
+            bool deletedOnly = false,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
@@ -98,18 +110,25 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
+
             sb.AppendLine(
                 """
                 WHERE l.IsDeleted = @deletedOnly
                 """
             );
+
             AppendLeadSearchPredicate(sb, includeEmployeeName: true);
-            sb.AppendLine(
-                """
-                ORDER BY l.CreatedAt DESC, l.Id DESC
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "l.CreatedAt DESC, l.Id DESC",
+                "l.Id DESC"
             );
+            sb.AppendLine($"ORDER BY {orderBy}");
+
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             var totalCount = await CountLeads(deletedOnly, normalizedSearch, cancellationToken);
 
@@ -296,7 +315,9 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             int page,
             int pageSize,
             string? search,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            string? sortBy = null,
+            SortDirection sortDirection = SortDirection.Desc
         )
         {
             var normalizedSearch = string.IsNullOrWhiteSpace(search) ? null : $"%{search.Trim()}%";
@@ -304,19 +325,26 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var sb = new StringBuilder();
 
             AppendLeadSelect(sb, asDto: true);
+
             sb.AppendLine(
                 """
                 WHERE l.SalesRepId = @salesRepId
                 AND l.IsDeleted = 0
                 """
             );
+
             AppendLeadSearchPredicate(sb, includeEmployeeName: false);
-            sb.AppendLine(
-                """
-                ORDER BY l.CreatedAt DESC, l.Id DESC
-                LIMIT @limit OFFSET @offset;
-                """
+
+            var orderBy = SqlSortBuilder.Build(
+                sortBy,
+                sortDirection,
+                SortColumns,
+                "l.CreatedAt DESC, l.Id DESC",
+                "l.Id DESC"
             );
+            sb.AppendLine($"ORDER BY {orderBy}");
+
+            sb.AppendLine("LIMIT @limit OFFSET @offset;");
 
             await using var cmd = await CreateCommand(sb.ToString(), cancellationToken);
             cmd.AddParameter("@salesRepId", salesRepId);

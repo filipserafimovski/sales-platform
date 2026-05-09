@@ -257,7 +257,9 @@ namespace SalesPlatform.Api.Controllers
             var reports = await dispatcher.Send(
                 new GetMyActivityReportsQuery(
                     pagedRequest.GetNormalizedPage(),
-                    pagedRequest.GetNormalizedPageSize()
+                    pagedRequest.GetNormalizedPageSize(),
+                    pagedRequest.GetNormalizedSortBy(),
+                    pagedRequest.GetNormalizedSortDirection()
                 ),
                 cancellationToken
             );

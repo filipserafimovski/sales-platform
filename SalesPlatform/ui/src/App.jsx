@@ -1,6 +1,7 @@
 import {
   ArchiveRestore,
   ArrowRight,
+  ArrowUpDown,
   BarChart3,
   BriefcaseBusiness,
   Building2,
@@ -182,6 +183,7 @@ import {
 const sessionKey = "sales-platform-ui-v2-session";
 const workspaceKey = "sales-platform-ui-v2-workspace";
 const operationalPageSize = 10;
+const pageSizeOptions = [10, 25, 50, 100];
 const softDeletedLeadTargetError =
   "Contact or company already exists but is marked for deletion";
 const softDeletedCompanyError = "Company already exists but is marked for deletion";
@@ -206,6 +208,37 @@ const followupResults = [
   { label: "Bought", value: 1 },
   { label: "Declined", value: 2 },
 ];
+
+const defaultSort = { sortBy: null, sortDirection: "desc" };
+
+function getSortParams(sort) {
+  return sort?.sortBy
+    ? { sortBy: sort.sortBy, sortDirection: sort.sortDirection || "desc" }
+    : {};
+}
+
+function nextSort(currentSort, sortBy, defaultDirection = "asc") {
+  if (currentSort?.sortBy !== sortBy) {
+    return { sortBy, sortDirection: defaultDirection };
+  }
+
+  return {
+    sortBy,
+    sortDirection: currentSort.sortDirection === "asc" ? "desc" : "asc",
+  };
+}
+
+function sortableColumn(label, sortBy, sort, setSort, setPage, defaultDirection = "asc") {
+  return {
+    label,
+    sortBy,
+    sortDirection: sort?.sortBy === sortBy ? sort.sortDirection : null,
+    onSort: () => {
+      setSort((current) => nextSort(current, sortBy, defaultDirection));
+      setPage?.(1);
+    },
+  };
+}
 
 const reportStatusLabels = {
   0: "Queued",
@@ -1582,53 +1615,121 @@ function StatusPill({ children, tone = "neutral" }) {
   );
 }
 
-function Pager({ page, setPage, totalPages, compact = false, className = "" }) {
-  if (!totalPages || totalPages <= 1) {
+function Pager({
+  controls = null,
+  page,
+  pageSize,
+  setPage,
+  setPageSize,
+  totalPages,
+  compact = false,
+  className = "",
+}) {
+  const hasPageSize = pageSize && setPageSize;
+
+  if ((!totalPages || totalPages <= 1) && !hasPageSize && !controls) {
     return null;
   }
 
+  const normalizedTotalPages = Math.max(1, totalPages || 1);
+
   return (
-    <Pagination
+    <div
       className={cn(
-        "w-full rounded-xl border border-white/10 bg-[var(--panel)] text-[9px] text-slate-400 sm:text-sm",
-        compact ? "px-1.5 py-1.5 sm:px-2 sm:py-2" : "px-2 py-2 sm:px-3 sm:py-2.5",
+        "flex w-full flex-row items-center justify-between gap-3 rounded-lg border border-white/10 bg-[var(--panel)] px-2 py-2 text-slate-400 sm:gap-6",
+        compact ? "sm:px-2 sm:py-2" : "sm:px-3 sm:py-2.5",
         className
       )}
     >
-      <PaginationContent className="w-full flex-nowrap justify-between gap-0.5 sm:justify-center sm:gap-2">
-        <PaginationItem className="min-w-0 flex-1 sm:flex-none">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-5 w-full px-1.5 text-[9px] text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white sm:h-6 sm:w-auto sm:px-2.5 sm:text-xs"
-            type="button"
-            onClick={() => setPage((current) => Math.max(1, current - 1))}
-            disabled={page <= 1}
-          >
-            <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
-            Prev
-          </Button>
-        </PaginationItem>
-        <PaginationItem className="shrink-0">
-          <span className="block whitespace-nowrap px-1 text-center text-[9px] uppercase tracking-[0.1em] text-slate-500 sm:px-2 sm:text-left sm:text-xs sm:tracking-[0.14em]">
-            Page {page}/{totalPages}
-          </span>
-        </PaginationItem>
-        <PaginationItem className="min-w-0 flex-1 sm:flex-none">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-5 w-full px-1.5 text-[9px] text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white sm:h-6 sm:w-auto sm:px-2.5 sm:text-xs"
-            type="button"
-            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
-            disabled={page >= totalPages}
-          >
-            Next
-            <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
-          </Button>
-        </PaginationItem>
-      </PaginationContent>
-    </Pagination>
+      <Pagination className="min-w-0 flex-1 text-[9px] sm:text-sm">
+        <PaginationContent className="w-full flex-nowrap justify-between gap-0.5 sm:justify-start sm:gap-2">
+          <PaginationItem className="min-w-0 flex-1 sm:flex-none">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-full px-1.5 text-[9px] text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white sm:w-auto sm:px-2.5 sm:text-xs"
+              type="button"
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={page <= 1}
+            >
+              <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4" />
+              <span className="max-[420px]:hidden">Prev</span>
+            </Button>
+          </PaginationItem>
+          <PaginationItem className="shrink-0">
+            <span className="block whitespace-nowrap px-1 text-center text-[9px] uppercase tracking-[0.1em] text-slate-500 sm:px-2 sm:text-left sm:text-xs sm:tracking-[0.14em]">
+              <span className="hidden sm:inline">Page </span>
+              {page}/{normalizedTotalPages}
+            </span>
+          </PaginationItem>
+          <PaginationItem className="min-w-0 flex-1 sm:flex-none">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 w-full px-1.5 text-[9px] text-slate-300 hover:bg-[var(--panel-soft)] hover:text-white sm:w-auto sm:px-2.5 sm:text-xs"
+              type="button"
+              onClick={() => setPage((current) => Math.min(normalizedTotalPages, current + 1))}
+              disabled={page >= normalizedTotalPages}
+            >
+              <span className="max-[420px]:hidden">Next</span>
+              <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4" />
+            </Button>
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+      {controls || hasPageSize ? (
+        <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
+          {controls}
+          {hasPageSize ? (
+            <>
+              <span className="max-[430px]:hidden text-[9px] uppercase tracking-[0.12em] text-slate-500 sm:text-[10px]">
+                Rows
+              </span>
+              <PageSizeSelect pageSize={pageSize} setPage={setPage} setPageSize={setPageSize} />
+            </>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PageSizeSelect({ pageSize, setPage, setPageSize }) {
+  return (
+    <SelectField
+      className="h-7 w-[68px] border-white/10 px-2 text-xs"
+      value={String(pageSize)}
+      onChange={(event) => {
+        setPageSize(Number(event.target.value));
+        setPage?.(1);
+      }}
+    >
+      {pageSizeOptions.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </SelectField>
+  );
+}
+
+function SortSelect({ className, options, setPage, setSort, sort }) {
+  return (
+    <SelectField
+      className={cn("h-8 w-full text-xs sm:w-[150px]", className)}
+      value={`${sort.sortBy || ""}:${sort.sortDirection || "desc"}`}
+      onChange={(event) => {
+        const [sortBy, sortDirection] = event.target.value.split(":");
+        setSort({ sortBy, sortDirection });
+        setPage?.(1);
+      }}
+    >
+      {options.map((option) => (
+        <option key={`${option.sortBy}:${option.sortDirection}`} value={`${option.sortBy}:${option.sortDirection}`}>
+          {option.label}
+        </option>
+      ))}
+    </SelectField>
   );
 }
 
@@ -1691,7 +1792,27 @@ function RowTable({ columns, rows, emptyMessage = "No rows returned." }) {
                   typeof column === "string" ? "" : column.className
                 )}
               >
-                {typeof column === "string" ? column : column.label}
+                {typeof column === "string" || !column.onSort ? (
+                  typeof column === "string" ? column : column.label
+                ) : (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 text-left uppercase tracking-[inherit] text-inherit hover:text-white"
+                    onClick={column.onSort}
+                  >
+                    {column.label}
+                    {column.sortDirection ? (
+                      <ChevronDown
+                        className={cn(
+                          "h-3 w-3 transition-transform",
+                          column.sortDirection === "asc" && "rotate-180"
+                        )}
+                      />
+                    ) : (
+                      <ArrowUpDown className="h-3 w-3 opacity-60" />
+                    )}
+                  </button>
+                )}
               </TableHead>
             ))}
           </TableRow>
@@ -2310,6 +2431,8 @@ function TeamPage({
   const [refreshTick, setRefreshTick] = useState(0);
   const [selectedManagerId, setSelectedManagerId] = useState("");
   const [teamPage, setTeamPage] = useState(1);
+  const [teamPageSize, setTeamPageSize] = useState(operationalPageSize);
+  const [teamSort, setTeamSort] = useState({ sortBy: "Name", sortDirection: "asc" });
   const navigate = useNavigate();
 
   const loadTeamData = async () => {
@@ -2405,9 +2528,21 @@ function TeamPage({
             Number(item.managerId) === Number(selectedManager.id)
         )
       : state.employees.filter((item) => item.role === "SalesRep");
-  const teamPageSize = 10;
-  const pagedMembers = selectedMembers.slice((teamPage - 1) * teamPageSize, teamPage * teamPageSize);
-  const teamTotalPages = Math.max(1, Math.ceil(selectedMembers.length / teamPageSize));
+  const sortedMembers = [...selectedMembers].sort((left, right) => {
+    const direction = teamSort.sortDirection === "asc" ? 1 : -1;
+    const leftValue =
+      teamSort.sortBy === "CreatedAt"
+        ? new Date(left.createdAt || 0).getTime()
+        : String(left.name || "");
+    const rightValue =
+      teamSort.sortBy === "CreatedAt"
+        ? new Date(right.createdAt || 0).getTime()
+        : String(right.name || "");
+
+    return leftValue > rightValue ? direction : leftValue < rightValue ? -direction : 0;
+  });
+  const pagedMembers = sortedMembers.slice((teamPage - 1) * teamPageSize, teamPage * teamPageSize);
+  const teamTotalPages = Math.max(1, Math.ceil(sortedMembers.length / teamPageSize));
   const deactivationManagedCount =
     deactivationMember?.role === "SalesManager"
       ? state.employees.filter(
@@ -2671,7 +2806,13 @@ function TeamPage({
                   </div>
                   <div className="hidden sm:block">
                     <RowTable
-                      columns={["Sales rep", "Email", "Current product", "Actions"]}
+                      columns={[
+                        sortableColumn("Sales rep", "Name", teamSort, setTeamSort, setTeamPage),
+                        "Email",
+                        "Current product",
+                        sortableColumn("Created", "CreatedAt", teamSort, setTeamSort, setTeamPage, "desc"),
+                        "Actions",
+                      ]}
                       rows={pagedMembers.map((member) => (
                         <TableRow key={member.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                           <TableCell className="px-3 py-3">
@@ -2694,6 +2835,9 @@ function TeamPage({
                             {products.find((item) => String(item.id) === getSelectedProductId(member))?.name ||
                               member.currentProductName ||
                               "—"}
+                          </TableCell>
+                          <TableCell className="px-3 py-3 text-sm text-slate-400">
+                            {formatDate(member.createdAt)}
                           </TableCell>
                           <TableCell className="px-3 py-3">
                             <RowActionMenu
@@ -2725,7 +2869,13 @@ function TeamPage({
                       ))}
                     />
                   </div>
-                  <Pager page={teamPage} setPage={setTeamPage} totalPages={teamTotalPages} />
+                  <Pager
+                    page={teamPage}
+                    pageSize={teamPageSize}
+                    setPage={setTeamPage}
+                    setPageSize={setTeamPageSize}
+                    totalPages={teamTotalPages}
+                  />
                 </DataShell>
               ) : (
                 <EmptyState title="No subordinate reps" description="This manager has no sales reps assigned." />
@@ -2925,8 +3075,9 @@ function LeadsPage({
   toast,
   workspace,
 }) {
-  const leadsPageSize = operationalPageSize;
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(operationalPageSize);
+  const [sort, setSort] = useState({ sortBy: "CreatedAt", sortDirection: "desc" });
   const [search, setSearch] = useState(() => workspace?.pendingLeadSearch || "");
   const deferredSearch = useDeferredValue(search);
   const [state, setState] = useState({ data: null, error: "", loading: true });
@@ -3005,8 +3156,9 @@ function LeadsPage({
     api
       .getLeadsBySalesRep(scope.employeeId, {
         page,
-        pageSize: leadsPageSize,
+        pageSize,
         search: deferredSearch.trim() || null,
+        ...getSortParams(sort),
       })
       .then((data) => {
         if (!active) {
@@ -3030,7 +3182,7 @@ function LeadsPage({
     return () => {
       active = false;
     };
-  }, [api, deferredSearch, page, scope.employeeId, scope.valid]);
+  }, [api, deferredSearch, page, pageSize, scope.employeeId, scope.valid, sort]);
 
   const activeLeadDetail = activeLead?.detail || null;
 
@@ -3220,8 +3372,9 @@ function LeadsPage({
       if (scope.valid) {
         const refreshed = await api.getLeadsBySalesRep(scope.employeeId, {
           page,
-          pageSize: leadsPageSize,
+          pageSize,
           search: deferredSearch.trim() || null,
+          ...getSortParams(sort),
         });
 
         if (!(refreshed.items || []).length && page > 1) {
@@ -3360,30 +3513,48 @@ function LeadsPage({
         ) : null
       }
     >
-      <div className="grid w-full gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(240px,280px)_minmax(0,1fr)] xl:items-center xl:gap-4">
-        <div className="min-w-0 xl:justify-self-start">
+      <div className="grid w-full gap-2 xl:grid-cols-[minmax(0,1fr)_minmax(440px,520px)_minmax(0,1fr)] xl:items-center xl:gap-4">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center xl:justify-self-start">
           {scope.valid ? (
-            <InputGroup className="h-8 w-full min-w-0 border-white/10 bg-[var(--field)] xl:max-w-[520px]">
-              <InputGroupAddon>
-                <Search className="h-3.5 w-3.5" />
-              </InputGroupAddon>
-              <InputGroupInput
-                className="h-8 text-[11px] text-white placeholder:text-slate-500 md:h-9 md:text-sm"
-                placeholder="Search leads"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </InputGroup>
+            <>
+              <InputGroup className="h-8 w-full min-w-0 border-white/10 bg-[var(--field)] xl:max-w-[360px]">
+                <InputGroupAddon>
+                  <Search className="h-3.5 w-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  className="h-8 text-[11px] text-white placeholder:text-slate-500 md:h-9 md:text-sm"
+                  placeholder="Search leads"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </InputGroup>
+            </>
           ) : null}
         </div>
         <div className="flex justify-start xl:justify-center xl:justify-self-center">
           {scope.valid ? (
             <Pager
               page={page}
+              pageSize={pageSize}
               setPage={setPage}
+              setPageSize={setPageSize}
               totalPages={state.data?.totalPages || 1}
               compact
-              className="w-full xl:max-w-[280px]"
+              className="w-full xl:max-w-[520px]"
+              controls={
+                <SortSelect
+                  className="h-7 w-[112px] text-[11px] sm:w-[132px] sm:text-xs"
+                  options={[
+                    { label: "Newest", sortBy: "CreatedAt", sortDirection: "desc" },
+                    { label: "Oldest", sortBy: "CreatedAt", sortDirection: "asc" },
+                    { label: "Status A-Z", sortBy: "Status", sortDirection: "asc" },
+                    { label: "Status Z-A", sortBy: "Status", sortDirection: "desc" },
+                  ]}
+                  setPage={setPage}
+                  setSort={setSort}
+                  sort={sort}
+                />
+              }
             />
           ) : null}
         </div>
@@ -3581,8 +3752,9 @@ function LeadsPage({
                                   toast.show("Lead status updated.");
                                   const refreshed = await api.getLeadsBySalesRep(scope.employeeId, {
                                     page,
-                                    pageSize: leadsPageSize,
+                                    pageSize,
                                     search: deferredSearch.trim() || null,
+                                    ...getSortParams(sort),
                                   });
                                   setState({ data: refreshed, error: "", loading: false });
                                   const updatedLead =
@@ -3864,10 +4036,11 @@ function LeadsPage({
         onRefresh={async () => {
           if (scope.valid) {
             const data = await api.getLeadsBySalesRep(scope.employeeId, {
-              page,
-              pageSize: leadsPageSize,
-              search: deferredSearch.trim() || null,
-            });
+          page,
+          pageSize,
+          search: deferredSearch.trim() || null,
+          ...getSortParams(sort),
+        });
             setState({ data, error: "", loading: false });
             if (activeLead) {
               await openLead(activeLead.base);
@@ -4446,6 +4619,7 @@ function FollowUpsPage({
 }) {
   const [pendingPage, setPendingPage] = useState(1);
   const [todayPage, setTodayPage] = useState(1);
+  const [queuePageSize, setQueuePageSize] = useState(operationalPageSize);
   const [queueView, setQueueView] = useState("today");
   const [queueRefreshTick, setQueueRefreshTick] = useState(0);
   const [state, setState] = useState({ data: null, error: "", loading: true });
@@ -4515,12 +4689,12 @@ function FollowUpsPage({
     const pendingPromise = api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
       excludeDueToday: true,
       page: pendingPage,
-      pageSize: operationalPageSize,
+      pageSize: queuePageSize,
     });
     const todayPromise = api.getFollowUpsToday({
       employeeId: scope.employeeId || currentUser.employeeId,
       page: todayPage,
-      pageSize: operationalPageSize,
+      pageSize: queuePageSize,
     });
 
     Promise.all([pendingPromise, todayPromise])
@@ -4558,6 +4732,7 @@ function FollowUpsPage({
     currentRole,
     currentUser.employeeId,
     pendingPage,
+    queuePageSize,
     queueRefreshTick,
     scope.employeeId,
     scope.valid,
@@ -4649,9 +4824,9 @@ function FollowUpsPage({
             description={activeQueueMeta.description}
             className="w-full max-w-[1280px] border-white/8 shadow-none"
             action={
-              <div className="w-full sm:w-[220px]">
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                 <SelectField
-                  className="h-8 text-xs"
+                  className="h-8 w-full text-xs sm:w-[220px]"
                   value={queueView}
                   onChange={(event) => setQueueView(event.target.value)}
                 >
@@ -4747,7 +4922,17 @@ function FollowUpsPage({
                 ))}
               />
             </div>
-            <Pager page={activeQueuePage} setPage={setActiveQueuePage} totalPages={activeQueue?.totalPages || 1} />
+            <Pager
+              page={activeQueuePage}
+              pageSize={queuePageSize}
+              setPage={setActiveQueuePage}
+              setPageSize={(nextPageSize) => {
+                setQueuePageSize(nextPageSize);
+                setPendingPage(1);
+                setTodayPage(1);
+              }}
+              totalPages={activeQueue?.totalPages || 1}
+            />
           </DataShell>
           </TableCard>
         </div>
@@ -4761,12 +4946,12 @@ function FollowUpsPage({
           const pending = await api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
             excludeDueToday: true,
             page: pendingPage,
-            pageSize: operationalPageSize,
+            pageSize: queuePageSize,
           });
           const today = await api.getFollowUpsToday({
             employeeId: scope.employeeId || currentUser.employeeId,
             page: todayPage,
-            pageSize: operationalPageSize,
+            pageSize: queuePageSize,
           });
 
           setState({
@@ -4800,6 +4985,10 @@ function FollowUpsPage({
 
 function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorkspace, toast, workspace }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(operationalPageSize);
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+  const [sort, setSort] = useState({ sortBy: "CreatedAt", sortDirection: "desc" });
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeOrder, setActiveOrder] = useState(null);
   const [modal, setModal] = useState(null);
@@ -4808,16 +4997,27 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
   const [confirmDeleteOrder, setConfirmDeleteOrder] = useState(null);
 
   function buildOrdersQuery(targetPage = page) {
+    const baseQuery = {
+      page: targetPage,
+      pageSize,
+      search: deferredQuery.trim() || null,
+      ...getSortParams(sort),
+    };
+
     return focusEmployee?.role === "SalesRep"
-      ? { page: targetPage, pageSize: operationalPageSize, salesRepId: focusEmployee.id }
+      ? { ...baseQuery, salesRepId: focusEmployee.id }
       : focusEmployee?.role === "SalesManager"
-        ? { page: targetPage, pageSize: operationalPageSize, managerId: focusEmployee.id }
-        : { page: targetPage, pageSize: operationalPageSize };
+        ? { ...baseQuery, managerId: focusEmployee.id }
+        : baseQuery;
   }
 
   function loadOrders(targetPage = page) {
     return api.getOrders(buildOrdersQuery(targetPage));
   }
+
+  useEffect(() => {
+    setPage(1);
+  }, [deferredQuery]);
 
   useEffect(() => {
     let active = true;
@@ -4850,7 +5050,7 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
     return () => {
       active = false;
     };
-  }, [api, focusEmployee, page]);
+  }, [api, deferredQuery, focusEmployee, page, pageSize, sort]);
 
   async function openOrder(order) {
     try {
@@ -5084,6 +5284,19 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
             ]}
           />
           <TableCard title="Order book" className="w-full max-w-[1280px] border-white/8 shadow-none">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[280px]">
+                <InputGroupAddon>
+                  <Search className="h-3.5 w-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  className="h-8 text-xs text-white placeholder:text-slate-500"
+                  placeholder="Search orders or number"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </InputGroup>
+            </div>
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
               <div className="grid grid-cols-2 gap-2 sm:hidden">
                 {(state.data?.items || []).map((order) => (
@@ -5121,7 +5334,14 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
               </div>
               <div className="hidden sm:block">
                 <RowTable
-                  columns={["Order", "Lead", "Sales rep", "Total", "Created", "Actions"]}
+                  columns={[
+                    sortableColumn("Order", "OrderId", sort, setSort, setPage, "desc"),
+                    "Lead",
+                    "Sales rep",
+                    sortableColumn("Total", "TotalAmount", sort, setSort, setPage, "desc"),
+                    sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                    "Actions",
+                  ]}
                   rows={(state.data?.items || []).map((order) => (
                     <TableRow
                       key={order.id}
@@ -5159,7 +5379,13 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
                   ))}
                 />
               </div>
-              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+              <Pager
+                page={page}
+                pageSize={pageSize}
+                setPage={setPage}
+                setPageSize={setPageSize}
+                totalPages={state.data?.totalPages || 1}
+              />
             </DataShell>
           </TableCard>
         </div>
@@ -5501,6 +5727,10 @@ function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
 
 function ProductsPage({ api, currentRole, toast }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(operationalPageSize);
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+  const [sort, setSort] = useState({ sortBy: "CreatedAt", sortDirection: "desc" });
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [modal, setModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -5510,11 +5740,20 @@ function ProductsPage({ api, currentRole, toast }) {
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    setPage(1);
+  }, [deferredQuery]);
+
+  useEffect(() => {
     let active = true;
     setState((current) => ({ ...current, loading: true, error: "" }));
 
     api
-      .getProducts({ page, pageSize: operationalPageSize })
+      .getProducts({
+        page,
+        pageSize,
+        search: deferredQuery.trim() || null,
+        ...getSortParams(sort),
+      })
       .then((data) => {
         if (!active) {
           return;
@@ -5537,10 +5776,15 @@ function ProductsPage({ api, currentRole, toast }) {
     return () => {
       active = false;
     };
-  }, [api, page]);
+  }, [api, deferredQuery, page, pageSize, sort]);
 
   async function refreshProducts() {
-    const data = await api.getProducts({ page, pageSize: operationalPageSize });
+    const data = await api.getProducts({
+      page,
+      pageSize,
+      search: deferredQuery.trim() || null,
+      ...getSortParams(sort),
+    });
     setState({ data, error: "", loading: false });
   }
 
@@ -5587,6 +5831,19 @@ function ProductsPage({ api, currentRole, toast }) {
             ]}
           />
           <TableCard title="Catalog" className="w-full max-w-[1280px] border-white/8 shadow-none">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[260px]">
+                <InputGroupAddon>
+                  <Search className="h-3.5 w-3.5" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  className="h-8 text-xs text-white placeholder:text-slate-500"
+                  placeholder="Search products"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </InputGroup>
+            </div>
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
               <div className="grid grid-cols-2 gap-2 sm:hidden">
                 {(state.data?.items || []).map((product) => (
@@ -5630,7 +5887,22 @@ function ProductsPage({ api, currentRole, toast }) {
               </div>
               <div className="hidden sm:block">
                 <RowTable
-                  columns={currentRole === "Admin" ? ["Product", "Description", "Price", "Created", "Actions"] : ["Product", "Description", "Price", "Created"]}
+                  columns={
+                    currentRole === "Admin"
+                      ? [
+                          sortableColumn("Product", "Name", sort, setSort, setPage),
+                          "Description",
+                          sortableColumn("Price", "Price", sort, setSort, setPage),
+                          sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                          "Actions",
+                        ]
+                      : [
+                          sortableColumn("Product", "Name", sort, setSort, setPage),
+                          "Description",
+                          sortableColumn("Price", "Price", sort, setSort, setPage),
+                          sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                        ]
+                  }
                   rows={(state.data?.items || []).map((product) => (
                     <TableRow key={product.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                       <TableCell className="w-[22%] px-3 py-3 font-medium text-white">{product.name}</TableCell>
@@ -5666,7 +5938,13 @@ function ProductsPage({ api, currentRole, toast }) {
                   ))}
                 />
               </div>
-              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+              <Pager
+                page={page}
+                pageSize={pageSize}
+                setPage={setPage}
+                setPageSize={setPageSize}
+                totalPages={state.data?.totalPages || 1}
+              />
             </DataShell>
           </TableCard>
         </div>
@@ -5817,13 +6095,20 @@ function ProductsPage({ api, currentRole, toast }) {
 function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(operationalPageSize);
+  const [sort, setSort] = useState({ sortBy: "Name", sortDirection: "asc" });
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [activeCompany, setActiveCompany] = useState(null);
   const [activeContactLeads, setActiveContactLeads] = useState(null);
+  const [contactLeadPageSize, setContactLeadPageSize] = useState(operationalPageSize);
   const [companyContactQuery, setCompanyContactQuery] = useState("");
   const deferredCompanyContactQuery = useDeferredValue(companyContactQuery);
+  const [companyContactPageSize, setCompanyContactPageSize] = useState(operationalPageSize);
+  const [companyContactSort, setCompanyContactSort] = useState({ sortBy: "Name", sortDirection: "asc" });
+  const [companyOrderPageSize, setCompanyOrderPageSize] = useState(operationalPageSize);
+  const [companyOrderSort, setCompanyOrderSort] = useState({ sortBy: "CreatedAt", sortDirection: "desc" });
   const [modal, setModal] = useState(false);
   const [nclTarget, setNclTarget] = useState(null);
   const [deletingContact, setDeletingContact] = useState(null);
@@ -5839,7 +6124,12 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
     setState((current) => ({ ...current, loading: true, error: "" }));
 
     api
-      .getCompanies({ page, pageSize: operationalPageSize, search: deferredQuery.trim() || null })
+      .getCompanies({
+        page,
+        pageSize,
+        search: deferredQuery.trim() || null,
+        ...getSortParams(sort),
+      })
       .then((data) => {
         if (!active) {
           return;
@@ -5862,7 +6152,7 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
     return () => {
       active = false;
     };
-  }, [api, deferredQuery, page]);
+  }, [api, deferredQuery, page, pageSize, sort]);
 
   async function openCompany(company, contactsPage = 1, ordersPage = 1, contactSearch = companyContactQuery) {
     try {
@@ -5878,11 +6168,16 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
           ? Promise.resolve({ items: [] })
           : api.getContactsByCompany(company.id, {
               page: contactsPage,
-              pageSize: operationalPageSize,
+              pageSize: companyContactPageSize,
               search: normalizedContactSearch || null,
+              ...getSortParams(companyContactSort),
             }).catch(() => ({ items: [], totalPages: 1, page: contactsPage })),
         currentRole === "Admin"
-          ? api.getOrdersByCompany(company.id, { page: ordersPage, pageSize: operationalPageSize }).catch(() => ({ items: [], totalPages: 1, page: ordersPage }))
+          ? api.getOrdersByCompany(company.id, {
+              page: ordersPage,
+              pageSize: companyOrderPageSize,
+              ...getSortParams(companyOrderSort),
+            }).catch(() => ({ items: [], totalPages: 1, page: ordersPage }))
           : Promise.resolve({ items: [] }),
       ]);
 
@@ -5921,7 +6216,7 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
     try {
       const data = await api.getContactLeadHistory(contact.id, {
         page: targetPage,
-        pageSize: operationalPageSize,
+        pageSize: contactLeadPageSize,
       });
       setActiveContactLeads({
         contact,
@@ -5940,6 +6235,14 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
       });
     }
   }
+
+  useEffect(() => {
+    if (!activeContactLeads?.contact) {
+      return;
+    }
+
+    openContactLeads(activeContactLeads.contact, 1);
+  }, [contactLeadPageSize]);
 
   function viewContactLead(lead) {
     setWorkspace((current) => ({
@@ -6010,8 +6313,9 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
 
       const refreshed = await api.getCompanies({
         page,
-        pageSize: operationalPageSize,
+        pageSize,
         search: deferredQuery.trim() || null,
+        ...getSortParams(sort),
       });
       if (!(refreshed.items || []).length && page > 1) {
         setPage(page - 1);
@@ -6034,8 +6338,9 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
     api
       .getContactsByCompany(activeCompany.base.id, {
         page: 1,
-        pageSize: operationalPageSize,
+        pageSize: companyContactPageSize,
         search: deferredCompanyContactQuery.trim() || null,
+        ...getSortParams(companyContactSort),
       })
       .then((contacts) => {
         if (!active) {
@@ -6057,7 +6362,49 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
     return () => {
       active = false;
     };
-  }, [api, activeCompany?.base?.id, currentRole, deferredCompanyContactQuery, toast]);
+  }, [
+    api,
+    activeCompany?.base?.id,
+    companyContactPageSize,
+    companyContactSort,
+    currentRole,
+    deferredCompanyContactQuery,
+    toast,
+  ]);
+
+  useEffect(() => {
+    if (!activeCompany || currentRole !== "Admin") {
+      return undefined;
+    }
+
+    let active = true;
+    api
+      .getOrdersByCompany(activeCompany.base.id, {
+        page: 1,
+        pageSize: companyOrderPageSize,
+        ...getSortParams(companyOrderSort),
+      })
+      .then((orders) => {
+        if (!active) {
+          return;
+        }
+
+        setActiveCompany((current) =>
+          current && Number(current.base.id) === Number(activeCompany.base.id)
+            ? { ...current, orders }
+            : current
+        );
+      })
+      .catch((error) => {
+        if (active) {
+          toast.show(error instanceof Error ? error.message : String(error), "danger");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, activeCompany?.base?.id, companyOrderPageSize, companyOrderSort, currentRole, toast]);
 
   return (
     <Page
@@ -6087,17 +6434,19 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
             title="Company directory"
             className="w-full max-w-[1280px] border-white/8 shadow-none"
             action={
-              <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[260px]">
-                <InputGroupAddon>
-                  <Search className="h-3.5 w-3.5" />
-                </InputGroupAddon>
-                <InputGroupInput
-                  className="h-8 text-xs text-white placeholder:text-slate-500"
-                  placeholder="Search companies"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </InputGroup>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[260px]">
+                  <InputGroupAddon>
+                    <Search className="h-3.5 w-3.5" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    className="h-8 text-xs text-white placeholder:text-slate-500"
+                    placeholder="Search companies"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </InputGroup>
+              </div>
             }
           >
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
@@ -6134,7 +6483,20 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
               </div>
               <div className="hidden sm:block">
                 <RowTable
-                  columns={currentRole === "SalesRep" ? ["Company", "Industry", "Created"] : ["Company", "Industry", "Created", "Actions"]}
+                  columns={
+                    currentRole === "SalesRep"
+                      ? [
+                          sortableColumn("Company", "Name", sort, setSort, setPage),
+                          "Industry",
+                          sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                        ]
+                      : [
+                          sortableColumn("Company", "Name", sort, setSort, setPage),
+                          "Industry",
+                          sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                          "Actions",
+                        ]
+                  }
                   rows={(state.data?.items || []).map((company) => (
                     <TableRow key={company.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                       <TableCell className="px-3 py-3 font-medium text-white">{company.name}</TableCell>
@@ -6160,7 +6522,13 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                   ))}
                 />
               </div>
-              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+              <Pager
+                page={page}
+                pageSize={pageSize}
+                setPage={setPage}
+                setPageSize={setPageSize}
+                totalPages={state.data?.totalPages || 1}
+              />
             </DataShell>
           </TableCard>
         </div>
@@ -6233,17 +6601,19 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                   title="Contacts"
                   action={
                     currentRole === "SalesRep" ? null : (
-                      <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] lg:w-[260px]">
-                        <InputGroupAddon>
-                          <Search className="h-3.5 w-3.5" />
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          className="h-8 text-xs text-white placeholder:text-slate-500"
-                          placeholder="Search contacts"
-                          value={companyContactQuery}
-                          onChange={(event) => setCompanyContactQuery(event.target.value)}
-                        />
-                      </InputGroup>
+                      <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:items-center">
+                        <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] lg:w-[240px]">
+                          <InputGroupAddon>
+                            <Search className="h-3.5 w-3.5" />
+                          </InputGroupAddon>
+                          <InputGroupInput
+                            className="h-8 text-xs text-white placeholder:text-slate-500"
+                            placeholder="Search contacts"
+                            value={companyContactQuery}
+                            onChange={(event) => setCompanyContactQuery(event.target.value)}
+                          />
+                        </InputGroup>
+                      </div>
                     )
                   }
                 >
@@ -6311,7 +6681,17 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                       </div>
                       <div className="hidden lg:block">
                         <RowTable
-                          columns={["Contact", "Email", "Phone", "Actions"]}
+                          columns={[
+                            sortableColumn(
+                              "Contact",
+                              "Name",
+                              companyContactSort,
+                              setCompanyContactSort
+                            ),
+                            "Email",
+                            "Phone",
+                            "Actions",
+                          ]}
                           rows={activeCompany.contacts.items.map((contact) => (
                             <TableRow key={contact.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                               <TableCell className="max-w-[180px] truncate px-3 py-3 font-medium text-white">{contact.name}</TableCell>
@@ -6350,6 +6730,7 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                         />
                         <Pager
                           page={activeCompany.contacts.page || 1}
+                          pageSize={companyContactPageSize}
                           setPage={(next) =>
                             openCompany(
                               activeCompany.base,
@@ -6358,12 +6739,14 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                               companyContactQuery
                             )
                           }
+                          setPageSize={setCompanyContactPageSize}
                           totalPages={activeCompany.contacts.totalPages || 1}
                         />
                       </div>
                       <Pager
                         className="lg:hidden"
                         page={activeCompany.contacts.page || 1}
+                        pageSize={companyContactPageSize}
                         setPage={(next) =>
                           openCompany(
                             activeCompany.base,
@@ -6372,6 +6755,7 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                             companyContactQuery
                           )
                         }
+                        setPageSize={setCompanyContactPageSize}
                         totalPages={activeCompany.contacts.totalPages || 1}
                       />
                     </>
@@ -6399,7 +6783,11 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                         </div>
                         <div className="hidden lg:block">
                           <RowTable
-                            columns={["Order", "Lead", "Total"]}
+                            columns={[
+                              sortableColumn("Order", "OrderId", companyOrderSort, setCompanyOrderSort),
+                              "Lead",
+                              sortableColumn("Total", "TotalAmount", companyOrderSort, setCompanyOrderSort),
+                            ]}
                             rows={activeCompany.orders.items.map((order) => (
                               <TableRow key={order.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                                 <TableCell className="px-3 py-3 font-medium text-white">#{order.id}</TableCell>
@@ -6410,6 +6798,7 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                           />
                           <Pager
                             page={activeCompany.orders.page || 1}
+                            pageSize={companyOrderPageSize}
                             setPage={(next) =>
                               openCompany(
                                 activeCompany.base,
@@ -6417,12 +6806,14 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                                 typeof next === "function" ? next(activeCompany.orders.page || 1) : next
                               )
                             }
+                            setPageSize={setCompanyOrderPageSize}
                             totalPages={activeCompany.orders.totalPages || 1}
                           />
                         </div>
                         <Pager
                           className="lg:hidden"
                           page={activeCompany.orders.page || 1}
+                          pageSize={companyOrderPageSize}
                           setPage={(next) =>
                             openCompany(
                               activeCompany.base,
@@ -6430,6 +6821,7 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                               typeof next === "function" ? next(activeCompany.orders.page || 1) : next
                             )
                           }
+                          setPageSize={setCompanyOrderPageSize}
                           totalPages={activeCompany.orders.totalPages || 1}
                         />
                       </>
@@ -6534,12 +6926,14 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
                   </div>
                   <Pager
                     page={activeContactLeads.page || 1}
+                    pageSize={contactLeadPageSize}
                     setPage={(next) =>
                       openContactLeads(
                         activeContactLeads.contact,
                         typeof next === "function" ? next(activeContactLeads.page || 1) : next
                       )
                     }
+                    setPageSize={setContactLeadPageSize}
                     totalPages={activeContactLeads.data?.totalPages || 1}
                   />
                 </DataShell>
@@ -6551,8 +6945,9 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
       <CreateCompanyDialog api={api} modal={modal} setModal={setModal} toast={toast} onRefresh={async () => {
         const data = await api.getCompanies({
           page,
-          pageSize: operationalPageSize,
+          pageSize,
           search: deferredQuery.trim() || null,
+          ...getSortParams(sort),
         });
         setState({ data, error: "", loading: false });
       }} />
@@ -6744,6 +7139,8 @@ function NoCallEntryDialog({ api, target, onRefresh, setTarget, toast }) {
 
 function NoCallPage({ api, currentRole, toast }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(operationalPageSize);
+  const [sort, setSort] = useState({ sortBy: "Entity", sortDirection: "asc" });
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
@@ -6765,8 +7162,9 @@ function NoCallPage({ api, currentRole, toast }) {
       toast.show("No-call entry removed.");
       const data = await api.getNoCallList({
         page,
-        pageSize: operationalPageSize,
+        pageSize,
         search: deferredQuery.trim() || null,
+        ...getSortParams(sort),
       });
       setState({ data, error: "", loading: false });
       setRemovingEntry(null);
@@ -6786,7 +7184,12 @@ function NoCallPage({ api, currentRole, toast }) {
     setState({ data: null, error: "", loading: true });
 
     api
-      .getNoCallList({ page, pageSize: operationalPageSize, search: deferredQuery.trim() || null })
+      .getNoCallList({
+        page,
+        pageSize,
+        search: deferredQuery.trim() || null,
+        ...getSortParams(sort),
+      })
       .then((data) => {
         if (!active) {
           return;
@@ -6809,7 +7212,7 @@ function NoCallPage({ api, currentRole, toast }) {
     return () => {
       active = false;
     };
-  }, [api, deferredQuery, page]);
+  }, [api, deferredQuery, page, pageSize, sort]);
 
   return (
     <Page
@@ -6831,17 +7234,19 @@ function NoCallPage({ api, currentRole, toast }) {
             title="Blocked contacts and companies"
             className="w-full max-w-[1280px] border-white/8 shadow-none"
             action={
-              <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[240px]">
-                <InputGroupAddon>
-                  <Search className="h-3.5 w-3.5" />
-                </InputGroupAddon>
-                <InputGroupInput
-                  className="h-8 text-xs text-white placeholder:text-slate-500"
-                  placeholder="Search entries"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </InputGroup>
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                <InputGroup className="h-8 w-full border-white/10 bg-[var(--field)] sm:w-[240px]">
+                  <InputGroupAddon>
+                    <Search className="h-3.5 w-3.5" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    className="h-8 text-xs text-white placeholder:text-slate-500"
+                    placeholder="Search entries"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </InputGroup>
+              </div>
             }
           >
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
@@ -6882,8 +7287,21 @@ function NoCallPage({ api, currentRole, toast }) {
               <RowTable
                 columns={
                   currentRole === "Admin"
-                    ? ["Entity", "Reason", "Created", "Expires", "Created by", "Actions"]
-                    : ["Entity", "Reason", "Created", "Expires", "Created by"]
+                    ? [
+                        sortableColumn("Entity", "Entity", sort, setSort, setPage),
+                        "Reason",
+                        sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                        "Expires",
+                        "Created by",
+                        "Actions",
+                      ]
+                    : [
+                        sortableColumn("Entity", "Entity", sort, setSort, setPage),
+                        "Reason",
+                        sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                        "Expires",
+                        "Created by",
+                      ]
                 }
                 rows={(state.data?.items || []).map((entry) => (
                   <TableRow key={entry.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
@@ -6917,7 +7335,13 @@ function NoCallPage({ api, currentRole, toast }) {
                 ))}
               />
             </div>
-            <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+            <Pager
+              page={page}
+              pageSize={pageSize}
+              setPage={setPage}
+              setPageSize={setPageSize}
+              totalPages={state.data?.totalPages || 1}
+            />
             </DataShell>
           </TableCard>
         </div>
@@ -7002,14 +7426,58 @@ function getArchiveHardDeleteImpact(entityKey) {
   }[entityKey];
 }
 
-function getArchiveTableColumns(entityKey) {
+function getArchiveDefaultSort(entityKey) {
   return {
-    companies: ["Company", "Industry", "Created", "Actions"],
-    contacts: ["Contact", "Company", "Last contacted", "Actions"],
-    employees: ["Employee", "Role", "Manager", "Product", "Actions"],
-    leads: ["Lead", "Company", "Status", "Created", "Actions"],
-    orders: ["Order", "Lead", "Sales rep", "Total", "Actions"],
-    products: ["Product", "Price", "Created", "Actions"],
+    companies: { sortBy: "Name", sortDirection: "asc" },
+    contacts: { sortBy: "Name", sortDirection: "asc" },
+    employees: { sortBy: "Name", sortDirection: "asc" },
+    leads: { sortBy: "CreatedAt", sortDirection: "desc" },
+    orders: { sortBy: "CreatedAt", sortDirection: "desc" },
+    products: { sortBy: "CreatedAt", sortDirection: "desc" },
+  }[entityKey] || defaultSort;
+}
+
+function getArchiveTableColumns(entityKey, sort, setSort, setPage) {
+  return {
+    companies: [
+      sortableColumn("Company", "Name", sort, setSort, setPage),
+      "Industry",
+      sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+      "Actions",
+    ],
+    contacts: [
+      sortableColumn("Contact", "Name", sort, setSort, setPage),
+      "Company",
+      sortableColumn("Last contacted", "LastContactedOn", sort, setSort, setPage, "desc"),
+      "Actions",
+    ],
+    employees: [
+      sortableColumn("Employee", "Name", sort, setSort, setPage),
+      "Role",
+      "Manager",
+      "Product",
+      "Actions",
+    ],
+    leads: [
+      "Lead",
+      "Company",
+      sortableColumn("Status", "Status", sort, setSort, setPage),
+      sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+      "Actions",
+    ],
+    orders: [
+      sortableColumn("Order", "OrderId", sort, setSort, setPage, "desc"),
+      "Lead",
+      "Sales rep",
+      sortableColumn("Total", "TotalAmount", sort, setSort, setPage, "desc"),
+      "Actions",
+    ],
+    products: [
+      sortableColumn("Product", "Name", sort, setSort, setPage),
+      sortableColumn("Price", "Price", sort, setSort, setPage, "desc"),
+      sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+      "Actions",
+    ],
   }[entityKey];
 }
 
@@ -7093,6 +7561,8 @@ function ArchivePage({ api, currentRole, toast }) {
   );
   const [entityKey, setEntityKey] = useState("companies");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(operationalPageSize);
+  const [sort, setSort] = useState(() => getArchiveDefaultSort("companies"));
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [state, setState] = useState({ data: null, error: "", loading: true });
@@ -7106,6 +7576,10 @@ function ArchivePage({ api, currentRole, toast }) {
   }, [deferredQuery, entityKey]);
 
   useEffect(() => {
+    setSort(getArchiveDefaultSort(entityKey));
+  }, [entityKey]);
+
+  useEffect(() => {
     if (currentRole !== "Admin") {
       return undefined;
     }
@@ -7116,8 +7590,9 @@ function ArchivePage({ api, currentRole, toast }) {
     entity
       .list({
         page,
-        pageSize: operationalPageSize,
+        pageSize,
         search: deferredQuery.trim() || null,
+        ...getSortParams(sort),
       })
       .then((data) => {
         if (!active) {
@@ -7141,13 +7616,14 @@ function ArchivePage({ api, currentRole, toast }) {
     return () => {
       active = false;
     };
-  }, [currentRole, deferredQuery, entity, page]);
+  }, [currentRole, deferredQuery, entity, page, pageSize, sort]);
 
   async function reloadArchive(targetPage = page) {
     const data = await entity.list({
       page: targetPage,
-      pageSize: operationalPageSize,
+      pageSize,
       search: deferredQuery.trim() || null,
+      ...getSortParams(sort),
     });
     setState({ data, error: "", loading: false });
     return data;
@@ -7320,7 +7796,7 @@ function ArchivePage({ api, currentRole, toast }) {
           />
           <TableCard
             title={`${entity.label} archive`}
-            description="Page size is fixed at 10 for reviewable cleanup batches."
+            description="Review soft-deleted records before restore or permanent cleanup."
             className="w-full max-w-[1280px] border-white/8 shadow-none"
             action={
               <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
@@ -7377,12 +7853,18 @@ function ArchivePage({ api, currentRole, toast }) {
               )}
               <div className="hidden sm:block">
                 <RowTable
-                  columns={getArchiveTableColumns(entity.key)}
+                  columns={getArchiveTableColumns(entity.key, sort, setSort, setPage)}
                   emptyMessage={`No archived ${entity.label.toLowerCase()} returned.`}
                   rows={rows.map(renderArchiveRow)}
                 />
               </div>
-              <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+              <Pager
+                page={page}
+                pageSize={pageSize}
+                setPage={setPage}
+                setPageSize={setPageSize}
+                totalPages={state.data?.totalPages || 1}
+              />
             </DataShell>
           </TableCard>
         </div>
@@ -7766,6 +8248,8 @@ function ReportsPage({
   toast,
 }) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(operationalPageSize);
+  const [sort, setSort] = useState({ sortBy: "CreatedAt", sortDirection: "desc" });
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [reportEmployee, setReportEmployee] = useState(null);
   const [modal, setModal] = useState(false);
@@ -7800,7 +8284,11 @@ function ReportsPage({
   }, [currentRole, currentUser.employeeId, focusEmployee, me?.name, modal]);
 
   async function loadReports(currentPage = page) {
-    const data = await api.getActivityReports({ page: currentPage, pageSize: operationalPageSize });
+    const data = await api.getActivityReports({
+      page: currentPage,
+      pageSize,
+      ...getSortParams(sort),
+    });
     setState({ data, error: "", loading: false });
   }
 
@@ -7823,7 +8311,7 @@ function ReportsPage({
     setState({ data: null, error: "", loading: true });
 
     api
-      .getActivityReports({ page, pageSize: operationalPageSize })
+      .getActivityReports({ page, pageSize, ...getSortParams(sort) })
       .then((data) => {
         if (!active) {
           return;
@@ -7846,7 +8334,7 @@ function ReportsPage({
     return () => {
       active = false;
     };
-  }, [api, page]);
+  }, [api, page, pageSize, sort]);
 
   return (
     <Page
@@ -7872,7 +8360,10 @@ function ReportsPage({
               { label: "Scope", description: "Generated per employee", icon: Users },
             ]}
           />
-          <TableCard title="Requested reports" className="w-full max-w-[1280px] border-white/8 shadow-none">
+          <TableCard
+            title="Requested reports"
+            className="w-full max-w-[1280px] border-white/8 shadow-none"
+          >
             <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
             <div className="space-y-2 sm:hidden">
               {(state.data?.items || []).map((report) => (
@@ -7891,7 +8382,9 @@ function ReportsPage({
                         {formatReportStatus(report.status)}
                       </StatusPill>
                     </div>
-                    <p className="text-[9px] text-slate-400">{formatDate(report.createdAt)}</p>
+                    <p className="text-[9px] text-slate-400">
+                      {formatDate(report.createdAt)} · {report.completedAt ? formatDate(report.completedAt) : "Pending"}
+                    </p>
                     <div className="flex justify-end">
                       <RowActionMenu
                         items={[
@@ -7929,7 +8422,14 @@ function ReportsPage({
             </div>
             <div className="hidden sm:block">
               <RowTable
-                columns={["Employee", "Range", "Status", "Created", "Actions"]}
+                columns={[
+                  "Employee",
+                  "Range",
+                  sortableColumn("Status", "Status", sort, setSort, setPage),
+                  sortableColumn("Created", "CreatedAt", sort, setSort, setPage, "desc"),
+                  sortableColumn("Completed", "CompletedAt", sort, setSort, setPage, "desc"),
+                  "Actions",
+                ]}
                 rows={(state.data?.items || []).map((report) => (
                   <TableRow key={report.reportId} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                     <TableCell className="px-3 py-3 text-white">
@@ -7944,6 +8444,9 @@ function ReportsPage({
                       </StatusPill>
                     </TableCell>
                     <TableCell className="px-3 py-3 text-slate-400">{formatDate(report.createdAt)}</TableCell>
+                    <TableCell className="px-3 py-3 text-slate-400">
+                      {report.completedAt ? formatDate(report.completedAt) : "—"}
+                    </TableCell>
                     <TableCell className="px-3 py-3">
                       <RowActionMenu
                         items={[
@@ -7979,7 +8482,13 @@ function ReportsPage({
                 ))}
               />
             </div>
-            <Pager page={page} setPage={setPage} totalPages={state.data?.totalPages || 1} />
+            <Pager
+              page={page}
+              pageSize={pageSize}
+              setPage={setPage}
+              setPageSize={setPageSize}
+              totalPages={state.data?.totalPages || 1}
+            />
             </DataShell>
           </TableCard>
         </div>

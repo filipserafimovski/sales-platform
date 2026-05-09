@@ -47,7 +47,9 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
             new GetAllCompaniesQuery(
                 pagedRequest.GetNormalizedPage(),
                 pagedRequest.GetNormalizedPageSize(),
-                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                pagedRequest.GetNormalizedSortBy(),
+                pagedRequest.GetNormalizedSortDirection()
             ),
             cancellationToken
         );
@@ -68,7 +70,9 @@ public class CompaniesController(IDispatcher dispatcher) : ControllerBase
             new GetSoftDeletedCompaniesQuery(
                 pagedRequest.GetNormalizedPage(),
                 pagedRequest.GetNormalizedPageSize(),
-                string.IsNullOrWhiteSpace(search) ? null : search.Trim()
+                string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                pagedRequest.GetNormalizedSortBy(),
+                pagedRequest.GetNormalizedSortDirection()
             ),
             cancellationToken
         );

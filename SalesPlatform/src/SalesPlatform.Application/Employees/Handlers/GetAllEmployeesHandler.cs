@@ -27,8 +27,8 @@ namespace SalesPlatform.Application.Employees.Handlers
 
             var cacheKey =
                 currentUser.Role is EmployeeRole.Admin
-                    ? $"{CacheKeys.Employees.GetAll()}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}"
-                    : $"{CacheKeys.Employees.GetAllManagedBy(currentUser.EmployeeId)}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}";
+                    ? $"{CacheKeys.Employees.GetAll()}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}:sort:{query.SortBy ?? string.Empty}:{query.SortDirection}"
+                    : $"{CacheKeys.Employees.GetAllManagedBy(currentUser.EmployeeId)}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}:sort:{query.SortBy ?? string.Empty}:{query.SortDirection}";
 
             return await cache.GetOrSetAsync(
                 cacheKey,
@@ -47,7 +47,9 @@ namespace SalesPlatform.Application.Employees.Handlers
                             query.Page,
                             query.PageSize,
                             cancellationToken,
-                            query.Search
+                            query.Search,
+                            sortBy: query.SortBy,
+                            sortDirection: query.SortDirection
                         );
                     }
 
@@ -63,7 +65,9 @@ namespace SalesPlatform.Application.Employees.Handlers
                         query.Page,
                         query.PageSize,
                         cancellationToken,
-                        query.Search
+                        query.Search,
+                        sortBy: query.SortBy,
+                        sortDirection: query.SortDirection
                     );
                 },
                 TimeSpan.FromDays(30),

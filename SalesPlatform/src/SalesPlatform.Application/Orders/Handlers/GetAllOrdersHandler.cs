@@ -166,7 +166,9 @@ namespace SalesPlatform.Application.Orders.Handlers
                 query.LeadId!.Value,
                 query.Page,
                 query.PageSize,
-                cancellationToken
+                cancellationToken,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
 
             if (orderPage.Items.Count == 0)
@@ -228,8 +230,10 @@ namespace SalesPlatform.Application.Orders.Handlers
                 return await repository.Orders.GetAll(
                     query.Page,
                     query.PageSize,
-                    null,
-                    cancellationToken
+                    query.Search,
+                    cancellationToken,
+                    sortBy: query.SortBy,
+                    sortDirection: query.SortDirection
                 );
             }
 
@@ -237,7 +241,10 @@ namespace SalesPlatform.Application.Orders.Handlers
                 salesRepIds,
                 query.Page,
                 query.PageSize,
-                cancellationToken
+                query.Search,
+                cancellationToken,
+                sortBy: query.SortBy,
+                sortDirection: query.SortDirection
             );
         }
     }
