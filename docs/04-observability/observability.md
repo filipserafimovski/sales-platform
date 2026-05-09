@@ -78,7 +78,7 @@ This telemetry stack covers **API, Worker, and Orchestrator services**, includin
 After running the app:
 
 ```bash
-docker compose up
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up
 ```
 
 Access the tools at:

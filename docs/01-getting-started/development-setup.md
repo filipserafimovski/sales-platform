@@ -11,7 +11,7 @@ The application relies on environment variables defined in a `.env` file at the 
 1. Copy the example file:
 
 ```
-cp .env.example .env
+cp infrastructure/env/.env.example .env
 ```
 
 2. Edit `.env` and set your values:
@@ -37,9 +37,9 @@ cp .env.example .env
 
 This repository uses different Docker Compose files for different purposes:
 
-- `docker-compose.yml` – local full-stack development
-- `docker-compose.test.yml` – isolated test execution
-- `docker-compose.hetzner.yml` – single-VPS public demo deployment
+- `infrastructure/compose/docker-compose.yml` – local full-stack development
+- `infrastructure/compose/docker-compose.test.yml` – isolated test execution
+- `infrastructure/compose/docker-compose.hetzner.yml` – single-VPS public demo deployment
 
 ---
 
@@ -48,7 +48,7 @@ This repository uses different Docker Compose files for different purposes:
 Run the platform with:
 
 ```
-docker compose up
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up
 ```
 
 This starts all services:
@@ -79,7 +79,7 @@ Persistent storage is configured for:
 The **migrator service** applies schema changes to the database:
 
 ```
-docker compose run --rm migrator
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml run --rm migrator
 ```
 
 - Runs all migrations from `SalesPlatform.Tools.DatabaseMigrator`
@@ -92,7 +92,7 @@ docker compose run --rm migrator
 The **seeder service** populates the database with demo data:
 
 ```
-docker compose run --rm seeder
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml run --rm seeder
 ```
 
 - Depends on successful completion of migrations
@@ -107,7 +107,7 @@ To reset the database:
 1. Stop all containers:
 
 ```
-docker compose down
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml down
 ```
 
 2. Remove volumes:
@@ -119,7 +119,7 @@ docker volume rm salesplatform_mysql_data
 3. Recreate containers:
 
 ```
-docker compose up --build
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up --build
 ```
 
 This ensures a clean database and fresh demo data.
@@ -146,7 +146,7 @@ dotnet run --project SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/SalesPla
 - **Important:** To run `api`, `worker`, or `orchestrator` locally, you must at least have Redis running. Start it with:
 
 ```
-docker compose up redis
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up redis
 ```
 
 - Then run services:
@@ -163,13 +163,13 @@ dotnet run --project SalesPlatform/src/SalesPlatform.Orchestrator/SalesPlatform.
 - Single command:
 
 ```
-docker compose up
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up
 ```
 
 - Optional: rebuild containers:
 
 ```
-docker compose up --build
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up --build
 ```
 
 ### Public Demo / Hetzner
@@ -177,8 +177,8 @@ docker compose up --build
 For a stripped-down public-demo deployment, use the dedicated stack:
 
 ```bash
-cp .env.hetzner.example .env.hetzner
-docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
+cp infrastructure/env/.env.hetzner.example .env.hetzner
+docker compose --env-file .env.hetzner -f infrastructure/compose/docker-compose.hetzner.yml up --build -d
 ```
 
 For the real VPS deployment, set `VITE_API_URL=/api` in `.env.hetzner` so the browser reaches the API through Nginx instead of trying to call `localhost`.
@@ -207,10 +207,10 @@ The base seeded accounts still exist in the default `sales_platform` database, b
 
 ### Tests (Containerized)
 
-For clones or contributors, use `docker-compose.test.yml`:
+For clones or contributors, use `infrastructure/compose/docker-compose.test.yml`:
 
 ```
-docker compose -f docker-compose.test.yml up --build
+docker compose -f infrastructure/compose/docker-compose.test.yml up --build
 ```
 
 - Starts MySQL test instance and migrator
@@ -221,7 +221,7 @@ docker compose -f docker-compose.test.yml up --build
 
 ## Summary
 
-- Copy `.env.example` to `.env` and set your variables
+- Copy `infrastructure/env/.env.example` to `.env` and set your variables
 - `.env` holds all sensitive and configurable variables
 - `docker compose` orchestrates services and persistence
 - Migrator ensures schema consistency

@@ -7,8 +7,10 @@
     "husky": "^9.1.7"
   },
   "scripts": {
-    "test": "docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from test-runner",
-    "test:cleanup": "docker compose -f docker-compose.test.yml down -v",
+    "compose:up": "docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up --build",
+    "compose:down": "docker compose --env-file .env -f infrastructure/compose/docker-compose.yml down",
+    "test": "LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose -f infrastructure/compose/docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from test-runner",
+    "test:cleanup": "LOCAL_UID=$(id -u) LOCAL_GID=$(id -g) docker compose -f infrastructure/compose/docker-compose.test.yml down -v",
     "prepare": "husky install"
   },
   "keywords": [

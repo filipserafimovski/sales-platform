@@ -1,5 +1,4 @@
 services:
-
   mysql:
     image: mysql:8.0.43
     container_name: salesplatform-mysql
@@ -7,30 +6,18 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${SALESPLATFORM_MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${SALESPLATFORM_MYSQL_DATABASE}
-    ports:
-      - "3307:3306"
+      MYSQL_USER: ${SALESPLATFORM_MYSQL_APP_USER}
+      MYSQL_PASSWORD: ${SALESPLATFORM_MYSQL_APP_PASSWORD}
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${SALESPLATFORM_MYSQL_ROOT_PASSWORD}"]
       interval: 5s
-      retries: 5
-
-  redis:
-    image: redis:7.2.11
-    container_name: salesplatform-redis
-    ports:
-      - "6379:6379"
-    healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-    restart: "always"
+      retries: 10
 
   migrator:
     build:
-      context: .
+      context: ../..
       dockerfile: SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/Dockerfile
     container_name: salesplatform-migrator
     depends_on:
@@ -38,49 +25,65 @@ services:
         condition: service_healthy
     environment:
       SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
-    command: >
-      bash -c "
-      dotnet SalesPlatform.Tools.DatabaseMigrator.dll
-      && echo 'Migrations complete.'"
     restart: "no"
 
   seeder:
     build:
-      context: .
+      context: ../..
       dockerfile: SalesPlatform/tools/SalesPlatform.Tools.DataSeeder/Dockerfile
     container_name: salesplatform-seeder
     depends_on:
-      mysql:
-        condition: service_healthy
       migrator:
         condition: service_completed_successfully
     environment:
       SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_SEED_ADMIN_EMAIL: ${SALESPLATFORM_SEED_ADMIN_EMAIL}
+      SALESPLATFORM_SEED_ADMIN_PASSWORD: ${SALESPLATFORM_SEED_ADMIN_PASSWORD}
+      SALESPLATFORM_SEED_MANAGER_NAME: ${SALESPLATFORM_SEED_MANAGER_NAME}
+      SALESPLATFORM_SEED_MANAGER_EMAIL: ${SALESPLATFORM_SEED_MANAGER_EMAIL}
+      SALESPLATFORM_SEED_MANAGER_PASSWORD: ${SALESPLATFORM_SEED_MANAGER_PASSWORD}
+      SALESPLATFORM_SEED_SALESREP_NAME: ${SALESPLATFORM_SEED_SALESREP_NAME}
+      SALESPLATFORM_SEED_SALESREP_EMAIL: ${SALESPLATFORM_SEED_SALESREP_EMAIL}
+      SALESPLATFORM_SEED_SALESREP_PASSWORD: ${SALESPLATFORM_SEED_SALESREP_PASSWORD}
     restart: "no"
+
+  redis:
+    image: redis:7.2.11
+    container_name: salesplatform-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${SALESPLATFORM_REDIS_PASSWORD}"]
+    restart: always
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${SALESPLATFORM_REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   api:
     build:
-      context: .
+      context: ../..
       dockerfile: SalesPlatform/src/SalesPlatform.API/Dockerfile
     container_name: salesplatform-api
     depends_on:
-      mysql:
-        condition: service_healthy
       redis:
         condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
       seeder:
         condition: service_completed_successfully
-      logstash:
-        condition: service_healthy
+    restart: always
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
-      ASPNETCORE_URLS: "http://0.0.0.0:8080"
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://0.0.0.0:8080
       SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
       SALESPLATFORM_JWT_KEY: ${SALESPLATFORM_JWT_KEY}
       SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
       SALESPLATFORM_REPORTS_PATH: /app/reports
+      SALESPLATFORM_CORS_ALLOWED_ORIGINS: ${SALESPLATFORM_CORS_ALLOWED_ORIGINS}
+      SALESPLATFORM_HTTP_RATE_LIMIT_PER_MINUTE: ${SALESPLATFORM_HTTP_RATE_LIMIT_PER_MINUTE}
+      SALESPLATFORM_LOGIN_RATE_LIMIT_PER_MINUTE: ${SALESPLATFORM_LOGIN_RATE_LIMIT_PER_MINUTE}
+      SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS: ${SALESPLATFORM_ACTIVITY_REPORT_MAX_DAYS}
+      SALESPLATFORM_ACTIVITY_REPORT_MAX_ACTIVE_REQUESTS_PER_USER: ${SALESPLATFORM_ACTIVITY_REPORT_MAX_ACTIVE_REQUESTS_PER_USER}
+      SALESPLATFORM_REPORT_RETENTION_DAYS: ${SALESPLATFORM_REPORT_RETENTION_DAYS}
       SALESPLATFORM_LEAD_EMAILS_ENABLED: ${SALESPLATFORM_LEAD_EMAILS_ENABLED}
       SALESPLATFORM_DISCOUNT_SINGLE_ITEM_MAX_PERCENT: ${SALESPLATFORM_DISCOUNT_SINGLE_ITEM_MAX_PERCENT}
       SALESPLATFORM_DISCOUNT_TWO_ITEM_MAX_PERCENT: ${SALESPLATFORM_DISCOUNT_TWO_ITEM_MAX_PERCENT}
@@ -95,178 +98,112 @@ services:
       SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_PERCENT: ${SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_PERCENT}
       SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER1_THRESHOLD: ${SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER1_THRESHOLD}
       SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_THRESHOLD: ${SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_THRESHOLD}
-      JAEGER_HOST: jaeger
-      JAEGER_PORT: 6831
-      LOGSTASH_HOST: logstash
+      SALESPLATFORM_REVIEWER_ADMIN_CONNECTION: ${SALESPLATFORM_REVIEWER_ADMIN_CONNECTION}
+      SALESPLATFORM_REVIEWER_DATABASE_PREFIX: ${SALESPLATFORM_REVIEWER_DATABASE_PREFIX}
+      SALESPLATFORM_REVIEWER_TTL_MINUTES: ${SALESPLATFORM_REVIEWER_TTL_MINUTES}
+      SALESPLATFORM_REVIEWER_PASSWORD_BYTES: ${SALESPLATFORM_REVIEWER_PASSWORD_BYTES}
+      SALESPLATFORM_REVIEWER_BROWSER_SESSION_COOKIE: ${SALESPLATFORM_REVIEWER_BROWSER_SESSION_COOKIE}
+      SALESPLATFORM_TURNSTILE_SECRET_KEY: ${SALESPLATFORM_TURNSTILE_SECRET_KEY}
     ports:
-      - "5000:8080"
+      - "127.0.0.1:5000:8080"
     volumes:
       - reports_data:/app/reports
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+
+  ui:
+    build:
+      context: ../..
+      dockerfile: SalesPlatform/ui/Dockerfile
+    container_name: salesplatform-ui
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: always
+    environment:
+      HOST: 0.0.0.0
+      PORT: 5173
+      VITE_API_URL: ${VITE_API_URL}
+      VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY}
+      INTERNAL_API_PROXY_URL: http://api:8080
+    ports:
+      - "127.0.0.1:5173:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5173/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
 
   worker:
     build:
-      context: .
+      context: ../..
       dockerfile: SalesPlatform/src/SalesPlatform.Worker/Dockerfile
     container_name: salesplatform-worker
     depends_on:
-      mysql:
-        condition: service_healthy
       redis:
         condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
       seeder:
         condition: service_completed_successfully
-      logstash:
-        condition: service_healthy
+    restart: always
     environment:
+      ASPNETCORE_ENVIRONMENT: Production
       SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
       SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
       SALESPLATFORM_REPORTS_PATH: /app/reports
+      SALESPLATFORM_REPORT_RETENTION_DAYS: ${SALESPLATFORM_REPORT_RETENTION_DAYS}
       SALESPLATFORM_SMTP_HOST: ${SALESPLATFORM_SMTP_HOST}
       SALESPLATFORM_SMTP_PORT: ${SALESPLATFORM_SMTP_PORT}
       SALESPLATFORM_SMTP_ENABLE_SSL: ${SALESPLATFORM_SMTP_ENABLE_SSL}
       SALESPLATFORM_SMTP_FROM: ${SALESPLATFORM_SMTP_FROM}
       SALESPLATFORM_SMTP_USERNAME: ${SALESPLATFORM_SMTP_USERNAME}
       SALESPLATFORM_SMTP_PASSWORD: ${SALESPLATFORM_SMTP_PASSWORD}
+      SALESPLATFORM_REVIEWER_ADMIN_CONNECTION: ${SALESPLATFORM_REVIEWER_ADMIN_CONNECTION}
+      SALESPLATFORM_REVIEWER_DATABASE_PREFIX: ${SALESPLATFORM_REVIEWER_DATABASE_PREFIX}
+      SALESPLATFORM_REVIEWER_TTL_MINUTES: ${SALESPLATFORM_REVIEWER_TTL_MINUTES}
+      SALESPLATFORM_REVIEWER_PASSWORD_BYTES: ${SALESPLATFORM_REVIEWER_PASSWORD_BYTES}
+      SALESPLATFORM_REVIEWER_CLEANUP_BATCH_SIZE: ${SALESPLATFORM_REVIEWER_CLEANUP_BATCH_SIZE}
+      SALESPLATFORM_REVIEWER_TOOLS_ROOT: /app/tools
+      SALESPLATFORM_TURNSTILE_SECRET_KEY: ${SALESPLATFORM_TURNSTILE_SECRET_KEY}
       PROMETHEUS_PORT: 9184
-      JAEGER_HOST: jaeger
-      JAEGER_PORT: 6831
-      LOGSTASH_HOST: logstash
-    ports:
-      - "9184:9184"
     volumes:
       - reports_data:/app/reports
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9184/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
 
   orchestrator:
     build:
-      context: .
+      context: ../..
       dockerfile: SalesPlatform/src/SalesPlatform.Orchestrator/Dockerfile
     container_name: salesplatform-orchestrator
     depends_on:
-      mysql:
-        condition: service_healthy
       redis:
         condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
       seeder:
         condition: service_completed_successfully
-      logstash:
-        condition: service_healthy
+    restart: always
     environment:
+      ASPNETCORE_ENVIRONMENT: Production
       SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
       SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
+      SALESPLATFORM_REPORT_RETENTION_DAYS: ${SALESPLATFORM_REPORT_RETENTION_DAYS}
       PROMETHEUS_PORT: 9185
-      JAEGER_HOST: jaeger
-      JAEGER_PORT: 6831
-      LOGSTASH_HOST: logstash
-    ports:
-      - "9185:9185"
-
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: salesplatform-prometheus
-    command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.retention.time=15d"
-      - "--storage.tsdb.retention.size=5GB"
-    volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    ports:
-      - "9090:9090"
-    depends_on:
-      - api
-      - worker
-      - orchestrator
-  
-  jaeger:
-    image: jaegertracing/all-in-one:1.49
-    container_name: salesplatform-jaeger
-    ports:
-      - "16686:16686" # UI
-      - "6831:6831/udp" # Agent for services
-
-  grafana:
-    image: grafana/grafana:latest
-    container_name: salesplatform-grafana
-    ports:
-      - "3000:3000"
-    environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
-    volumes:
-      - grafana_data:/var/lib/grafana
-    depends_on:
-      - prometheus
-      - jaeger
-
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.3
-    container_name: salesplatform-elasticsearch
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: false
-      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
-    volumes:
-      - elasticsearch_data:/usr/share/elasticsearch/data
-    ports:
-      - "9200:9200"
-
-  logstash:
-    image: docker.elastic.co/logstash/logstash:8.13.3
-    container_name: salesplatform-logstash
-    ports:
-      - "5044:5044"
-    volumes:
-      - ./logstash/pipeline:/usr/share/logstash/pipeline
-    depends_on:
-      - elasticsearch
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9600"]
-      interval: 5s
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9185/health"]
+      interval: 10s
       timeout: 3s
-      retries: 10
-
-  kibana:
-    image: docker.elastic.co/kibana/kibana:8.13.3
-    container_name: salesplatform-kibana
-    environment:
-      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
-    ports:
-      - "5601:5601"
-    depends_on:
-      - elasticsearch
-
-  mysqld-exporter:
-    image: prom/mysqld-exporter:latest
-    container_name: salesplatform-mysqld-exporter
-    command:
-      - "--mysqld.address=mysql:3306"
-      - "--mysqld.username=root"
-    environment:
-      MYSQLD_EXPORTER_PASSWORD: ${SALESPLATFORM_MYSQL_ROOT_PASSWORD}
-    ports:
-      - "9104:9104"
-    depends_on:
-      mysql:
-        condition: service_healthy
-
-  redis-exporter:
-    image: oliver006/redis_exporter:latest
-    container_name: salesplatform-redis-exporter
-    environment:
-      REDIS_ADDR: redis:6379
-    ports:
-      - "9121:9121"
-    depends_on:
-      redis:
-        condition: service_healthy
+      retries: 12
+      start_period: 20s
 
 volumes:
   mysql_data:
-  prometheus_data:
-  grafana_data:
-  elasticsearch_data:
+  redis_data:
   reports_data:

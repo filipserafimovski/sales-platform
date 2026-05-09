@@ -1,0 +1,18 @@
+<svg width="1600" height="320" viewBox="0 0 1600 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1600" height="320" rx="32" fill="#F8FAFC"/>
+  <rect x="40" y="40" width="1520" height="240" rx="24" fill="#E2E8F0"/>
+  <rect x="64" y="64" width="1472" height="192" rx="20" fill="#F8FAFC"/>
+  <g opacity="0.45">
+    <path d="M520 96H1480" stroke="#CBD5E1" stroke-width="2"/>
+    <path d="M520 160H1480" stroke="#CBD5E1" stroke-width="2"/>
+    <path d="M520 224H1480" stroke="#CBD5E1" stroke-width="2"/>
+  </g>
+  <g transform="translate(108 68) scale(0.359375)">
+    <rect width="512" height="512" rx="120" fill="#0F172A"/>
+    <path d="M128 160L224 104L320 160V216L224 272L128 216V160Z" fill="#F97316"/>
+    <path d="M224 272L320 216L384 256V352L288 408L224 368V272Z" fill="#14B8A6"/>
+    <path d="M128 296L192 256L288 312V368L192 424L128 384V296Z" fill="#E2E8F0"/>
+  </g>
+  <text x="352" y="150" fill="#0F172A" font-family="'Segoe UI', Arial, sans-serif" font-size="72" font-weight="700" letter-spacing="-2">Sales Platform</text>
+  <text x="352" y="206" fill="#475569" font-family="'Segoe UI', Arial, sans-serif" font-size="28" font-weight="500" letter-spacing="1.5">Distributed sales operations, background jobs, observability</text>
+</svg>

@@ -9,4 +9,6 @@ SalesPlatform/ui/dist/
 .env.*
 !.env.example
 !.env.hetzner.example
+!infrastructure/env/.env.example
+!infrastructure/env/.env.hetzner.example
 reset-demo.log

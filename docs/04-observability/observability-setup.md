@@ -15,7 +15,7 @@ This document explains how to set up Grafana dashboards for monitoring system pe
 
 After running:
 ```
-docker compose up
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up
 ```
 
 Open Grafana:

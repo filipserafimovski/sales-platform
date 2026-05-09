@@ -1,5 +1,7 @@
 # Sales Platform
 
+![Sales Platform banner](docs/branding/readme-banner.svg)
+
 ![.NET](https://img.shields.io/badge/.NET-10-blue)
 ![MySQL](https://img.shields.io/badge/MySQL-Database-yellow)
 ![Redis](https://img.shields.io/badge/Redis-Cache-red)
@@ -10,7 +12,7 @@
 
 ---
 
-## 🚀 TL;DR
+## TL;DR
 
 A distributed sales management backend built with .NET 10, demonstrating:
 
@@ -240,7 +242,7 @@ More details are available in `/docs/04-observability/observability.md`.
 ### 1. Environment Setup
 
 ```bash
-cp .env.example .env
+cp infrastructure/env/.env.example .env
 ```
 
 Fill in required values:
@@ -257,16 +259,16 @@ Fill in required values:
 
 This repository uses different Docker Compose files for different purposes:
 
-- `docker-compose.yml` – local full-stack development
-- `docker-compose.test.yml` – isolated test execution
-- `docker-compose.hetzner.yml` – single-VPS public demo deployment
+- `infrastructure/compose/docker-compose.yml` – local full-stack development
+- `infrastructure/compose/docker-compose.test.yml` – isolated test execution
+- `infrastructure/compose/docker-compose.hetzner.yml` – single-VPS public demo deployment
 
 ---
 
 ### 2. Start the System
 
 ```bash
-docker compose up --build
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up --build
 ```
 
 This starts:
@@ -291,8 +293,8 @@ This starts:
 For a minimal public-demo stack, use the dedicated deployment files instead of the development compose:
 
 ```bash
-cp .env.hetzner.example .env.hetzner
-docker compose --env-file .env.hetzner -f docker-compose.hetzner.yml up --build -d
+cp infrastructure/env/.env.hetzner.example .env.hetzner
+docker compose --env-file .env.hetzner -f infrastructure/compose/docker-compose.hetzner.yml up --build -d
 ```
 
 For the real VPS deployment, set `VITE_API_URL=/api` in `.env.hetzner` so the browser calls the API through Nginx on the same public origin.
@@ -362,7 +364,7 @@ The detailed browser walkthrough lives in [`docs/01-getting-started/user-guide.m
 | Jaeger      | http://localhost:16686 |
 | Prometheus  | http://localhost:9090 |
 
-**Note 1:** The table above describes the full local development stack from `docker-compose.yml`. The public-demo Hetzner stack serves the SPA and API behind Nginx instead of exposing the observability tools publicly.
+**Note 1:** The table above describes the full local development stack from `infrastructure/compose/docker-compose.yml`. The public-demo Hetzner stack serves the SPA and API behind Nginx instead of exposing the observability tools publicly.
 
 **Note 2:** Any reports you generate will be saved in the reports volume, the contents of which you can browse by mounting the volume on an Alpine container by running:
 ```bash
@@ -384,7 +386,7 @@ If you need to reset the database:
 
 ```bash
 docker volume rm salesplatform_mysql_data
-docker compose up --build
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up --build
 ```
 
 ---
@@ -396,8 +398,8 @@ The project includes unit tests and integration tests. Integration tests run aga
 ### Run Tests
 
 ```bash
-docker compose -f docker-compose.test.yml up --build
-docker compose -f docker-compose.test.yml down -v
+docker compose -f infrastructure/compose/docker-compose.test.yml up --build
+docker compose -f infrastructure/compose/docker-compose.test.yml down -v
 ```
 
 This will:

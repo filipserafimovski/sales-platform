@@ -28,13 +28,13 @@ cd /path/to/your/project
 2. Run the load test script with custom virtual users (VUs):
 
 ```
-./scripts/run-load-test.sh <LEADS_VUS> <NOCALL_VUS> <REPORT_VUS>
+./infrastructure/scripts/run-load-test.sh <LEADS_VUS> <NOCALL_VUS> <REPORT_VUS>
 ```
 
 ### Example
 
 ```
-./scripts/run-load-test.sh 40 20 20
+./infrastructure/scripts/run-load-test.sh 40 20 20
 ```
 
 This will start:
@@ -47,7 +47,7 @@ This will start:
 If no parameters are provided:
 
 ```
-./scripts/run-load-test.sh
+./infrastructure/scripts/run-load-test.sh
 ```
 
 Defaults will be used:
