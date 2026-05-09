@@ -2,7 +2,12 @@
 {
     public static class ContactValidator
     {
-        public static void Validate(string name, string email)
+        public static string? Validate(
+            string name,
+            string email,
+            string? phone = null,
+            string? defaultPhoneRegion = null
+        )
         {
             if (string.IsNullOrWhiteSpace(name))
             {
@@ -13,6 +18,8 @@
             {
                 throw new ArgumentException("Invalid email address.");
             }
+
+            return PhoneNumberNormalizer.Normalize(phone, defaultPhoneRegion);
         }
     }
 }

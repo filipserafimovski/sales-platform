@@ -34,7 +34,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 {
                     Name = "Contact Test",
                     Email = "contact@test.com",
-                    Phone = "123456",
+                    Phone = "(555) 123-4567",
                     CompanyId = companyId,
                     CreatedBy = EmployeeId,
                     CreatedAt = DateTime.UtcNow,
@@ -54,7 +54,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 new CreateLeadCommand(
                     "Contact Test",
                     "contact@test.com",
-                    "123456",
+                    "(555) 123-4567",
                     "Test Company",
                     CompanyIndustry.Tech,
                     DateTime.UtcNow.AddDays(1),
@@ -118,7 +118,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 {
                     Name = "Deleted Contact",
                     Email = "deleted-contact-lead@test.com",
-                    Phone = "123456",
+                    Phone = "(555) 123-4567",
                     CompanyId = companyId,
                     CreatedBy = EmployeeId,
                     CreatedAt = DateTime.UtcNow,
@@ -133,7 +133,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                         new CreateLeadCommand(
                             "Deleted Contact",
                             "deleted-contact-lead@test.com",
-                            "123456",
+                            "(555) 123-4567",
                             "Deleted Contact Company",
                             CompanyIndustry.Tech,
                             DateTime.UtcNow.AddDays(1),
@@ -179,7 +179,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                         new CreateLeadCommand(
                             "New Contact",
                             "new-contact-at-deleted-company@test.com",
-                            "123456",
+                            "(555) 123-4567",
                             "Deleted Company Lead Target",
                             CompanyIndustry.Other,
                             DateTime.UtcNow.AddDays(1),
@@ -450,7 +450,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 {
                     Name = "Contact Test",
                     Email = "contact@test.com",
-                    Phone = "123456",
+                    Phone = "(555) 123-4567",
                     CompanyId = companyId,
                     CreatedBy = EmployeeId,
                     CreatedAt = DateTime.UtcNow,
@@ -625,7 +625,7 @@ namespace SalesPlatform.Integration.Tests.Workflows
                 new CreateLeadCommand(
                     "Contact Test",
                     "contact@test.com",
-                    "123456",
+                    "(555) 123-4567",
                     "Test Company",
                     CompanyIndustry.Tech,
                     DateTime.UtcNow.AddDays(1),

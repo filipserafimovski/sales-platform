@@ -16,7 +16,11 @@ namespace SalesPlatform.Application.Contacts.Handlers
     {
         public async Task Handle(UpdateContactCommand command, CancellationToken cancellationToken)
         {
-            ContactValidator.Validate(command.Name, command.Email);
+            var normalizedPhone = ContactValidator.Validate(
+                command.Name,
+                command.Email,
+                command.Phone
+            );
 
             ContactGuards.EnsureCanUpdate(currentUser);
 
@@ -26,7 +30,7 @@ namespace SalesPlatform.Application.Contacts.Handlers
                     Id = command.Id,
                     Name = command.Name,
                     Email = command.Email,
-                    Phone = command.Phone,
+                    Phone = normalizedPhone,
                     LastContactedOn = command.LastContactedOn,
                 },
                 cancellationToken

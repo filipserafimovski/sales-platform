@@ -26,6 +26,12 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 throw new InvalidOperationException($"Contact {command.Email} already exists");
             }
 
+            var normalizedPhone = ContactValidator.Validate(
+                command.Name,
+                command.Email,
+                command.Phone
+            );
+
             var company = await HandlerHelpers.GetOrCreateCompany(
                 repository,
                 command.CompanyName,
@@ -34,14 +40,12 @@ namespace SalesPlatform.Application.Contacts.Handlers
                 cancellationToken
             );
 
-            ContactValidator.Validate(command.Name, command.Email);
-
             var contact = new Contact
             {
                 CompanyId = company.Id,
                 Name = command.Name,
                 Email = command.Email,
-                Phone = command.Phone,
+                Phone = normalizedPhone,
                 CreatedAt = DateTime.UtcNow,
                 CreatedBy = currentUser.EmployeeId,
             };
