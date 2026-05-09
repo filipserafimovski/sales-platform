@@ -579,6 +579,31 @@ function compactEmployee(employee) {
   };
 }
 
+function canUseFocusEmployee(employee, currentRole) {
+  const role = normalizeRole(employee?.role);
+
+  if (currentRole === "Admin") {
+    return role === "SalesManager" || role === "SalesRep";
+  }
+
+  if (currentRole === "SalesManager") {
+    return role === "SalesRep";
+  }
+
+  return false;
+}
+
+function clearWorkspaceFocus(current, refreshDashboard = false) {
+  return {
+    ...current,
+    focusEmployee: null,
+    focusEmployeeId: null,
+    ...(refreshDashboard
+      ? { dataRefreshTick: Number(current.dataRefreshTick || 0) + 1 }
+      : {}),
+  };
+}
+
 function getLeaderboardRankStyle(rank) {
   return (
     {
@@ -797,15 +822,105 @@ function AuthenticatedApp({ context }) {
   const activeNavPath = getActiveNavPath(location.pathname);
   const visibleNavItems = navItems.filter((item) => !item.roles || item.roles.includes(currentRole));
 
-  const focusedEmployee =
+  const workspaceFocusEmployee =
     context.workspace.focusEmployee &&
     Number(context.workspace.focusEmployee.id) === Number(context.workspace.focusEmployeeId)
       ? normalizeEmployee(context.workspace.focusEmployee)
       : null;
+  const focusedEmployee = canUseFocusEmployee(workspaceFocusEmployee, currentRole)
+    ? workspaceFocusEmployee
+    : null;
+  const workspaceFocusEmployeeId = context.workspace.focusEmployeeId
+    ? Number(context.workspace.focusEmployeeId)
+    : null;
+  const [focusValidation, setFocusValidation] = useState(() => ({
+    checking: Boolean(workspaceFocusEmployeeId && currentRole !== "SalesRep"),
+    focusEmployeeId: workspaceFocusEmployeeId,
+  }));
+
+  useEffect(() => {
+    if (!workspaceFocusEmployeeId) {
+      setFocusValidation({ checking: false, focusEmployeeId: null });
+
+      if (context.workspace.focusEmployee) {
+        context.setWorkspace((current) => clearWorkspaceFocus(current));
+      }
+
+      return undefined;
+    }
+
+    if (!canUseFocusEmployee(workspaceFocusEmployee, currentRole)) {
+      setFocusValidation({ checking: false, focusEmployeeId: null });
+      context.setWorkspace((current) =>
+        Number(current.focusEmployeeId) === workspaceFocusEmployeeId
+          ? clearWorkspaceFocus(current)
+          : current
+      );
+      return undefined;
+    }
+
+    let active = true;
+    setFocusValidation({ checking: true, focusEmployeeId: workspaceFocusEmployeeId });
+
+    loadAllPages(context.api.getEmployees, {}, 100)
+      .then((employees) => {
+        if (!active) {
+          return;
+        }
+
+        const hasActiveFocus = employees.some(
+          (employee) =>
+            Number(employee.id) === workspaceFocusEmployeeId &&
+            canUseFocusEmployee(employee, currentRole)
+        );
+
+        if (!hasActiveFocus) {
+          context.setWorkspace((current) =>
+            Number(current.focusEmployeeId) === workspaceFocusEmployeeId
+              ? clearWorkspaceFocus(current)
+              : current
+          );
+          setFocusValidation({ checking: false, focusEmployeeId: null });
+          return;
+        }
+
+        setFocusValidation({ checking: false, focusEmployeeId: workspaceFocusEmployeeId });
+      })
+      .catch(() => {
+        if (!active) {
+          return;
+        }
+
+        setFocusValidation({ checking: false, focusEmployeeId: workspaceFocusEmployeeId });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    context.api,
+    context.setWorkspace,
+    context.workspace.focusEmployee?.id,
+    context.workspace.focusEmployee?.role,
+    currentRole,
+    workspaceFocusEmployeeId,
+  ]);
+
   function onLogout() {
     context.setSession(null);
     context.setWorkspace({ dashboardRange: 30, focusEmployee: null, focusEmployeeId: null });
     startTransition(() => navigate("/dashboard"));
+  }
+
+  if (
+    focusValidation.checking &&
+    Number(focusValidation.focusEmployeeId) === Number(workspaceFocusEmployeeId)
+  ) {
+    return (
+      <div className="app-shell">
+        <Skeleton className="h-[min(70vh,520px)] rounded-2xl" />
+      </div>
+    );
   }
 
   return (
@@ -2652,6 +2767,18 @@ function TeamPage({
     setDeactivatingId(member.id);
     try {
       await api.deactivateEmployee(member.id);
+      const deactivatedFocusedEmployee =
+        Number(workspace?.focusEmployeeId) === Number(member.id);
+
+      if (deactivatedFocusedEmployee) {
+        setWorkspace((current) =>
+          Number(current.focusEmployeeId) === Number(member.id)
+            ? clearWorkspaceFocus(current, true)
+            : current
+        );
+        navigate("/dashboard");
+      }
+
       setDeactivationMember(null);
       setRefreshTick((current) => current + 1);
       toast.show(`${member.name} deactivated.`);
@@ -8796,6 +8923,10 @@ function RevenueGroupingCard({
   setGroupingValue,
   tooltip,
 }) {
+  const hasGroupingChoices = options.length > 1;
+  const title = hasGroupingChoices
+    ? "Revenue by grouping"
+    : `Revenue by ${grouping.label.toLowerCase()}`;
   const description =
     grouping.value === "company"
       ? "Top 10 grossing companies"
@@ -8809,24 +8940,26 @@ function RevenueGroupingCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-1.5">
-              <CardTitle className="text-sm text-white sm:text-base">Revenue by grouping</CardTitle>
+              <CardTitle className="text-sm text-white sm:text-base">{title}</CardTitle>
               <InfoTooltip content={tooltip} />
             </div>
             <CardDescription className="text-slate-400">{description}</CardDescription>
           </div>
-          <div className="w-32 shrink-0">
-            <SelectField
-              className="h-8 text-[10px]"
-              value={groupingValue}
-              onChange={(event) => setGroupingValue(event.target.value)}
-            >
-              {options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
+          {hasGroupingChoices ? (
+            <div className="w-32 shrink-0">
+              <SelectField
+                className="h-8 text-[10px]"
+                value={groupingValue}
+                onChange={(event) => setGroupingValue(event.target.value)}
+              >
+                {options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          ) : null}
         </div>
       </CardHeader>
       <CardContent className="min-w-0 px-3 py-3 md:px-4 md:py-4">
