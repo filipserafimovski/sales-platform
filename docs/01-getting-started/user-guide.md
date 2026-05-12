@@ -86,7 +86,7 @@ The live demo is more useful if you know what to look for.
 - Follow-ups may be assigned to the lead owner or to a teammate under the same manager.
 - Role-based access is strict:
   - sales reps see their own activity
-  - managers see their team
+  - managers see their team but do not mutate follow-ups
   - admins see everything
 - Orders drive revenue analytics and leaderboard placement.
 - Order line item deletion and bulk clearing recalculate order totals and revenue analytics immediately. The quarterly leaderboard is materialized by a recurring job, so it can lag behind the latest order item changes.
@@ -153,7 +153,8 @@ This tab exists to prevent missed callbacks, forgotten outreach, and revenue lea
 - **Pending queue** helps them see what is coming and prepare for future outreach.
 - Follow-ups can also be assigned to a teammate under the same manager, which demonstrates delegated execution without breaking ownership boundaries.
 - Updating a follow-up appends new notes to the existing note history instead of silently replacing the original context.
-- Follow-ups can be deleted by an admin, the lead owner, or the assigned employee, which fits the isolated reviewer environment while still preserving role boundaries.
+- Follow-ups can be created, updated, and completed by admins or by the assigned sales rep within the allowed ownership scope.
+- Follow-ups can be deleted by an admin, the lead owner, or the assigned employee, while managers retain read-only visibility into managed follow-up activity.
 
 This is one of the most important workflow tabs because missed follow-ups directly translate to missed sales opportunities.
 
