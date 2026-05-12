@@ -2296,14 +2296,10 @@ function DashboardPage({
   const isManagerScope = effectiveScopeRole === "SalesManager";
   const isAdminFocusScope =
     currentRole === "Admin" && (!focusEmployee || focusEmployee.role === "Admin");
-  const showCurrentScope = !isAdminFocusScope;
+  const showCurrentScopePlaceholder = isAdminFocusScope;
   const timeWindowTooltip = "Values in this card are calculated from the selected Time window.";
   const leadTrendTooltip =
     "Lead trend depends on the selected Time window and the number of leads accessible to the focused employee. When a manager is focused, this aggregates subordinate sales rep leads.";
-  const currentScopeTooltip =
-    currentRole === "Admin"
-      ? "The default admin workspace has no individual commission or lead ownership, so Current scope values can be 0 until you focus a sales rep or sales manager."
-      : null;
   const scopeMetrics = [
     { label: "All-time earnings", value: formatMoney(state.data?.allTimeEarnings || 0) },
     { label: "Monthly revenue", value: formatMoney(state.data?.commission?.totalRevenue || 0) },
@@ -2383,7 +2379,7 @@ function DashboardPage({
   }, [revenueGrouping]);
 
   const dashboardCardCount =
-    (showCurrentScope ? 1 : 0) + 2 + (selectedRevenueGrouping ? 1 : 0);
+    1 + 2 + (selectedRevenueGrouping ? 1 : 0);
   const dashboardGridWidthClassName =
     dashboardCardCount === 4
       ? "max-w-[1180px]"
@@ -2464,17 +2460,15 @@ function DashboardPage({
                     : "mx-auto max-w-[760px] xl:grid-cols-2"
               )}
             >
-              {showCurrentScope ? (
-                <DashboardCurrentScopeCard
-                  commissionProgress={commissionProgress}
-                  currentRole={currentRole}
-                  dueToday={state.data.dueToday}
-                  focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
-                  isManagerScope={isManagerScope}
-                  metrics={scopeMetrics}
-                  tooltip={currentScopeTooltip}
-                />
-              ) : null}
+              <DashboardCurrentScopeCard
+                commissionProgress={commissionProgress}
+                currentRole={currentRole}
+                dueToday={state.data.dueToday}
+                focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
+                isManagerScope={isManagerScope}
+                metrics={scopeMetrics}
+                placeholder={showCurrentScopePlaceholder}
+              />
               <LeadTrendCard
                 leadTrendPage={leadTrendPage}
                 rows={state.data.dailyLeads || []}
@@ -4444,7 +4438,7 @@ function LeadDialogs({
   return (
     <>
       <Dialog open={modal?.type === "create-lead"} onOpenChange={(open) => !open && setModal(null)}>
-        <DialogContent className="max-h-[92dvh] w-[min(96vw,980px)] overflow-y-auto sm:max-w-none">
+        <DialogContent className="max-h-[92dvh] w-[min(96vw,784px)] overflow-y-auto sm:max-w-none">
           <DialogHeader>
             <DialogTitle>Log lead</DialogTitle>
             <DialogDescription>
@@ -4452,7 +4446,7 @@ function LeadDialogs({
             </DialogDescription>
           </DialogHeader>
           <form
-            className="mx-auto grid w-full max-w-[820px] gap-4 md:grid-cols-2"
+            className="mx-auto grid w-full max-w-[656px] gap-4 md:grid-cols-2"
             onSubmit={async (event) => {
               event.preventDefault();
               const formData = new FormData(event.currentTarget);
@@ -4643,7 +4637,7 @@ function FollowupDialogs({
   return (
     <>
       <Dialog open={modal?.type === "create-followup"} onOpenChange={(open) => !open && setModal(null)}>
-          <DialogContent className="w-[min(96vw,920px)] sm:max-w-none">
+        <DialogContent className="w-[min(96vw,736px)] sm:max-w-none">
           <DialogHeader>
             <DialogTitle>Schedule follow-up</DialogTitle>
             <DialogDescription>
@@ -9121,7 +9115,7 @@ function DashboardCurrentScopeCard({
   focusName,
   isManagerScope,
   metrics,
-  tooltip,
+  placeholder = false,
 }) {
   return (
     <Card className="min-w-0 border-white/10 bg-[var(--panel)] shadow-xl backdrop-blur-xl">
@@ -9130,58 +9124,69 @@ function DashboardCurrentScopeCard({
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-1.5">
               <CardTitle className="text-sm text-white sm:text-base">Current scope</CardTitle>
-              {tooltip ? <InfoTooltip content={tooltip} /> : null}
             </div>
-            <CardDescription className="truncate text-slate-400">{focusName}</CardDescription>
+            <CardDescription className="truncate text-slate-400">
+              {placeholder ? "No employee selected" : focusName}
+            </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="min-w-0 space-y-3 px-3 py-3 md:px-4 md:py-4">
-        <ScopeMetricsCard items={metrics} />
-        <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-3">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
-              Commission progress
+        {placeholder ? (
+          <div className="flex min-h-[260px] items-center rounded-xl border border-white/10 bg-[var(--panel-soft)] p-5">
+            <p className="text-balance text-lg font-medium leading-7 text-slate-300/80">
+              Select an employee to view scope-specific earnings, lead ownership, and follow-up activity.
             </p>
-            <span className="text-xs text-slate-400">
-              {commissionProgress.nextRatePercent
-                ? `Next tier ${formatPercent(commissionProgress.nextRatePercent)}`
-                : "Top tier reached"}
-            </span>
-          </div>
-          <Progress
-            value={commissionProgress.progressPercent}
-            className="mt-3 h-2 bg-[rgba(26,105,255,0.16)] [&_[data-slot=progress-indicator]]:bg-[linear-gradient(90deg,#1a69ff,#3bb3ff)]"
-          />
-          <p className="mt-3 text-xs text-slate-400">
-            {commissionProgress.nextThreshold
-              ? `${formatMoney(commissionProgress.remainingRevenue)} to reach ${formatPercent(commissionProgress.nextRatePercent)}`
-              : `Current rate ${formatPercent(commissionProgress.currentRatePercent)} is the highest available tier.`}
-          </p>
-        </div>
-        {!isManagerScope && dueToday.length ? (
-          <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-3">
-            <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">Due today</p>
-            <div className="mt-2 flex flex-col gap-2">
-              {dueToday.map((item) => (
-                <div key={item.id} className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-white">{item.contactName}</p>
-                    <p className="truncate text-xs text-slate-400">
-                      {item.companyName} · {formatDateTime(item.dueAt)}
-                    </p>
-                  </div>
-                  <StatusPill tone={item.isOverdue ? "danger" : "accent"}>
-                    {item.isOverdue ? "Overdue" : "Today"}
-                  </StatusPill>
-                </div>
-              ))}
-            </div>
           </div>
         ) : (
-          <p className="text-sm text-slate-400">
-            No due-today items returned for the current focus.
-          </p>
+          <>
+            <ScopeMetricsCard items={metrics} />
+            <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                  Commission progress
+                </p>
+                <span className="text-xs text-slate-400">
+                  {commissionProgress.nextRatePercent
+                    ? `Next tier ${formatPercent(commissionProgress.nextRatePercent)}`
+                    : "Top tier reached"}
+                </span>
+              </div>
+              <Progress
+                value={commissionProgress.progressPercent}
+                className="mt-3 h-2 bg-[rgba(26,105,255,0.16)] [&_[data-slot=progress-indicator]]:bg-[linear-gradient(90deg,#1a69ff,#3bb3ff)]"
+              />
+              <p className="mt-3 text-xs text-slate-400">
+                {commissionProgress.nextThreshold
+                  ? `${formatMoney(commissionProgress.remainingRevenue)} to reach ${formatPercent(commissionProgress.nextRatePercent)}`
+                  : `Current rate ${formatPercent(commissionProgress.currentRatePercent)} is the highest available tier.`}
+              </p>
+            </div>
+            {!isManagerScope && dueToday.length ? (
+              <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-3">
+                <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">Due today</p>
+                <div className="mt-2 flex flex-col gap-2">
+                  {dueToday.map((item) => (
+                    <div key={item.id} className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-white">{item.contactName}</p>
+                        <p className="truncate text-xs text-slate-400">
+                          {item.companyName} · {formatDateTime(item.dueAt)}
+                        </p>
+                      </div>
+                      <StatusPill tone={item.isOverdue ? "danger" : "accent"}>
+                        {item.isOverdue ? "Overdue" : "Today"}
+                      </StatusPill>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-400">
+                No due-today items returned for the current focus.
+              </p>
+            )}
+          </>
         )}
       </CardContent>
     </Card>

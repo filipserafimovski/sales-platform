@@ -1219,8 +1219,6 @@ public static class Program
         return null;
     }
 
-    #endregion
-
     private static string GetSetting(string name, string defaultValue)
     {
         var value = Environment.GetEnvironmentVariable(name)?.Trim();
@@ -1315,4 +1313,6 @@ public static class Program
         var normalizedStart = start.ClampTo(normalizedEnd);
         return faker.Date.Between(normalizedStart, normalizedEnd).ClampTo(Now);
     }
+
+    #endregion
 }
