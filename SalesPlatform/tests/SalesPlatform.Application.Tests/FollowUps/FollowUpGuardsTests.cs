@@ -69,6 +69,33 @@ public class FollowUpGuardsTests
     }
 
     [Test]
+    public void EnsureCanUpdate_Allows_Admin()
+    {
+        var user = MockHelpers.MockUser(EmployeeRole.Admin);
+        var followUp = FollowUpAssignedTo(99);
+
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanUpdate(user, followUp));
+    }
+
+    [Test]
+    public void EnsureCanUpdate_Allows_Assigned_SalesRep()
+    {
+        var user = MockHelpers.MockUser(EmployeeRole.SalesRep, 5);
+        var followUp = FollowUpAssignedTo(5);
+
+        Assert.DoesNotThrow(() => FollowUpGuards.EnsureCanUpdate(user, followUp));
+    }
+
+    [Test]
+    public void EnsureCanUpdate_Denies_Manager()
+    {
+        var user = MockHelpers.MockUser(EmployeeRole.SalesManager);
+        var followUp = FollowUpAssignedTo(5);
+
+        Assert.Throws<ForbiddenException>(() => FollowUpGuards.EnsureCanUpdate(user, followUp));
+    }
+
+    [Test]
     public void EnsureCanViewPendingFor_Allows_Admin()
     {
         var user = MockHelpers.MockUser(EmployeeRole.Admin);

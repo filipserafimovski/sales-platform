@@ -1,3 +1,4 @@
+using SalesPlatform.Domain.Enums;
 using Directions = SalesPlatform.Application.Common.Sorting.SortDirection;
 
 namespace SalesPlatform.API.Requests;
@@ -10,6 +11,8 @@ public sealed class EmployeeListRequest
 
     public int Page { get; init; } = DefaultPage;
     public int PageSize { get; init; } = DefaultPageSize;
+    public long? ManagerId { get; init; }
+    public EmployeeRole? Role { get; init; }
     public string? Search { get; init; }
     public string? SortBy { get; init; }
     public string? SortDirection { get; init; }

@@ -39,6 +39,7 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
   startTransition,
 } from "react";
@@ -436,7 +437,7 @@ function DatePickerField({
   const value = date ? (mode === "datetime" ? `${date}T${time}` : date) : "";
 
   return (
-    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_112px]">
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px]">
       <input type="hidden" name={name} value={value} data-required={required ? "true" : undefined} />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -468,7 +469,7 @@ function DatePickerField({
       {mode === "datetime" ? (
         <Input
           aria-label={`${name} time`}
-          className="h-9 bg-[var(--field)] text-sm text-white"
+          className="h-9 min-w-[8.75rem] bg-[var(--field)] pr-1 text-sm text-white"
           type="time"
           value={time}
           onChange={(event) => setTime(event.target.value || "00:00")}
@@ -747,7 +748,6 @@ function useBootstrap(session, setSession) {
   }, [
     api,
     refreshTick,
-    sessionDisplayName,
     sessionToken,
     sessionUserId,
     setSession,
@@ -833,15 +833,13 @@ function AuthenticatedApp({ context }) {
   const workspaceFocusEmployeeId = context.workspace.focusEmployeeId
     ? Number(context.workspace.focusEmployeeId)
     : null;
-  const [focusValidation, setFocusValidation] = useState(() => ({
-    checking: Boolean(workspaceFocusEmployeeId && currentRole !== "SalesRep"),
-    focusEmployeeId: workspaceFocusEmployeeId,
-  }));
 
   useEffect(() => {
-    if (!workspaceFocusEmployeeId) {
-      setFocusValidation({ checking: false, focusEmployeeId: null });
+    if (!context.ready) {
+      return undefined;
+    }
 
+    if (!workspaceFocusEmployeeId) {
       if (context.workspace.focusEmployee) {
         context.setWorkspace((current) => clearWorkspaceFocus(current));
       }
@@ -850,7 +848,6 @@ function AuthenticatedApp({ context }) {
     }
 
     if (!canUseFocusEmployee(workspaceFocusEmployee, currentRole)) {
-      setFocusValidation({ checking: false, focusEmployeeId: null });
       context.setWorkspace((current) =>
         Number(current.focusEmployeeId) === workspaceFocusEmployeeId
           ? clearWorkspaceFocus(current)
@@ -859,68 +856,44 @@ function AuthenticatedApp({ context }) {
       return undefined;
     }
 
-    let active = true;
-    setFocusValidation({ checking: true, focusEmployeeId: workspaceFocusEmployeeId });
+    if (currentRole === "SalesManager") {
+      const ownsFocus =
+        !workspaceFocusEmployee?.managerId ||
+        Number(workspaceFocusEmployee.managerId) === Number(context.session.user.employeeId);
 
-    loadAllPages(context.api.getEmployees, {}, 100)
-      .then((employees) => {
-        if (!active) {
-          return;
-        }
-
-        const hasActiveFocus = employees.some(
-          (employee) =>
-            Number(employee.id) === workspaceFocusEmployeeId &&
-            canUseFocusEmployee(employee, currentRole)
+      if (!ownsFocus) {
+        context.setWorkspace((current) =>
+          Number(current.focusEmployeeId) === workspaceFocusEmployeeId
+            ? clearWorkspaceFocus(current)
+            : current
         );
+      }
 
-        if (!hasActiveFocus) {
-          context.setWorkspace((current) =>
-            Number(current.focusEmployeeId) === workspaceFocusEmployeeId
-              ? clearWorkspaceFocus(current)
-              : current
-          );
-          setFocusValidation({ checking: false, focusEmployeeId: null });
-          return;
-        }
-
-        setFocusValidation({ checking: false, focusEmployeeId: workspaceFocusEmployeeId });
-      })
-      .catch(() => {
-        if (!active) {
-          return;
-        }
-
-        setFocusValidation({ checking: false, focusEmployeeId: workspaceFocusEmployeeId });
-      });
-
-    return () => {
-      active = false;
-    };
+      return undefined;
+    }
   }, [
-    context.api,
+    context.ready,
     context.setWorkspace,
+    context.session.user.employeeId,
     context.workspace.focusEmployee?.id,
+    context.workspace.focusEmployee?.managerId,
     context.workspace.focusEmployee?.role,
     currentRole,
     workspaceFocusEmployeeId,
   ]);
 
-  function onLogout() {
-    context.setSession(null);
-    context.setWorkspace({ dashboardRange: 30, focusEmployee: null, focusEmployeeId: null });
-    startTransition(() => navigate("/dashboard"));
-  }
-
-  if (
-    focusValidation.checking &&
-    Number(focusValidation.focusEmployeeId) === Number(workspaceFocusEmployeeId)
-  ) {
+  if (!context.ready) {
     return (
       <div className="app-shell">
         <Skeleton className="h-[min(70vh,520px)] rounded-2xl" />
       </div>
     );
+  }
+
+  function onLogout() {
+    context.setSession(null);
+    context.setWorkspace({ dashboardRange: 30, focusEmployee: null, focusEmployeeId: null });
+    startTransition(() => navigate("/dashboard"));
   }
 
   return (
@@ -1971,6 +1944,7 @@ function reportBadgeVariant(status) {
 }
 
 function RowActionMenu({ items }) {
+  const visibleItems = items.filter(Boolean);
   const defaultIcons = {
     Complete: CheckCircle2,
     Deactivate: UserX,
@@ -1983,6 +1957,10 @@ function RowActionMenu({ items }) {
     Refresh: RefreshCw,
   };
 
+  if (!visibleItems.length) {
+    return null;
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -1991,8 +1969,8 @@ function RowActionMenu({ items }) {
           <span className="sr-only">Open actions</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="border-white/10 bg-[var(--panel)] text-white">
-        {items.filter(Boolean).map((item) => (
+      <DropdownMenuContent align="end" className="min-w-[11rem] border-white/10 bg-[var(--panel)] text-white">
+        {visibleItems.map((item) => (
           <DropdownMenuItem
             key={item.label}
             onClick={item.onSelect}
@@ -2534,9 +2512,17 @@ function TeamPage({
   toast,
   workspace,
 }) {
-  const [state, setState] = useState({ employees: [], error: "", loading: true });
+  const [state, setState] = useState({
+    employees: [],
+    error: "",
+    loading: true,
+    totalCount: 0,
+    totalPages: 1,
+  });
+  const [managerState, setManagerState] = useState({ employees: [], loading: true });
   const [savingId, setSavingId] = useState(null);
   const [products, setProducts] = useState([]);
+  const [productsLoading, setProductsLoading] = useState(false);
   const [assignedManagerSelections, setAssignedManagerSelections] = useState({});
   const [assignedProductSelections, setAssignedProductSelections] = useState({});
   const [deactivationMember, setDeactivationMember] = useState(null);
@@ -2551,24 +2537,75 @@ function TeamPage({
   const [teamSort, setTeamSort] = useState({ sortBy: "Name", sortDirection: "asc" });
   const navigate = useNavigate();
 
-  const loadTeamData = async () => {
-    const employees = await loadAllPages(api.getEmployees);
-    setState({ employees, error: "", loading: false });
-    return employees;
+  const managerChoices =
+    currentRole === "Admin" ? managerState.employees : [me].filter(Boolean);
+
+  const loadTeamData = async (targetPage = teamPage) => {
+    if (currentRole === "Admin" && !selectedManagerId) {
+      const empty = { items: [], totalCount: 0, totalPages: 1 };
+      setState({ employees: [], error: "", loading: false, totalCount: 0, totalPages: 1 });
+      return empty;
+    }
+
+    const data = await api.getEmployees({
+      managerId: currentRole === "Admin" ? selectedManagerId : null,
+      page: targetPage,
+      pageSize: teamPageSize,
+      ...getSortParams(teamSort),
+    });
+
+    setState({
+      employees: (data.items || []).map(normalizeEmployee).filter(Boolean),
+      error: "",
+      loading: false,
+      totalCount: data.totalCount || 0,
+      totalPages: data.totalPages || 1,
+    });
+
+    return data;
   };
+
+  useEffect(() => {
+    if (currentRole !== "Admin") {
+      setManagerState({ employees: [], loading: false });
+      return undefined;
+    }
+
+    let active = true;
+    setManagerState((current) => ({ ...current, loading: true }));
+
+    api
+      .getEmployees({
+        page: 1,
+        pageSize: operationalPageSize,
+        role: "SalesManager",
+        sortBy: "Name",
+        sortDirection: "asc",
+      })
+      .then((data) => {
+        if (active) {
+          setManagerState({
+            employees: (data.items || []).map(normalizeEmployee).filter(Boolean),
+            loading: false,
+          });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setManagerState({ employees: [], loading: false });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [api, currentRole, refreshTick]);
 
   useEffect(() => {
     let active = true;
     setState((current) => ({ ...current, loading: true }));
 
-    loadAllPages(api.getEmployees)
-      .then((employees) => {
-        if (!active) {
-          return;
-        }
-
-        setState({ employees, error: "", loading: false });
-      })
+    loadTeamData()
       .catch((error) => {
         if (!active) {
           return;
@@ -2578,26 +2615,36 @@ function TeamPage({
           employees: [],
           error: error instanceof Error ? error.message : String(error),
           loading: false,
+          totalCount: 0,
+          totalPages: 1,
         });
       });
 
     return () => {
       active = false;
     };
-  }, [api, refreshTick]);
+  }, [api, currentRole, refreshTick, selectedManagerId, teamPage, teamPageSize, teamSort]);
 
-  useEffect(() => {
-    if (currentRole === "Admin" || currentRole === "SalesManager") {
-      loadAllPagedItems(api.getProducts)
-        .then((items) => setProducts(items || []))
-        .catch(() => setProducts([]));
+  async function loadProductOptions() {
+    if (products.length || productsLoading) {
+      return;
     }
-  }, [api, currentRole]);
 
-  const managerChoices = useMemo(
-    () => state.employees.filter((item) => item.role === "SalesManager"),
-    [state.employees]
-  );
+    setProductsLoading(true);
+    try {
+      const data = await api.getProducts({
+        page: 1,
+        pageSize: operationalPageSize,
+        sortBy: "Name",
+        sortDirection: "asc",
+      });
+      setProducts(data.items || []);
+    } catch {
+      setProducts([]);
+    } finally {
+      setProductsLoading(false);
+    }
+  }
   const deactivationTargetManagers = useMemo(
     () =>
       managerChoices.filter(
@@ -2611,10 +2658,6 @@ function TeamPage({
       setSelectedManagerId(String(managerChoices[0].id));
     }
   }, [currentRole, managerChoices, selectedManagerId]);
-
-  useEffect(() => {
-    setTeamPage(1);
-  }, [selectedManagerId]);
 
   useEffect(() => {
     if (deactivationMember?.role !== "SalesManager") {
@@ -2635,45 +2678,43 @@ function TeamPage({
       ? managerChoices.find((manager) => String(manager.id) === String(selectedManagerId)) || managerChoices[0] || null
       : me || null;
 
-  const selectedMembers =
-    currentRole === "Admin"
-      ? state.employees.filter(
-          (item) =>
-            item.role === "SalesRep" &&
-            selectedManager &&
-            Number(item.managerId) === Number(selectedManager.id)
-        )
-      : state.employees.filter((item) => item.role === "SalesRep");
-  const sortedMembers = [...selectedMembers].sort((left, right) => {
-    const direction = teamSort.sortDirection === "asc" ? 1 : -1;
-    const leftValue =
-      teamSort.sortBy === "CreatedAt"
-        ? new Date(left.createdAt || 0).getTime()
-        : String(left.name || "");
-    const rightValue =
-      teamSort.sortBy === "CreatedAt"
-        ? new Date(right.createdAt || 0).getTime()
-        : String(right.name || "");
-
-    return leftValue > rightValue ? direction : leftValue < rightValue ? -direction : 0;
-  });
-  const pagedMembers = sortedMembers.slice((teamPage - 1) * teamPageSize, teamPage * teamPageSize);
-  const teamTotalPages = Math.max(1, Math.ceil(sortedMembers.length / teamPageSize));
+  const selectedMembers = state.employees.filter((item) => item.role === "SalesRep");
+  const pagedMembers = selectedMembers;
+  const teamTotalPages = state.totalPages || 1;
   const deactivationManagedCount =
     deactivationMember?.role === "SalesManager"
-      ? state.employees.filter(
-          (item) =>
-            item.role === "SalesRep" &&
-            Number(item.managerId) === Number(deactivationMember.id)
-        ).length
+      ? Number(deactivationMember.id) === Number(selectedManager?.id)
+        ? state.totalCount
+        : 0
       : 0;
   const getSelectedProductId = (member) => {
     if (assignedProductSelections[member.id] != null) {
       return assignedProductSelections[member.id];
     }
 
+    if (member.currentProductId) {
+      return String(member.currentProductId);
+    }
+
     const matchedProduct = products.find((item) => item.name === member.currentProductName);
     return matchedProduct ? String(matchedProduct.id) : "";
+  };
+
+  const getProductOptions = (member) => {
+    const selectedProductId = getSelectedProductId(member);
+    const options = [...products];
+    const hasSelectedProduct = options.some(
+      (product) => String(product.id) === String(selectedProductId)
+    );
+
+    if (!hasSelectedProduct && selectedProductId && member.currentProductName) {
+      options.unshift({
+        id: selectedProductId,
+        name: member.currentProductName,
+      });
+    }
+
+    return options;
   };
 
   const getSelectedManagerId = (member) => {
@@ -2801,7 +2842,7 @@ function TeamPage({
       description="Reporting lines and coverage"
     >
       <DataShell
-        loading={state.loading}
+        loading={state.loading || managerState.loading}
         skeleton={<Skeleton className="h-[420px]" />}
       >
         {state.error ? (
@@ -2819,7 +2860,7 @@ function TeamPage({
               title="Reporting lines"
               description={
                 selectedManager
-                  ? `${selectedManager.name} · ${selectedMembers.length} subordinate rep(s)`
+                  ? `${selectedManager.name} · ${state.totalCount} subordinate rep(s)`
                   : "Select a manager to review subordinate coverage"
               }
               className="w-full max-w-[1280px] border-white/8 shadow-none"
@@ -2829,7 +2870,10 @@ function TeamPage({
                     <SelectField
                       className="h-8 w-full text-xs sm:w-[240px]"
                       value={selectedManager?.id ? String(selectedManager.id) : ""}
-                      onChange={(event) => setSelectedManagerId(event.target.value)}
+                      onChange={(event) => {
+                        setSelectedManagerId(event.target.value);
+                        setTeamPage(1);
+                      }}
                     >
                       {managerChoices.map((manager) => (
                         <option key={manager.id} value={manager.id}>
@@ -2839,38 +2883,37 @@ function TeamPage({
                     </SelectField>
                   ) : null}
                   {selectedManager ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      className="h-8 px-3 text-[11px] text-slate-200 shadow-none hover:bg-[var(--panel-soft-strong)] hover:text-white"
-                      onClick={() => {
-                        setWorkspace((current) => ({
-                          ...current,
-                          focusEmployee: compactEmployee(selectedManager),
-                          focusEmployeeId: selectedManager.id,
-                        }));
-                        navigate("/dashboard");
-                      }}
-                    >
-                      Focus manager
-                    </Button>
-                  ) : null}
-                  {currentRole === "Admin" && selectedManager ? (
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      className="h-8 px-3 text-[11px] shadow-none"
-                      onClick={() => openDeactivation(selectedManager)}
-                      type="button"
-                    >
-                      <UserX className="h-3.5 w-3.5" />
-                      Deactivate
-                    </Button>
+                    <RowActionMenu
+                      items={[
+                        {
+                          label: "Focus manager",
+                          icon: <Target className="h-3.5 w-3.5" />,
+                          onSelect: () => {
+                            setWorkspace((current) => ({
+                              ...current,
+                              focusEmployee: compactEmployee(selectedManager),
+                              focusEmployeeId: selectedManager.id,
+                            }));
+                            navigate("/dashboard");
+                          },
+                        },
+                        currentRole === "Admin"
+                          ? {
+                              label: "Deactivate",
+                              destructive: true,
+                              icon: <UserX className="h-3.5 w-3.5" />,
+                              onSelect: () => openDeactivation(selectedManager),
+                            }
+                          : null,
+                      ]}
+                    />
                   ) : null}
                 </div>
               }
             >
-              {selectedMembers.length ? (
+              {state.loading ? (
+                <DataShell loading skeleton={<Skeleton className="h-[420px]" />} />
+              ) : selectedMembers.length ? (
                 <DataShell loading={state.loading} skeleton={<Skeleton className="h-[420px]" />}>
                   <div className="grid grid-cols-2 gap-1.5 sm:hidden">
                     {pagedMembers.map((member) => (
@@ -2902,7 +2945,10 @@ function TeamPage({
                                 size="xs"
                                 variant="secondary"
                                 type="button"
-                                onClick={() => setEditingMember(member)}
+                                onClick={() => {
+                                  setEditingMember(member);
+                                  loadProductOptions();
+                                }}
                               >
                                 Edit
                               </Button>
@@ -2973,7 +3019,10 @@ function TeamPage({
                                 currentRole === "Admin" || currentRole === "SalesManager"
                                   ? {
                                       label: "Edit",
-                                      onSelect: () => setEditingMember(member),
+                                      onSelect: () => {
+                                        setEditingMember(member);
+                                        loadProductOptions();
+                                      },
                                       icon: <Pencil className="h-3.5 w-3.5" />,
                                     }
                                   : null,
@@ -3049,7 +3098,9 @@ function TeamPage({
                   <Field label="Assigned product">
                     <SelectField
                       className="h-9 text-sm"
+                      disabled={productsLoading}
                       name="productId"
+                      onFocus={loadProductOptions}
                       onChange={(event) =>
                         setAssignedProductSelections((current) => ({
                           ...current,
@@ -3058,7 +3109,7 @@ function TeamPage({
                       }
                       value={getSelectedProductId(activeEditingMember)}
                     >
-                      {products.map((product) => (
+                      {getProductOptions(activeEditingMember).map((product) => (
                         <option key={product.id} value={product.id}>
                           {product.name}
                         </option>
@@ -3203,6 +3254,8 @@ function LeadsPage({
   toast,
   workspace,
 }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(operationalPageSize);
   const [sort, setSort] = useState({ sortBy: "CreatedAt", sortDirection: "desc" });
@@ -3260,7 +3313,29 @@ function LeadsPage({
   }, [deferredSearch]);
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const leadSearch = params.get("search");
+    const leadId = params.get("leadId");
+
+    if (!leadSearch && !leadId) {
+      return;
+    }
+
+    if (leadSearch) {
+      setSearch(leadSearch);
+      setPage(1);
+    }
+
+    if (leadId) {
+      openLead({ id: Number(leadId) });
+    }
+
+    navigate("/leads", { replace: true });
+  }, [location.search]);
+
+  useEffect(() => {
     const pendingLeadSearch = workspace?.pendingLeadSearch;
+    const pendingLeadSearchLeadId = workspace?.pendingLeadSearchLeadId;
     if (!pendingLeadSearch) {
       return;
     }
@@ -3268,11 +3343,12 @@ function LeadsPage({
     setSearch(pendingLeadSearch);
     setPage(1);
     setWorkspace((current) =>
-      current.pendingLeadSearch === pendingLeadSearch
-        ? { ...current, pendingLeadSearch: null }
+      current.pendingLeadSearch === pendingLeadSearch &&
+      current.pendingLeadSearchLeadId === pendingLeadSearchLeadId
+        ? { ...current, pendingLeadSearch: null, pendingLeadSearchLeadId: null }
         : current
     );
-  }, [setWorkspace, workspace?.pendingLeadSearch]);
+  }, [setWorkspace, workspace?.pendingLeadSearch, workspace?.pendingLeadSearchLeadId]);
 
   useEffect(() => {
     if (!scope.valid) {
@@ -3621,6 +3697,9 @@ function LeadsPage({
     (currentRole === "SalesRep" &&
       (Number(currentUser.employeeId) === Number(followup.assignedTo) ||
         Number(currentUser.employeeId) === Number(followup.leadOwnerId)));
+  const canMutateLeadFollowUp = (followup) =>
+    currentRole === "Admin" ||
+    (currentRole === "SalesRep" && Number(currentUser.employeeId) === Number(followup.assignedTo));
 
   const leadOwner =
     (activeLeadDetail?.salesRepName || activeLead?.base?.salesRepName)
@@ -4152,7 +4231,9 @@ function LeadsPage({
                                     </p>
                                   </div>
                                   <div className="flex gap-2">
-                                    {!followup.completedAt && !["Won", "Lost"].includes(activeLeadDetail.status) ? (
+                                    {canMutateLeadFollowUp(followup) &&
+                                    !followup.completedAt &&
+                                    !["Won", "Lost"].includes(activeLeadDetail.status) ? (
                                       <Button
                                         variant="ghost"
                                         size="sm"
@@ -4161,7 +4242,7 @@ function LeadsPage({
                                         Edit
                                       </Button>
                                     ) : null}
-                                    {currentRole === "SalesRep" &&
+                                    {canMutateLeadFollowUp(followup) &&
                                     !followup.completedAt &&
                                     !["Won", "Lost"].includes(activeLeadDetail.status) ? (
                                       <Button
@@ -4425,16 +4506,16 @@ function LeadDialogs({
               </Alert>
             ) : null}
             <Field label="Contact name">
-              <Input name="name" required />
+              <Input name="name" placeholder="e.g. Jordan Lee" required />
             </Field>
             <Field label="Email">
-              <Input name="email" type="email" required />
+              <Input name="email" type="email" placeholder="jordan.lee@example.com" required />
             </Field>
             <Field label="Phone">
-              <Input name="phone" />
+              <Input name="phone" placeholder="+1 555 123 4567" />
             </Field>
             <Field label="Company name">
-              <Input name="companyName" required />
+              <Input name="companyName" placeholder="e.g. Acme Logistics" required />
             </Field>
             <Field label="Industry">
               <SelectField
@@ -4476,7 +4557,7 @@ function LeadDialogs({
               />
             </Field>
             <Field className="md:col-span-2" label="Initial follow-up notes">
-              <Textarea name="initialFollowUpNotes" />
+              <Textarea name="initialFollowUpNotes" placeholder="Context for the first callback" />
             </Field>
             {currentRole === "Admin" ? (
               <Field className="md:col-span-2" label="Assigned sales rep">
@@ -4518,9 +4599,12 @@ function FollowupDialogs({
   activeLead,
   api,
   assignableEmployees,
+  eligibleLeadPage = 1,
+  eligibleLeadState = { data: { items: [], totalPages: 1 }, loading: false },
   eligibleLeads = [],
   modal,
   onRefresh,
+  setEligibleLeadPage,
   setModal,
   setWorkspace,
   toast,
@@ -4530,6 +4614,31 @@ function FollowupDialogs({
 
   const followup = modal?.followup || null;
   const completionResult = Number(modal?.result ?? 0);
+  const [leadPickerOpen, setLeadPickerOpen] = useState(false);
+  const [selectedLeadId, setSelectedLeadId] = useState("");
+  const selectedLead =
+    eligibleLeads.find((lead) => String(lead.id) === String(selectedLeadId)) ||
+    eligibleLeads[0] ||
+    null;
+
+  useEffect(() => {
+    if (modal?.type !== "create-followup") {
+      setLeadPickerOpen(false);
+      setSelectedLeadId("");
+      return;
+    }
+
+    if (!eligibleLeads.length) {
+      setSelectedLeadId("");
+      return;
+    }
+
+    setSelectedLeadId((current) =>
+      eligibleLeads.some((lead) => String(lead.id) === String(current))
+        ? current
+        : String(eligibleLeads[0].id)
+    );
+  }, [eligibleLeads, modal?.type]);
 
   return (
     <>
@@ -4569,13 +4678,108 @@ function FollowupDialogs({
           >
             {!modal?.leadId && !activeLead?.detail?.id ? (
               <Field label="Lead">
-                <SelectField defaultValue={eligibleLeads[0]?.id || ""} name="leadId">
-                  {eligibleLeads.map((lead) => (
-                    <option key={lead.id} value={lead.id}>
-                      {lead.contactName} · {lead.companyName}
-                    </option>
-                  ))}
-                </SelectField>
+                <div>
+                  <input name="leadId" type="hidden" value={selectedLeadId} />
+                  <Popover open={leadPickerOpen} onOpenChange={setLeadPickerOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        className="h-9 w-full justify-between border-white/10 bg-[var(--field)] text-left font-normal text-white hover:bg-[var(--panel-soft-strong)]"
+                        disabled={eligibleLeadState.loading}
+                        type="button"
+                        variant="outline"
+                      >
+                        <span className="min-w-0 truncate">
+                          {selectedLead
+                            ? `${selectedLead.contactName} · ${selectedLead.companyName}`
+                            : eligibleLeadState.loading
+                              ? "Loading leads..."
+                              : "Select lead"}
+                        </span>
+                        <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="start"
+                      className="w-[min(92vw,520px)] overflow-hidden border-white/10 bg-[rgba(5,17,32,0.98)] p-1 text-white shadow-2xl"
+                    >
+                      <Command shouldFilter={false} className="bg-transparent text-white">
+                        <CommandList
+                          className="max-h-[280px] overflow-y-scroll overscroll-contain pr-1 [scrollbar-width:thin]"
+                          onWheel={(event) => {
+                            event.currentTarget.scrollTop += event.deltaY;
+                            event.stopPropagation();
+                          }}
+                        >
+                          <CommandGroup heading="Eligible leads" className="overflow-visible">
+                            <DataShell loading={eligibleLeadState.loading} skeleton={<Skeleton className="mx-2 my-2 h-24" />}>
+                              {eligibleLeadState.error ? (
+                                <CommandEmpty className="text-[var(--danger)]">{eligibleLeadState.error}</CommandEmpty>
+                              ) : eligibleLeads.length ? (
+                                <>
+                                  {eligibleLeads.map((lead) => (
+                                    <CommandItem
+                                      key={lead.id}
+                                      value={`${lead.contactName} ${lead.companyName}`}
+                                      data-checked={String(selectedLeadId) === String(lead.id)}
+                                      className="items-start text-white data-selected:bg-[var(--panel-soft-strong)] data-selected:text-white"
+                                      onSelect={() => {
+                                        setSelectedLeadId(String(lead.id));
+                                        setLeadPickerOpen(false);
+                                      }}
+                                    >
+                                      <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium">{lead.contactName}</p>
+                                        <p className="truncate text-xs text-[var(--muted-foreground)]">
+                                          {lead.companyName}
+                                        </p>
+                                      </div>
+                                    </CommandItem>
+                                  ))}
+                                </>
+                              ) : (
+                                <CommandEmpty>No eligible leads returned.</CommandEmpty>
+                              )}
+                              {(eligibleLeadState.data?.totalPages || 1) > 1 ? (
+                                <div className="mt-1 border-t border-white/10 pt-1">
+                                  <div className="px-2 py-1 text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                                    Page {eligibleLeadPage}/{eligibleLeadState.data?.totalPages || 1}
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-1">
+                                    <Button
+                                      className="h-7 text-xs"
+                                      disabled={eligibleLeadPage <= 1}
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={() => setEligibleLeadPage?.((current) => Math.max(1, current - 1))}
+                                    >
+                                      Previous
+                                    </Button>
+                                    <Button
+                                      className="h-7 text-xs"
+                                      disabled={eligibleLeadPage >= (eligibleLeadState.data?.totalPages || 1)}
+                                      type="button"
+                                      variant="ghost"
+                                      onClick={() =>
+                                        setEligibleLeadPage?.((current) =>
+                                          Math.min(eligibleLeadState.data?.totalPages || 1, current + 1)
+                                        )
+                                      }
+                                    >
+                                      Next
+                                    </Button>
+                                  </div>
+                                </div>
+                              ) : null}
+                            </DataShell>
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {eligibleLeadState.error ? (
+                    <p className="text-xs text-red-300">{eligibleLeadState.error}</p>
+                  ) : null}
+                </div>
               </Field>
             ) : null}
             <Field label="Assignee">
@@ -4738,7 +4942,7 @@ function FollowupDialogs({
                                   pendingOrderDetailId: orderId,
                                 }));
                                 sonnerToast.dismiss(toastId);
-                                navigate("/orders");
+                                navigate(`/orders?orderId=${orderId}`);
                               }}
                             >
                               See order details
@@ -4827,7 +5031,12 @@ function FollowUpsPage({
   const [queueRefreshTick, setQueueRefreshTick] = useState(0);
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [modal, setModal] = useState(null);
-  const [eligibleLeads, setEligibleLeads] = useState([]);
+  const [eligibleLeadState, setEligibleLeadState] = useState({
+    data: { items: [], totalPages: 1 },
+    error: "",
+    loading: false,
+  });
+  const [eligibleLeadPage, setEligibleLeadPage] = useState(1);
   const [myTeam, setMyTeam] = useState([]);
   const [confirmDeleteFollowUp, setConfirmDeleteFollowUp] = useState(null);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
@@ -4862,25 +5071,6 @@ function FollowUpsPage({
   }, [scope.employeeId]);
 
   useEffect(() => {
-    if (!scope.valid) {
-      setEligibleLeads([]);
-      return;
-    }
-
-    loadAllPagedItems((params) =>
-      api.getLeadsBySalesRep(scope.employeeId || currentUser.employeeId, params)
-    )
-      .then((result) =>
-        setEligibleLeads(
-          result.filter(
-            (item) => item.status === "Contacted" || item.status === "Qualified"
-          )
-        )
-      )
-      .catch(() => setEligibleLeads([]));
-  }, [api, currentUser.employeeId, scope.employeeId, scope.valid]);
-
-  useEffect(() => {
     if (!scope.valid && currentRole !== "SalesRep") {
       setState({ data: null, error: "", loading: false });
       return;
@@ -4889,31 +5079,34 @@ function FollowUpsPage({
     let active = true;
     setState({ data: null, error: "", loading: true });
 
-    const pendingPromise = api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
-      excludeDueToday: true,
-      page: pendingPage,
-      pageSize: queuePageSize,
-    });
-    const todayPromise = api.getFollowUpsToday({
-      employeeId: scope.employeeId || currentUser.employeeId,
-      page: todayPage,
-      pageSize: queuePageSize,
-    });
+    const activePage = queueView === "today" ? todayPage : pendingPage;
+    const request =
+      queueView === "today"
+        ? api.getFollowUpsToday({
+            employeeId: scope.employeeId || currentUser.employeeId,
+            page: activePage,
+            pageSize: queuePageSize,
+          })
+        : api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
+            excludeDueToday: true,
+            page: activePage,
+            pageSize: queuePageSize,
+          });
 
-    Promise.all([pendingPromise, todayPromise])
-      .then(([pending, today]) => {
+    request
+      .then((data) => {
         if (!active) {
           return;
         }
 
-        setState({
+        setState((current) => ({
           data: {
-            pending,
-            today,
+            ...(current.data || {}),
+            [queueView]: data,
           },
           error: "",
           loading: false,
-        });
+        }));
       })
       .catch((error) => {
         if (!active) {
@@ -4937,6 +5130,7 @@ function FollowUpsPage({
     pendingPage,
     queuePageSize,
     queueRefreshTick,
+    queueView,
     scope.employeeId,
     scope.valid,
     todayPage,
@@ -4947,6 +5141,7 @@ function FollowUpsPage({
   const activeQueueItems = activeQueue?.items || [];
   const activeQueuePage = queueView === "today" ? todayPage : pendingPage;
   const setActiveQueuePage = queueView === "today" ? setTodayPage : setPendingPage;
+  const showFollowUpActions = currentRole !== "SalesManager";
   const activeQueueMeta =
     queueView === "today"
       ? {
@@ -4964,6 +5159,67 @@ function FollowUpsPage({
     (currentRole === "SalesRep" &&
       (Number(currentUser.employeeId) === Number(followup.assignedTo) ||
         Number(currentUser.employeeId) === Number(followup.leadOwnerId)));
+  const canMutateFollowUp = (followup) =>
+    currentRole === "Admin" ||
+    (currentRole === "SalesRep" && Number(currentUser.employeeId) === Number(followup.assignedTo));
+
+  async function openCreateFollowUp() {
+    setEligibleLeadPage(1);
+    setModal({ type: "create-followup", leadId: null });
+  }
+
+  useEffect(() => {
+    if (modal?.type !== "create-followup" || !scope.valid) {
+      return undefined;
+    }
+
+    let active = true;
+    setEligibleLeadState((current) => ({ ...current, error: "", loading: true }));
+
+    api
+      .getLeadsBySalesRep(scope.employeeId || currentUser.employeeId, {
+        page: eligibleLeadPage,
+        pageSize: operationalPageSize,
+      })
+      .then((data) => {
+        if (!active) {
+          return;
+        }
+
+        setEligibleLeadState({
+          data: {
+            ...data,
+            items: (data.items || []).filter(
+              (item) => item.status === "Contacted" || item.status === "Qualified"
+            ),
+          },
+          error: "",
+          loading: false,
+        });
+      })
+      .catch((error) => {
+        if (!active) {
+          return;
+        }
+
+        setEligibleLeadState({
+          data: { items: [], totalPages: 1 },
+          error: error instanceof Error ? error.message : String(error),
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    api,
+    currentUser.employeeId,
+    eligibleLeadPage,
+    modal?.type,
+    scope.employeeId,
+    scope.valid,
+  ]);
 
   function softDeleteFollowUp(followup) {
     setConfirmDeleteFollowUp(followup);
@@ -4998,7 +5254,7 @@ function FollowUpsPage({
             setWorkspace={setWorkspace}
           />
           {currentRole === "SalesRep" ? (
-            <Button className="h-8 px-3 text-[11px] sm:h-9 sm:px-4" onClick={() => setModal({ type: "create-followup", leadId: null })}>
+            <Button className="h-8 px-3 text-[11px] sm:h-9 sm:px-4" onClick={openCreateFollowUp}>
               <Plus className="h-4 w-4" />
               New follow-up
             </Button>
@@ -5055,37 +5311,48 @@ function FollowUpsPage({
                     </div>
                     <p className="truncate text-[10px] text-slate-400">{item.leadOwnerName}</p>
                     <p className="text-[10px] text-slate-400">{formatDateTime(item.dueAt)}</p>
-                    <div className="flex justify-end">
-                      <RowActionMenu
-                        items={[
-                          {
-                            label: "Edit",
-                            onSelect: () => setModal({ type: "edit-followup", followup: item }),
-                          },
-                          currentRole === "SalesRep" && !item.completedAt
-                            ? {
-                                label: "Complete",
-                                onSelect: () => setModal({ type: "complete-followup", followup: item }),
-                              }
-                            : null,
-                          canShowDeleteFollowUp(item)
-                            ? {
-                                label: "Delete",
-                                destructive: true,
-                                icon: <Trash2 className="h-4 w-4 text-red-400" />,
-                                onSelect: () => softDeleteFollowUp(item),
-                              }
-                            : null,
-                        ]}
-                      />
-                    </div>
+                    {showFollowUpActions ? (
+                      <div className="flex justify-end">
+                        <RowActionMenu
+                          items={[
+                            canMutateFollowUp(item)
+                              ? {
+                                  label: "Edit",
+                                  onSelect: () => setModal({ type: "edit-followup", followup: item }),
+                                }
+                              : null,
+                            canMutateFollowUp(item) && !item.completedAt
+                              ? {
+                                  label: "Complete",
+                                  onSelect: () => setModal({ type: "complete-followup", followup: item }),
+                                }
+                              : null,
+                            canShowDeleteFollowUp(item)
+                              ? {
+                                  label: "Delete",
+                                  destructive: true,
+                                  icon: <Trash2 className="h-4 w-4 text-red-400" />,
+                                  onSelect: () => softDeleteFollowUp(item),
+                                }
+                              : null,
+                          ]}
+                        />
+                      </div>
+                    ) : null}
                   </CardContent>
                 </Card>
               ))}
             </div>
             <div className="hidden sm:block">
               <RowTable
-                columns={["Contact", "Company", "Lead owner", "Due", "Status", "Actions"]}
+                columns={[
+                  "Contact",
+                  "Company",
+                  "Lead owner",
+                  "Due",
+                  "Status",
+                  ...(showFollowUpActions ? ["Actions"] : []),
+                ]}
                 rows={activeQueueItems.map((item) => (
                   <TableRow key={item.id} className="border-white/10 hover:bg-[var(--panel-soft-strong)]">
                     <TableCell className="max-w-[180px] truncate px-3 py-3 text-white">{item.contactName}</TableCell>
@@ -5097,30 +5364,34 @@ function FollowUpsPage({
                         {item.isOverdue ? "Overdue" : activeQueueMeta.statusLabel}
                       </StatusPill>
                     </TableCell>
-                    <TableCell className="px-3 py-3">
-                      <RowActionMenu
-                        items={[
-                          {
-                            label: "Edit",
-                            onSelect: () => setModal({ type: "edit-followup", followup: item }),
-                          },
-                          currentRole === "SalesRep" && !item.completedAt
-                            ? {
-                                label: "Complete",
-                                onSelect: () => setModal({ type: "complete-followup", followup: item }),
-                              }
-                            : null,
-                          canShowDeleteFollowUp(item)
-                            ? {
-                                label: "Delete",
-                                destructive: true,
-                                icon: <Trash2 className="h-4 w-4 text-red-400" />,
-                                onSelect: () => softDeleteFollowUp(item),
-                              }
-                            : null,
-                        ]}
-                      />
-                    </TableCell>
+                    {showFollowUpActions ? (
+                      <TableCell className="px-3 py-3">
+                        <RowActionMenu
+                          items={[
+                            canMutateFollowUp(item)
+                              ? {
+                                  label: "Edit",
+                                  onSelect: () => setModal({ type: "edit-followup", followup: item }),
+                                }
+                              : null,
+                            canMutateFollowUp(item) && !item.completedAt
+                              ? {
+                                  label: "Complete",
+                                  onSelect: () => setModal({ type: "complete-followup", followup: item }),
+                                }
+                              : null,
+                            canShowDeleteFollowUp(item)
+                              ? {
+                                  label: "Delete",
+                                  destructive: true,
+                                  icon: <Trash2 className="h-4 w-4 text-red-400" />,
+                                  onSelect: () => softDeleteFollowUp(item),
+                                }
+                              : null,
+                          ]}
+                        />
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               />
@@ -5143,29 +5414,35 @@ function FollowUpsPage({
       <FollowupDialogs
         api={api}
         assignableEmployees={assignableEmployees}
-        eligibleLeads={eligibleLeads}
+        eligibleLeadPage={eligibleLeadPage}
+        eligibleLeadState={eligibleLeadState}
+        eligibleLeads={eligibleLeadState.data.items || []}
         modal={modal}
         onRefresh={async () => {
-          const pending = await api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
-            excludeDueToday: true,
-            page: pendingPage,
-            pageSize: queuePageSize,
-          });
-          const today = await api.getFollowUpsToday({
-            employeeId: scope.employeeId || currentUser.employeeId,
-            page: todayPage,
-            pageSize: queuePageSize,
-          });
+          const activePage = queueView === "today" ? todayPage : pendingPage;
+          const data =
+            queueView === "today"
+              ? await api.getFollowUpsToday({
+                  employeeId: scope.employeeId || currentUser.employeeId,
+                  page: activePage,
+                  pageSize: queuePageSize,
+                })
+              : await api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
+                  excludeDueToday: true,
+                  page: activePage,
+                  pageSize: queuePageSize,
+                });
 
-          setState({
+          setState((current) => ({
             data: {
-              pending,
-              today,
+              ...(current.data || {}),
+              [queueView]: data,
             },
             error: "",
             loading: false,
-          });
+          }));
         }}
+        setEligibleLeadPage={setEligibleLeadPage}
         setModal={setModal}
         setWorkspace={setWorkspace}
         toast={toast}
@@ -5187,6 +5464,8 @@ function FollowUpsPage({
 }
 
 function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorkspace, toast, workspace }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(operationalPageSize);
   const [query, setQuery] = useState("");
@@ -5198,6 +5477,12 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
   const [confirmDeleteAllOrderItems, setConfirmDeleteAllOrderItems] = useState(false);
   const [confirmDeleteOrderItem, setConfirmDeleteOrderItem] = useState(null);
   const [confirmDeleteOrder, setConfirmDeleteOrder] = useState(null);
+  const suppressOrderDialogCloseRef = useRef(false);
+  const orderChildDialogOpen =
+    Boolean(confirmDeleteOrderItem) ||
+    confirmDeleteAllOrderItems ||
+    Boolean(confirmDeleteOrder) ||
+    modal?.type === "create-order-item";
 
   function buildOrdersQuery(targetPage = page) {
     const baseQuery = {
@@ -5266,6 +5551,23 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
   }
+
+  useEffect(() => {
+    if (orderChildDialogOpen) {
+      suppressOrderDialogCloseRef.current = true;
+      return undefined;
+    }
+
+    if (!suppressOrderDialogCloseRef.current) {
+      return undefined;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      suppressOrderDialogCloseRef.current = false;
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [orderChildDialogOpen]);
 
   async function refreshActiveOrder(orderId) {
     const [detail, items] = await Promise.all([
@@ -5442,18 +5744,23 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
   }
 
   useEffect(() => {
-    const pendingOrderId = workspace?.pendingOrderDetailId;
+    const routeOrderId = new URLSearchParams(location.search).get("orderId");
+    const pendingOrderId = routeOrderId || workspace?.pendingOrderDetailId;
     if (!pendingOrderId) {
       return;
     }
 
-    setWorkspace((current) =>
-      Number(current.pendingOrderDetailId) === Number(pendingOrderId)
-        ? { ...current, pendingOrderDetailId: null }
-        : current
-    );
-    openOrder({ id: pendingOrderId });
-  }, [workspace?.pendingOrderDetailId]);
+    openOrder({ id: pendingOrderId }).finally(() => {
+      setWorkspace((current) =>
+        Number(current.pendingOrderDetailId) === Number(pendingOrderId)
+          ? { ...current, pendingOrderDetailId: null }
+          : current
+      );
+      if (routeOrderId) {
+        navigate("/orders", { replace: true });
+      }
+    });
+  }, [location.search, workspace?.pendingOrderDetailId]);
 
   const activeOrderLocked = Boolean(activeOrder?.summary?.isLocked);
   const canToggleActiveOrderLock =
@@ -5593,7 +5900,14 @@ function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, setWorks
           </TableCard>
         </div>
       )}
-      <Dialog open={Boolean(activeOrder)} onOpenChange={(open) => !open && setActiveOrder(null)}>
+      <Dialog
+        open={Boolean(activeOrder)}
+        onOpenChange={(open) => {
+          if (!open && !orderChildDialogOpen && !suppressOrderDialogCloseRef.current) {
+            setActiveOrder(null);
+          }
+        }}
+      >
         <DialogContent className="max-h-[90vh] !w-[min(96vw,1200px)] overflow-y-auto sm:max-w-none">
           {activeOrder ? (
             <>
@@ -6448,6 +6762,8 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
   }, [contactLeadPageSize]);
 
   function viewContactLead(lead) {
+    const leadSearch = activeContactLeads.contact.name;
+
     setWorkspace((current) => ({
       ...current,
       focusEmployee: {
@@ -6456,12 +6772,10 @@ function CompaniesPage({ api, currentRole, setWorkspace, toast }) {
         role: "SalesRep",
       },
       focusEmployeeId: lead.salesRepId,
-      pendingLeadDetailId: lead.leadId,
-      pendingLeadSearch: activeContactLeads.contact.name,
     }));
     setActiveContactLeads(null);
     setActiveCompany(null);
-    navigate("/leads");
+    navigate(`/leads?leadId=${lead.leadId}&search=${encodeURIComponent(leadSearch)}`);
   }
 
   function softDeleteContact(contact) {
@@ -7776,11 +8090,7 @@ function ArchivePage({ api, currentRole, toast }) {
 
   useEffect(() => {
     setPage(1);
-  }, [deferredQuery, entityKey]);
-
-  useEffect(() => {
-    setSort(getArchiveDefaultSort(entityKey));
-  }, [entityKey]);
+  }, [deferredQuery]);
 
   useEffect(() => {
     if (currentRole !== "Admin") {
@@ -7830,6 +8140,16 @@ function ArchivePage({ api, currentRole, toast }) {
     });
     setState({ data, error: "", loading: false });
     return data;
+  }
+
+  function changeArchiveEntity(nextEntityKey) {
+    if (nextEntityKey === entityKey) {
+      return;
+    }
+
+    setEntityKey(nextEntityKey);
+    setPage(1);
+    setSort(getArchiveDefaultSort(nextEntityKey));
   }
 
   async function confirmArchiveAction() {
@@ -8006,7 +8326,7 @@ function ArchivePage({ api, currentRole, toast }) {
                 <SelectField
                   className="h-8 w-full text-xs sm:w-[190px]"
                   value={entity.key}
-                  onChange={(event) => setEntityKey(event.target.value)}
+                  onChange={(event) => changeArchiveEntity(event.target.value)}
                 >
                   {archiveEntities.map((item) => (
                     <option key={item.key} value={item.key}>
@@ -8441,6 +8761,37 @@ async function downloadActivityReportFile(api, reportId, options = {}) {
   return { fileName, type: "download" };
 }
 
+function ReportActionButton({ downloading, onDownload, onRefresh, report }) {
+  const completed = formatReportStatus(report.status) === "Completed";
+
+  if (completed) {
+    return (
+      <Button
+        aria-label="Download report"
+        disabled={downloading}
+        size="icon-sm"
+        type="button"
+        variant="secondary"
+        onClick={onDownload}
+      >
+        <Download className="h-4 w-4" />
+      </Button>
+    );
+  }
+
+  return (
+    <Button
+      aria-label="Refresh report status"
+      size="icon-sm"
+      type="button"
+      variant="ghost"
+      onClick={onRefresh}
+    >
+      <RefreshCw className="h-4 w-4" />
+    </Button>
+  );
+}
+
 function ReportsPage({
   api,
   currentRole,
@@ -8506,6 +8857,23 @@ function ReportsPage({
       toast.show(error instanceof Error ? error.message : String(error), "danger");
     } finally {
       setDownloadingReportId(null);
+    }
+  }
+
+  async function refreshActivityReport(reportId) {
+    try {
+      const latest = await api.getActivityReport(reportId);
+      setState((current) => ({
+        ...current,
+        data: {
+          ...current.data,
+          items: current.data.items.map((item) =>
+            item.reportId === reportId ? { ...item, ...latest } : item
+          ),
+        },
+      }));
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : String(error), "danger");
     }
   }
 
@@ -8589,34 +8957,11 @@ function ReportsPage({
                       {formatDate(report.createdAt)} · {report.completedAt ? formatDate(report.completedAt) : "Pending"}
                     </p>
                     <div className="flex justify-end">
-                      <RowActionMenu
-                        items={[
-                          {
-                            label: "Refresh",
-                            onSelect: async () => {
-                              try {
-                                const latest = await api.getActivityReport(report.reportId);
-                                setState((current) => ({
-                                  ...current,
-                                  data: {
-                                    ...current.data,
-                                    items: current.data.items.map((item) =>
-                                      item.reportId === report.reportId ? { ...item, ...latest } : item
-                                    ),
-                                  },
-                                }));
-                              } catch (error) {
-                                toast.show(error instanceof Error ? error.message : String(error), "danger");
-                              }
-                            },
-                          },
-                          formatReportStatus(report.status) === "Completed"
-                            ? {
-                                label: downloadingReportId === report.reportId ? "Downloading..." : "Download",
-                                onSelect: () => handleReportDownload(report.reportId),
-                              }
-                            : null,
-                        ]}
+                      <ReportActionButton
+                        downloading={downloadingReportId === report.reportId}
+                        onDownload={() => handleReportDownload(report.reportId)}
+                        onRefresh={() => refreshActivityReport(report.reportId)}
+                        report={report}
                       />
                     </div>
                   </CardContent>
@@ -8651,34 +8996,11 @@ function ReportsPage({
                       {report.completedAt ? formatDate(report.completedAt) : "—"}
                     </TableCell>
                     <TableCell className="px-3 py-3">
-                      <RowActionMenu
-                        items={[
-                          {
-                            label: "Refresh",
-                            onSelect: async () => {
-                              try {
-                                const latest = await api.getActivityReport(report.reportId);
-                                setState((current) => ({
-                                  ...current,
-                                  data: {
-                                    ...current.data,
-                                    items: current.data.items.map((item) =>
-                                      item.reportId === report.reportId ? { ...item, ...latest } : item
-                                    ),
-                                  },
-                                }));
-                              } catch (error) {
-                                toast.show(error instanceof Error ? error.message : String(error), "danger");
-                              }
-                            },
-                          },
-                          formatReportStatus(report.status) === "Completed"
-                            ? {
-                                label: downloadingReportId === report.reportId ? "Downloading..." : "Download",
-                                onSelect: () => handleReportDownload(report.reportId),
-                              }
-                            : null,
-                        ]}
+                      <ReportActionButton
+                        downloading={downloadingReportId === report.reportId}
+                        onDownload={() => handleReportDownload(report.reportId)}
+                        onRefresh={() => refreshActivityReport(report.reportId)}
+                        report={report}
                       />
                     </TableCell>
                   </TableRow>

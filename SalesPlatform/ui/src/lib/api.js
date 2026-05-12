@@ -15,6 +15,23 @@ function resolveApiUrl(url) {
   return new URL(url, window.location.origin).toString();
 }
 
+function readContentDispositionFileName(disposition, fallback) {
+  const encodedMatch = disposition.match(/(?:^|;)\s*filename\*=([^;]+)/i);
+  if (encodedMatch) {
+    const encoded = encodedMatch[1].trim().replace(/^"|"$/g, "");
+    const value = encoded.replace(/^UTF-8''/i, "");
+
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value || fallback;
+    }
+  }
+
+  const match = disposition.match(/(?:^|;)\s*filename=([^;]+)/i);
+  return match?.[1]?.trim().replace(/^"|"$/g, "") || fallback;
+}
+
 async function parseError(response) {
   let message = `Request failed (${response.status})`;
 
@@ -613,8 +630,10 @@ export function createApi(token, tenantSessionId = null) {
       }
 
       const disposition = response.headers.get("content-disposition") || "";
-      const match = disposition.match(/filename="?([^"]+)"?/i);
-      const fileName = match?.[1] || `activity-report-${reportId}.csv`;
+      const fileName = readContentDispositionFileName(
+        disposition,
+        `activity-report-${reportId}.csv`
+      );
       const blob = await response.blob();
 
       return { blob, fileName };
