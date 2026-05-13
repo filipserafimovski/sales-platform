@@ -10,7 +10,7 @@
 ![Prometheus](https://img.shields.io/badge/Prometheus-Metrics-orange)
 ![Jaeger](https://img.shields.io/badge/Jaeger-Tracing-green)
 
-Live demo: [Open app](https://salesplatform-demo.filip-serafimovski.top) | Demo video: Coming Soon
+Live demo: [Open app](https://salesplatform-demo.filip-serafimovski.top) | Demo video: [Watch walkthrough](https://www.youtube.com/watch?v=NP-uiNwm_-I)
 ---
 
 ## TL;DR

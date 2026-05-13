@@ -131,12 +131,14 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 return;
             }
 
-            if (
-                !command.NewFollowUpDueAt.HasValue
-                || string.IsNullOrWhiteSpace(command.NewFollowUpNotes)
-            )
+            if (!command.NewFollowUpDueAt.HasValue)
             {
                 throw new BusinessRuleException("Qualified lead requires a new follow-up");
+            }
+
+            if (string.IsNullOrWhiteSpace(command.NewFollowUpNotes))
+            {
+                throw new BusinessRuleException("New follow-up requires notes from the previous.");
             }
 
             await EnsureAssigneeIsAllowed(
