@@ -1,4 +1,5 @@
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Configuration;
@@ -22,7 +23,7 @@ public class JwtTokenGeneratorTests
         {
             Assert.That(jwt.Claims.Single(x => x.Type == "employeeId").Value, Is.EqualTo("7"));
             Assert.That(
-                jwt.Claims.Single(x => x.Type == System.Security.Claims.ClaimTypes.Role).Value,
+                jwt.Claims.Single(x => x.Type == ClaimTypes.Role).Value,
                 Is.EqualTo(nameof(EmployeeRole.Admin))
             );
             Assert.That(jwt.Claims.Any(x => x.Type == TenantConstants.SessionClaimType), Is.False);

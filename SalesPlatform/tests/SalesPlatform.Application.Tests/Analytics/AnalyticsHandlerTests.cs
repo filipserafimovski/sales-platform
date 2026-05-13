@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Linq.Expressions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
@@ -427,12 +428,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 Times.Once
             );
             _scheduler.Verify(
-                x =>
-                    x.Enqueue(
-                        It.IsAny<System.Linq.Expressions.Expression<
-                            Func<GenerateActivityReportJob, Task>
-                        >>()
-                    ),
+                x => x.Enqueue(It.IsAny<Expression<Func<GenerateActivityReportJob, Task>>>()),
                 Times.Once
             );
         }

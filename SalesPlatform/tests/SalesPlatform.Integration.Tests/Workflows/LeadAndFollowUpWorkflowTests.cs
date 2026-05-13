@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.BackgroundJobs;
@@ -779,13 +780,10 @@ namespace SalesPlatform.Integration.Tests.Workflows
         public void Schedule<TJob>(TimeSpan delay)
             where TJob : class, IPlainBackgroundJob { }
 
-        public void Enqueue<TJob>(System.Linq.Expressions.Expression<Func<TJob, Task>> job)
+        public void Enqueue<TJob>(Expression<Func<TJob, Task>> job)
             where TJob : IBackgroundJob { }
 
-        public void Schedule<TJob>(
-            System.Linq.Expressions.Expression<Func<TJob, Task>> job,
-            TimeSpan delay
-        )
+        public void Schedule<TJob>(Expression<Func<TJob, Task>> job, TimeSpan delay)
             where TJob : IBackgroundJob { }
     }
 }
