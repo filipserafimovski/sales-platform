@@ -6,13 +6,14 @@ stages:
 variables:
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "true"
+  NUGET_PACKAGES: ".nuget/packages"
   SALESPLATFORM_DEFAULT_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform"
   SALESPLATFORM_TEST_DB_CONNECTION: "server=mysql;port=3306;user=root;password=rootpw;database=sales_platform_test"
 
 cache:
   key: nuget
   paths:
-    - ~/.nuget/packages/
+    - .nuget/packages/
 
 build:
   tags:
@@ -20,13 +21,22 @@ build:
   stage: build
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
-    - dotnet build SalesPlatform/SalesPlatform.slnx
+    - dotnet restore SalesPlatform/SalesPlatform.slnx
+    - dotnet build SalesPlatform/SalesPlatform.slnx --no-restore
+  artifacts:
+    expire_in: 1 hour
+    paths:
+      - SalesPlatform/**/bin/
+      - SalesPlatform/**/obj/
 
 test:
   tags:
     - docker
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  needs:
+    - job: build
+      artifacts: true
   services:
     - name: mysql:8.0
       alias: mysql
@@ -37,8 +47,8 @@ test:
     - apt-get update && apt-get install -y default-mysql-client
   script:
     - until mysqladmin ping -h mysql -u root -prootpw --silent; do sleep 1; done
-    - dotnet run --project ./SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj -- --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
-    - dotnet test SalesPlatform/SalesPlatform.slnx --no-build
+    - dotnet run --no-build --project ./SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj -- --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
+    - dotnet test SalesPlatform/SalesPlatform.slnx --no-build --no-restore --logger "console;verbosity=normal"
 
 format:
   tags:

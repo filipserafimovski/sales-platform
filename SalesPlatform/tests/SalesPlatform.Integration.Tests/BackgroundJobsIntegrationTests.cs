@@ -478,6 +478,7 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
+                new TestCurrentUser(999, EmployeeRole.Admin),
                 _repository,
                 Cache
             );
@@ -579,6 +580,7 @@ namespace SalesPlatform.Integration.Tests
 
             var reassignHandler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
+                new TestCurrentUser(999, EmployeeRole.Admin),
                 _repository,
                 Cache
             );
@@ -658,6 +660,7 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
+                new TestCurrentUser(999, EmployeeRole.Admin),
                 _repository,
                 Cache
             );
@@ -698,6 +701,7 @@ namespace SalesPlatform.Integration.Tests
 
             var handler = new ReassignEmployeesHandler(
                 NullLogger<ReassignEmployeesHandler>.Instance,
+                new TestCurrentUser(999, EmployeeRole.Admin),
                 _repository,
                 Cache
             );

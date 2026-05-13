@@ -24,10 +24,19 @@ cp infrastructure/env/.env.example .env
   - `SALESPLATFORM_JWT_KEY` – JWT signing key
   - `SALESPLATFORM_REDIS` – Redis connection string
   - `SALESPLATFORM_REPORTS_PATH` – reports folder
+  - `SALESPLATFORM_CORS_ALLOWED_ORIGINS` – comma-separated browser origins allowed by the API
   - `SALESPLATFORM_SEED_ADMIN_EMAIL` – optional local seeded admin email
   - `SALESPLATFORM_SEED_ADMIN_PASSWORD` – optional local seeded admin password
   - `SALESPLATFORM_SEED_MANAGER_NAME` / `EMAIL` / `PASSWORD` – optional fixed demo manager identity
   - `SALESPLATFORM_SEED_SALESREP_NAME` / `EMAIL` / `PASSWORD` – optional fixed demo sales rep identity
+
+Optional runtime knobs are documented where they matter:
+
+- Public reviewer provisioning variables live in `infrastructure/env/.env.hetzner.example`.
+- Rate-limit and report-retention variables are required by the Hetzner public-demo stack and have application defaults for local development.
+- `SALESPLATFORM_ENABLE_HANGFIRE_DASHBOARD` can expose `/hangfire`; leave it unset or `false` unless you explicitly need the dashboard.
+- `SALESPLATFORM_DEFAULT_PHONE_REGION` controls the default phone normalization region and defaults to `MK`.
+- `SALESPLATFORM_MIGRATOR_TARGET_CONNECTION` is an optional direct migrator override; Docker compose normally uses `SALESPLATFORM_DEFAULT_CONNECTION`.
 
 `.env` is automatically used by `docker compose` to inject environment variables into containers.
 
@@ -204,6 +213,8 @@ SALESPLATFORM_REVIEWER_PROVISIONING_RATE_LIMIT_PER_MINUTE=5
 ```
 
 The base seeded accounts still exist in the default `sales_platform` database, but the public reviewer flow provisions a fresh isolated database per reviewer session. Reviewers use the public landing page, pass Turnstile, wait for the session to become ready, and then sign in with the generated credentials shown in the UI.
+
+Reviewer provisioning is demo-only infrastructure for short-lived portfolio review sessions. It should not be treated as a production customer onboarding or long-term credential-management design.
 
 ### Tests (Containerized)
 

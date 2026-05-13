@@ -4,6 +4,8 @@ This guide explains how the public reviewer flow works and what a reviewer shoul
 
 The key point is that reviewers do not share a static demo database. Each public reviewer session provisions its own short-lived environment.
 
+This flow is intentionally demo-only infrastructure. It is optimized for short-lived reviewer access to a portfolio deployment, not for production customer onboarding, billing-grade tenant lifecycle management, or long-term credential management.
+
 ## Public Flow
 
 1. Open the public landing page.
@@ -60,3 +62,4 @@ Use this on the public reviewer deployment:
 - The base seeded `sales_platform` database still exists for development and operational use.
 - Reviewer isolation is provided by routing the reviewer session to a separate tenant database.
 - Public reviewers should use the generated credentials shown by the landing page, not any base seeded credentials that may exist in the default database.
+- Generated reviewer credentials are displayed for convenience during the active demo window. A production version should replace this with a proper invitation, reset, or identity-provider flow.

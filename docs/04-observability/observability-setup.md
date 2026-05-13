@@ -418,7 +418,7 @@ Logs should be correlated with:
 - Grafana metrics
 - Jaeger traces
 
-This provides full observability:
+This provides the local observability stack:
 - Metrics → Prometheus/Grafana
 - Logs → Elasticsearch/Kibana
 - Traces → Jaeger
@@ -438,4 +438,4 @@ This observability stack allows you to monitor:
 - Distributed traces
 - Logs
 
-Together with load testing, this provides full visibility into system behavior under load.
+Together with load testing, this gives practical visibility into system behavior under load without claiming production-grade telemetry completeness.

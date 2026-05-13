@@ -41,7 +41,7 @@ The platform is **modular and distributed**, composed of several Dockerized serv
 - **Worker Service:**  
   - Executes background jobs  
   - Reads from Redis job queue  
-  - Idempotent operations ensure safe retries  
+  - Recurring and bulk operations are written to be retry-friendly  
 
 - **Orchestrator Service:**  
   - Schedules recurring jobs (e.g., leaderboard updates, monthly summaries)  
@@ -99,10 +99,10 @@ The platform is **modular and distributed**, composed of several Dockerized serv
 
 ## 5. Background Job Separation
 
-- Heavy operations are **never executed synchronously** in the API.  
+- Heavy or bulk operations are pushed to background jobs where the current workflow does not require a synchronous response.  
 - Advantages:  
   - API stays responsive under load  
-  - Jobs can be retried safely (idempotent)  
+  - Main recurring and bulk jobs can be retried safely  
   - Horizontal scaling possible by adding more Worker instances  
 
 ---
@@ -145,29 +145,29 @@ The platform is **modular and distributed**, composed of several Dockerized serv
 
 ---
 
-## 9. Idempotency Strategy
+## 9. Background Job Retry Strategy
 
-- All background jobs are designed to be **idempotent**.  
-- Ensures safe retries in case of failures, service restarts, or duplicated job execution.  
+- Main recurring and bulk application jobs are designed to be **retry-friendly**.  
+- They use deterministic updates, bounded time windows, and Redis locks where duplicate execution would otherwise be risky.  
 
 - **Distributed locking (Redis):**  
-  - Each job acquires a **distributed lock in Redis** before execution.  
+  - Application jobs that use `JobExecutor` acquire a **distributed lock in Redis** before execution.  
   - Prevents multiple workers from processing the same logical task concurrently.  
-  - Provides **defense in depth** alongside idempotency.  
+  - Provides **defense in depth** alongside deterministic job behavior.  
   - Locks are **time-bound (TTL)** to avoid deadlocks in case of worker crashes or network failures.  
 
-- **Why both idempotency and locking:**  
-  - Idempotency guarantees correctness if a job runs multiple times.  
+- **Why both deterministic updates and locking:**  
+  - Deterministic updates keep repeated runs predictable.  
   - Distributed locking minimizes the chance of concurrent duplicate execution.  
-  - Together, they ensure both **safety and efficiency** in a distributed environment.  
+  - Together, they improve both **safety and efficiency** in a distributed environment.  
 
-- Example: Reassigning employees or clearing expired entries can be safely retried without side effects.
+- Known exceptions are documented in the background jobs guide. Short-lived reviewer provisioning and credential/email-style workflows are demo operations, not examples of strict idempotency.
 
 ---
 
 ## 10. Soft Delete Strategy
 
-- Entities are **soft deleted** using a `DeletedAt` timestamp.  
+- Most operational entities are **soft deleted** using `IsDeleted`; employees use `IsActive` for deactivation.  
 - Preserves historical data for analytics, audits, and recovery.  
 - Simplifies reporting and compliance enforcement.  
 
