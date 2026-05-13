@@ -48,7 +48,10 @@ test:
   script:
     - until mysqladmin ping -h mysql -u root -prootpw --silent; do sleep 1; done
     - dotnet run --no-build --project ./SalesPlatform/tools/SalesPlatform.Tools.DatabaseMigrator/SalesPlatform.Tools.DatabaseMigrator.csproj -- --connection "$SALESPLATFORM_TEST_DB_CONNECTION"
-    - dotnet test SalesPlatform/SalesPlatform.slnx --no-build --no-restore --logger "console;verbosity=normal"
+    - dotnet test SalesPlatform/tests/SalesPlatform.Application.Tests/SalesPlatform.Application.Tests.csproj --no-build --no-restore --logger "console;verbosity=normal"
+    - dotnet test SalesPlatform/tests/SalesPlatform.Domain.Tests/SalesPlatform.Domain.Tests.csproj --no-build --no-restore --logger "console;verbosity=normal"
+    - dotnet test SalesPlatform/tests/SalesPlatform.Infrastructure.Tests/SalesPlatform.Infrastructure.Tests.csproj --no-build --no-restore -m:1 --logger "console;verbosity=normal"
+    - dotnet test SalesPlatform/tests/SalesPlatform.Integration.Tests/SalesPlatform.Integration.Tests.csproj --no-build --no-restore -m:1 --logger "console;verbosity=normal"
 
 format:
   tags:
