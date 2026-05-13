@@ -1,6 +1,6 @@
 # Observability
 
-Sales Platform implements a **full telemetry stack** to monitor system behavior, performance, and health.
+Sales Platform includes a local telemetry stack to monitor system behavior, performance, and health during development and demo verification.
 
 **Diagram Reference:** right-hand side of [`../diagrams/system-architecture.png`](../diagrams/system-architecture.png)
 
@@ -14,7 +14,7 @@ Sales Platform implements a **full telemetry stack** to monitor system behavior,
 | Metrics| Prometheus → Grafana |
 | Traces | OpenTelemetry → Jaeger |
 
-This telemetry stack covers **API, Worker, and Orchestrator services**, including all background jobs. I also collect ASP.NET Core, and MySqlConnector emitted telemetry data.
+This telemetry stack covers **API, Worker, and Orchestrator services**. It collects ASP.NET Core, HTTP client, runtime, MySqlConnector, and application dispatcher telemetry where those instrumentations emit data.
 
 ---
 
@@ -22,19 +22,20 @@ This telemetry stack covers **API, Worker, and Orchestrator services**, includin
 
 ### Structured Logging
 
-- All services use **Serilog** for structured JSON logs  
+- All services use **Serilog** for structured logs  
 - Logs include:
   - Timestamp  
   - Log level  
-  - Correlation ID  
-  - User context (`SystemCurrentUser` for background jobs)  
+  - Service name  
+  - Environment  
+  - Thread ID  
 - Logs are enriched and sent through **Logstash** to **Elasticsearch** for storage and visualization in **Kibana**
 
 ### Request and Job Logging
 
-- **API requests:** Controllers log incoming requests, responses, and duration  
-- **Background jobs:** Each job logs start, completion, duration, and errors  
-- Correlation IDs propagate across API → Worker → MySQL → jobs, enabling full traceability
+- **API requests:** ASP.NET Core instrumentation emits request telemetry; application logs capture handler and domain events where implemented  
+- **Background jobs:** Jobs using `JobExecutor` emit success/failure metrics and structured logs around execution  
+- Distributed traces are available through OpenTelemetry and Jaeger; explicit cross-service correlation ID propagation is not implemented as a separate custom middleware
 
 
 ---
@@ -44,8 +45,9 @@ This telemetry stack covers **API, Worker, and Orchestrator services**, includin
 - Applications expose `/metrics` endpoints scraped by **Prometheus**  
 - Collected metrics include:
   - HTTP request counts and durations  
-  - Background job durations, success/failure counts  
-  - Queue lengths and processing times  
+  - Runtime metrics  
+  - Custom background job enqueue/success/failure counters  
+  - MySQL and Redis exporter metrics in the local compose stack  
 - Dashboards in **Grafana** visualize key metrics for operational monitoring
 
 
@@ -60,7 +62,7 @@ This telemetry stack covers **API, Worker, and Orchestrator services**, includin
   - Commands/queries routed via dispatcher  
   - Background jobs  
   - Database operations in MySQL  
-- Correlation IDs ensure request context is preserved across services
+- Trace context is provided by OpenTelemetry instrumentation. Custom correlation ID propagation is not a separate feature in this codebase.
 
 
 ---
@@ -69,7 +71,7 @@ This telemetry stack covers **API, Worker, and Orchestrator services**, includin
 
 - Background jobs execute commands/queries via the dispatcher  
 - Jobs run under `SystemCurrentUser` context  
-- All metrics, logs, and traces are generated consistently with API requests  
+- Jobs that use the shared execution helper emit the common job metrics and traces. Reviewer provisioning jobs are demo control-plane infrastructure and do not follow every application-job convention.  
 
 ---
 
@@ -94,10 +96,10 @@ Access the tools at:
 
 ## Summary
 
-Sales Platform’s observability stack ensures:
+Sales Platform’s observability stack provides:
 
-- **Logs:** Structured, centralized, searchable, and traceable across all services  
+- **Logs:** Structured, centralized, and searchable across all services  
 - **Metrics:** Real-time operational monitoring and dashboards  
-- **Traces:** End-to-end visibility across API, Worker, Orchestrator, and database  
-- **Consistency:** Background jobs produce the same telemetry as API requests  
+- **Traces:** Visibility across API, Worker, Orchestrator, and database instrumentation  
+- **Consistency:** Shared telemetry wiring across the main services, with documented exceptions for reviewer-demo jobs  
 - **Actionability:** Metrics, logs, and traces together enable rapid detection of issues, bottlenecks, and performance anomalies

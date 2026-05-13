@@ -188,7 +188,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             string? search = null,
             bool inactiveOnly = false,
             string? sortBy = null,
-            SortDirection sortDirection = SortDirection.Desc
+            SortDirection sortDirection = SortDirection.Desc,
+            EmployeeRole? role = null
         )
         {
             var isActive = !inactiveOnly;
@@ -200,6 +201,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
 
             sql.AppendLine("WHERE e.IsActive = @isActive");
 
+            AppendEmployeeRolePredicate(sql);
             AppendEmployeeSearchPredicate(sql);
 
             var orderBy = SqlSortBuilder.Build(
@@ -216,10 +218,16 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             var list = new List<EmployeeDto>();
             var offset = (page - 1) * pageSize;
 
-            var totalCount = await CountEmployees(isActive, normalizedSearch, cancellationToken);
+            var totalCount = await CountEmployees(
+                isActive,
+                normalizedSearch,
+                role,
+                cancellationToken
+            );
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@isActive", isActive);
+            cmd.AddParameter("@role", role.HasValue ? (int)role.Value : DBNull.Value);
             cmd.AddParameter("@search", normalizedSearch);
             cmd.AddParameter("@limit", pageSize);
             cmd.AddParameter("@offset", offset);
@@ -236,6 +244,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
         private async Task<int> CountEmployees(
             bool isActive,
             string? normalizedSearch,
+            EmployeeRole? role,
             CancellationToken cancellationToken
         )
         {
@@ -246,14 +255,23 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 WHERE e.IsActive = @isActive
                 """
             );
+
+            AppendEmployeeRolePredicate(sql);
             AppendEmployeeSearchPredicate(sql);
             sql.AppendLine(";");
 
             await using var cmd = await CreateCommand(sql.ToString(), cancellationToken);
             cmd.AddParameter("@isActive", isActive);
+            cmd.AddParameter("@role", role.HasValue ? (int)role.Value : DBNull.Value);
             cmd.AddParameter("@search", normalizedSearch);
 
             return Convert.ToInt32(await cmd.ExecuteScalarAsync(cancellationToken));
+        }
+
+        private static void AppendEmployeeRolePredicate(StringBuilder sql)
+        {
+            sql.AppendLine();
+            sql.AppendLine("AND (@role IS NULL OR e.Role = @role)");
         }
 
         private static void AppendEmployeeSearchPredicate(StringBuilder sql)
@@ -797,6 +815,7 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
                 ManagerId = reader.GetNullableInt64("ManagerId"),
                 CreatedAt = reader.GetDateTime("CreatedAt"),
                 ManagerName = reader.GetNullableString("ManagerName") ?? string.Empty,
+                CurrentProductId = reader.GetNullableInt64("CurrentProductId"),
                 CurrentProductName = reader.GetNullableString("CurrentProductName") ?? string.Empty,
             };
         }
@@ -827,7 +846,8 @@ namespace SalesPlatform.Infrastructure.Data.Repositories
             sb.AppendLine(
                 asDto
                     ? """
-                    , p.Name AS CurrentProductName,
+                    , e.CurrentProductId,
+                      p.Name AS CurrentProductName,
                       m.Name AS ManagerName
                     """
                     : """

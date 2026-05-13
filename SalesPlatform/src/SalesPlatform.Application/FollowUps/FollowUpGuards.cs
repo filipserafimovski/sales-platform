@@ -55,24 +55,6 @@ public static class FollowUpGuards
         }
     }
 
-    public static async Task EnsureCanUpdate(
-        ICurrentUser user,
-        FollowUp followUp,
-        Func<long, long, CancellationToken, Task<bool>> isManagedByDelegate,
-        CancellationToken cancellationToken
-    )
-    {
-        if (
-            user.Role == EmployeeRole.SalesManager
-            && await isManagedByDelegate(followUp.AssignedTo, user.EmployeeId, cancellationToken)
-        )
-        {
-            return;
-        }
-
-        EnsureCanUpdate(user, followUp);
-    }
-
     public static void EnsureCanViewPendingFor(ICurrentUser user, long employeeId)
     {
         switch (user.Role)

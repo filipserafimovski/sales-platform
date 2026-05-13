@@ -19,12 +19,7 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 await repository.FollowUps.GetById(command.Id, cancellationToken)
                 ?? throw new NotFoundException($"FollowUp with Id = {command.Id} not found");
 
-            await FollowUpGuards.EnsureCanUpdate(
-                currentUser,
-                followUp,
-                repository.Employees.IsManagedBy,
-                cancellationToken
-            );
+            FollowUpGuards.EnsureCanUpdate(currentUser, followUp);
 
             if (followUp.CompletedAt.HasValue)
             {

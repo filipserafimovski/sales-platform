@@ -81,7 +81,11 @@ Completing a Follow-Up will:
 - Refresh the No-Call List cooldown window
 - Immediately create an Order when the outcome converts the Lead to **Won**
 
-### Notes And Deletion
+### Mutation, Notes, And Deletion
+- Follow-Ups can be created, updated, and completed by:
+  - an Admin
+  - the Sales Representative assigned to the Follow-Up
+- Sales Managers can view managed Follow-Up activity, but they cannot create, update, complete, or delete Follow-Ups.
 - Updating a Follow-Up appends new note text to the existing notes history instead of replacing the prior note body.
 - Follow-Ups can be deleted by:
   - an Admin

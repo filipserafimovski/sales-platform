@@ -10,6 +10,7 @@ public sealed class EmployeeDto
     public EmployeeRole Role { get; init; }
     public long? ManagerId { get; init; }
     public string ManagerName { get; init; } = null!;
+    public long? CurrentProductId { get; init; }
     public string CurrentProductName { get; init; } = null!;
     public DateTime CreatedAt { get; init; }
 }

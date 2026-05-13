@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Common.Sorting;
 using SalesPlatform.Application.Employees.DTOs;
 using SalesPlatform.Domain.Entities;
+using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Application.Abstractions.Repositories
 {
@@ -24,7 +25,8 @@ namespace SalesPlatform.Application.Abstractions.Repositories
             string? search = null,
             bool inactiveOnly = false,
             string? sortBy = null,
-            SortDirection sortDirection = SortDirection.Desc
+            SortDirection sortDirection = SortDirection.Desc,
+            EmployeeRole? role = null
         );
 
         Task<int> Update(Employee employee, CancellationToken cancellationToken);

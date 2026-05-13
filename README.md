@@ -10,6 +10,7 @@
 ![Prometheus](https://img.shields.io/badge/Prometheus-Metrics-orange)
 ![Jaeger](https://img.shields.io/badge/Jaeger-Tracing-green)
 
+Live demo: [Open app](https://salesplatform-demo.filip-serafimovski.top) | Demo video: Coming Soon
 ---
 
 ## TL;DR
@@ -23,7 +24,7 @@ A distributed sales management backend built with .NET 10, demonstrating:
 - Pragmatic database-per-tenant reviewer isolation
 - Public reviewer environment provisioning with Cloudflare Turnstile
 - Compact shadcn/ui reviewer workspace for the browser demo
-- Full observability
+- Local observability stack
 - Analytics pipelines and leaderboards
 
 The system tracks the full sales lifecycle — from lead creation and follow-ups to order placement, revenue tracking, and performance analytics — while automating reporting and leaderboard calculations via background jobs.
@@ -79,7 +80,7 @@ The public deployment exposes a reviewer landing page that provisions a fresh, i
 - Generated admin, manager, and sales rep credentials are shown in the UI
 - Reviewer environments expire automatically and are cleaned up in the background
 
-This is implemented as a pragmatic multitenancy layer on top of the existing system rather than a full redesign around shared-table tenancy.
+This is implemented as a pragmatic multitenancy layer on top of the existing system rather than a full redesign around shared-table tenancy. It is reviewer-demo infrastructure optimized for short-lived public evaluation, not a production tenant onboarding or identity-management model.
 
 More details:
 
@@ -110,7 +111,7 @@ The system uses Hangfire for asynchronous and scheduled background processing.
 | Reassign Employees            | Bulk reassignment |
 | Generate Activity Report      | CSV report generation |
 
-All jobs are designed to be idempotent and safe to retry.
+Recurring automation and bulk jobs are designed to be retry-friendly, with the main application jobs using deterministic updates and Redis-backed locks. A few demo/provisioning jobs are intentionally documented as exceptions in the background jobs guide.
 
 More details are available in `/docs/02-architecture/background-jobs.md`.
 
@@ -144,7 +145,7 @@ This project intentionally demonstrates real-world backend engineering patterns:
 - Handwritten data access layer using MySqlConnector and raw SQL (no ORM)
 - Distributed background processing with Hangfire
 - Recurring job orchestration service
-- Idempotent background jobs
+- Retry-friendly background jobs with documented demo/provisioning exceptions
 - Analytics materialization (monthly summaries, quarterly leaderboard)
 - Structured logging pipeline (Serilog > Logstash > Elasticsearch > Kibana)
 - Metrics collection (Prometheus > Grafana)
@@ -175,8 +176,8 @@ This project intentionally demonstrates real-world backend engineering patterns:
 - **Orchestrator service for scheduling**  
   Keeps recurring job logic isolated from API.
 
-- **Idempotent jobs**  
-  Ensures safe retries in distributed systems.
+- **Retry-friendly jobs**  
+  Uses deterministic updates and Redis-backed locks for the main recurring and bulk jobs, with documented exceptions for short-lived demo/provisioning workflows.
 
 ---
 
@@ -213,7 +214,7 @@ More details are available in `/docs/02-architecture/cqrs-dispatcher.md`.
 
 ## Observability
 
-The platform includes a full observability stack covering the three pillars:
+The local development stack includes observability tooling across the three pillars:
 
 | Pillar  | Tool |
 |--------|------|
@@ -223,7 +224,7 @@ The platform includes a full observability stack covering the three pillars:
 
 ### Logging
 
-Applications use `ILogger` with Serilog to produce structured JSON logs, which are sent to Logstash, stored in Elasticsearch, and visualized in Kibana.
+Applications use `ILogger` with Serilog to produce structured logs. In the local compose stack, production-style JSON logs are sent to Logstash, stored in Elasticsearch, and visualized in Kibana.
 
 ### Metrics
 
@@ -231,7 +232,7 @@ Applications expose `/metrics` endpoints scraped by Prometheus, with dashboards 
 
 ### Tracing
 
-OpenTelemetry is used to collect distributed traces across API and Worker services, visualized in Jaeger.
+OpenTelemetry is used to collect ASP.NET Core, HTTP client, MySqlConnector, and application dispatcher traces across API, Worker, and Orchestrator services, visualized in Jaeger.
 
 More details are available in `/docs/04-observability/observability.md`.
 
@@ -252,6 +253,7 @@ Fill in required values:
 - Redis connection
 - Reports path
 - Seed admin email/password (optional local overrides)
+- Optional rate-limit, report-retention, Hangfire dashboard, and SMTP settings; public-demo reviewer settings live in `infrastructure/env/.env.hetzner.example`
 
 ---
 

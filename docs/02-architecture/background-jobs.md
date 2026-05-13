@@ -1,6 +1,6 @@
 # Background Jobs
 
-This document explains how **Sales Platform** implements background processing using **Hangfire**, including topology, job types, idempotency, and example jobs.
+This document explains how **Sales Platform** implements background processing using **Hangfire**, including topology, job types, retry behavior, and example jobs.
 
 Refer to the Hangfire topology diagram: [`../diagrams/hangfire-topology.png`](../diagrams/hangfire-topology.png)
 
@@ -84,13 +84,20 @@ await dispatcher.Send(new GenerateMonthlySummaryCommand());
 
 ---
 
-## 5. Idempotency Strategy
+## 5. Retry And Locking Strategy
 
-All jobs are safe for re-execution:
+The main recurring and bulk application jobs are designed to be retry-friendly:
 
 - **SQL Idempotency:** Use `INSERT ... ON DUPLICATE KEY UPDATE` or deterministic `UPDATE` statements  
 - **Time Window Constraints:** Jobs operate on well-defined periods (previous month, current quarter)  
 - **Stateless Execution:** Jobs derive state from the database; no in-memory assumptions  
+- **Distributed Locks:** Jobs that go through `JobExecutor` acquire a Redis lock for the logical unit of work before dispatching the command/query  
+
+Known exceptions:
+
+- Reviewer provisioning and reviewer cleanup are demo-environment control-plane jobs. They manage short-lived databases and session state directly rather than going through the normal application dispatcher pattern.
+- Lead-interest email delivery is not strictly idempotent after an email has been handed to SMTP. Retries can attempt delivery again, so email sending is intentionally disabled by default for local/demo environments with `SALESPLATFORM_LEAD_EMAILS_ENABLED=false`.
+- Activity report generation writes report files and tracks report request state; it is retry-friendly for the normal workflow but should not be treated as proof of exactly-once file generation.
 
 ---
 
@@ -124,4 +131,4 @@ The background processing subsystem is designed to:
 - Support time-based automation  
 - Maintain architectural consistency across services  
 
-All jobs delegate work to handlers via the dispatcher and run under the `SystemCurrentUser` context, ensuring safe, consistent, and traceable operations.
+Most application jobs delegate work to handlers via the dispatcher and run under the `SystemCurrentUser` context. Reviewer provisioning jobs are documented exceptions because they are temporary demo control-plane infrastructure.

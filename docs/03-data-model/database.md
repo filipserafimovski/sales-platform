@@ -20,8 +20,9 @@ Refer to the ERD diagram: [`../diagrams/database-erd.png`](../diagrams/database-
 
 - Stores companies that can have contacts, leads, and orders  
 - Industry is enumerated (`0=Tech`, `1=Finance`, etc.)  
+- Stores `CustomIndustryName` when `Industry=Other`; generated `CustomIndustryKey` supports normalized uniqueness for `(Name, Industry, CustomIndustryName)`  
 - Soft delete via `IsDeleted`  
-- Unique constraint on `(Name, Industry)`
+- Unique constraint on normalized company identity  
 
 ### Products (`operations_Products`)
 
@@ -64,7 +65,7 @@ Refer to the ERD diagram: [`../diagrams/database-erd.png`](../diagrams/database-
 - Line items of orders  
 - References `Orders` and `Products`  
 - Supports quantity, unit price, and discount percentage  
-- Soft deletion is used for item removal; order totals are recalculated after item mutations  
+- Item removal is a hard delete; order totals are recalculated after item mutations  
 - On order deletion, items cascade
 
 ---
@@ -111,15 +112,16 @@ Refer to the ERD diagram: [`../diagrams/database-erd.png`](../diagrams/database-
 - Companies → Contacts → Leads → FollowUps → Orders → OrderItems  
 - Products → OrderItems  
 - NoCallList references either Contact or Company for compliance  
-- Soft delete columns (`IsActive`, `IsDeleted`) applied across most operational tables
+- Soft delete columns (`IsActive`, `IsDeleted`) applied across most operational tables; `operations_OrderItems` is hard-deleted when items are removed
 
 ---
 
 ## 5. Soft Delete Strategy
 
-- Operational tables (Companies, Products, Contacts, Leads, FollowUps, Orders) include `IsDeleted` or `IsActive`  
+- Operational tables (Companies, Products, Contacts, Leads, FollowUps, Orders) include `IsDeleted`; employees use `IsActive`  
 - Soft deletion ensures historical data is retained for analytics, auditing, and reporting  
 - Queries typically filter out deleted records via `WHERE IsDeleted=0` or `IsActive=1`
+- `operations_OrderItems` is the exception: line-item removal uses hard delete and then recalculates the parent order total.
 
 ---
 

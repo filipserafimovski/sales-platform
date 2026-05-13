@@ -27,7 +27,7 @@ namespace SalesPlatform.Application.Employees.Handlers
 
             var cacheKey =
                 currentUser.Role is EmployeeRole.Admin
-                    ? $"{CacheKeys.Employees.GetAll()}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}:sort:{query.SortBy ?? string.Empty}:{query.SortDirection}"
+                    ? $"{CacheKeys.Employees.GetAll()}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}:m:{query.ManagerId?.ToString() ?? string.Empty}:r:{query.Role?.ToString() ?? string.Empty}:sort:{query.SortBy ?? string.Empty}:{query.SortDirection}"
                     : $"{CacheKeys.Employees.GetAllManagedBy(currentUser.EmployeeId)}:p:{query.Page}:s:{query.PageSize}:q:{query.Search ?? string.Empty}:sort:{query.SortBy ?? string.Empty}:{query.SortDirection}";
 
             return await cache.GetOrSetAsync(
@@ -43,13 +43,27 @@ namespace SalesPlatform.Application.Employees.Handlers
                             query.PageSize
                         );
 
+                        if (query.ManagerId.HasValue)
+                        {
+                            return await repository.Employees.GetByManagerId(
+                                query.ManagerId.Value,
+                                query.Page,
+                                query.PageSize,
+                                cancellationToken,
+                                query.Search,
+                                sortBy: query.SortBy,
+                                sortDirection: query.SortDirection
+                            );
+                        }
+
                         return await repository.Employees.GetAll(
                             query.Page,
                             query.PageSize,
                             cancellationToken,
                             query.Search,
                             sortBy: query.SortBy,
-                            sortDirection: query.SortDirection
+                            sortDirection: query.SortDirection,
+                            role: query.Role
                         );
                     }
 

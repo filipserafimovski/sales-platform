@@ -862,12 +862,20 @@ public static class Program
     {
         if (lead.Status != LeadStatusQualified)
         {
-            var offset = RandomFrom(new[] { 1, 1, 2, 3, 5, 7 }, faker);
-            return Now.Date.AddDays(offset).AddHours(9);
+            var offset = RandomFrom([1, 1, 2, 3, 5, 7], faker);
+            return Now
+                .Date.AddDays(offset)
+                .AddHours(faker.Random.Int(9, 16))
+                .AddMinutes(faker.Random.Int(0, 3) * 15);
         }
 
-        var dayOffset = RandomFrom(new[] { -3, -1, 0, 1, 2, 3, 5, 7, 10, 14 }, faker);
-        var hour = faker.Random.Int(8, 17);
+        var dayOffset = RandomFrom([-3, -1, 0, 0, 0, 1, 2, 3, 5, 7, 10, 14], faker);
+        var hour =
+            dayOffset == 0
+                ? faker.Random.Bool()
+                    ? faker.Random.Int(8, Math.Max(8, Now.Hour - 1))
+                    : faker.Random.Int(Math.Min(Now.Hour + 1, 23), 23)
+                : faker.Random.Int(8, 17);
         var minute = faker.Random.Int(0, 3) * 15;
 
         return Now.Date.AddDays(dayOffset).AddHours(hour).AddMinutes(minute);
@@ -1211,8 +1219,6 @@ public static class Program
         return null;
     }
 
-    #endregion
-
     private static string GetSetting(string name, string defaultValue)
     {
         var value = Environment.GetEnvironmentVariable(name)?.Trim();
@@ -1307,4 +1313,6 @@ public static class Program
         var normalizedStart = start.ClampTo(normalizedEnd);
         return faker.Date.Between(normalizedStart, normalizedEnd).ClampTo(Now);
     }
+
+    #endregion
 }

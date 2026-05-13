@@ -59,6 +59,8 @@ public class EmployeesController(
                 request.GetNormalizedPage(),
                 request.GetNormalizedPageSize(),
                 request.GetNormalizedSearch(),
+                request.ManagerId,
+                request.Role,
                 request.GetNormalizedSortBy(),
                 request.GetNormalizedSortDirection()
             ),
