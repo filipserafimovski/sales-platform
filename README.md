@@ -11,6 +11,21 @@
 ![Jaeger](https://img.shields.io/badge/Jaeger-Tracing-green)
 
 Live demo: [Open app](https://salesplatform-demo.filip-serafimovski.top) | Demo video: [Watch walkthrough](https://www.youtube.com/watch?v=NP-uiNwm_-I)
+
+## Public demo deployment
+
+The public demo is deployed on a single VPS behind Cloudflare.
+
+The deployment is configured so that:
+
+- public traffic enters through Cloudflare
+- the reverse proxy forwards traffic only to locally bound application containers
+- database and cache services are not exposed publicly
+- production secrets and seeded demo credentials are supplied through environment variables, not committed files
+- example `.env` files contain placeholders only and are not used as production configuration
+
+The repository includes deployment examples for transparency, but the live environment uses separate server-side configuration.
+
 ---
 
 ## TL;DR
