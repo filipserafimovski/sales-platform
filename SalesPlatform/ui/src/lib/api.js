@@ -590,9 +590,9 @@ export function createApi(token, tenantSessionId = null) {
       return request(`/Analytics/commission-preview/${employeeId}`, { token, tenantSessionId });
     },
 
-    requestActivityReport(employeeId, startDate, endDate) {
+    requestActivityReport(employeeId, startDate, endDate, timeZone) {
       return request(
-        `/Analytics/activity-report/${employeeId}${buildSearch({ endDate, startDate })}`,
+        `/Analytics/activity-report/${employeeId}${buildSearch({ endDate, startDate, timeZone })}`,
         {
           method: "POST",
           token,

@@ -586,6 +586,19 @@ export function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, s
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
+                              aria-label="Add order item"
+                              disabled={activeOrderLocked}
+                              size="icon-sm"
+                              onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Add line item.</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
                               aria-label="Clear order line items"
                               className="text-amber-200 hover:bg-amber-400/15 hover:text-amber-100"
                               disabled={activeOrderLocked || !activeOrder.items.length}
@@ -600,14 +613,6 @@ export function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, s
                           </TooltipTrigger>
                           <TooltipContent>Delete all line items, but keep the order record.</TooltipContent>
                         </Tooltip>
-                        <Button
-                          aria-label="Add order item"
-                          disabled={activeOrderLocked}
-                          size="icon-sm"
-                          onClick={() => setModal({ type: "create-order-item", orderId: activeOrder.summary.id })}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </Button>
                       </div>
                     ) : null
                   }

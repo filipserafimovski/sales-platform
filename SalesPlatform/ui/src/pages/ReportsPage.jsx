@@ -31,6 +31,8 @@ import {
 import {
   endOfDayIso,
   formatDate,
+  getUserTimeZone,
+  parseApiDateTime,
   startOfDayIso,
   todayInputValue,
 } from "@/lib/utils";
@@ -112,6 +114,22 @@ export function ReportActionButton({ downloading, onDownload, onRefresh, report 
       <RefreshCw className="h-4 w-4" />
     </Button>
   );
+}
+
+export function formatReportRange(startDate, endDate) {
+  const start = parseApiDateTime(startDate);
+  const end = parseApiDateTime(endDate);
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) {
+    return `${formatDate(startDate)} - ${formatDate(endDate)}`;
+  }
+
+  const inclusiveDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / dayMs));
+  const inclusiveEnd = new Date(start);
+  inclusiveEnd.setDate(inclusiveEnd.getDate() + inclusiveDays - 1);
+
+  return `${formatDate(start)} - ${formatDate(inclusiveEnd)}`;
 }
 
 export function ReportsPage({
@@ -268,7 +286,7 @@ export function ReportsPage({
                           {report.employeeName || `Employee #${report.employeeId}`}
                         </p>
                         <p className="text-[9px] text-slate-400">
-                          {formatDate(report.startDate)} - {formatDate(report.endDate)}
+                          {formatReportRange(report.startDate, report.endDate)}
                         </p>
                       </div>
                       <StatusPill tone={reportBadgeVariant(report.status)}>
@@ -306,7 +324,7 @@ export function ReportsPage({
                       {report.employeeName || `Employee #${report.employeeId}`}
                     </TableCell>
                     <TableCell className="px-3 py-3 text-slate-400">
-                      {formatDate(report.startDate)} – {formatDate(report.endDate)}
+                      {formatReportRange(report.startDate, report.endDate)}
                     </TableCell>
                     <TableCell className="px-3 py-3">
                       <StatusPill tone={reportBadgeVariant(report.status)}>
@@ -359,7 +377,8 @@ export function ReportsPage({
                 await api.requestActivityReport(
                   Number(reportEmployee.id),
                   startOfDayIso(formData.get("startDate")),
-                  endOfDayIso(formData.get("endDate"))
+                  endOfDayIso(formData.get("endDate")),
+                  getUserTimeZone()
                 );
                 setModal(false);
                 toast.show("Report queued.");

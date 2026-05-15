@@ -67,6 +67,7 @@ import {
   formatDate,
   formatDateTime,
   formatMoney,
+  localDateTimeToUtcIso,
   todayInputValue,
 } from "@/lib/utils";
 import {
@@ -929,6 +930,25 @@ export function LeadsPage({
                                       <Tooltip>
                                         <TooltipTrigger asChild>
                                           <Button
+                                            aria-label="Add order item"
+                                            disabled={activeLeadOrderLocked}
+                                            size="icon-sm"
+                                            type="button"
+                                            onClick={() =>
+                                              setModal({
+                                                type: "create-order-item",
+                                                orderId: activeLeadDetail.order.id,
+                                              })
+                                            }
+                                          >
+                                            <Plus className="h-4 w-4" />
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>Add line item.</TooltipContent>
+                                      </Tooltip>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button
                                             aria-label="Clear order line items"
                                             className="text-amber-200 hover:bg-amber-400/15 hover:text-amber-100"
                                             disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
@@ -943,20 +963,6 @@ export function LeadsPage({
                                         </TooltipTrigger>
                                         <TooltipContent>Delete all line items, but keep the order record.</TooltipContent>
                                       </Tooltip>
-                                      <Button
-                                        aria-label="Add order item"
-                                        disabled={activeLeadOrderLocked}
-                                        variant="secondary"
-                                        size="icon-sm"
-                                        onClick={() =>
-                                          setModal({
-                                            type: "create-order-item",
-                                            orderId: activeLeadDetail.order.id,
-                                          })
-                                        }
-                                      >
-                                        <Plus className="h-4 w-4" />
-                                      </Button>
                                     </>
                                   ) : null}
                                   {currentRole === "Admin" ? (
@@ -1308,7 +1314,7 @@ export function LeadDialogs({
                   companyIndustry,
                   companyName: formData.get("companyName"),
                   email: formData.get("email"),
-                  initialFollowUpDueAt: new Date(formData.get("initialFollowUpDueAt")).toISOString(),
+                  initialFollowUpDueAt: localDateTimeToUtcIso(formData.get("initialFollowUpDueAt")),
                   initialFollowUpNotes: formData.get("initialFollowUpNotes") || null,
                   name: formData.get("name"),
                   phone: formData.get("phone") || null,
@@ -1519,7 +1525,7 @@ export function FollowupDialogs({
 
                 await api.createFollowUp({
                   assignedTo,
-                  dueAt: new Date(formData.get("dueAt")).toISOString(),
+                  dueAt: localDateTimeToUtcIso(formData.get("dueAt")),
                   leadId,
                   notes: formData.get("notes") || null,
                 });
@@ -1684,7 +1690,7 @@ export function FollowupDialogs({
                 const formData = new FormData(form);
                 const nextNotes = String(formData.get("notes") || "").trim();
                 const nextDueAtInput = String(formData.get("dueAt") || "");
-                const nextDueAt = new Date(nextDueAtInput).toISOString();
+                const nextDueAt = localDateTimeToUtcIso(nextDueAtInput);
                 const currentDueAtInput = toDatetimeLocal(followup.dueAt);
 
                 if (!nextNotes && nextDueAtInput === currentDueAtInput) {
@@ -1758,8 +1764,8 @@ export function FollowupDialogs({
                 setSaving(true);
                 try {
                   const completion = await api.completeFollowUp(followup.id, {
-                    completedAt: new Date(formData.get("completedAt")).toISOString(),
-                    newFollowUpDueAt: result === 0 && newDue ? new Date(newDue).toISOString() : null,
+                    completedAt: localDateTimeToUtcIso(formData.get("completedAt")),
+                    newFollowUpDueAt: result === 0 && newDue ? localDateTimeToUtcIso(newDue) : null,
                     newFollowUpNotes: result === 0 ? formData.get("newFollowUpNotes") || null : null,
                     result,
                   });

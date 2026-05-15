@@ -8,6 +8,7 @@ using SalesPlatform.Infrastructure;
 using SalesPlatform.Infrastructure.Identity;
 using SalesPlatform.Infrastructure.Jobs;
 using SalesPlatform.Infrastructure.Logging;
+using SalesPlatform.Infrastructure.Serialization;
 using SalesPlatform.Infrastructure.Telemetry;
 
 namespace SalesPlatform.API;
@@ -29,7 +30,12 @@ public static class Program
         var builder = WebApplication.CreateBuilder(args);
         builder.Host.ConfigureSalesPlatformLogging(serviceName: "salesplatform-api");
 
-        builder.Services.AddControllers();
+        builder
+            .Services.AddControllers()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(new UtcDateTimeJsonConverter());
+            });
         builder.Services.AddEndpointsApiExplorer();
 
         builder.Services.AddInfrastructure().AddApplication();

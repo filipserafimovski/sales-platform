@@ -222,11 +222,12 @@ namespace SalesPlatform.Api.Controllers
             long employeeId,
             [FromQuery] DateTime startDate,
             [FromQuery] DateTime endDate,
+            [FromQuery] string? timeZone,
             CancellationToken cancellationToken
         )
         {
             var reportId = await dispatcher.Send(
-                new RequestActivityReportCommand(employeeId, startDate, endDate),
+                new RequestActivityReportCommand(employeeId, startDate, endDate, timeZone),
                 cancellationToken
             );
 

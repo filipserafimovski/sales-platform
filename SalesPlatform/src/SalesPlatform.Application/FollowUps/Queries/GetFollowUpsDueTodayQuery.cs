@@ -4,5 +4,10 @@ using SalesPlatform.Application.FollowUps.DTOs;
 
 namespace SalesPlatform.Application.FollowUps.Queries;
 
-public record GetFollowUpsDueTodayQuery(DateTime Timestamp, int Page, int PageSize, long EmployeeId)
-    : IQuery<PagedResult<FollowUpDto>>;
+public record GetFollowUpsDueTodayQuery(
+    DateTime Timestamp,
+    int Page,
+    int PageSize,
+    long EmployeeId,
+    string? TimeZone = null
+) : IQuery<PagedResult<FollowUpDto>>;

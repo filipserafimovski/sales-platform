@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field as UiField, FieldContent, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { createApi } from "@/lib/api";
 import { cn, decodeJwt, normalizeRole } from "@/lib/utils";
 
@@ -455,15 +454,18 @@ export function PublicAccessPage({ context }) {
         <Card className="overflow-hidden border-white/10 bg-[var(--panel)] shadow-2xl ring-1 ring-white/5 backdrop-blur-xl">
           <CardHeader className="px-4 pb-0 pt-4 md:px-6 md:pt-5">
             <div className="flex flex-col gap-2">
-              <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
-                Reviewer Access
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-[rgba(59,179,255,0.28)] bg-[rgba(18,86,215,0.18)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-blue-100">
+                  Sales Platform Demo
+                </span>
+                <span className="text-[11px] text-slate-400">by Filip Serafimovski</span>
+              </div>
               <CardTitle className="text-xl text-white md:text-3xl">
-                Provision an isolated workspace, then sign in.
+                B2B sales operations workspace.
               </CardTitle>
               <CardDescription className="max-w-3xl text-sm text-slate-400">
-                Each reviewer session receives its own MySQL database, seeded users, and a one-hour
-                lifetime. Existing product screens stay unchanged after sign-in.
+                This app simulates a SaaS sales workspace with role-based access, lead workflows,
+                follow-ups, orders, catalog management, reporting, and revenue analytics.
               </CardDescription>
             </div>
           </CardHeader>
@@ -472,17 +474,16 @@ export function PublicAccessPage({ context }) {
               <CardContent className="grid gap-3 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center md:px-4 md:py-4">
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-[rgba(59,179,255,0.28)] bg-[rgba(18,86,215,0.18)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-blue-100">
-                      Sales Platform Demo
+                    <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-slate-500">
+                      Reviewer Access
                     </span>
-                    <span className="text-[11px] text-slate-400">by Filip Serafimovski</span>
                   </div>
                   <h2 className="text-base font-semibold text-white md:text-xl">
-                    Welcome to my B2B sales operations demo.
+                    Provision an isolated workspace, then sign in.
                   </h2>
                   <p className="max-w-3xl text-xs leading-5 text-slate-400 md:text-sm">
-                    This app simulates a SaaS sales workspace with role-based access, lead workflows,
-                    follow-ups, orders, catalog management, reporting, and revenue analytics.
+                    Each reviewer session receives its own MySQL database, seeded users, and a one-hour
+                    lifetime. Existing product screens stay unchanged after sign-in.
                   </p>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center sm:w-[260px]">
@@ -567,14 +568,13 @@ export function PublicAccessPage({ context }) {
 
                   {turnstileSiteKey && canProvisionNewSession ? (
                     <div className="space-y-3">
-                      <div className="overflow-hidden rounded-xl border border-dashed border-white/10 bg-[color:rgba(7,15,27,0.82)] px-2 py-3 sm:px-3">
-                        <ScrollArea className="w-full">
+                      <div className="flex justify-center">
+                        <div className="w-full max-w-[300px] rounded-xl border border-white/10 bg-[rgba(7,15,27,0.86)] shadow-inner shadow-black/30 ring-1 ring-white/5">
                           <div
                             ref={hostRef}
-                            className="mx-auto flex min-h-[60px] min-w-[240px] justify-center"
+                            className="mx-auto h-[65px] w-[300px] max-w-full overflow-visible rounded-lg"
                           />
-                          <ScrollBar orientation="horizontal" />
-                        </ScrollArea>
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Button

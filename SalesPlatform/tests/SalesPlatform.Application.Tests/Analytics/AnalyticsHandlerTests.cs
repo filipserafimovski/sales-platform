@@ -410,7 +410,12 @@ namespace SalesPlatform.Application.Tests.Analytics
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
             var result = await _requestActivityReportHandler.Handle(
-                new RequestActivityReportCommand(2, DateTime.UtcNow.AddDays(-7), DateTime.UtcNow),
+                new RequestActivityReportCommand(
+                    2,
+                    DateTime.UtcNow.AddDays(-7),
+                    DateTime.UtcNow,
+                    "Europe/Skopje"
+                ),
                 CancellationToken.None
             );
 
@@ -444,7 +449,7 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             var ex = Assert.ThrowsAsync<ValidationException>(() =>
                 _requestActivityReportHandler.Handle(
-                    new RequestActivityReportCommand(2, startDate, endDate),
+                    new RequestActivityReportCommand(2, startDate, endDate, "Europe/Skopje"),
                     CancellationToken.None
                 )
             );
@@ -466,7 +471,8 @@ namespace SalesPlatform.Application.Tests.Analytics
                     new RequestActivityReportCommand(
                         2,
                         DateTime.UtcNow.AddDays(-7),
-                        DateTime.UtcNow
+                        DateTime.UtcNow,
+                        "Europe/Skopje"
                     ),
                     CancellationToken.None
                 )

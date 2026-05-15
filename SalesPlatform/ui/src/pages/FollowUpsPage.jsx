@@ -19,7 +19,10 @@ import {
   TableCell,
   TableRow,
 } from "@/components/ui/table";
-import { formatDateTime } from "@/lib/utils";
+import {
+  formatDateTime,
+  getUserTimeZone,
+} from "@/lib/utils";
 import { operationalPageSize } from "@/lib/app-constants";
 import {
   requiresRepScope,
@@ -86,11 +89,13 @@ export function FollowUpsPage({
             employeeId: scope.employeeId || currentUser.employeeId,
             page: activePage,
             pageSize: queuePageSize,
+            timeZone: getUserTimeZone(),
           })
         : api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
             excludeDueToday: true,
             page: activePage,
             pageSize: queuePageSize,
+            timeZone: getUserTimeZone(),
           });
 
     request
@@ -427,11 +432,13 @@ export function FollowUpsPage({
                   employeeId: scope.employeeId || currentUser.employeeId,
                   page: activePage,
                   pageSize: queuePageSize,
+                  timeZone: getUserTimeZone(),
                 })
               : await api.getPendingFollowUps(scope.employeeId || currentUser.employeeId, {
                   excludeDueToday: true,
                   page: activePage,
                   pageSize: queuePageSize,
+                  timeZone: getUserTimeZone(),
                 });
 
           setState((current) => ({

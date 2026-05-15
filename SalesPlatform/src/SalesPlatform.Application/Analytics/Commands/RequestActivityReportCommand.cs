@@ -5,5 +5,6 @@ namespace SalesPlatform.Application.Analytics.Commands;
 public sealed record RequestActivityReportCommand(
     long EmployeeId,
     DateTime StartDate,
-    DateTime EndDate
+    DateTime EndDate,
+    string? TimeZone
 ) : ICommand<string>;

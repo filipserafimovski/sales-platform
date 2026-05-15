@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Analytics;
 using SalesPlatform.Application.Analytics.Handlers;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data.Repositories;
@@ -117,8 +118,14 @@ namespace SalesPlatform.Integration.Tests.Analytics
         public async Task GenerateActivityReport_UpdatesStatus_AndWritesCsv()
         {
             var reportId = Guid.NewGuid().ToString("D");
+            const string timeZoneId = "Europe/Skopje";
+            var reportTimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
             var startDate = DateTime.UtcNow.AddDays(-2);
             var endDate = DateTime.UtcNow;
+            var expectedStartDate = TimeZoneHelpers.FormatDate(startDate, reportTimeZone);
+            var expectedEndDate = TimeZoneHelpers.FormatDate(endDate, reportTimeZone);
+            var expectedStartDateKey = TimeZoneHelpers.FormatDateKey(startDate, reportTimeZone);
+            var expectedEndDateKey = TimeZoneHelpers.FormatDateKey(endDate, reportTimeZone);
 
             await _repo.Analytics.CreateActivityReportEntry(
                 reportId,
@@ -142,7 +149,13 @@ namespace SalesPlatform.Integration.Tests.Analytics
             );
 
             await generator.Handle(
-                new GenerateActivityReportQuery(reportId, _salesRepId, startDate, endDate),
+                new GenerateActivityReportQuery(
+                    reportId,
+                    _salesRepId,
+                    startDate,
+                    endDate,
+                    timeZoneId
+                ),
                 CancellationToken.None
             );
 
@@ -164,13 +177,13 @@ namespace SalesPlatform.Integration.Tests.Analytics
                 Assert.That(
                     report.FileName,
                     Is.EqualTo(
-                        $"activity-report-jane-doe-{_salesRepId}-{startDate:yyyyMMdd}-{endDate:yyyyMMdd}.csv"
+                        $"activity-report-jane-doe-{_salesRepId}-{expectedStartDateKey}-{expectedEndDateKey}.csv"
                     )
                 );
                 Assert.That(
                     Path.GetFileName(report.FilePath!),
                     Is.EqualTo(
-                        $"activity-report-jane-doe-{_salesRepId}-{startDate:yyyyMMdd}-{endDate:yyyyMMdd}-{reportId}.csv"
+                        $"activity-report-jane-doe-{_salesRepId}-{expectedStartDateKey}-{expectedEndDateKey}-{reportId}.csv"
                     )
                 );
                 Assert.That(File.Exists(report.FilePath!), Is.True);
@@ -180,18 +193,20 @@ namespace SalesPlatform.Integration.Tests.Analytics
 
             Assert.Multiple(() =>
             {
-                Assert.That(csv, Does.Contain("ReportEmployee,ReportEmployeeId,StartDate,EndDate"));
+                Assert.That(
+                    csv,
+                    Does.Contain("ReportEmployee,ReportEmployeeId,StartDate,EndDate,ReportTimeZone")
+                );
                 Assert.That(
                     csv,
                     Does.Contain(
-                        $"\"Jane Doe\",\"{_salesRepId}\",\"{startDate:yyyy-MM-dd}\",\"{endDate:yyyy-MM-dd}\""
+                        $"\"Jane Doe\",\"{_salesRepId}\",\"{expectedStartDate}\",\"{expectedEndDate}\",\"{timeZoneId}\""
                     )
                 );
                 Assert.That(
                     csv,
-                    Does.Contain("ActivityDateTimeUtc,ActivityType,LeadName,LeadEmail")
+                    Does.Contain("ActivityDateTimeLocal,ActivityType,LeadName,LeadEmail")
                 );
-                Assert.That(csv, Does.Contain(" UTC"));
                 Assert.That(csv, Does.Contain("Pitch"));
                 Assert.That(csv, Does.Contain("Close"));
                 Assert.That(csv, Does.Contain("FollowUp"));

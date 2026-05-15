@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Application.Analytics.Queries;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Domain.Analytics;
 
 namespace SalesPlatform.Application.Analytics.Handlers;
@@ -27,6 +28,7 @@ public class GenerateActivityReportHandler(
 
             var employee = await repository.Employees.GetById(query.EmployeeId, cancellationToken);
             var employeeName = employee?.Name ?? $"Employee {query.EmployeeId}";
+            var reportTimeZone = TimeZoneHelpers.Resolve(query.TimeZone);
 
             var rows = await repository.Analytics.GetActivityReport(
                 query.EmployeeId,
@@ -39,7 +41,8 @@ public class GenerateActivityReportHandler(
                 employeeName,
                 query.EmployeeId,
                 query.StartDate,
-                query.EndDate
+                query.EndDate,
+                reportTimeZone
             );
             var filePath = GetFilePath(query.ReportId, fileName, options);
 
@@ -49,6 +52,7 @@ public class GenerateActivityReportHandler(
                 query.EmployeeId,
                 query.StartDate,
                 query.EndDate,
+                reportTimeZone,
                 rows,
                 cancellationToken
             );
@@ -86,12 +90,13 @@ public class GenerateActivityReportHandler(
         string employeeName,
         long employeeId,
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        TimeZoneInfo reportTimeZone
     )
     {
         var employeeSlug = ToFileNameSlug(employeeName);
-        var startDateKey = startDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-        var endDateKey = endDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        var startDateKey = TimeZoneHelpers.FormatDateKey(startDate, reportTimeZone);
+        var endDateKey = TimeZoneHelpers.FormatDateKey(endDate, reportTimeZone);
 
         return $"activity-report-{employeeSlug}-{employeeId}-{startDateKey}-{endDateKey}.csv";
     }
@@ -116,14 +121,15 @@ public class GenerateActivityReportHandler(
         long employeeId,
         DateTime startDate,
         DateTime endDate,
+        TimeZoneInfo reportTimeZone,
         IReadOnlyList<ActivityRow> rows,
         CancellationToken cancellationToken
     )
     {
         var sb = new StringBuilder();
 
-        WriteHeader(sb, employeeName, employeeId, startDate, endDate);
-        WriteContent(sb, rows);
+        WriteHeader(sb, employeeName, employeeId, startDate, endDate, reportTimeZone);
+        WriteContent(sb, rows, reportTimeZone);
 
         await File.WriteAllTextAsync(path, sb.ToString(), cancellationToken);
     }
@@ -133,31 +139,37 @@ public class GenerateActivityReportHandler(
         string employeeName,
         long employeeId,
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        TimeZoneInfo reportTimeZone
     )
     {
-        sb.AppendLine("ReportEmployee,ReportEmployeeId,StartDate,EndDate");
+        sb.AppendLine("ReportEmployee,ReportEmployeeId,StartDate,EndDate,ReportTimeZone");
         sb.AppendLine(
             string.Join(
                 ',',
                 EscapeCsv(employeeName),
                 EscapeCsv(employeeId.ToString(CultureInfo.InvariantCulture)),
-                EscapeCsv(startDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                EscapeCsv(endDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                EscapeCsv(TimeZoneHelpers.FormatDate(startDate, reportTimeZone)),
+                EscapeCsv(TimeZoneHelpers.FormatDate(endDate, reportTimeZone)),
+                EscapeCsv(reportTimeZone.Id)
             )
         );
         sb.AppendLine();
-        sb.AppendLine("ActivityDateTimeUtc,ActivityType,LeadName,LeadEmail");
+        sb.AppendLine("ActivityDateTimeLocal,ActivityType,LeadName,LeadEmail");
     }
 
-    private static void WriteContent(StringBuilder sb, IReadOnlyList<ActivityRow> rows)
+    private static void WriteContent(
+        StringBuilder sb,
+        IReadOnlyList<ActivityRow> rows,
+        TimeZoneInfo reportTimeZone
+    )
     {
         foreach (var row in rows)
         {
             sb.AppendLine(
                 string.Join(
                     ',',
-                    EscapeCsv(FormatActivityDateTime(row.DateTime)),
+                    EscapeCsv(TimeZoneHelpers.FormatDateTime(row.DateTime, reportTimeZone)),
                     EscapeCsv(row.ActivityType),
                     EscapeCsv(row.LeadName),
                     EscapeCsv(row.LeadEmail)
@@ -195,9 +207,6 @@ public class GenerateActivityReportHandler(
 
     private static bool IsAsciiLetterOrDigit(char value) =>
         value is >= 'a' and <= 'z' or >= '0' and <= '9';
-
-    private static string FormatActivityDateTime(DateTime value) =>
-        $"{value.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} UTC";
 
     private static string EscapeCsv(string? value)
     {

@@ -65,6 +65,7 @@ namespace SalesPlatform.Api.Controllers
             long employeeId,
             [FromQuery] PagedRequest pagedRequest,
             [FromQuery] bool excludeDueToday,
+            [FromQuery] string? timeZone,
             CancellationToken cancellationToken
         )
         {
@@ -73,7 +74,8 @@ namespace SalesPlatform.Api.Controllers
                     employeeId,
                     pagedRequest.GetNormalizedPage(),
                     pagedRequest.GetNormalizedPageSize(),
-                    excludeDueToday
+                    excludeDueToday,
+                    timeZone
                 ),
                 cancellationToken
             );
@@ -127,15 +129,18 @@ namespace SalesPlatform.Api.Controllers
         public async Task<ActionResult<IReadOnlyList<FollowUpDto>>> GetFollowUpsDueToday(
             [FromQuery] PagedRequest pagedRequest,
             [FromQuery] long employeeId,
+            [FromQuery] DateTime? timestamp,
+            [FromQuery] string? timeZone,
             CancellationToken cancellationToken
         )
         {
             var result = await dispatcher.Send(
                 new GetFollowUpsDueTodayQuery(
-                    DateTime.UtcNow,
+                    timestamp ?? DateTime.UtcNow,
                     pagedRequest.GetNormalizedPage(),
                     pagedRequest.GetNormalizedPageSize(),
-                    employeeId
+                    employeeId,
+                    timeZone
                 ),
                 cancellationToken
             );

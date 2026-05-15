@@ -9,6 +9,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Area,
   AreaChart,
@@ -45,9 +46,10 @@ import {
 import {
   cn,
   daysAgo,
-  formatDate,
+  formatDateOnly,
   formatDateTime,
   formatMoney,
+  getUserTimeZone,
 } from "@/lib/utils";
 import {
   formatIndustry,
@@ -82,6 +84,7 @@ export function DashboardPage({
   workspace,
   setWorkspace,
 }) {
+  const navigate = useNavigate();
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [leadTrendPage, setLeadTrendPage] = useState(1);
   const [revenueGrouping, setRevenueGrouping] = useState("salesRep");
@@ -222,6 +225,7 @@ export function DashboardPage({
               employeeId: focusedSalesRepId || currentUser.employeeId,
               page: 1,
               pageSize: 6,
+              timeZone: getUserTimeZone(),
             })
             .catch(() => null)
         : Promise.resolve(null),
@@ -262,6 +266,7 @@ export function DashboardPage({
               companyTotal: companiesPage.totalCount,
               dailyLeads,
               dueToday,
+              dueTodayTotal: followupsTodayPage?.totalCount || dueToday.length,
               focusName:
                 focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`,
               highestGrossingProducts,
@@ -540,9 +545,11 @@ export function DashboardPage({
                 commissionProgress={commissionProgress}
                 currentRole={currentRole}
                 dueToday={state.data.dueToday}
+                dueTodayTotal={state.data.dueTodayTotal}
                 focusName={focusEmployee?.name || me?.name || `Employee #${currentUser.employeeId}`}
                 isManagerScope={isManagerScope}
                 metrics={scopeMetrics}
+                onSeeAllFollowUps={() => navigate("/followups")}
                 placeholder={showCurrentScopePlaceholder}
               />
               <LeadTrendCard
@@ -581,9 +588,11 @@ export function truncateChartLabel(value, maxLength = 18) {
 export function DashboardCurrentScopeCard({
   commissionProgress,
   dueToday,
+  dueTodayTotal = 0,
   focusName,
   isManagerScope,
   metrics,
+  onSeeAllFollowUps,
   placeholder = false,
 }) {
   return (
@@ -633,7 +642,20 @@ export function DashboardCurrentScopeCard({
             </div>
             {!isManagerScope && dueToday.length ? (
               <div className="rounded-xl border border-white/10 bg-[var(--panel-soft)] p-3">
-                <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">Due today</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                    Due today
+                    {dueTodayTotal > dueToday.length ? ` (${dueToday.length}/${dueTodayTotal})` : ""}
+                  </p>
+                  <Button
+                    className="h-7 px-2 text-[10px]"
+                    type="button"
+                    variant="ghost"
+                    onClick={onSeeAllFollowUps}
+                  >
+                    See all
+                  </Button>
+                </div>
                 <div className="mt-2 flex flex-col gap-2">
                   {dueToday.map((item) => (
                     <div key={item.id} className="flex items-start justify-between gap-3">
@@ -668,7 +690,7 @@ export function LeadTrendCard({ leadTrendPage, rows, setLeadTrendPage, tooltip }
   const visibleRows = sortedRows.slice((leadTrendPage - 1) * pageSize, leadTrendPage * pageSize);
   const chartRows = [...visibleRows].reverse().map((row) => ({
     count: Number(row.count || 0),
-    date: formatDate(row.date),
+    date: formatDateOnly(row.date),
   }));
   const chartConfig = {
     count: {
@@ -689,7 +711,7 @@ export function LeadTrendCard({ leadTrendPage, rows, setLeadTrendPage, tooltip }
                 index % 2 === 0 ? "bg-[var(--panel-soft)]" : "bg-[var(--panel-soft-strong)]"
               )}
             >
-              <p className="truncate text-sm font-medium text-white">{formatDate(row.date)}</p>
+              <p className="truncate text-sm font-medium text-white">{formatDateOnly(row.date)}</p>
               <p className="shrink-0 text-sm text-slate-300">
                 <AnimatedStatValue value={row.count} />
               </p>
@@ -705,7 +727,7 @@ export function LeadTrendCard({ leadTrendPage, rows, setLeadTrendPage, tooltip }
               key={`${row.date}-${row.count}`}
               className="border-white/10 odd:bg-[var(--panel-soft)] even:bg-[var(--panel-soft-strong)] hover:bg-[var(--panel-soft-strong)]"
             >
-              <TableCell className="px-3 py-3 text-white">{formatDate(row.date)}</TableCell>
+              <TableCell className="px-3 py-3 text-white">{formatDateOnly(row.date)}</TableCell>
               <TableCell className="px-3 py-3 text-slate-400">
                 <AnimatedStatValue value={row.count} />
               </TableCell>

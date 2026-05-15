@@ -24,6 +24,7 @@ import {
 import {
   cn,
   formatDate,
+  parseLocalDate,
   todayInputValue,
 } from "@/lib/utils";
 
@@ -117,7 +118,7 @@ export function parseInputDate(value) {
     return undefined;
   }
 
-  return new Date(year, month - 1, day);
+  return parseLocalDate(`${year}-${month}-${day}`);
 }
 
 export function formatInputDate(date) {

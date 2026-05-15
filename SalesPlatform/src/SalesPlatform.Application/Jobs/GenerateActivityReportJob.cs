@@ -8,13 +8,19 @@ namespace SalesPlatform.Application.Jobs;
 public class GenerateActivityReportJob(IDispatcher dispatcher, IJobExecutor jobExecutor)
     : IBackgroundJob
 {
-    public Task ExecuteAsync(string reportId, long employeeId, DateTime start, DateTime end) =>
+    public Task ExecuteAsync(
+        string reportId,
+        long employeeId,
+        DateTime start,
+        DateTime end,
+        string? timeZone
+    ) =>
         jobExecutor.ExecuteAsync(
             nameof(GenerateActivityReportJob),
             DistributedLockKeys.ActivityReport(employeeId),
             ct =>
                 dispatcher.Send(
-                    new GenerateActivityReportQuery(reportId, employeeId, start, end),
+                    new GenerateActivityReportQuery(reportId, employeeId, start, end, timeZone),
                     ct
                 )
         );

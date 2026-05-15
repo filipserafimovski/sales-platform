@@ -6,5 +6,6 @@ public sealed record GenerateActivityReportQuery(
     string ReportId,
     long EmployeeId,
     DateTime StartDate,
-    DateTime EndDate
+    DateTime EndDate,
+    string? TimeZone
 ) : IQuery<string>;
