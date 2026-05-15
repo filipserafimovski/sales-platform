@@ -35,7 +35,7 @@ This telemetry stack covers **API, Worker, and Orchestrator services**. It colle
 
 - **API requests:** ASP.NET Core instrumentation emits request telemetry; application logs capture handler and domain events where implemented  
 - **Background jobs:** Jobs using `JobExecutor` emit success/failure metrics and structured logs around execution  
-- Distributed traces are available through OpenTelemetry and Jaeger; explicit cross-service correlation ID propagation is not implemented as a separate custom middleware
+- Logs emitted inside an active request or job activity include `TraceId` and `SpanId` properties so Kibana logs can be correlated with Jaeger traces
 
 
 ---
@@ -62,7 +62,8 @@ This telemetry stack covers **API, Worker, and Orchestrator services**. It colle
   - Commands/queries routed via dispatcher  
   - Background jobs  
   - Database operations in MySQL  
-- Trace context is provided by OpenTelemetry instrumentation. Custom correlation ID propagation is not a separate feature in this codebase.
+- Trace export uses the OpenTelemetry Protocol endpoint configured by `OTEL_EXPORTER_OTLP_ENDPOINT`
+- Trace context is provided by OpenTelemetry instrumentation. Logs are enriched from the active `Activity` with `TraceId` and `SpanId`.
 
 
 ---

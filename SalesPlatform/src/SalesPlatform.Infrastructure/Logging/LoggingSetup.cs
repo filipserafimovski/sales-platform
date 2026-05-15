@@ -19,6 +19,7 @@ public static class LoggingSetup
 
                 config
                     .Enrich.FromLogContext()
+                    .Enrich.With<ActivityTraceEnricher>()
                     .Enrich.WithProperty("service", serviceName)
                     .Enrich.WithEnvironmentName()
                     .Enrich.WithThreadId()

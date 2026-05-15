@@ -110,8 +110,7 @@ The full local stack can provide Prometheus, Grafana, Jaeger, Logstash, Elastics
 Runtime variables:
 
 - `PROMETHEUS_PORT`
-- `JAEGER_HOST`
-- `JAEGER_PORT`
+- `OTEL_EXPORTER_OTLP_ENDPOINT`
 - `LOGSTASH_HOST`
 
 The public Hetzner stack is intentionally stripped down and primarily uses container health checks and Docker logs unless observability services are deployed separately.
@@ -138,4 +137,3 @@ Do not commit real values for:
 - Seed account passwords for a public deployment.
 
 The example env files document required shape, not production values.
-

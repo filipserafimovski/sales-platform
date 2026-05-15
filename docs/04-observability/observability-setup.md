@@ -268,6 +268,11 @@ Look for:
 - Slow handlers
 - External calls
 
+The local compose stack sends traces to Jaeger through OTLP gRPC at:
+```
+OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
+```
+
 ---
 
 # 9. Logging (Elasticsearch + Kibana)
@@ -325,6 +330,7 @@ This column setup gives you a clean, production-grade log view:
 - **Level** → Quickly identify errors and warnings
 - **message** → Main log content
 - **TraceId** → Correlate logs with Jaeger traces
+- **SpanId** → Identify the specific span active when the log was emitted
 - **ThreadId** → Useful for debugging concurrency issues
 - **ElapsedMilliseconds** → Spot slow requests instantly
 - **RequestPath** → Identify which endpoint generated the log
@@ -388,17 +394,41 @@ This is important in real systems because log storage can grow very quickly unde
 
 ---
 
-## 🔗 Cross-Tool Correlation (The Debugging Flow)
+## Cross-Tool Correlation (The Debugging Flow)
 
-The `TraceId` is the "glue" that connects a static log entry in Kibana to a visual timeline in Jaeger.
+The `TraceId` value connects a static log entry in Kibana to a visual timeline in Jaeger.
 
-1.  **Find an Error in Kibana:** In the **Discover** tab, locate a log with `Level: "Error"`.
-2.  **Copy the TraceId:** Click to expand the log entry and copy the value from the `TraceId` field (e.g., `0b9b315401655a30...`).
-3.  **Search in Jaeger:**  Open Jaeger: `http://localhost:16686`
-    * Paste the ID into the **"Search by Trace ID"** box in the top-right corner of the search sidebar.
-4.  **Analyze the Span:** Jaeger will show you the exact Gantt chart of that request, highlighting which DB query or internal service call failed or was slow.
+1. Start the full local stack from the repo root:
+```
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml up --build -d
+```
 
-> **Pro Tip:** Use this same flow for "Slow Request" warnings. The `TraceId` will show you exactly where the milliseconds were spent (e.g., a missing index in MySQL or a slow Redis response).
+2. Confirm the app and observability services are healthy enough to verify:
+```
+docker compose --env-file .env -f infrastructure/compose/docker-compose.yml ps
+```
+
+3. Generate a request that emits both a trace and an application log:
+```
+curl -s -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@sales-platform.test","password":"Admin123!"}'
+```
+
+4. Open Kibana at `http://localhost:5601`, go to **Discover**, and use the `salesplatform-logs-*` data view.
+
+5. Search for the login log:
+```
+message: "Login attempt"
+```
+
+6. Expand the log row and copy `TraceId`.
+
+7. Open Jaeger at `http://localhost:16686`, paste that value into **Search by Trace ID**, and open the trace.
+
+8. Confirm the trace contains the API request span and related application/database spans for the same login request.
+
+> **Pro Tip:** Use this same flow for "Slow Request" warnings. `TraceId` will show you exactly where the milliseconds were spent (e.g., a missing index in MySQL or a slow Redis response).
 
 ---
 
