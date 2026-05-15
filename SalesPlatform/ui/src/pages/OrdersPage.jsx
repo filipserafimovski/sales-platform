@@ -542,7 +542,7 @@ export function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, s
                       onClick={() => softDeleteOrder(activeOrder.summary)}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
-                      Delete
+                      Delete order
                     </Button>
                   ) : null}
                 </div>
@@ -584,17 +584,23 @@ export function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, s
                             {activeOrderLocked ? "Unlock order" : "Lock order"}
                           </TooltipContent>
                         </Tooltip>
-                        <Button
-                          aria-label="Delete all order items"
-                          className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                          disabled={activeOrderLocked || !activeOrder.items.length}
-                          size="icon-sm"
-                          type="button"
-                          variant="ghost"
-                          onClick={hardDeleteAllOrderItems}
-                        >
-                          <Trash2 className="h-[18px] w-[18px]" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              aria-label="Clear order line items"
+                              className="text-amber-200 hover:bg-amber-400/15 hover:text-amber-100"
+                              disabled={activeOrderLocked || !activeOrder.items.length}
+                              size="sm"
+                              type="button"
+                              variant="ghost"
+                              onClick={hardDeleteAllOrderItems}
+                            >
+                              <ShoppingCart className="mr-1.5 h-4 w-4" />
+                              Clear items
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>Delete all line items, but keep the order record.</TooltipContent>
+                        </Tooltip>
                         <Button
                           aria-label="Add order item"
                           disabled={activeOrderLocked}

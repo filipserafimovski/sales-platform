@@ -11,6 +11,7 @@ import {
 import {
   useDeferredValue,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
@@ -137,6 +138,7 @@ export function LeadsPage({
   const employees = employeeState.employees;
   const myTeam = employeeState.myTeam;
   const repChoices = currentRole === "SalesRep" ? [] : employees.filter((item) => item.role === "SalesRep");
+  const scopeEmployeeIdRef = useRef(scope.employeeId);
 
   useEffect(() => {
     let active = true;
@@ -162,11 +164,6 @@ export function LeadsPage({
       active = false;
     };
   }, [api, currentRole]);
-
-  useEffect(() => {
-    setPage(1);
-    setActiveLead(null);
-  }, [scope.employeeId]);
 
   useEffect(() => {
     setPage(1);
@@ -211,6 +208,16 @@ export function LeadsPage({
   }, [setWorkspace, workspace?.pendingLeadSearch, workspace?.pendingLeadSearchLeadId]);
 
   useEffect(() => {
+    if (scopeEmployeeIdRef.current !== scope.employeeId) {
+      scopeEmployeeIdRef.current = scope.employeeId;
+      setActiveLead(null);
+
+      if (page !== 1) {
+        setPage(1);
+        return;
+      }
+    }
+
     if (!scope.valid) {
       setState({ data: null, error: "", loading: false });
       return;
@@ -956,17 +963,23 @@ export function LeadsPage({
                                           {activeLeadOrderLocked ? "Unlock order" : "Lock order"}
                                         </TooltipContent>
                                       </Tooltip>
-                                      <Button
-                                        aria-label="Delete all order items"
-                                        className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                                        disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
-                                        size="icon-sm"
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={hardDeleteAllLeadOrderItems}
-                                      >
-                                        <Trash2 className="h-[18px] w-[18px]" />
-                                      </Button>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <Button
+                                            aria-label="Clear order line items"
+                                            className="text-amber-200 hover:bg-amber-400/15 hover:text-amber-100"
+                                            disabled={activeLeadOrderLocked || !activeLeadDetail.orderItems.length}
+                                            size="sm"
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={hardDeleteAllLeadOrderItems}
+                                          >
+                                            <ShoppingCart className="mr-1.5 h-4 w-4" />
+                                            Clear items
+                                          </Button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>Delete all line items, but keep the order record.</TooltipContent>
+                                      </Tooltip>
                                       <Button
                                         aria-label="Add order item"
                                         disabled={activeLeadOrderLocked}
@@ -987,12 +1000,13 @@ export function LeadsPage({
                                     <Button
                                       aria-label="Delete order"
                                       className="text-red-400 hover:bg-red-500/20 hover:text-red-300"
-                                      size="icon-sm"
+                                      size="sm"
                                       type="button"
                                       variant="ghost"
                                       onClick={softDeleteLeadOrder}
                                     >
-                                      <Trash2 className="h-[18px] w-[18px]" />
+                                      <Trash2 className="mr-1.5 h-4 w-4" />
+                                      Delete order
                                     </Button>
                                   ) : null}
                                 </div>
