@@ -25,7 +25,7 @@ namespace SalesPlatform.Integration.Tests.Analytics
             _salesRepId = await _repo.Employees.Create(
                 new Employee
                 {
-                    Name = "SalesRep Test",
+                    Name = "Jane Doe",
                     Role = EmployeeRole.SalesRep,
                     Email = "rep-analytics@test.com",
                     PasswordHash = string.Empty,
@@ -117,13 +117,15 @@ namespace SalesPlatform.Integration.Tests.Analytics
         public async Task GenerateActivityReport_UpdatesStatus_AndWritesCsv()
         {
             var reportId = Guid.NewGuid().ToString("D");
+            var startDate = DateTime.UtcNow.AddDays(-2);
+            var endDate = DateTime.UtcNow;
 
             await _repo.Analytics.CreateActivityReportEntry(
                 reportId,
                 _salesRepId,
                 _salesRepId,
-                DateTime.UtcNow.AddDays(-2),
-                DateTime.UtcNow,
+                startDate,
+                endDate,
                 CancellationToken.None
             );
 
@@ -140,12 +142,7 @@ namespace SalesPlatform.Integration.Tests.Analytics
             );
 
             await generator.Handle(
-                new GenerateActivityReportQuery(
-                    reportId,
-                    _salesRepId,
-                    DateTime.UtcNow.AddDays(-2),
-                    DateTime.UtcNow
-                ),
+                new GenerateActivityReportQuery(reportId, _salesRepId, startDate, endDate),
                 CancellationToken.None
             );
 
@@ -164,15 +161,41 @@ namespace SalesPlatform.Integration.Tests.Analytics
             {
                 Assert.That(report.Status, Is.EqualTo(ActivityReportStatus.Completed));
                 Assert.That(report.FilePath, Is.Not.Null);
-                Assert.That(report.FileName, Is.Not.Null);
+                Assert.That(
+                    report.FileName,
+                    Is.EqualTo(
+                        $"activity-report-jane-doe-{_salesRepId}-{startDate:yyyyMMdd}-{endDate:yyyyMMdd}.csv"
+                    )
+                );
+                Assert.That(
+                    Path.GetFileName(report.FilePath!),
+                    Is.EqualTo(
+                        $"activity-report-jane-doe-{_salesRepId}-{startDate:yyyyMMdd}-{endDate:yyyyMMdd}-{reportId}.csv"
+                    )
+                );
                 Assert.That(File.Exists(report.FilePath!), Is.True);
             });
 
             var csv = await File.ReadAllTextAsync(report.FilePath!);
-            Assert.That(csv, Does.Contain("DateTime,ActivityType,LeadName,LeadEmail"));
-            Assert.That(csv, Does.Contain("Pitch"));
-            Assert.That(csv, Does.Contain("Close"));
-            Assert.That(csv, Does.Contain("FollowUp"));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(csv, Does.Contain("ReportEmployee,ReportEmployeeId,StartDate,EndDate"));
+                Assert.That(
+                    csv,
+                    Does.Contain(
+                        $"\"Jane Doe\",\"{_salesRepId}\",\"{startDate:yyyy-MM-dd}\",\"{endDate:yyyy-MM-dd}\""
+                    )
+                );
+                Assert.That(
+                    csv,
+                    Does.Contain("ActivityDateTimeUtc,ActivityType,LeadName,LeadEmail")
+                );
+                Assert.That(csv, Does.Contain(" UTC"));
+                Assert.That(csv, Does.Contain("Pitch"));
+                Assert.That(csv, Does.Contain("Close"));
+                Assert.That(csv, Does.Contain("FollowUp"));
+            });
         }
     }
 }
