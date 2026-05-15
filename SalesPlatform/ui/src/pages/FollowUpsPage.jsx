@@ -22,7 +22,6 @@ import {
 import { formatDateTime } from "@/lib/utils";
 import { operationalPageSize } from "@/lib/app-constants";
 import {
-  loadAllPages,
   requiresRepScope,
 } from "@/lib/app-helpers";
 import { SelectField } from "@/components/app/fields";
@@ -63,33 +62,8 @@ export function FollowUpsPage({
     loading: false,
   });
   const [eligibleLeadPage, setEligibleLeadPage] = useState(1);
-  const [myTeam, setMyTeam] = useState([]);
   const [confirmDeleteFollowUp, setConfirmDeleteFollowUp] = useState(null);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
-
-  useEffect(() => {
-    if (currentRole !== "SalesRep") {
-      setMyTeam([]);
-      return undefined;
-    }
-
-    let active = true;
-    loadAllPages(api.getMyTeam)
-      .then((items) => {
-        if (active) {
-          setMyTeam(items);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setMyTeam([]);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [api, currentRole]);
 
   useEffect(() => {
     setPendingPage(1);
@@ -162,7 +136,7 @@ export function FollowUpsPage({
     todayPage,
   ]);
 
-  const assignableEmployees = myTeam.length ? myTeam.filter((item) => item.role === "SalesRep") : [me].filter(Boolean);
+  const assignableEmployees = [me].filter(Boolean);
   const activeQueue = queueView === "today" ? state.data?.today : state.data?.pending;
   const activeQueueItems = activeQueue?.items || [];
   const activeQueuePage = queueView === "today" ? todayPage : pendingPage;
@@ -440,6 +414,7 @@ export function FollowUpsPage({
       <FollowupDialogs
         api={api}
         assignableEmployees={assignableEmployees}
+        currentRole={currentRole}
         eligibleLeadPage={eligibleLeadPage}
         eligibleLeadState={eligibleLeadState}
         eligibleLeads={eligibleLeadState.data.items || []}

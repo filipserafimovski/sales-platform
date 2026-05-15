@@ -17,6 +17,7 @@ import {
 import {
   useDeferredValue,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -464,8 +465,11 @@ export function EmployeeSearchField({
   api,
   allowedRoles,
   currentRole,
+  enabled = true,
+  fetchEmployees,
   label = "Employee",
   onSelect,
+  readOnly,
   selectedEmployee,
 }) {
   const [open, setOpen] = useState(false);
@@ -473,17 +477,23 @@ export function EmployeeSearchField({
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [state, setState] = useState({ data: null, error: "", loading: true });
+  const selectedEmployeeRef = useRef(selectedEmployee);
+  const loadEmployees = fetchEmployees || api.getEmployees;
+  const readOnlyField = readOnly ?? currentRole === "SalesRep";
 
   useEffect(() => {
-    if (currentRole === "SalesRep") {
+    selectedEmployeeRef.current = selectedEmployee;
+  }, [selectedEmployee]);
+
+  useEffect(() => {
+    if (!enabled || readOnlyField) {
       return undefined;
     }
 
     let active = true;
     setState((current) => ({ ...current, loading: true }));
 
-    api
-      .getEmployees({ page, pageSize: operationalPageSize, search: deferredSearch })
+    loadEmployees({ page, pageSize: operationalPageSize, search: deferredSearch })
       .then((data) => {
         if (!active) {
           return;
@@ -496,7 +506,7 @@ export function EmployeeSearchField({
 
         setState({ data: { ...data, items }, error: "", loading: false });
 
-        if (!selectedEmployee && items.length) {
+        if (!selectedEmployeeRef.current && items.length) {
           onSelect(compactEmployee(items[0]));
         }
       })
@@ -515,13 +525,13 @@ export function EmployeeSearchField({
     return () => {
       active = false;
     };
-  }, [allowedRoles, api, deferredSearch, onSelect, page, selectedEmployee]);
+  }, [allowedRoles, deferredSearch, enabled, loadEmployees, onSelect, page, readOnlyField]);
 
   useEffect(() => {
     setPage(1);
   }, [deferredSearch]);
 
-  if (currentRole === "SalesRep") {
+  if (readOnlyField) {
     return (
       <Field label={label}>
         <Input value={selectedEmployee?.name || ""} readOnly />

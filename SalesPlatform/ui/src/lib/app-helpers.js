@@ -109,23 +109,6 @@ export function normalizeEmployee(employee) {
   };
 }
 
-export async function loadAllPagedItems(fetchPage, params = {}, pageSize = 50) {
-  const firstPage = await fetchPage({ ...params, page: 1, pageSize });
-  const items = [...(firstPage.items || [])];
-
-  for (let page = 2; page <= Number(firstPage.totalPages || 1); page += 1) {
-    const nextPage = await fetchPage({ ...params, page, pageSize });
-    items.push(...(nextPage.items || []));
-  }
-
-  return items;
-}
-
-export async function loadAllPages(fetchPage, params = {}, pageSize = 50) {
-  const items = await loadAllPagedItems(fetchPage, params, pageSize);
-  return items.map(normalizeEmployee).filter(Boolean);
-}
-
 export function compactEmployee(employee) {
   if (!employee) {
     return null;

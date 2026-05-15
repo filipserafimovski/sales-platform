@@ -60,7 +60,6 @@ import { operationalPageSize } from "@/lib/app-constants";
 import {
   formatMoneyFixed,
   getSortParams,
-  loadAllPagedItems,
   sortableColumn,
 } from "@/lib/app-helpers";
 import { SelectField } from "@/components/app/fields";
@@ -758,8 +757,9 @@ export function OrderItemDialog({ api, modal, onRefresh, setModal, toast }) {
       return;
     }
 
-    loadAllPagedItems(api.getProducts)
-      .then((items) => setProducts(items || []))
+    api
+      .getProducts({ page: 1, pageSize: operationalPageSize })
+      .then((data) => setProducts(data.items || []))
       .catch(() => setProducts([]));
 
     api

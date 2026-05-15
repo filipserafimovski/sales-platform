@@ -80,7 +80,6 @@ import {
   formatLeadContactLine,
   formatLeadStatus,
   getSortParams,
-  loadAllPages,
   requiresRepScope,
 } from "@/lib/app-helpers";
 import {
@@ -92,6 +91,7 @@ import {
   DataShell,
   DetailSection,
   EmptyState,
+  EmployeeSearchField,
   Field,
   FocusToolbar,
   Metric,
@@ -104,6 +104,8 @@ import {
   toDatetimeLocal,
 } from "@/components/app/shared";
 import { OrderItemDialog } from "@/pages/OrdersPage";
+
+const salesRepRoles = ["SalesRep"];
 
 export function LeadsPage({
   api,
@@ -123,7 +125,6 @@ export function LeadsPage({
   const [search, setSearch] = useState(() => workspace?.pendingLeadSearch || "");
   const deferredSearch = useDeferredValue(search);
   const [state, setState] = useState({ data: null, error: "", loading: true });
-  const [employeeState, setEmployeeState] = useState({ employees: [], myTeam: [] });
   const [activeLead, setActiveLead] = useState(null);
   const [mobileLeadStage, setMobileLeadStage] = useState("Contacted");
   const [modal, setModal] = useState(null);
@@ -135,35 +136,7 @@ export function LeadsPage({
   const [confirmLeadStatus, setConfirmLeadStatus] = useState(null);
   const [updatingLeadStatus, setUpdatingLeadStatus] = useState(false);
   const scope = requiresRepScope(currentRole, currentUser, focusEmployee);
-  const employees = employeeState.employees;
-  const myTeam = employeeState.myTeam;
-  const repChoices = currentRole === "SalesRep" ? [] : employees.filter((item) => item.role === "SalesRep");
   const scopeEmployeeIdRef = useRef(scope.employeeId);
-
-  useEffect(() => {
-    let active = true;
-
-    const loader =
-      currentRole === "SalesRep"
-        ? loadAllPages(api.getMyTeam).then((myTeam) => ({ employees: [], myTeam }))
-        : loadAllPages(api.getEmployees).then((employees) => ({ employees, myTeam: [] }));
-
-    loader
-      .then((nextState) => {
-        if (active) {
-          setEmployeeState(nextState);
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setEmployeeState({ employees: [], myTeam: [] });
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [api, currentRole]);
 
   useEffect(() => {
     setPage(1);
@@ -263,7 +236,7 @@ export function LeadsPage({
     try {
       const [detail, followups, ordersPage] = await Promise.all([
         api.getLeadById(lead.id),
-        api.getFollowUpsByLead(lead.id, { page: 1, pageSize: 50 }),
+        api.getFollowUpsByLead(lead.id, { page: 1, pageSize: operationalPageSize }),
         api.getOrders({ page: 1, pageSize: 1, leadId: lead.id }).catch(() => ({ items: [] })),
       ]);
 
@@ -570,7 +543,7 @@ export function LeadsPage({
 
   const leadOwner =
     (activeLeadDetail?.salesRepName || activeLead?.base?.salesRepName)
-      ? [...employees, ...myTeam, me].filter(Boolean).find(
+      ? [focusEmployee, me].filter(Boolean).find(
           (item) =>
             item.role === "SalesRep" &&
             item.name === (activeLeadDetail?.salesRepName || activeLead?.base?.salesRepName)
@@ -583,22 +556,12 @@ export function LeadsPage({
           ? me
           : null;
   const assignableFollowupEmployees = activeLeadDetail
-    ? (
-        currentRole === "SalesRep"
-          ? (myTeam.length ? myTeam.filter((item) => item.role === "SalesRep") : [me].filter(Boolean))
-          : employees
-      )
-        .filter((item) => item.role === "SalesRep")
-        .filter((item) =>
-          !leadOwner
-            ? true
-            : leadOwner?.managerId != null
-            ? Number(item.managerId) === Number(leadOwner.managerId) || Number(item.id) === Number(leadOwner.id)
-            : Number(item.id) === Number(leadOwner?.id)
-        )
+    ? currentRole === "SalesRep"
+      ? [me].filter(Boolean)
+      : [leadOwner].filter(Boolean)
     : currentRole === "SalesRep"
-      ? (myTeam.length ? myTeam.filter((item) => item.role === "SalesRep") : [me].filter(Boolean))
-      : repChoices;
+      ? [me].filter(Boolean)
+      : [focusEmployee].filter((item) => item?.role === "SalesRep");
   const allowedLeadStatuses = (() => {
     const current =
       leadStatuses.find((item) => item.label === activeLeadDetail?.status)?.value ||
@@ -1163,7 +1126,6 @@ export function LeadsPage({
         currentRole={currentRole}
         currentUser={currentUser}
         modal={modal}
-        repChoices={repChoices}
         scopeEmployee={focusEmployee}
         setModal={setModal}
         setWorkspace={setWorkspace}
@@ -1292,7 +1254,6 @@ export function LeadDialogs({
   currentUser,
   modal,
   onRefresh,
-  repChoices,
   scopeEmployee,
   setModal,
   setWorkspace,
@@ -1301,19 +1262,14 @@ export function LeadDialogs({
   const [saving, setSaving] = useState(false);
   const [complianceError, setComplianceError] = useState("");
   const [leadCompanyIndustry, setLeadCompanyIndustry] = useState("0");
-
-  const leadInitialRepId =
-    currentRole === "SalesRep"
-      ? currentUser.employeeId
-      : scopeEmployee?.role === "SalesRep"
-        ? scopeEmployee.id
-        : repChoices[0]?.id || "";
+  const [leadSalesRep, setLeadSalesRep] = useState(null);
 
   useEffect(() => {
     if (modal?.type === "create-lead") {
       setLeadCompanyIndustry("0");
+      setLeadSalesRep(scopeEmployee?.role === "SalesRep" ? scopeEmployee : null);
     }
-  }, [modal?.type]);
+  }, [modal?.type, scopeEmployee]);
 
   return (
     <>
@@ -1331,6 +1287,18 @@ export function LeadDialogs({
               event.preventDefault();
               const formData = new FormData(event.currentTarget);
               const companyIndustry = Number(formData.get("companyIndustry"));
+              const salesRepId =
+                currentRole === "SalesRep"
+                  ? currentUser.employeeId
+                  : currentRole === "Admin"
+                    ? leadSalesRep?.id
+                    : null;
+
+              if (currentRole === "Admin" && !salesRepId) {
+                toast.show("Select a sales rep before logging the lead.", "danger");
+                return;
+              }
+
               setSaving(true);
               setComplianceError("");
               try {
@@ -1344,7 +1312,7 @@ export function LeadDialogs({
                   initialFollowUpNotes: formData.get("initialFollowUpNotes") || null,
                   name: formData.get("name"),
                   phone: formData.get("phone") || null,
-                  salesRepId: formData.get("salesRepId") ? Number(formData.get("salesRepId")) : null,
+                  salesRepId: salesRepId ? Number(salesRepId) : null,
                   status: Number(formData.get("status")),
                 });
                 setModal(null);
@@ -1434,15 +1402,17 @@ export function LeadDialogs({
               <Textarea name="initialFollowUpNotes" placeholder="Context for the first callback" />
             </Field>
             {currentRole === "Admin" ? (
-              <Field className="md:col-span-2" label="Assigned sales rep">
-                <SelectField defaultValue={leadInitialRepId} name="salesRepId">
-                  {repChoices.map((rep) => (
-                    <option key={rep.id} value={rep.id}>
-                      {rep.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </Field>
+              <div className="md:col-span-2">
+                <EmployeeSearchField
+                  api={api}
+                  allowedRoles={salesRepRoles}
+                  currentRole={currentRole}
+                  enabled={modal?.type === "create-lead"}
+                  label="Assigned sales rep"
+                  selectedEmployee={leadSalesRep}
+                  onSelect={setLeadSalesRep}
+                />
+              </div>
             ) : null}
             <div className="flex justify-end gap-3 md:col-span-2">
               <Button variant="ghost" type="button" onClick={() => setModal(null)}>
@@ -1459,6 +1429,7 @@ export function LeadDialogs({
         activeLead={activeLead}
         api={api}
         assignableEmployees={assignableFollowupEmployees}
+        currentRole={currentRole}
         modal={modal}
         onRefresh={onRefresh}
         setModal={setModal}
@@ -1473,6 +1444,7 @@ export function FollowupDialogs({
   activeLead,
   api,
   assignableEmployees,
+  currentRole,
   eligibleLeadPage = 1,
   eligibleLeadState = { data: { items: [], totalPages: 1 }, loading: false },
   eligibleLeads = [],
@@ -1484,6 +1456,7 @@ export function FollowupDialogs({
   toast,
 }) {
   const [saving, setSaving] = useState(false);
+  const [followupAssignee, setFollowupAssignee] = useState(null);
   const navigate = useNavigate();
 
   const followup = modal?.followup || null;
@@ -1499,8 +1472,11 @@ export function FollowupDialogs({
     if (modal?.type !== "create-followup") {
       setLeadPickerOpen(false);
       setSelectedLeadId("");
+      setFollowupAssignee(null);
       return;
     }
+
+    setFollowupAssignee((current) => current || assignableEmployees[0] || null);
 
     if (!eligibleLeads.length) {
       setSelectedLeadId("");
@@ -1534,8 +1510,15 @@ export function FollowupDialogs({
                 const leadId = Number(
                   modal.leadId || activeLead?.detail?.id || formData.get("leadId")
                 );
+                const assignedTo = Number(followupAssignee?.id || formData.get("assignedTo") || 0);
+
+                if (!assignedTo) {
+                  toast.show("Select a sales rep before scheduling the follow-up.", "danger");
+                  return;
+                }
+
                 await api.createFollowUp({
-                  assignedTo: Number(formData.get("assignedTo")),
+                  assignedTo,
                   dueAt: new Date(formData.get("dueAt")).toISOString(),
                   leadId,
                   notes: formData.get("notes") || null,
@@ -1656,15 +1639,17 @@ export function FollowupDialogs({
                 </div>
               </Field>
             ) : null}
-            <Field label="Assignee">
-              <SelectField defaultValue={assignableEmployees[0]?.id || ""} name="assignedTo">
-                {assignableEmployees.map((employee) => (
-                  <option key={employee.id} value={employee.id}>
-                    {employee.name}
-                  </option>
-                ))}
-              </SelectField>
-            </Field>
+            <EmployeeSearchField
+              api={api}
+              allowedRoles={salesRepRoles}
+              currentRole={currentRole}
+              enabled={modal?.type === "create-followup"}
+              fetchEmployees={currentRole === "SalesRep" ? api.getMyTeam : undefined}
+              label="Assignee"
+              readOnly={false}
+              selectedEmployee={followupAssignee}
+              onSelect={setFollowupAssignee}
+            />
             <Field label="Due at">
               <DatePickerField name="dueAt" mode="datetime" defaultValue={`${todayInputValue()}T10:00`} required />
             </Field>

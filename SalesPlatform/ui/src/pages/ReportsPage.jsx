@@ -376,6 +376,7 @@ export function ReportsPage({
               api={api}
               allowedRoles={reportAllowedRoles}
               currentRole={currentRole}
+              enabled={modal}
               onSelect={setReportEmployee}
               selectedEmployee={reportEmployee}
             />
