@@ -1,9 +1,8 @@
 using System.Data.Common;
-using SalesPlatform.Application.Abstractions.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public abstract class RepositoryBase(IUnitOfWork unitOfWork)
+public abstract class RepositoryBase(UnitOfWork unitOfWork)
 {
     protected async Task<DbCommand> CreateCommand(
         string sql,

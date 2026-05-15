@@ -1,4 +1,3 @@
-using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
 using SalesPlatform.Infrastructure.Data;
@@ -11,7 +10,7 @@ namespace SalesPlatform.Infrastructure.Tests
     public class TransactionTests
     {
         private DbConnectionFactory _factory = null!;
-        private IUnitOfWork _unitOfWork = null!;
+        private UnitOfWork _unitOfWork = null!;
 
         private Repository _repository = null!;
 

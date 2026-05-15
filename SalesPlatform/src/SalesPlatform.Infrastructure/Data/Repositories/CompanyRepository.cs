@@ -9,7 +9,7 @@ using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public sealed class CompanyRepository(IUnitOfWork unitOfWork)
+public sealed class CompanyRepository(UnitOfWork unitOfWork)
     : RepositoryBase(unitOfWork),
         ICompanyRepository
 {

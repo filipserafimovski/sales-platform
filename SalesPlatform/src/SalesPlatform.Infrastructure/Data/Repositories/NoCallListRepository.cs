@@ -12,7 +12,7 @@ using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class NoCallListRepository(IUnitOfWork unitOfWork)
+    public class NoCallListRepository(UnitOfWork unitOfWork)
         : RepositoryBase(unitOfWork),
             INoCallListRepository
     {

@@ -9,7 +9,7 @@ using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class FollowUpRepository(IUnitOfWork unitOfWork)
+    public class FollowUpRepository(UnitOfWork unitOfWork)
         : RepositoryBase(unitOfWork),
             IFollowUpRepository
     {
