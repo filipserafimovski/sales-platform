@@ -9,7 +9,7 @@ using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public sealed class ContactRepository(IUnitOfWork unitOfWork)
+    public sealed class ContactRepository(UnitOfWork unitOfWork)
         : RepositoryBase(unitOfWork),
             IContactRepository
     {

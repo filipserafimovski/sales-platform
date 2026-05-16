@@ -10,6 +10,7 @@ using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Domain.Analytics;
 using SalesPlatform.Domain.Entities;
 using SalesPlatform.Domain.Enums;
+using FileSystem = System.IO.File;
 
 namespace SalesPlatform.Api.Controllers
 {
@@ -221,11 +222,12 @@ namespace SalesPlatform.Api.Controllers
             long employeeId,
             [FromQuery] DateTime startDate,
             [FromQuery] DateTime endDate,
+            [FromQuery] string? timeZone,
             CancellationToken cancellationToken
         )
         {
             var reportId = await dispatcher.Send(
-                new RequestActivityReportCommand(employeeId, startDate, endDate),
+                new RequestActivityReportCommand(employeeId, startDate, endDate, timeZone),
                 cancellationToken
             );
 
@@ -284,10 +286,7 @@ namespace SalesPlatform.Api.Controllers
                 return Conflict(new { error = "Activity report is not ready yet." });
             }
 
-            if (
-                string.IsNullOrWhiteSpace(report.FilePath)
-                || !System.IO.File.Exists(report.FilePath)
-            )
+            if (string.IsNullOrWhiteSpace(report.FilePath) || !FileSystem.Exists(report.FilePath))
             {
                 throw new NotFoundException($"Activity report file for {reportId} was not found.");
             }

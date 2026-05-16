@@ -3,6 +3,7 @@ using Hangfire;
 using Hangfire.Dashboard;
 using Hangfire.Redis.StackExchange;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using SalesPlatform.Domain.Enums;
 using StackExchange.Redis;
@@ -53,7 +54,7 @@ public sealed class HangfireDashboardAuthorizationFilter : IDashboardAuthorizati
         return user.Identity?.IsAuthenticated == true && user.IsInRole(nameof(EmployeeRole.Admin));
     }
 
-    private static bool IsLocalDevelopmentRequest(Microsoft.AspNetCore.Http.HttpContext httpContext)
+    private static bool IsLocalDevelopmentRequest(HttpContext httpContext)
     {
         var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
         if (!string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))

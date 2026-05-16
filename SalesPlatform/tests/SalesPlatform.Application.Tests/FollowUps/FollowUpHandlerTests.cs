@@ -575,6 +575,69 @@ namespace SalesPlatform.Application.Tests.FollowUps
         }
 
         [Test]
+        public async Task NotReadyFollowUp_WhenCompletedByAdmin_AssignsNextFollowUpToExistingAssignee()
+        {
+            _currentUser.SetupGet(x => x.EmployeeId).Returns(99);
+            _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.Admin);
+
+            var followUp = new FollowUp
+            {
+                Id = 4,
+                LeadId = 10,
+                AssignedTo = 42,
+            };
+
+            _followUpRepo.Setup(x => x.GetById(4, CancellationToken.None)).ReturnsAsync(followUp);
+            _leadRepo
+                .Setup(x => x.UpdateStatus(10, LeadStatus.Qualified, CancellationToken.None))
+                .Returns(Task.CompletedTask);
+            _leadRepo
+                .Setup(x => x.GetById(10, CancellationToken.None))
+                .ReturnsAsync(
+                    new Lead
+                    {
+                        Id = 10,
+                        Status = LeadStatus.Contacted,
+                        CreatedAt = DateTime.UtcNow,
+                        SalesRepId = 42,
+                    }
+                );
+            _employeeRepo
+                .Setup(x => x.GetById(42, CancellationToken.None))
+                .ReturnsAsync(
+                    new Employee
+                    {
+                        Id = 42,
+                        Role = EmployeeRole.SalesRep,
+                        ManagerId = 10,
+                    }
+                );
+
+            await _markCompletedHandler.Handle(
+                new MarkFollowUpCompletedCommand(
+                    Id: 4,
+                    CompletedAt: DateTime.UtcNow,
+                    Result: FollowUpCompletionResult.NotReady,
+                    NewFollowUpDueAt: DateTime.UtcNow.AddDays(7),
+                    NewFollowUpNotes: "Follow up again"
+                ),
+                CancellationToken.None
+            );
+
+            _followUpRepo.Verify(
+                x =>
+                    x.Create(
+                        It.Is<FollowUp>(f =>
+                            f.LeadId == 10 && f.AssignedTo == 42 && f.Notes == "Follow up again"
+                        ),
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
+            _employeeRepo.Verify(x => x.GetById(99, CancellationToken.None), Times.Never);
+        }
+
+        [Test]
         public async Task BoughtFollowUp_UpdatesLeadToWon_NoNewFollowUp()
         {
             var followUp = new FollowUp
@@ -896,6 +959,49 @@ namespace SalesPlatform.Application.Tests.FollowUps
                 Assert.That(result.Items[0].IsOverdue, Is.False);
                 Assert.That(result.Items[1].IsOverdue, Is.True);
             });
+        }
+
+        [Test]
+        public async Task GetFollowUpsDueToday_UsesRequestedTimeZoneDayWindow()
+        {
+            var timestamp = new DateTime(2026, 5, 15, 12, 0, 0, DateTimeKind.Utc);
+
+            _followUpRepo
+                .Setup(x =>
+                    x.GetDueBetweenForEmployee(
+                        42,
+                        It.IsAny<DateTime>(),
+                        It.IsAny<DateTime>(),
+                        1,
+                        50,
+                        CancellationToken.None
+                    )
+                )
+                .ReturnsAsync(new PagedResult<FollowUpDto>(new List<FollowUpDto>(), 1, 50, 0));
+
+            var handler = new GetFollowUpsDueTodayHandler(
+                new Mock<ILogger<GetFollowUpsDueTodayHandler>>().Object,
+                _currentUser.Object,
+                _repo.Object
+            );
+
+            await handler.Handle(
+                new GetFollowUpsDueTodayQuery(timestamp, 1, 50, 42, "Europe/Skopje"),
+                CancellationToken.None
+            );
+
+            _followUpRepo.Verify(
+                x =>
+                    x.GetDueBetweenForEmployee(
+                        42,
+                        new DateTime(2026, 5, 14, 22, 0, 0, DateTimeKind.Utc),
+                        new DateTime(2026, 5, 15, 22, 0, 0, DateTimeKind.Utc),
+                        1,
+                        50,
+                        CancellationToken.None
+                    ),
+                Times.Once
+            );
         }
     }
 }

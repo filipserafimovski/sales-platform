@@ -54,7 +54,13 @@ public sealed class RequestActivityReportHandler(
         );
 
         scheduler.Enqueue<GenerateActivityReportJob>(job =>
-            job.ExecuteAsync(reportId, command.EmployeeId, command.StartDate, command.EndDate)
+            job.ExecuteAsync(
+                reportId,
+                command.EmployeeId,
+                command.StartDate,
+                command.EndDate,
+                command.TimeZone
+            )
         );
 
         logger.LogInformation(

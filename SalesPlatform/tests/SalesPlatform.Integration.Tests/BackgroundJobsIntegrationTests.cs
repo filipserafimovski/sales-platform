@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Analytics.Commands;
 using SalesPlatform.Application.Analytics.Handlers;
+using SalesPlatform.Application.Analytics.Queries;
 using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Employees.Commands;
 using SalesPlatform.Application.Employees.Handlers;
@@ -609,15 +610,11 @@ namespace SalesPlatform.Integration.Tests
                 _repository
             );
             var originalManagerCommission = await commissionHandler.Handle(
-                new SalesPlatform.Application.Analytics.Queries.GetCommissionPreviewQuery(
-                    manager1Id
-                ),
+                new GetCommissionPreviewQuery(manager1Id),
                 CancellationToken.None
             );
             var newManagerCommission = await commissionHandler.Handle(
-                new SalesPlatform.Application.Analytics.Queries.GetCommissionPreviewQuery(
-                    manager2Id
-                ),
+                new GetCommissionPreviewQuery(manager2Id),
                 CancellationToken.None
             );
 

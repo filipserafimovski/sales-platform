@@ -141,16 +141,12 @@ namespace SalesPlatform.Application.FollowUps.Handlers
                 throw new BusinessRuleException("New follow-up requires notes from the previous.");
             }
 
-            await EnsureAssigneeIsAllowed(
-                lead.SalesRepId,
-                currentUser.EmployeeId,
-                cancellationToken
-            );
+            await EnsureAssigneeIsAllowed(lead.SalesRepId, followUp.AssignedTo, cancellationToken);
 
             var newFollowUp = new FollowUp
             {
                 LeadId = followUp.LeadId,
-                AssignedTo = currentUser.EmployeeId,
+                AssignedTo = followUp.AssignedTo,
                 DueAt = command.NewFollowUpDueAt.Value,
                 Notes = command.NewFollowUpNotes,
                 CreatedAt = command.CompletedAt,

@@ -95,8 +95,7 @@ services:
       SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_PERCENT: ${SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_PERCENT}
       SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER1_THRESHOLD: ${SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER1_THRESHOLD}
       SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_THRESHOLD: ${SALESPLATFORM_COMMISSION_SALES_MANAGER_TIER2_THRESHOLD}
-      JAEGER_HOST: jaeger
-      JAEGER_PORT: 6831
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       LOGSTASH_HOST: logstash
     ports:
       - "5000:8080"
@@ -130,8 +129,7 @@ services:
       SALESPLATFORM_SMTP_USERNAME: ${SALESPLATFORM_SMTP_USERNAME}
       SALESPLATFORM_SMTP_PASSWORD: ${SALESPLATFORM_SMTP_PASSWORD}
       PROMETHEUS_PORT: 9184
-      JAEGER_HOST: jaeger
-      JAEGER_PORT: 6831
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       LOGSTASH_HOST: logstash
     ports:
       - "9184:9184"
@@ -158,8 +156,7 @@ services:
       SALESPLATFORM_REDIS: ${SALESPLATFORM_REDIS}
       SALESPLATFORM_DEFAULT_CONNECTION: ${SALESPLATFORM_DEFAULT_CONNECTION}
       PROMETHEUS_PORT: 9185
-      JAEGER_HOST: jaeger
-      JAEGER_PORT: 6831
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       LOGSTASH_HOST: logstash
     ports:
       - "9185:9185"
@@ -184,9 +181,11 @@ services:
   jaeger:
     image: jaegertracing/all-in-one:1.49
     container_name: salesplatform-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
     ports:
       - "16686:16686" # UI
-      - "6831:6831/udp" # Agent for services
+      - "4317:4317" # OTLP gRPC
 
   grafana:
     image: grafana/grafana:latest
@@ -208,6 +207,9 @@ services:
     environment:
       discovery.type: single-node
       xpack.security.enabled: false
+      cluster.routing.allocation.disk.watermark.low: 10gb
+      cluster.routing.allocation.disk.watermark.high: 5gb
+      cluster.routing.allocation.disk.watermark.flood_stage: 1gb
       ES_JAVA_OPTS: "-Xms512m -Xmx512m"
     volumes:
       - elasticsearch_data:/usr/share/elasticsearch/data

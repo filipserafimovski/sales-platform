@@ -2,6 +2,7 @@
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.Exceptions;
 using SalesPlatform.Application.FollowUps.DTOs;
@@ -21,8 +22,11 @@ namespace SalesPlatform.Application.FollowUps.Handlers
         )
         {
             var timestamp = DateTime.UtcNow;
-            var beginningOfToday = timestamp.Date;
-            var beginningOfTomorrow = beginningOfToday.AddDays(1);
+            var timeZone = TimeZoneHelpers.Resolve(query.TimeZone);
+            var (beginningOfToday, beginningOfTomorrow) = TimeZoneHelpers.GetUtcDayRange(
+                timestamp,
+                timeZone
+            );
 
             var employee = await repository.Employees.GetById(query.EmployeeId, cancellationToken);
             if (employee == null)

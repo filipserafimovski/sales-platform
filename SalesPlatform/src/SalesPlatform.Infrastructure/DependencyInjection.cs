@@ -38,12 +38,11 @@ public static class DependencyInjection
         services.AddSingleton<TenantRedisKeyFormatter>();
         services.AddSingleton<IDbConnectionFactory, TenantAwareDbConnectionFactory>();
 
-        services.AddScoped<IUnitOfWork>(sp => new UnitOfWork(
-            sp.GetRequiredService<IDbConnectionFactory>()
-        ));
+        services.AddScoped(sp => new UnitOfWork(sp.GetRequiredService<IDbConnectionFactory>()));
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UnitOfWork>());
 
         services.AddScoped<IRepository>(sp => new Repository(
-            sp.GetRequiredService<IUnitOfWork>(),
+            sp.GetRequiredService<UnitOfWork>(),
             sp.GetRequiredService<IDbConnectionFactory>()
         ));
 

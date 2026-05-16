@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
@@ -14,15 +15,11 @@ public static class OpenTelemetrySetup
         string serviceVersion = "1.0"
     )
     {
-        var jaegerHost = Environment.GetEnvironmentVariable("JAEGER_HOST") ?? "localhost";
-        var jaegerPort = int.TryParse(
-            Environment.GetEnvironmentVariable("JAEGER_PORT"),
-            out var port
-        )
-            ? port
-            : 6831;
+        var otlpEndpoint =
+            Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT")
+            ?? "http://localhost:4317";
 
-        Console.WriteLine($"Jaeger exporter configured: {jaegerHost}:{jaegerPort}");
+        Console.WriteLine($"OTLP trace exporter configured: {otlpEndpoint}");
 
         services
             .AddOpenTelemetry()
@@ -34,10 +31,10 @@ public static class OpenTelemetrySetup
                     )
                     .InstrumentCommonServiceTraces();
 
-                tracerProviderBuilder.AddJaegerExporter(opt =>
+                tracerProviderBuilder.AddOtlpExporter(options =>
                 {
-                    opt.AgentHost = jaegerHost;
-                    opt.AgentPort = jaegerPort;
+                    options.Endpoint = new Uri(otlpEndpoint);
+                    options.Protocol = OtlpExportProtocol.Grpc;
                 });
             })
             .WithMetrics(meterProviderBuilder =>

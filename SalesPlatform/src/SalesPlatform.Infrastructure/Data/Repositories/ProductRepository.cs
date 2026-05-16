@@ -8,7 +8,7 @@ using SalesPlatform.Domain.Entities;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class ProductRepository(IUnitOfWork unitOfWork)
+    public class ProductRepository(UnitOfWork unitOfWork)
         : RepositoryBase(unitOfWork),
             IProductRepository
     {

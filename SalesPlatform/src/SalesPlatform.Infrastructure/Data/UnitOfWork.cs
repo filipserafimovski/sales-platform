@@ -7,14 +7,8 @@ namespace SalesPlatform.Infrastructure.Data
     {
         private readonly SemaphoreSlim _connectionLock = new(1, 1);
 
-        public DbConnection Connection =>
-            _connection
-            ?? throw new InvalidOperationException(
-                "The database connection has not been opened yet."
-            );
-
         private DbConnection? _connection;
-        public DbTransaction? Transaction { get; private set; }
+        internal DbTransaction? Transaction { get; private set; }
 
         public static async Task<UnitOfWork> CreateAsync(IDbConnectionFactory factory)
         {
@@ -23,7 +17,7 @@ namespace SalesPlatform.Infrastructure.Data
             return unitOfWork;
         }
 
-        public async Task<DbConnection> GetOpenConnectionAsync(
+        internal async Task<DbConnection> GetOpenConnectionAsync(
             CancellationToken cancellationToken = default
         )
         {

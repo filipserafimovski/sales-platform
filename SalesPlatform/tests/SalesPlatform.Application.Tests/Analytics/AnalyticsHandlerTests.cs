@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Linq.Expressions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
@@ -409,7 +410,12 @@ namespace SalesPlatform.Application.Tests.Analytics
             _currentUser.SetupGet(x => x.Role).Returns(EmployeeRole.SalesManager);
 
             var result = await _requestActivityReportHandler.Handle(
-                new RequestActivityReportCommand(2, DateTime.UtcNow.AddDays(-7), DateTime.UtcNow),
+                new RequestActivityReportCommand(
+                    2,
+                    DateTime.UtcNow.AddDays(-7),
+                    DateTime.UtcNow,
+                    "Europe/Skopje"
+                ),
                 CancellationToken.None
             );
 
@@ -427,12 +433,7 @@ namespace SalesPlatform.Application.Tests.Analytics
                 Times.Once
             );
             _scheduler.Verify(
-                x =>
-                    x.Enqueue(
-                        It.IsAny<System.Linq.Expressions.Expression<
-                            Func<GenerateActivityReportJob, Task>
-                        >>()
-                    ),
+                x => x.Enqueue(It.IsAny<Expression<Func<GenerateActivityReportJob, Task>>>()),
                 Times.Once
             );
         }
@@ -448,7 +449,7 @@ namespace SalesPlatform.Application.Tests.Analytics
 
             var ex = Assert.ThrowsAsync<ValidationException>(() =>
                 _requestActivityReportHandler.Handle(
-                    new RequestActivityReportCommand(2, startDate, endDate),
+                    new RequestActivityReportCommand(2, startDate, endDate, "Europe/Skopje"),
                     CancellationToken.None
                 )
             );
@@ -470,7 +471,8 @@ namespace SalesPlatform.Application.Tests.Analytics
                     new RequestActivityReportCommand(
                         2,
                         DateTime.UtcNow.AddDays(-7),
-                        DateTime.UtcNow
+                        DateTime.UtcNow,
+                        "Europe/Skopje"
                     ),
                     CancellationToken.None
                 )

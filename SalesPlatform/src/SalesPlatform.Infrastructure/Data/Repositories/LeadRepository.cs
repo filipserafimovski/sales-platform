@@ -11,9 +11,7 @@ using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class LeadRepository(IUnitOfWork unitOfWork)
-        : RepositoryBase(unitOfWork),
-            ILeadRepository
+    public class LeadRepository(UnitOfWork unitOfWork) : RepositoryBase(unitOfWork), ILeadRepository
     {
         private static readonly IReadOnlyDictionary<string, string> SortColumns = new Dictionary<
             string,

@@ -1,5 +1,4 @@
-﻿using System.Data.Common;
-using Moq;
+﻿using Moq;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.Repositories;
 using SalesPlatform.Domain.Enums;
@@ -19,14 +18,7 @@ namespace SalesPlatform.Application.Tests
         public static IUnitOfWork MockUnitOfWork()
         {
             var uowMock = new Mock<IUnitOfWork>();
-            var fakeConnection = new Mock<DbConnection>();
-            var fakeTransaction = new Mock<DbTransaction>();
 
-            uowMock.SetupGet(u => u.Connection).Returns(fakeConnection.Object);
-            uowMock.SetupGet(u => u.Transaction).Returns(fakeTransaction.Object);
-            uowMock
-                .Setup(u => u.GetOpenConnectionAsync(It.IsAny<CancellationToken>()))
-                .ReturnsAsync(fakeConnection.Object);
             uowMock
                 .Setup(u => u.BeginTransactionAsync(CancellationToken.None))
                 .Returns(Task.CompletedTask);

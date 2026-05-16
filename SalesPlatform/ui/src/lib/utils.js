@@ -54,7 +54,19 @@ export function formatDate(value) {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(parseApiDateTime(value));
+}
+
+export function formatDateOnly(value) {
+  if (!value) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(parseLocalDate(value));
 }
 
 export function formatDateTime(value) {
@@ -68,7 +80,7 @@ export function formatDateTime(value) {
     minute: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(value));
+  }).format(parseApiDateTime(value));
 }
 
 export function formatMoney(value) {
@@ -115,6 +127,29 @@ export function toLocalDateKey(value) {
   return `${year}-${month}-${day}`;
 }
 
+export function parseApiDateTime(value) {
+  if (typeof value === "string" && value.includes("T") && !/[zZ]|[+-]\d{2}:\d{2}$/.test(value)) {
+    return new Date(`${value}Z`);
+  }
+
+  return new Date(value);
+}
+
+export function parseLocalDate(value) {
+  if (!value) {
+    return new Date(value);
+  }
+
+  const [datePart] = String(value).split("T");
+  const [year, month, day] = datePart.split("-").map(Number);
+
+  if (!year || !month || !day) {
+    return new Date(value);
+  }
+
+  return new Date(year, month - 1, day);
+}
+
 export function todayLocalKey() {
   return toLocalDateKey(new Date());
 }
@@ -126,27 +161,41 @@ export function daysAgo(days) {
 }
 
 export function startOfDayIso(value) {
-  const date = new Date(value);
+  const date = parseLocalDate(value);
   date.setHours(0, 0, 0, 0);
   return date.toISOString();
 }
 
 export function endOfDayIso(value) {
-  const date = new Date(value);
+  const date = parseLocalDate(value);
   date.setHours(23, 59, 59, 999);
   return date.toISOString();
 }
 
+export function localDateTimeToUtcIso(value) {
+  return new Date(value).toISOString();
+}
+
 export function todayInputValue() {
-  return new Date().toISOString().slice(0, 10);
+  return todayLocalKey();
+}
+
+export function getUserTimeZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
 export function compareDateDesc(left, right, field = "createdAt") {
-  return new Date(right?.[field] || 0).getTime() - new Date(left?.[field] || 0).getTime();
+  return (
+    parseApiDateTime(right?.[field] || 0).getTime() -
+    parseApiDateTime(left?.[field] || 0).getTime()
+  );
 }
 
 export function compareDueAsc(left, right) {
-  return new Date(left?.dueAt || 0).getTime() - new Date(right?.dueAt || 0).getTime();
+  return (
+    parseApiDateTime(left?.dueAt || 0).getTime() -
+    parseApiDateTime(right?.dueAt || 0).getTime()
+  );
 }
 
 export function readPagination(headers) {

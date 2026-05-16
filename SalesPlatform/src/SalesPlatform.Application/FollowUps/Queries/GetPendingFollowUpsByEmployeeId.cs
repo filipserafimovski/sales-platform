@@ -8,6 +8,7 @@ namespace SalesPlatform.Application.FollowUps.Queries
         long EmployeeId,
         int Page,
         int PageSize,
-        bool ExcludeDueToday = false
+        bool ExcludeDueToday = false,
+        string? TimeZone = null
     ) : IQuery<PagedResult<FollowUpDto>>;
 }

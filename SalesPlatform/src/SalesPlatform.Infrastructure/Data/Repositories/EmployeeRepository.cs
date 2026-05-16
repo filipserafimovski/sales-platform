@@ -10,7 +10,7 @@ using SalesPlatform.Domain.Enums;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories
 {
-    public class EmployeeRepository(IUnitOfWork unitOfWork)
+    public class EmployeeRepository(UnitOfWork unitOfWork)
         : RepositoryBase(unitOfWork),
             IEmployeeRepository
     {

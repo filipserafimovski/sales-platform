@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[var(--accent-strong)] text-white shadow-lg shadow-[rgba(18,86,215,0.22)] hover:bg-[color:rgba(18,86,215,0.88)]",
+        default: "bg-[var(--accent-strong)] text-[var(--accent-contrast)] shadow-lg shadow-[rgba(18,86,215,0.22)] hover:bg-[color:rgba(18,86,215,0.88)]",
         outline:
           "border-white/10 bg-[var(--panel-soft)] text-white hover:bg-[var(--panel-soft-strong)] aria-expanded:bg-[var(--panel-soft-strong)] aria-expanded:text-white",
         secondary:

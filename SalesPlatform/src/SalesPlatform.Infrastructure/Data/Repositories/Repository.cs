@@ -2,7 +2,7 @@ using SalesPlatform.Application.Abstractions.Repositories;
 
 namespace SalesPlatform.Infrastructure.Data.Repositories;
 
-public class Repository(IUnitOfWork unitOfWork, IDbConnectionFactory dbConnectionFactory)
+public class Repository(UnitOfWork unitOfWork, IDbConnectionFactory dbConnectionFactory)
     : IRepository
 {
     public IAnalyticsRepository Analytics => new AnalyticsRepository(dbConnectionFactory);

@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Application.Abstractions.CQRS;
 using SalesPlatform.Application.Abstractions.Repositories;
+using SalesPlatform.Application.Common;
 using SalesPlatform.Application.Common.Pagination;
 using SalesPlatform.Application.FollowUps.DTOs;
 using SalesPlatform.Application.FollowUps.Queries;
@@ -19,9 +20,12 @@ namespace SalesPlatform.Application.FollowUps.Handlers
             CancellationToken cancellationToken
         )
         {
-            var timestamp = query.Timestamp;
-            var beginningOfToday = timestamp.Date;
-            var beginningOfTomorrow = beginningOfToday.AddDays(1);
+            var timestamp = TimeZoneHelpers.ToUtc(query.Timestamp);
+            var timeZone = TimeZoneHelpers.Resolve(query.TimeZone);
+            var (beginningOfToday, beginningOfTomorrow) = TimeZoneHelpers.GetUtcDayRange(
+                timestamp,
+                timeZone
+            );
             var employeeId = query.EmployeeId;
 
             await FollowUpGuards.EnsureCanViewPendingFor(

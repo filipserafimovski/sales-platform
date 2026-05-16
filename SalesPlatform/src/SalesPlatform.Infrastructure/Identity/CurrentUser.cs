@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using SalesPlatform.Application.Abstractions.Auth;
 using SalesPlatform.Domain.Enums;
@@ -22,9 +23,7 @@ namespace SalesPlatform.Infrastructure.Identity
         {
             get
             {
-                var claim = httpContextAccessor.HttpContext?.User.FindFirst(
-                    System.Security.Claims.ClaimTypes.Role
-                );
+                var claim = httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Role);
 
                 return claim == null
                     ? throw new UnauthorizedAccessException("Missing role claim.")
