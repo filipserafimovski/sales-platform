@@ -243,7 +243,7 @@ function Field({ children, label }) {
   );
 }
 
-export function PublicAccessPage({ context }) {
+export function PublicAccessPage({ context, themeToggle }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -454,11 +454,14 @@ export function PublicAccessPage({ context }) {
         <Card className="overflow-hidden border-white/10 bg-[var(--panel)] shadow-2xl ring-1 ring-white/5 backdrop-blur-xl">
           <CardHeader className="px-4 pb-0 pt-4 md:px-6 md:pt-5">
             <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-[rgba(59,179,255,0.28)] bg-[rgba(18,86,215,0.18)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-blue-100">
-                  Sales Platform Demo
-                </span>
-                <span className="text-[11px] text-slate-400">by Filip Serafimovski</span>
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-[rgba(59,179,255,0.28)] bg-[rgba(18,86,215,0.18)] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-blue-100">
+                    Sales Platform Demo
+                  </span>
+                  <span className="text-[11px] text-slate-400">by Filip Serafimovski</span>
+                </div>
+                {themeToggle}
               </div>
               <CardTitle className="text-xl text-white md:text-3xl">
                 B2B sales operations workspace.
@@ -576,7 +579,7 @@ export function PublicAccessPage({ context }) {
                           />
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap justify-center gap-2">
                         <Button
                           type="button"
                           disabled={!canStartProvisioning}
@@ -766,7 +769,7 @@ export function PublicAccessPage({ context }) {
                           </Button>
                         </div>
                         <div className="space-y-2.5 text-sm">
-                          <div className="rounded-xl border border-white/10 bg-[color:rgba(7,15,27,0.88)] px-3 py-2.5">
+                          <div className="credential-field rounded-xl border border-white/10 px-3 py-2.5">
                             <p className="mb-1 text-[10px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
                               Email
                             </p>
@@ -783,7 +786,7 @@ export function PublicAccessPage({ context }) {
                               </Button>
                             </div>
                           </div>
-                          <div className="rounded-xl border border-white/10 bg-[color:rgba(7,15,27,0.88)] px-3 py-2.5">
+                          <div className="credential-field rounded-xl border border-white/10 px-3 py-2.5">
                             <p className="mb-1 text-[10px] uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
                               Password
                             </p>

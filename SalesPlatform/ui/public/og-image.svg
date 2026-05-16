@@ -1,0 +1,18 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#0F172A"/>
+  <rect x="56" y="56" width="1088" height="518" rx="36" fill="#162238"/>
+  <rect x="88" y="88" width="1024" height="454" rx="28" fill="#E2E8F0"/>
+  <rect x="112" y="112" width="976" height="406" rx="24" fill="#F8FAFC"/>
+  <g transform="translate(148 164) scale(0.4140625)">
+    <rect width="512" height="512" rx="120" fill="#0F172A"/>
+    <path d="M128 160L224 104L320 160V216L224 272L128 216V160Z" fill="#F97316"/>
+    <path d="M224 272L320 216L384 256V352L288 408L224 368V272Z" fill="#14B8A6"/>
+    <path d="M128 296L192 256L288 312V368L192 424L128 384V296Z" fill="#E2E8F0"/>
+  </g>
+  <text x="412" y="278" fill="#0F172A" font-family="Segoe UI, Arial, sans-serif" font-size="76" font-weight="700">Sales Platform</text>
+  <text x="416" y="336" fill="#334155" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="600">B2B sales operations workspace</text>
+  <text x="416" y="392" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="500">Leads, follow-ups, orders, reports, automation, and analytics.</text>
+  <rect x="416" y="438" width="118" height="10" rx="5" fill="#1256D7"/>
+  <rect x="550" y="438" width="118" height="10" rx="5" fill="#14B8A6"/>
+  <rect x="684" y="438" width="118" height="10" rx="5" fill="#F97316"/>
+</svg>

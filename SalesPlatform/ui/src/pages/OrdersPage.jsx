@@ -571,6 +571,8 @@ export function OrdersPage({ api, currentRole, currentUser, me, focusEmployee, s
                           <TooltipTrigger asChild>
                             <Button
                               aria-label={activeOrderLocked ? "Unlock order" : "Lock order"}
+                              className="order-lock-button"
+                              data-state={activeOrderLocked ? "locked" : "unlocked"}
                               size="icon-sm"
                               type="button"
                               variant={activeOrderLocked ? "secondary" : "outline"}

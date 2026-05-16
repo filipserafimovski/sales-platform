@@ -219,9 +219,9 @@ export function StatsGrid({ contentClassName = "", items }) {
           : "sm:grid-cols-2";
 
   return (
-    <Card className="mx-auto w-full max-w-none overflow-hidden rounded-none border-x-0 border-y border-white/10 bg-[linear-gradient(90deg,transparent,rgba(8,22,40,0.72)_3%,rgba(8,22,40,0.96)_16%,rgba(8,22,40,0.98)_50%,rgba(8,22,40,0.96)_84%,rgba(8,22,40,0.72)_97%,transparent)] shadow-none ring-0 backdrop-blur-xl">
+    <Card className="stats-grid mx-auto w-full max-w-none overflow-hidden rounded-none border-x-0 border-y border-white/10 shadow-none ring-0 backdrop-blur-xl">
       <CardContent className="p-0">
-        <div className="h-px bg-gradient-to-r from-[rgba(26,105,255,0.85)] via-[rgba(59,179,255,0.45)] to-transparent" />
+        <div className="stats-accent-line h-px" />
         <div className={cn("mx-auto max-w-[1180px] divide-y divide-white/8 sm:grid sm:divide-x sm:divide-y-0", columnClassName, contentClassName)}>
           {items.map((item) => (
             <div key={item.label} className="min-w-0 p-2.5 sm:p-3">
@@ -637,7 +637,7 @@ export function EmptyState({ action, description, title }) {
 
 export function OperationalCue({ items }) {
   return (
-    <Card className="hidden w-full max-w-[1280px] border-white/8 bg-[linear-gradient(135deg,rgba(18,86,215,0.16),transparent_44%),var(--panel-soft)] shadow-none sm:block" size="sm">
+    <Card className="operational-cue hidden w-full max-w-[1280px] border-white/8 shadow-none sm:block" size="sm">
       <CardContent className="grid grid-cols-3 divide-x divide-white/10 p-0">
         {items.map((item) => {
         const Icon = item.icon;
@@ -796,7 +796,7 @@ export function TableCard({ children, description, title, action, tooltip, class
   return (
     <Card
       className={cn(
-        "relative min-w-0 overflow-hidden border-white/10 bg-[linear-gradient(135deg,rgba(18,86,215,0.12),transparent_34%),var(--panel)] shadow-xl backdrop-blur-xl before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[rgba(59,179,255,0.55)] before:to-transparent",
+        "table-card-surface relative min-w-0 overflow-hidden border-white/10 shadow-xl backdrop-blur-xl before:absolute before:inset-x-0 before:top-0 before:h-px",
         className
       )}
     >

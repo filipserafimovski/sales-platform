@@ -911,6 +911,8 @@ export function LeadsPage({
                                         <TooltipTrigger asChild>
                                           <Button
                                             aria-label={activeLeadOrderLocked ? "Unlock order" : "Lock order"}
+                                            className="order-lock-button"
+                                            data-state={activeLeadOrderLocked ? "locked" : "unlocked"}
                                             size="icon-sm"
                                             type="button"
                                             variant={activeLeadOrderLocked ? "secondary" : "outline"}

@@ -9,9 +9,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
   PhoneOff,
   RefreshCw,
   ShoppingCart,
+  Sun,
   Users,
 } from "lucide-react";
 import {
@@ -106,6 +108,24 @@ const navItems = [
   { icon: ArchiveRestore, label: "Archive", path: "/archive", roles: ["Admin"] },
 ];
 
+const themePreferenceKey = "sales-platform-ui-v2-theme";
+
+function loadThemePreference() {
+  try {
+    return localStorage.getItem(themePreferenceKey) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function saveThemePreference(theme) {
+  try {
+    localStorage.setItem(themePreferenceKey, theme);
+  } catch {
+    // Ignore storage failures and keep the current in-memory preference.
+  }
+}
+
 function getActiveNavPath(pathname) {
   if (pathname === "/" || pathname === "/dashboard") {
     return "/dashboard";
@@ -115,6 +135,25 @@ function getActiveNavPath(pathname) {
     .map((item) => item.path)
     .sort((first, second) => second.length - first.length)
     .find((path) => pathname.startsWith(path)) || "/dashboard";
+}
+
+function ThemeToggle({ className, onToggle, theme }) {
+  const isDark = theme === "dark";
+  const Icon = isDark ? Sun : Moon;
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="icon-sm"
+      className={className}
+      onClick={onToggle}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+    >
+      <Icon className="h-4 w-4" />
+    </Button>
+  );
 }
 
 function useToast() {
@@ -219,11 +258,22 @@ function useBootstrap(session, setSession) {
 
 function App() {
   const [session, setSession] = useState(() => loadStoredJson(sessionKey, null));
+  const [theme, setTheme] = useState(() => loadThemePreference());
   const [workspace, setWorkspace] = useState(() =>
     loadStoredJson(workspaceKey, { dashboardRange: 30, focusEmployee: null, focusEmployeeId: null })
   );
   const toast = useToast();
   const bootstrap = useBootstrap(session, setSession);
+
+  useEffect(() => {
+    document.documentElement.classList.remove("dark", "light");
+    document.documentElement.classList.add(theme);
+    saveThemePreference(theme);
+  }, [theme]);
+
+  function toggleTheme() {
+    setTheme((current) => (current === "dark" ? "light" : "dark"));
+  }
 
   const context = useMemo(
     () => ({
@@ -254,19 +304,28 @@ function App() {
   );
 
   return (
-    <div className="dark min-h-screen bg-[#08111d] text-white">
+    <div className={`${theme} min-h-screen bg-[var(--background-soft)] text-[var(--text)]`}>
       <div className="grain" />
       {!session?.token ? (
-        <PublicAccessPage context={context} />
+        <PublicAccessPage
+          context={context}
+          themeToggle={
+            <ThemeToggle
+              theme={theme}
+              onToggle={toggleTheme}
+              className="rounded-xl border-white/10 bg-[var(--panel-soft)] text-slate-300 shadow-lg hover:bg-[var(--panel-soft-strong)] hover:text-white"
+            />
+          }
+        />
       ) : (
-        <AuthenticatedApp context={context} />
+        <AuthenticatedApp context={context} theme={theme} toggleTheme={toggleTheme} />
       )}
       <Toaster richColors position="bottom-right" />
     </div>
   );
 }
 
-function AuthenticatedApp({ context }) {
+function AuthenticatedApp({ context, theme, toggleTheme }) {
   const navigate = useNavigate();
   const location = useLocation();
   const currentRole = normalizeRole(context.session.user.role);
@@ -359,7 +418,7 @@ function AuthenticatedApp({ context }) {
             <CardContent className="space-y-6 p-4">
               <div className="flex items-center gap-3">
                 <Avatar size="lg" className="rounded-xl after:border-white/10">
-                  <AvatarFallback className="rounded-xl bg-white text-sm font-semibold text-slate-950">
+                  <AvatarFallback className="app-brand-avatar rounded-xl bg-white text-sm font-semibold text-slate-950">
                     SP
                   </AvatarFallback>
                 </Avatar>
@@ -371,6 +430,11 @@ function AuthenticatedApp({ context }) {
                     Revenue Workspace
                   </p>
                 </div>
+                <ThemeToggle
+                  theme={theme}
+                  onToggle={toggleTheme}
+                  className="ml-auto rounded-xl border-white/10 bg-[var(--panel-soft)] text-slate-300 hover:bg-[var(--panel-soft-strong)] hover:text-white"
+                />
               </div>
               <Tabs orientation="vertical" value={activeNavPath} className="gap-0">
                 <TabsList
@@ -451,6 +515,11 @@ function AuthenticatedApp({ context }) {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
+              <ThemeToggle
+                theme={theme}
+                onToggle={toggleTheme}
+                className="h-8 w-8 shrink-0 rounded-lg border-white/10 bg-[var(--panel-soft)] text-slate-300 hover:bg-[var(--panel-soft-strong)] hover:text-white min-[1180px]:hidden"
+              />
               <Sheet>
                 <SheetTrigger asChild>
                   <Button
